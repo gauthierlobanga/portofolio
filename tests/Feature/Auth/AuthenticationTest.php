@@ -24,6 +24,7 @@ test('users can authenticate using the login screen', function () {
         ->assertRedirect(route('dashboard', absolute: false));
 
     $this->assertAuthenticated();
+    expect($user->fresh()->last_login_at)->not->toBeNull();
 });
 
 test('users can not authenticate with invalid password', function () {

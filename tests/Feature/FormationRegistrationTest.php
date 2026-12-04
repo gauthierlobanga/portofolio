@@ -120,6 +120,36 @@ it('rejects unverified users and duplicate active registrations', function () {
         ->toThrow(FormationRegistrationException::class, 'déjà inscrit');
 });
 
+it('allows a rejected applicant to submit a new registration', function () {
+    $formation = Formation::factory()->create([
+        'status' => 'planned',
+        'is_active' => true,
+        'published_at' => now(),
+        'registration_deadline' => now()->addWeek(),
+    ]);
+    $user = User::factory()->create();
+    $previousRegistration = FormationRegistration::factory()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $user->getKey(),
+        'status' => FormationRegistration::STATUS_REJECTED,
+    ]);
+
+    actingAs($user);
+
+    Livewire::test('pages::formations.show', ['formation' => $formation])
+        ->assertSee("Je m'inscris à cette formation", false)
+        ->call('openRegistration')
+        ->assertSet('showRegistrationModal', true)
+        ->set('termsAccepted', true)
+        ->set('registrationMessage', 'Je souhaite déposer une nouvelle demande.')
+        ->call('register')
+        ->assertSet('registrationSuccessMessage', 'Votre demande d’inscription a bien été envoyée.');
+
+    expect($previousRegistration->fresh()->status)->toBe(FormationRegistration::STATUS_PENDING)
+        ->and($previousRegistration->fresh()->message)->toBe('Je souhaite déposer une nouvelle demande.')
+        ->and(FormationRegistration::query()->count())->toBe(1);
+});
+
 it('reveals the online access link only to an approved participant', function () {
     $formation = Formation::factory()->create([
         'status' => 'planned',
@@ -129,6 +159,7 @@ it('reveals the online access link only to an approved participant', function ()
     ]);
     $approvedUser = User::factory()->create();
     $pendingUser = User::factory()->create();
+    $unpaidUser = User::factory()->create();
 
     FormationRegistration::factory()->approved()->create([
         'formation_id' => $formation->getKey(),
@@ -137,6 +168,11 @@ it('reveals the online access link only to an approved participant', function ()
     FormationRegistration::factory()->create([
         'formation_id' => $formation->getKey(),
         'user_id' => $pendingUser->getKey(),
+    ]);
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $unpaidUser->getKey(),
+        'payment_status' => FormationRegistration::PAYMENT_PENDING,
     ]);
 
     actingAs($approvedUser);
@@ -148,6 +184,33 @@ it('reveals the online access link only to an approved participant', function ()
 
     Livewire::test('pages::formations.show', ['formation' => $formation])
         ->assertDontSee('https://example.test/live-formation');
+
+    actingAs($unpaidUser);
+
+    Livewire::test('pages::formations.show', ['formation' => $formation])
+        ->assertDontSee('https://example.test/live-formation');
+});
+
+it('does not render an unsafe online access URL even for an approved participant', function () {
+    $formation = Formation::factory()->create([
+        'status' => 'planned',
+        'is_active' => true,
+        'delivery_mode' => 'online',
+        'price' => null,
+        'online_url' => 'javascript:alert(1)',
+    ]);
+    $approvedUser = User::factory()->create();
+
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $approvedUser->getKey(),
+    ]);
+
+    actingAs($approvedUser);
+
+    Livewire::test('pages::formations.show', ['formation' => $formation])
+        ->assertDontSee('javascript:alert(1)', false)
+        ->assertDontSee('Votre accès en ligne est disponible');
 });
 
 it('allows a user to register again after a previous registration was deleted', function () {

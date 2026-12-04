@@ -1,6 +1,7 @@
 <?php
 
-use App\Models\Faq;
+use App\Models\Formation;
+use App\Models\FormationRegistration;
 use App\Models\User;
 
 test('guests are redirected to the login page', function () {
@@ -16,18 +17,39 @@ test('authenticated users can visit the dashboard', function () {
     $response->assertOk();
 });
 
-test('authenticated users see the faq section on the dashboard', function () {
+test('authenticated users see the learning dashboard analytics and notifications', function () {
     $user = User::factory()->create();
-    $faq = Faq::query()->create([
-        'question' => 'Question visible sur le dashboard',
-        'answer' => 'Réponse visible sur le dashboard.',
-        'is_active' => true,
-        'sort_order' => 1,
+
+    $this->actingAs($user)
+        ->withoutVite()
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('Mon espace apprenant')
+        ->assertSee('Activité d’apprentissage')
+        ->assertSee('État des modules')
+        ->assertSee('Notifications')
+        ->assertSee(route('formations.suivi', absolute: false), false);
+});
+
+test('learner dashboard only lists the signed-in user’s accessible formations', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $ownFormation = Formation::factory()->create(['title' => 'Mon parcours Laravel']);
+    $otherFormation = Formation::factory()->create(['title' => 'Parcours privé d’un autre apprenant']);
+
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $ownFormation->getKey(),
+        'user_id' => $user->getKey(),
+    ]);
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $otherFormation->getKey(),
+        'user_id' => $otherUser->getKey(),
     ]);
 
     $this->actingAs($user)
+        ->withoutVite()
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('Questions fréquentes')
-        ->assertSee($faq->question);
+        ->assertSee($ownFormation->title)
+        ->assertDontSee($otherFormation->title);
 });

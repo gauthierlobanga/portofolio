@@ -11,6 +11,7 @@ new class extends Component
     public function members()
     {
         return TeamMember::query()
+            ->active()
             ->orderBy('sort_order')
             ->get();
     }

@@ -18,8 +18,8 @@ test('new users can register', function () {
     $response = $this->post(route('register.store'), [
         'name' => 'John Doe',
         'email' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
+        'password' => 'SecurePass2026!',
+        'password_confirmation' => 'SecurePass2026!',
     ]);
 
     $response->assertSessionHasNoErrors()

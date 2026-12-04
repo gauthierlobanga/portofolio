@@ -23,11 +23,11 @@ const getDefaultPasskeyName = () => {
 };
 
 const registerPasskeyComponents = () => {
-    if (!window.Alpine || window.__cadersaPasskeyComponentsRegistered) {
+    if (!window.Alpine || window.__gaudevPasskeyComponentsRegistered) {
         return;
     }
 
-    window.__cadersaPasskeyComponentsRegistered = true;
+    window.__gaudevPasskeyComponentsRegistered = true;
 
     window.Alpine.data("passkeyRegistration", () => ({
         supported: false,

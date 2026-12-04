@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-07-23T19:38:15.185Z",
+  "timestamp": "2026-08-06T14:47:01.417Z",
   "kind": "manifest",
   "entries": [
     {
@@ -39,6 +39,9 @@
       "uri": "http://purl.allotrope.org/manifests/automated-reactors/REC/2026/06/automated-reactors.manifest"
     },
     {
+      "uri": "http://purl.allotrope.org/manifests/automated-reactors/REC/2026/07/automated-reactors.manifest"
+    },
+    {
       "uri": "http://purl.allotrope.org/manifests/balance/REC/2021/09/balance.manifest"
     },
     {
@@ -63,6 +66,9 @@
       "uri": "http://purl.allotrope.org/manifests/balance/REC/2026/03/balance.manifest"
     },
     {
+      "uri": "http://purl.allotrope.org/manifests/balance/REC/2026/07/balance.manifest"
+    },
+    {
       "uri": "http://purl.allotrope.org/manifests/bga/REC/2021/12/bga.manifest"
     },
     {
@@ -85,6 +91,9 @@
     },
     {
       "uri": "http://purl.allotrope.org/manifests/binding-affinity/REC/2026/06/binding-affinity-analyzer.manifest"
+    },
+    {
+      "uri": "http://purl.allotrope.org/manifests/binding-affinity/REC/2026/07/binding-affinity-analyzer.manifest"
     },
     {
       "uri": "http://purl.allotrope.org/manifests/bulk-density/REC/2021/12/bulk-density.manifest"
@@ -126,6 +135,9 @@
       "uri": "http://purl.allotrope.org/manifests/cell-counting/REC/2026/06/cell-counting.manifest"
     },
     {
+      "uri": "http://purl.allotrope.org/manifests/cell-counting/REC/2026/07/cell-counting.manifest"
+    },
+    {
       "uri": "http://purl.allotrope.org/manifests/cell-culture-analyzer/REC/2021/12/cell-culture-analyzer.manifest"
     },
     {
@@ -151,6 +163,9 @@
     },
     {
       "uri": "http://purl.allotrope.org/manifests/chromatography/REC/2026/06/chromatography-column.manifest"
+    },
+    {
+      "uri": "http://purl.allotrope.org/manifests/chromatography/REC/2026/07/chromatography-column.manifest"
     },
     {
       "uri": "http://purl.allotrope.org/manifests/code-reader/REC/2022/06/code-reader.manifest"
@@ -222,6 +237,9 @@
       "uri": "http://purl.allotrope.org/manifests/electronic-spectrometry/REC/2026/06/electronic-spectrometry.manifest"
     },
     {
+      "uri": "http://purl.allotrope.org/manifests/electronic-spectrometry/REC/2026/07/electronic-spectrometry.manifest"
+    },
+    {
       "uri": "http://purl.allotrope.org/manifests/electrophoresis/REC/2024/06/electrophoresis.manifest"
     },
     {
@@ -246,6 +264,9 @@
       "uri": "http://purl.allotrope.org/manifests/electrophoresis/REC/2026/06/electrophoresis.manifest"
     },
     {
+      "uri": "http://purl.allotrope.org/manifests/electrophoresis/REC/2026/07/electrophoresis.manifest"
+    },
+    {
       "uri": "http://purl.allotrope.org/manifests/flow-cytometry/REC/2025/06/flow-cytometry.manifest"
     },
     {
@@ -256,6 +277,9 @@
     },
     {
       "uri": "http://purl.allotrope.org/manifests/flow-cytometry/REC/2026/06/flow-cytometry.manifest"
+    },
+    {
+      "uri": "http://purl.allotrope.org/manifests/flow-cytometry/REC/2026/07/flow-cytometry.manifest"
     },
     {
       "uri": "http://purl.allotrope.org/manifests/fluorescence/REC/2021/12/fluorescence-endpoint.manifest"
@@ -327,6 +351,9 @@
       "uri": "http://purl.allotrope.org/manifests/foam-height/REC/2026/06/foam-height.manifest"
     },
     {
+      "uri": "http://purl.allotrope.org/manifests/foam-height/REC/2026/07/foam-height.manifest"
+    },
+    {
       "uri": "http://purl.allotrope.org/manifests/foam-qualification/REC/2022/12/foam-qualification.manifest"
     },
     {
@@ -358,6 +385,9 @@
     },
     {
       "uri": "http://purl.allotrope.org/manifests/foam-qualification/REC/2026/06/foam-qualification.manifest"
+    },
+    {
+      "uri": "http://purl.allotrope.org/manifests/foam-qualification/REC/2026/07/foam-qualification.manifest"
     },
     {
       "uri": "http://purl.allotrope.org/manifests/fplc/CR/2022/12/fplc.tabular.manifest"
@@ -394,6 +424,9 @@
     },
     {
       "uri": "http://purl.allotrope.org/manifests/fplc/REC/2026/06/fplc.tabular.manifest"
+    },
+    {
+      "uri": "http://purl.allotrope.org/manifests/fplc/REC/2026/07/fplc.tabular.manifest"
     },
     {
       "uri": "http://purl.allotrope.org/manifests/ftir/REC/2021/12/ftir.manifest"
@@ -435,6 +468,9 @@
       "uri": "http://purl.allotrope.org/manifests/gas-chromatography/REC/2026/06/gas-chromatography.tabular.manifest"
     },
     {
+      "uri": "http://purl.allotrope.org/manifests/gas-chromatography/REC/2026/07/gas-chromatography.tabular.manifest"
+    },
+    {
       "uri": "http://purl.allotrope.org/manifests/gc-ms/REC/2024/09/gc-ms.tabular.manifest"
     },
     {
@@ -454,6 +490,9 @@
     },
     {
       "uri": "http://purl.allotrope.org/manifests/gc-ms/REC/2026/06/gc-ms.tabular.manifest"
+    },
+    {
+      "uri": "http://purl.allotrope.org/manifests/gc-ms/REC/2026/07/gc-ms.tabular.manifest"
     },
     {
       "uri": "http://purl.allotrope.org/manifests/gloss/REC/2022/12/gloss.manifest"
@@ -487,6 +526,9 @@
     },
     {
       "uri": "http://purl.allotrope.org/manifests/gloss/REC/2026/06/gloss.manifest"
+    },
+    {
+      "uri": "http://purl.allotrope.org/manifests/gloss/REC/2026/07/gloss.manifest"
     },
     {
       "uri": "http://purl.allotrope.org/manifests/hot-tack/REC/2022/12/hot-tack.manifest"
@@ -525,6 +567,9 @@
       "uri": "http://purl.allotrope.org/manifests/hot-tack/REC/2026/06/hot-tack.manifest"
     },
     {
+      "uri": "http://purl.allotrope.org/manifests/hot-tack/REC/2026/07/hot-tack.manifest"
+    },
+    {
       "uri": "http://purl.allotrope.org/manifests/lc-ms/CR/2023/06/lc-ms.tabular.manifest"
     },
     {
@@ -556,6 +601,9 @@
     },
     {
       "uri": "http://purl.allotrope.org/manifests/lc-ms/REC/2026/06/lc-ms.tabular.manifest"
+    },
+    {
+      "uri": "http://purl.allotrope.org/manifests/lc-ms/REC/2026/07/lc-ms.tabular.manifest"
     },
     {
       "uri": "http://purl.allotrope.org/manifests/light-obscuration/REC/2021/12/light-obscuration.manifest"
@@ -603,6 +651,9 @@
       "uri": "http://purl.allotrope.org/manifests/liquid-chromatography/REC/2026/06/liquid-chromatography.manifest"
     },
     {
+      "uri": "http://purl.allotrope.org/manifests/liquid-chromatography/REC/2026/07/liquid-chromatography.manifest"
+    },
+    {
       "uri": "http://purl.allotrope.org/manifests/loss-on-drying/REC/2021/12/loss-on-drying.manifest"
     },
     {
@@ -648,7 +699,13 @@
       "uri": "http://purl.allotrope.org/manifests/mass-spectrometry/REC/2026/06/mass-spectrometry.tabular.manifest"
     },
     {
+      "uri": "http://purl.allotrope.org/manifests/mass-spectrometry/REC/2026/07/mass-spectrometry.tabular.manifest"
+    },
+    {
       "uri": "http://purl.allotrope.org/manifests/mercury-porosimetry/REC/2026/06/mercury-porosimetry.manifest"
+    },
+    {
+      "uri": "http://purl.allotrope.org/manifests/mercury-porosimetry/REC/2026/07/mercury-porosimetry.manifest"
     },
     {
       "uri": "http://purl.allotrope.org/manifests/multi-analyte-profiling/REC/2024/03/multi-analyte-profiling.manifest"
@@ -673,6 +730,9 @@
     },
     {
       "uri": "http://purl.allotrope.org/manifests/multi-analyte-profiling/REC/2026/06/multi-analyte-profiling.manifest"
+    },
+    {
+      "uri": "http://purl.allotrope.org/manifests/multi-analyte-profiling/REC/2026/07/multi-analyte-profiling.manifest"
     },
     {
       "uri": "http://purl.allotrope.org/manifests/nephelometry/REC/2021/12/nephelometry.manifest"
@@ -714,6 +774,9 @@
       "uri": "http://purl.allotrope.org/manifests/nmr/REC/2026/06/solution-nmr.manifest"
     },
     {
+      "uri": "http://purl.allotrope.org/manifests/nmr/REC/2026/07/solution-nmr.manifest"
+    },
+    {
       "uri": "http://purl.allotrope.org/manifests/optical-microscopy/CR/2021/12/optical-microscopy.manifest"
     },
     {
@@ -751,6 +814,9 @@
     },
     {
       "uri": "http://purl.allotrope.org/manifests/osmolality/REC/2026/06/osmolality.manifest"
+    },
+    {
+      "uri": "http://purl.allotrope.org/manifests/osmolality/REC/2026/07/osmolality.manifest"
     },
     {
       "uri": "http://purl.allotrope.org/manifests/oven-kf/REC/2021/12/coulometric-oven-kf.manifest"
@@ -822,6 +888,12 @@
       "uri": "http://purl.allotrope.org/manifests/pcr/REC/2026/06/qpcr.manifest"
     },
     {
+      "uri": "http://purl.allotrope.org/manifests/pcr/REC/2026/07/dpcr.manifest"
+    },
+    {
+      "uri": "http://purl.allotrope.org/manifests/pcr/REC/2026/07/qpcr.manifest"
+    },
+    {
       "uri": "http://purl.allotrope.org/manifests/ph/REC/2021/12/ph.manifest"
     },
     {
@@ -858,6 +930,9 @@
       "uri": "http://purl.allotrope.org/manifests/ph/REC/2026/06/ph-sensor.manifest"
     },
     {
+      "uri": "http://purl.allotrope.org/manifests/ph/REC/2026/07/ph-sensor.manifest"
+    },
+    {
       "uri": "http://purl.allotrope.org/manifests/plate-reader/REC/2025/12/plate-reader.manifest"
     },
     {
@@ -865,6 +940,9 @@
     },
     {
       "uri": "http://purl.allotrope.org/manifests/plate-reader/REC/2026/06/plate-reader.manifest"
+    },
+    {
+      "uri": "http://purl.allotrope.org/manifests/plate-reader/REC/2026/07/plate-reader.manifest"
     },
     {
       "uri": "http://purl.allotrope.org/manifests/pressure-monitoring/REC/2023/03/pressure-sensor.manifest"
@@ -895,6 +973,9 @@
     },
     {
       "uri": "http://purl.allotrope.org/manifests/pressure-monitoring/REC/2026/06/pressure-sensor.manifest"
+    },
+    {
+      "uri": "http://purl.allotrope.org/manifests/pressure-monitoring/REC/2026/07/pressure-sensor.manifest"
     },
     {
       "uri": "http://purl.allotrope.org/manifests/psd/REC/2024/12/psd.manifest"
@@ -931,6 +1012,9 @@
     },
     {
       "uri": "http://purl.allotrope.org/manifests/rheometry/REC/2026/06/rheometry.manifest"
+    },
+    {
+      "uri": "http://purl.allotrope.org/manifests/rheometry/REC/2026/07/rheometry.manifest"
     },
     {
       "uri": "http://purl.allotrope.org/manifests/sem/CR/2021/12/sem.manifest"
@@ -970,6 +1054,9 @@
     },
     {
       "uri": "http://purl.allotrope.org/manifests/solution-analyzer/REC/2026/06/solution-analyzer.manifest"
+    },
+    {
+      "uri": "http://purl.allotrope.org/manifests/solution-analyzer/REC/2026/07/solution-analyzer.manifest"
     },
     {
       "uri": "http://purl.allotrope.org/manifests/specific-rotation/REC/2021/09/specific-rotation.manifest"
@@ -1020,6 +1107,9 @@
       "uri": "http://purl.allotrope.org/manifests/stirring/REC/2026/06/stirring.manifest"
     },
     {
+      "uri": "http://purl.allotrope.org/manifests/stirring/REC/2026/07/stirring.manifest"
+    },
+    {
       "uri": "http://purl.allotrope.org/manifests/surface-area-analysis/REC/2021/12/surface-area-analysis.manifest"
     },
     {
@@ -1062,6 +1152,9 @@
       "uri": "http://purl.allotrope.org/manifests/temperature-monitoring/REC/2026/06/temperature-sensor.manifest"
     },
     {
+      "uri": "http://purl.allotrope.org/manifests/temperature-monitoring/REC/2026/07/temperature-sensor.manifest"
+    },
+    {
       "uri": "http://purl.allotrope.org/manifests/tensile-test/REC/2021/12/tensile-test.manifest"
     },
     {
@@ -1096,6 +1189,9 @@
     },
     {
       "uri": "http://purl.allotrope.org/manifests/tensile-test/REC/2026/06/tensile-test.manifest"
+    },
+    {
+      "uri": "http://purl.allotrope.org/manifests/tensile-test/REC/2026/07/tensile-test.manifest"
     },
     {
       "uri": "http://purl.allotrope.org/manifests/thermogravimetric-analysis/REC/2021/12/thermogravimetric-analysis.manifest"

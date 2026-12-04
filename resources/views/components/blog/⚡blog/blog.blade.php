@@ -1,4 +1,4 @@
-<section class="border-t border-zinc-200 bg-white py-24 dark:border-zinc-800 dark:bg-zinc-950">
+<section data-home-section="blog" class="border-t border-zinc-200 bg-white py-24 dark:border-zinc-800 dark:bg-zinc-950">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {{-- En‑tête --}}
         <div class="mx-auto max-w-3xl text-center mb-20" x-data="cspState" x-intersect="shown = true">
@@ -22,7 +22,7 @@
 
         {{-- Grille des articles --}}
         <div class="mt-5 grid min-h-136 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 items-start gap-7 transition-opacity duration-300 no-animate"
-            aria-label="Liste des articles">
+            aria-label="{{ __('Liste des articles') }}">
             @forelse ($this->posts as $post)
                 <a href="{{ route('posts.show', $post) }}" wire:navigate
                     class="group relative flex flex-col overflow-hidden rounded border border-zinc-200 bg-white shadow transition-all duration-500 ease-out hover:-translate-y-1 hover:border-emerald-300 hover:shadow hover:shadow-emerald-100/30 dark:border-zinc-700/60 dark:bg-zinc-900 dark:hover:border-emerald-700 dark:hover:shadow-emerald-900/20"
@@ -90,9 +90,11 @@
 
                         <div class="mt-3 flex items-center justify-between gap-3">
                             <div class="flex min-w-0 items-center gap-2">
-                                <img src="{{ $post->user?->avatar_url ?? asset('images/gauthier-lobanga.jpg') }}"
-                                    alt="{{ $post->user?->name ?? 'Gauthier Lobanga' }}"
-                                    class="h-6 w-6 rounded-full object-cover" />
+                                @if ($post->user)
+                                    <x-user-avatar :user="$post->user" size="size-6" />
+                                @else
+                                    <img src="{{ asset('images/gauthier-lobanga.jpg') }}" alt="{{ __('Gauthier Lobanga') }}" class="size-6 rounded-full object-cover" />
+                                @endif
                                 <span class="max-w-40 truncate text-sm text-zinc-600 dark:text-zinc-400">
                                     <strong>{{ $post->user?->name ?? 'Gauthier Lobanga' }}</strong>
                                 </span>
@@ -112,7 +114,7 @@
                     <div class="flex h-11 items-stretch text-sm font-medium mt-auto">
                         <div
                             class="inline-flex grow items-center justify-between gap-3 px-4 bg-emerald-50 text-emerald-700 transition-all duration-300 ease-out group-hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-300 dark:group-hover:bg-emerald-900/30">
-                            <span>Lire l'article</span>
+                            <span>{{ __('Lire l\'article') }}</span>
                             <span class="transition duration-300 ease-out group-hover:translate-x-1">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3" viewBox="0 0 28 22"
                                     fill="none">
@@ -138,9 +140,9 @@
                                         d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9.5a2 2 0 00-2-2h-2" />
                                 </svg>
                             </div>
-                            <h3 class="text-xl font-bold text-zinc-900 dark:text-white">Aucun article trouvé</h3>
+                            <h3 class="text-xl font-bold text-zinc-900 dark:text-white">{{ __('Aucun article trouvé') }}</h3>
                             <p class="mt-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
-                                Il n'y a pas encore d'articles publiés pour le moment. Revenez bientôt !
+                                {{ __('Il n\'y a pas encore d\'articles publiés pour le moment. Revenez bientôt !') }}
                             </p>
                         </div>
                     </div>
@@ -155,7 +157,7 @@
                     class="rounded-full bg-emerald-600 dark:bg-emerald-500 shadow-lg shadow-emerald-500/20">
                     <a href="{{ route('posts.index') }}" wire:navigate
                         class="group inline-flex w-full items-center justify-between rounded-full font-semibold whitespace-nowrap text-white transition duration-300 ease-out will-change-transform hover:scale-y-102 focus:outline-none focus-visible:ring focus-visible:ring-emerald-500/50 focus-visible:ring-inset h-13 gap-2.5 pr-1.25 pl-5 bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600">
-                        <span data-text class="grow">Voir tous les articles</span>
+                        <span data-text class="grow">{{ __('Voir tous les articles') }}</span>
                         <div data-icon
                             class="relative isolate grid shrink-0 place-items-center overflow-hidden rounded-full size-11 bg-white text-emerald-600 dark:bg-zinc-800 dark:text-emerald-400">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-3.25" viewBox="0 0 28 22" fill="none">

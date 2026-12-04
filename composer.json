@@ -11,6 +11,7 @@
         "bezhansalleh/filament-shield": "^4.2",
         "blade-ui-kit/blade-icons": "*",
         "codeat3/blade-simple-icons": "^8.12",
+        "endroid/qr-code": "5.1",
         "fakerphp/faker": "^1.24",
         "filament/filament": "~5.0",
         "filament/spatie-laravel-media-library-plugin": "~5.0",
@@ -21,6 +22,8 @@
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.37.2",
         "laravel/framework": "^13.17",
+        "laravel/pulse": "^1.10",
+        "laravel/reverb": "^1.13",
         "laravel/scout": "^11.3",
         "laravel/socialite": "*",
         "laravel/tinker": "^3.0",
@@ -75,7 +78,7 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "npx concurrently -c \"#93c5fd,#c4b5fd,#fdba74\" \"php artisan serve\" \"npm run dev\" --names='server,vite'"
+            "npx concurrently -c \"#93c5fd,#c4b5fd,#fdba74,#fca5a5,#86efac\" \"php artisan serve --host=0.0.0.0\" \"npm run dev\" \"php artisan queue:work --tries=1\" \"php artisan reverb:start\" --names='server,vite,queue,reverb'"
         ],
         "lint": [
             "pint --parallel"

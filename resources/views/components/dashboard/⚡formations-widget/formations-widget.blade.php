@@ -8,7 +8,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 3.241-3.342m-14.491 0A50.652 50.652 0 0 1 12 10.147m3.241 3.342a50.638 50.638 0 0 1-3.241 3.342" />
                 </svg>
             </span>
-            Mes Formations
+            {{ __('Mes Formations') }}
         </h2>
 
         <div class="flex items-center gap-3">
@@ -19,7 +19,7 @@
             @endif
             <a href="{{ route('formations.suivi') }}" wire:navigate
                 class="group inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 transition hover:text-emerald-600 dark:text-zinc-400 dark:hover:text-emerald-400">
-                Tout voir
+                {{ __('Tout voir') }}
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="size-4 transition-transform duration-200 group-hover:translate-x-0.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
                 </svg>
@@ -36,12 +36,12 @@
                 </svg>
             </div>
             <div>
-                <p class="text-sm font-medium text-zinc-700 dark:text-zinc-300">Aucune formation active</p>
-                <p class="mt-1 text-xs text-zinc-400 dark:text-zinc-500">Découvrez nos formations et inscrivez-vous dès maintenant.</p>
+                <p class="text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Aucune formation active') }}</p>
+                <p class="mt-1 text-xs text-zinc-400 dark:text-zinc-500">{{ __('Découvrez nos formations et inscrivez-vous dès maintenant.') }}</p>
             </div>
             <a href="{{ route('formations.index') }}" wire:navigate
                 class="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700">
-                Explorer les formations
+                {{ __('Explorer les formations') }}
             </a>
         </div>
     @else
@@ -105,7 +105,7 @@
                     @if ($progress > 0 || $formation->start_date)
                         <div>
                             <div class="flex items-center justify-between text-xs text-zinc-400 dark:text-zinc-500 mb-1">
-                                <span>Progression</span>
+                                <span>{{ __('Progression') }}</span>
                                 <span>{{ $progress }}%</span>
                             </div>
                             <div class="h-1 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
@@ -146,6 +146,6 @@
             <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
             <span class="relative inline-flex size-1.5 rounded-full bg-emerald-500"></span>
         </span>
-        Mis à jour automatiquement toutes les 60s
+        {{ __('Mis à jour automatiquement toutes les 60s') }}
     </div>
 </div>

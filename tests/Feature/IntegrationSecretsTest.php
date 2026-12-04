@@ -1,0 +1,193 @@
+<?php
+
+use App\Filament\Pages\ManageIntegrationSecrets;
+use App\Models\Role;
+use App\Models\User;
+use App\Settings\IntegrationSecrets;
+use App\Support\DatabaseReverbApplicationProvider;
+use App\Support\RuntimeIntegrationSettings;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
+
+it('keeps provider API keys out of the environment template', function (): void {
+    $environmentTemplate = file_get_contents(base_path('.env.example'));
+
+    expect($environmentTemplate)
+        ->not->toMatch('/^[A-Z0-9_]*API_KEY=/m');
+});
+
+it('encrypts integration credentials at rest and applies them to runtime services', function (): void {
+    $settings = app(IntegrationSecrets::class);
+    $settings->credentials = [
+        'ai' => ['providers' => ['openai' => ['key' => 'openai-test-secret']]],
+        'reverb' => [
+            'app_id' => 'reverb-test-app',
+            'app_key' => 'reverb-public-test-key',
+            'app_secret' => 'reverb-test-private-secret',
+        ],
+        'mail' => ['smtp_password' => 'smtp-test-secret'],
+    ];
+    $settings->save();
+
+    $storedPayload = (string) DB::table('settings')
+        ->where('group', IntegrationSecrets::group())
+        ->where('name', 'credentials')
+        ->value('payload');
+
+    expect($storedPayload)
+        ->not->toContain('openai-test-secret')
+        ->not->toContain('reverb-test-private-secret')
+        ->not->toContain('smtp-test-secret');
+
+    app(RuntimeIntegrationSettings::class)->apply($settings);
+
+    expect(config('ai.providers.openai.key'))->toBe('openai-test-secret')
+        ->and(config('broadcasting.connections.reverb.key'))->toBe('reverb-public-test-key')
+        ->and(config('broadcasting.connections.reverb.secret'))->toBe('reverb-test-private-secret')
+        ->and(config('mail.mailers.smtp.password'))->toBe('smtp-test-secret');
+
+    $application = app(DatabaseReverbApplicationProvider::class)->findByKey('reverb-public-test-key');
+
+    expect($application->secret())->toBe('reverb-test-private-secret')
+        ->and($application->key())->toBe('reverb-public-test-key');
+});
+
+it('preserves environment mail credentials when the integration vault has no replacement', function (): void {
+    config([
+        'mail.default' => 'smtp',
+        'mail.mailers.smtp.username' => 'environment-user',
+        'mail.mailers.smtp.password' => 'environment-password',
+    ]);
+
+    $settings = app(IntegrationSecrets::class);
+    $settings->credentials = [
+        'runtime' => ['mail' => ['default' => 'smtp']],
+    ];
+
+    app(RuntimeIntegrationSettings::class)->apply($settings);
+
+    expect(config('mail.default'))->toBe('smtp')
+        ->and(config('mail.mailers.smtp.username'))->toBe('environment-user')
+        ->and(config('mail.mailers.smtp.password'))->toBe('environment-password');
+});
+
+it('does not hydrate an existing secret into the Filament form', function (): void {
+    $secret = 'never-return-this-stored-api-key';
+    $settings = app(IntegrationSecrets::class);
+    $settings->credentials = ['ai' => ['providers' => ['openai' => ['key' => $secret]]]];
+    $settings->save();
+
+    $admin = User::factory()->create(['is_active' => true]);
+    $admin->assignRole(Role::findOrCreate('super_admin', 'web'));
+
+    $this->actingAs($admin)
+        ->get('/admin/integration-secrets')
+        ->assertOk()
+        ->assertDontSee($secret)
+        ->assertSee('Valeur enregistrée.');
+});
+
+it('falls back to a non-network broadcaster until Reverb credentials are complete', function (): void {
+    config(['services.broadcast_connection' => 'reverb']);
+
+    $settings = app(IntegrationSecrets::class);
+    $settings->credentials = ['reverb' => ['app_id' => 'partial-app', 'app_key' => 'partial-key']];
+    $settings->save();
+
+    app(RuntimeIntegrationSettings::class)->apply($settings);
+
+    expect(config('broadcasting.default'))->toBe('log')
+        ->and(app(DatabaseReverbApplicationProvider::class)->all())->toBeEmpty();
+});
+
+it('does not activate Pusher or Ably when their integration credentials are incomplete', function (): void {
+    $settings = app(IntegrationSecrets::class);
+    $settings->credentials = [
+        'broadcasting' => [
+            'pusher' => ['app_id' => 'partial-pusher-app', 'key' => 'partial-pusher-key'],
+            'ably' => [],
+        ],
+    ];
+    $settings->save();
+
+    config(['services.broadcast_connection' => 'pusher']);
+    app(RuntimeIntegrationSettings::class)->apply($settings);
+
+    expect(config('broadcasting.default'))->toBe('log');
+
+    config(['services.broadcast_connection' => 'ably']);
+    app(RuntimeIntegrationSettings::class)->apply($settings);
+
+    expect(config('broadcasting.default'))->toBe('log');
+});
+
+it('rejects access to integration secrets for non-administrator users', function (): void {
+    $this->actingAs(User::factory()->create())
+        ->get('/admin/integration-secrets')
+        ->assertForbidden();
+});
+
+it('allows an active super administrator to rotate a secret without reading the old value', function (): void {
+    $settings = app(IntegrationSecrets::class);
+    $settings->credentials = ['ai' => ['providers' => ['openai' => ['key' => 'previous-api-key']]]];
+    $settings->save();
+
+    $admin = User::factory()->create(['is_active' => true]);
+    $admin->assignRole(Role::findOrCreate('super_admin', 'web'));
+
+    Livewire::actingAs($admin)
+        ->test(ManageIntegrationSecrets::class)
+        ->assertSet('data.secrets.ai.providers.openai.key', '')
+        ->set('data.secrets.ai.providers.openai.key', 'rotated-api-key')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(app(IntegrationSecrets::class)->refresh()->credentials['ai']['providers']['openai']['key'])
+        ->toBe('rotated-api-key');
+});
+
+it('imports environment credentials into encrypted settings without storing plaintext in the settings payload', function (): void {
+    $environmentName = 'OPENAI_API_KEY';
+    $secret = 'imported-openai-test-secret';
+    $originalProcessValue = getenv($environmentName);
+    $hadEnvironmentValue = array_key_exists($environmentName, $_ENV);
+    $originalEnvironmentValue = $_ENV[$environmentName] ?? null;
+    $hadServerValue = array_key_exists($environmentName, $_SERVER);
+    $originalServerValue = $_SERVER[$environmentName] ?? null;
+
+    putenv($environmentName.'='.$secret);
+    $_ENV[$environmentName] = $secret;
+    $_SERVER[$environmentName] = $secret;
+
+    try {
+        expect(Artisan::call('secrets:import-environment'))->toBe(0);
+
+        $storedPayload = (string) DB::table('settings')
+            ->where('group', IntegrationSecrets::group())
+            ->where('name', 'credentials')
+            ->value('payload');
+
+        expect(app(IntegrationSecrets::class)->refresh()->credentials['ai']['providers']['openai']['key'])
+            ->toBe($secret)
+            ->and($storedPayload)->not->toContain($secret);
+    } finally {
+        if ($originalProcessValue === false) {
+            putenv($environmentName);
+        } else {
+            putenv($environmentName.'='.$originalProcessValue);
+        }
+
+        if ($hadEnvironmentValue) {
+            $_ENV[$environmentName] = $originalEnvironmentValue;
+        } else {
+            unset($_ENV[$environmentName]);
+        }
+
+        if ($hadServerValue) {
+            $_SERVER[$environmentName] = $originalServerValue;
+        } else {
+            unset($_SERVER[$environmentName]);
+        }
+    }
+});

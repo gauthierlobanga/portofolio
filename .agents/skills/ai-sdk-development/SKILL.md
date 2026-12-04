@@ -80,7 +80,7 @@ $agent = SalesCoach::make(user: $user);
 $response = (new SalesCoach)->prompt(
     'Analyze this transcript...',
     provider: Lab::Anthropic,
-    model: 'Codex-haiku-4-5-20251001',
+    model: 'claude-haiku-4-5-20251001',
     timeout: 120,
 );
 
@@ -264,7 +264,7 @@ use Laravel\Ai\Attributes\{Provider, Model, MaxSteps, MaxTokens, Temperature, Ti
 use Laravel\Ai\Enums\Lab;
 
 #[Provider(Lab::Anthropic)]
-#[Model('Codex-haiku-4-5-20251001')]
+#[Model('claude-haiku-4-5-20251001')]
 #[MaxSteps(10)]
 #[MaxTokens(4096)]
 #[Temperature(0.7)]

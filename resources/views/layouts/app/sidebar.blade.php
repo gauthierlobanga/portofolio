@@ -5,19 +5,123 @@
     @include('partials.head')
 </head>
 
-<body class="min-h-dvh bg-white antialiased dark:bg-zinc-800">
+@php
+    $reverbClient = app(\App\Support\RuntimeIntegrationSettings::class)->publicReverbConfiguration();
+    $showDashboardSearch =
+        auth()->check() &&
+        request()->routeIs(
+            'dashboard',
+            'dashboard.favorites',
+            'dashboard.events',
+            'notifications',
+            'notifications.show',
+            'assessments.index',
+            'assessments.take',
+            'formations.suivi',
+            'trainer.portfolio-analytics',
+            'trainer.learners',
+            'trainer.submissions.reviewed',
+            'trainer.submissions.review',
+            'questions.index',
+            'formations.projects.show',
+        ) &&
+        (auth()->user()->canAccessTrainerDashboard() || auth()->user()->canAccessLearnerDashboard());
+@endphp
+
+<body
+    class="site-theme min-h-dvh min-w-0 bg-[#f4faf8] dark:bg-[#050d0b] {{ $showDashboardSearch ? 'dashboard-search-layout' : '' }}"
+    @auth data-authenticated-user-id="{{ auth()->id() }}" @endauth
+    @if ($reverbClient['enabled']) data-reverb-app-key="{{ $reverbClient['key'] }}"
+        data-reverb-host="{{ $reverbClient['host'] }}"
+        data-reverb-port="{{ $reverbClient['port'] }}"
+        data-reverb-scheme="{{ $reverbClient['scheme'] }}" @endif>
+    <a class="skip-link" href="#main-content">{{ __('Passer au contenu principal') }}</a>
     <flux:sidebar sticky collapsible="mobile"
-        class="h-screen max-h-screen overflow-y-auto top-0 border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+        class="site-sidebar h-screen max-h-screen overflow-y-auto top-0 border-e border-[#cfe3dc] bg-[#eaf5f1] dark:border-[#1a332c] dark:bg-[#0c1815]">
         <flux:sidebar.header class="shrink-0">
-            <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
+            <x-app-logo :sidebar="true" :animated="true" href="{{ route('dashboard') }}" wire:navigate />
             <flux:sidebar.collapse class="lg:hidden" />
         </flux:sidebar.header>
 
-        <flux:sidebar.nav class="min-h-0 overflow-y-auto mb-3">
-            <flux:sidebar.group :heading="__('')" class="grid">
-                <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')"
-                    wire:navigate>
-                    {{ __('Dashboard') }}
+        <flux:sidebar.nav class="mb-3 min-h-0 overflow-y-auto">
+            <flux:sidebar.group :heading="__('Mon espace')" class="grid">
+
+                @if (auth()->user()->canAccessTrainerDashboard())
+                    <flux:sidebar.item icon="squares-2x2" :href="route('dashboard')"
+                        :current="request()->routeIs('dashboard')" wire:navigate>
+                        {{ __('Espace formateur') }}
+                    </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="user-group" :href="route('trainer.learners')"
+                        :current="request()->routeIs('trainer.learners')" wire:navigate>
+                        {{ __('Suivi des apprenants') }}
+                    </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="bell" :href="route('notifications')"
+                        :current="request()->routeIs('notifications')" wire:navigate>
+                        {{ __('Notifications') }}
+                    </flux:sidebar.item>
+                    <flux:sidebar.item icon="clipboard-document-check" :href="route('trainer.submissions.reviewed')"
+                        :current="request()->routeIs('trainer.submissions.reviewed')" wire:navigate>
+                        {{ __('Projets corrigés') }}
+                    </flux:sidebar.item>
+                    <flux:sidebar.item icon="chat-bubble-left-right" :href="route('questions.index')"
+                        :current="request()->routeIs('questions.index')" wire:navigate>
+                        {{ __('Questions-réponses') }}
+                    </flux:sidebar.item>
+                @elseif (auth()->user()->canAccessLearnerDashboard())
+                    <flux:sidebar.item icon="squares-2x2" :href="route('dashboard')"
+                        :current="request()->routeIs('dashboard') && request()->query('section') !== 'certificates'"
+                        wire:navigate>
+                        {{ __('Tableau de bord') }}
+                    </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="academic-cap" :href="route('formations.suivi')"
+                        :current="request()->routeIs('formations.suivi')" wire:navigate>
+                        {{ __('Mes formations') }}
+                    </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="trophy"
+                        :href="route('dashboard', ['section' => 'certificates']).
+                        '#mes-certificats'"
+                        :current="request()->routeIs('dashboard') && request()->query('section') === 'certificates'"
+                        wire:navigate>
+                        {{ __('Mes certificats') }}
+                    </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="clipboard-document-check" :href="route('assessments.index')"
+                        :current="request()->routeIs('assessments.index', 'assessments.take')" wire:navigate>
+                        {{ __('Évaluations') }}
+                    </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="chat-bubble-left-right" :href="route('questions.index')"
+                        :current="request()->routeIs('questions.index')" wire:navigate>
+                        {{ __('Questions-réponses') }}
+                    </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="bell" :href="route('notifications')"
+                        :current="request()->routeIs('notifications')" wire:navigate>
+                        {{ __('Notifications') }}
+                    </flux:sidebar.item>
+                @endif
+                <flux:sidebar.item icon="heart" :href="route('dashboard.favorites')"
+                    :current="request()->routeIs('dashboard.favorites')" wire:navigate>
+                    {{ __('Mes favoris') }}
+                </flux:sidebar.item>
+
+                <flux:sidebar.item icon="calendar-days" :href="route('dashboard.events')"
+                    :current="request()->routeIs('dashboard.events')" wire:navigate>
+                    {{ __('Mes événements') }}
+                </flux:sidebar.item>
+
+                <flux:sidebar.item icon="user-circle" :href="route('profile.edit')"
+                    :current="request()->routeIs('profile.edit')" wire:navigate>
+                    {{ __('Mon profil') }}
+                </flux:sidebar.item>
+
+                <flux:sidebar.item icon="shield-check" :href="route('security.edit')"
+                    :current="request()->routeIs('security.edit')" wire:navigate>
+                    {{ __('Sécurité') }}
                 </flux:sidebar.item>
             </flux:sidebar.group>
         </flux:sidebar.nav>
@@ -25,29 +129,44 @@
         <flux:spacer />
 
         <flux:sidebar.nav class="shrink-0">
-            <flux:sidebar.item icon="home" href="{{ route('home') }}" target="_blank">
-                {{ __('Accueil') }}
+            <flux:sidebar.item icon="arrow-top-right-on-square" href="{{ route('home') }}" target="_blank"
+                rel="noopener noreferrer">
+                {{ __('Retour au site') }}
             </flux:sidebar.item>
         </flux:sidebar.nav>
+
+        <div class="flex shrink-0 items-center justify-between gap-3 px-3 py-2">
+            <span class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">{{ __('Langue') }}</span>
+            <x-language-switcher />
+        </div>
 
         <x-desktop-user-menu />
     </flux:sidebar>
 
     <!-- Mobile User Menu -->
     <flux:header
-        class="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur lg:hidden dark:border-zinc-700 dark:bg-zinc-900/95">
+        class="sticky top-0 z-10 border-b border-[#cfe3dc] bg-white/95 backdrop-blur lg:hidden dark:border-[#1a332c] dark:bg-[#0c1815]/95">
         <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
+
+        <x-language-switcher />
 
         <flux:spacer />
 
         <flux:dropdown position="top" align="end">
-            <flux:profile :initials="auth()->user()->initials()" icon-trailing="chevron-down" />
+            <flux:profile circle
+                :avatar="auth()->user()->hasMedia('avatar') ? auth()->user()->getFirstMediaUrl('avatar', 'thumb') : null"
+                :initials="auth()->user()->initials()" />
 
             <flux:menu>
                 <flux:menu.radio.group>
                     <div class="p-0 text-sm font-normal">
                         <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
-                            <flux:avatar :name="auth()->user()->name" :initials="auth()->user()->initials()" />
+                            {{-- Avatar --}}
+                            <flux:avatar
+                                :src="auth()->user()->hasMedia('avatar') ? auth()->user()->getFirstMediaUrl('avatar', 'thumb') : null"
+                                :name="auth()->user()->name" :initials="auth()->user()->initials()" size="sm"
+                                circle
+                                class="ring-1 ring-zinc-200 dark:ring-zinc-700 transition-all duration-200 group-hover:ring-emerald-300/50" />
 
                             <div class="grid flex-1 text-start text-sm leading-tight">
                                 <flux:heading class="truncate">{{ auth()->user()->name }}</flux:heading>
@@ -60,8 +179,8 @@
                 <flux:menu.separator />
 
                 <flux:menu.radio.group>
-                    <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>
-                        {{ __('Settings') }}
+                    <flux:menu.item :href="route('profile.edit')" icon="cog-6-tooth" wire:navigate>
+                        {{ __('Paramètres du compte') }}
                     </flux:menu.item>
                 </flux:menu.radio.group>
 
@@ -71,12 +190,27 @@
                     @csrf
                     <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle"
                         class="w-full cursor-pointer" data-test="logout-button">
-                        {{ __('Log out') }}
+                        {{ __('Se déconnecter') }}
                     </flux:menu.item>
                 </form>
             </flux:menu>
         </flux:dropdown>
     </flux:header>
+    <x-announcement-banner />
+
+    @if ($showDashboardSearch)
+        <section aria-label="{{ __('Recherche dans votre espace') }}"
+            class="dashboard-search-row min-w-0 border-b border-[#dce9e4] bg-white/75 px-4 py-2 dark:border-[#1a332c] dark:bg-[#08120f]/90 sm:px-6 sm:py-3 lg:px-8">
+            <div class="mx-auto w-full min-w-0 max-w-7xl">
+                <livewire:dashboard.learning-search :context="request()->routeIs('notifications', 'notifications.show')
+                    ? 'notifications'
+                    : (request()->routeIs('dashboard.favorites')
+                        ? 'favorites'
+                        : 'learning')" :unread-count="auth()->user()->unreadNotifications()->count()"
+                    wire:key="dashboard-learning-search-{{ auth()->id() }}-{{ request()->route()->getName() }}" />
+            </div>
+        </section>
+    @endif
 
     {{ $slot }}
 

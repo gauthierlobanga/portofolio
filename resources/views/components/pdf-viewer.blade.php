@@ -48,14 +48,14 @@
                     <button type="button" data-pdf-close-button
                             @click="closeModal()"
                             class="p-2 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors rounded-full"
-                            aria-label="Fermer la liseuse">
+                            aria-label="{{ __('Fermer la liseuse') }}">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                         </svg>
                     </button>
                     <div class="flex flex-col">
                         <span id="pdf-modal-title" class="font-medium text-lg tracking-wide">{{ $modalTitle }}</span>
-                        <span class="text-xs text-zinc-400">Lecteur PDF intégré</span>
+                        <span class="text-xs text-zinc-400">{{ __('Lecteur PDF intégré') }}</span>
                     </div>
                 </div>
                 
@@ -63,11 +63,11 @@
                     <a href="{{ $pdfUrl }}"
                        download
                        class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-500 transition-colors rounded-full"
-                       aria-label="Télécharger le document">
+                       aria-label="{{ __('Télécharger le document') }}">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                         </svg>
-                        <span class="hidden sm:inline">Télécharger</span>
+                        <span class="hidden sm:inline">{{ __('Télécharger') }}</span>
                     </a>
                 </div>
             </div>
@@ -80,7 +80,7 @@
                      class="absolute inset-0 flex items-center justify-center z-10">
                     <div class="flex flex-col items-center gap-4">
                         <div class="w-12 h-12 border-4 border-zinc-700 border-t-emerald-500 rounded-full animate-spin"></div>
-                        <span class="text-sm font-medium text-zinc-300">Préparation du document...</span>
+                        <span class="text-sm font-medium text-zinc-300">{{ __('Préparation du document...') }}</span>
                     </div>
                 </div>
 
@@ -93,19 +93,19 @@
                         <svg class="w-16 h-16 text-red-500 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
-                        <p class="text-white text-lg font-medium">Impossible d'afficher le document</p>
-                        <p class="text-sm text-zinc-400 mt-2 mb-6">Le lecteur natif du navigateur a rencontré un problème. Vous pouvez réessayer ou ouvrir le fichier manuellement.</p>
+                        <p class="text-white text-lg font-medium">{{ __('Impossible d\'afficher le document') }}</p>
+                        <p class="text-sm text-zinc-400 mt-2 mb-6">{{ __('Le lecteur natif du navigateur a rencontré un problème. Vous pouvez réessayer ou ouvrir le fichier manuellement.') }}</p>
                         <div class="flex items-center justify-center gap-3">
                             <button type="button"
                                     @click="retry()"
                                     class="px-5 py-2.5 bg-zinc-700 text-white hover:bg-zinc-600 rounded-lg transition font-medium">
-                                Réessayer
+                                {{ __('Réessayer') }}
                             </button>
                             <a x-bind:href="pdfUrl"
                                target="_blank"
                                rel="noopener"
                                class="px-5 py-2.5 bg-emerald-600 text-white hover:bg-emerald-500 rounded-lg transition font-medium">
-                                Ouvrir l'original
+                                {{ __('Ouvrir l\'original') }}
                             </a>
                         </div>
                     </div>
@@ -114,7 +114,7 @@
                 {{-- Lecteur PDF (iframe) --}}
                 <iframe x-ref="pdfIframe"
                         class="w-full h-full border-none shadow-inner bg-white"
-                        title="Lecteur PDF"
+                        title="{{ __('Lecteur PDF') }}"
                         frameborder="0"
                         x-on:load="handleIframeLoad()"
                         x-on:error="handleIframeError()">
@@ -122,7 +122,7 @@
             </div>
         </div>
     @else
-        <span class="text-sm text-zinc-400 dark:text-zinc-600">Aucun document PDF</span>
+        <span class="text-sm text-zinc-400 dark:text-zinc-600">{{ __('Aucun document PDF') }}</span>
     @endif
 </div>
 

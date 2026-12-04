@@ -8,10 +8,12 @@ use Filament\Models\Contracts\HasAvatar;
 use Filament\Models\Contracts\HasName;
 use Filament\Panel;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -32,6 +34,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property int $id
  * @property string|null $first_name
  * @property string|null $last_name
+ * @property string|null $telephone
  * @property string $name (accessor)
  * @property string $email
  * @property Carbon|null $email_verified_at
@@ -48,9 +51,9 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'first_name', 'last_name', 'email', 'password', 'is_active', 'preferences'])]
+#[Fillable(['name', 'first_name', 'last_name', 'telephone', 'email_verified_at', 'email', 'password', 'is_active', 'public_learning_profile', 'preferences'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia, HasName, PasskeyUser
+class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocalePreference, HasMedia, HasName, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
@@ -94,8 +97,10 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'is_active' => 'boolean',
+            'public_learning_profile' => 'boolean',
             'email_verified' => 'boolean',
             'last_login_at' => 'datetime',
+            'inactive_learning_reminded_at' => 'datetime',
             'preferences' => 'array',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
@@ -129,6 +134,11 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
             : $initials;
     }
 
+    public function preferredLocale(): string
+    {
+        return $this->getPreferencesObject()->getLanguage();
+    }
+
     /**
      * Relations avec les autres modèles (exemple)
      */
@@ -145,6 +155,95 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
     public function formationRegistrations(): HasMany
     {
         return $this->hasMany(FormationRegistration::class);
+    }
+
+    public function announcementRegistrations(): HasMany
+    {
+        return $this->hasMany(AnnouncementRegistration::class);
+    }
+
+    public function favoriteFormations(): BelongsToMany
+    {
+        return $this->belongsToMany(Formation::class, 'formation_bookmarks', 'user_id', 'formation_id')
+            ->withTimestamps();
+    }
+
+    public function bookmarkedPosts(): BelongsToMany
+    {
+        return $this->belongsToMany(Post::class, 'post_bookmarks', 'user_id', 'post_id')
+            ->withTimestamps();
+    }
+
+    public function starredProjects(): BelongsToMany
+    {
+        return $this->belongsToMany(Project::class, 'project_stars')
+            ->withTimestamps();
+    }
+
+    public function pinnedProjects(): BelongsToMany
+    {
+        return $this->belongsToMany(Project::class, 'project_pins')
+            ->withPivot('position')
+            ->withTimestamps()
+            ->orderByPivot('position');
+    }
+
+    public function votedFormationQuestionReplies(): BelongsToMany
+    {
+        return $this->belongsToMany(FormationQuestionReply::class, 'formation_question_reply_votes')
+            ->withTimestamps();
+    }
+
+    public function favoriteCollections(): HasMany
+    {
+        return $this->hasMany(FavoriteCollection::class);
+    }
+
+    public function hasActiveFormationRegistration(): bool
+    {
+        return $this->formationRegistrations()
+            ->whereIn('status', [
+                FormationRegistration::STATUS_PENDING,
+                FormationRegistration::STATUS_APPROVED,
+                FormationRegistration::STATUS_WAITLISTED,
+            ])
+            ->where(fn ($registration) => $registration
+                ->where('status', '!=', FormationRegistration::STATUS_APPROVED)
+                ->orWhere(fn ($approved) => $approved->accessNotExpired()))
+            ->exists();
+    }
+
+    public function canAccessLearningWorkspace(): bool
+    {
+        return $this->canAccessTrainerDashboard()
+            || $this->hasActiveFormationRegistration();
+    }
+
+    public function canAccessTrainerDashboard(): bool
+    {
+        return $this->can('view_trainer_dashboard')
+            || $this->hasAnyRole(['super_admin', 'admin', 'Manager', 'trainer', 'formateur']);
+    }
+
+    public function canAccessLearnerDashboard(): bool
+    {
+        return $this->hasActiveFormationRegistration()
+            && ($this->can('view_learner_dashboard') || ! $this->canAccessTrainerDashboard());
+    }
+
+    public function formationCertificates(): HasMany
+    {
+        return $this->hasMany(FormationCertificate::class);
+    }
+
+    public function socialAccounts(): HasMany
+    {
+        return $this->hasMany(SocialAccount::class);
+    }
+
+    public function formationModulePurchases(): HasMany
+    {
+        return $this->hasMany(FormationModulePurchase::class);
     }
 
     public function moduleProgress(): HasMany
@@ -328,25 +427,5 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
                 $user->is_active = true;
             }
         });
-    }
-
-    /**
-     * Gestion des préférences utilisateur (stockées dans le champ JSON 'preferences')
-     */
-    public function setPreference(string $key, mixed $value): self
-    {
-        $preferences = $this->preferences ?? [];
-        data_set($preferences, $key, $value);
-        $this->preferences = $preferences;
-
-        return $this;
-    }
-
-    /**
-     * getPreference.
-     */
-    public function getPreference(string $key, mixed $default = null): mixed
-    {
-        return data_get($this->preferences ?? [], $key, $default);
     }
 }

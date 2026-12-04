@@ -5,58 +5,184 @@
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
 
-/* === Modernisation de la scrollbar – apparition discrète au survol === */
+@theme {
+    --font-sans: "Albert Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-outfit: "Outfit", ui-sans-serif, system-ui, sans-serif;
+    --font-heading: "Outfit", ui-sans-serif, system-ui, sans-serif;
 
-/* Cache le thumb par défaut et prépare la transition */
+    --text-2xl: 1.25rem;
+    --text-3xl: 1.5rem;
+    --text-4xl: 1.875rem;
+    --text-5xl: 2.25rem;
+    --text-6xl: 2.75rem;
+    --text-7xl: 3.25rem;
+
+    --radius-lg: 0.375rem;
+    --radius-xl: 0.5rem;
+    --radius-2xl: 0.625rem;
+    --radius-3xl: 0.75rem;
+}
+
+.fi-body :is(h1, h2, h3, h4, h5, h6, .fi-header-heading, .fi-section-header-heading, .fi-modal-heading) {
+    font-family: var(--font-heading);
+    letter-spacing: -0.025em;
+}
+
+:root {
+    --filament-card-border: rgb(31 71 53 / 11%);
+}
+
+.dark {
+    --filament-card-border: rgb(130 171 151 / 14%);
+}
+
+/* === Barre de défilement GauDev === */
+:root {
+    --gaudev-scrollbar-thumb: #b7d3c2;
+    --gaudev-scrollbar-thumb-hover: #709780;
+    --gaudev-scrollbar-thumb-active: #00a87e;
+}
+
+.dark {
+    --gaudev-scrollbar-thumb: #244b3c;
+    --gaudev-scrollbar-thumb-hover: #32775c;
+    --gaudev-scrollbar-thumb-active: #00c99a;
+}
+
+* {
+    scrollbar-color: var(--gaudev-scrollbar-thumb) transparent;
+    scrollbar-width: thin;
+}
+
+/* Barres de défilement natives */
 ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-    background: rgba(237, 238, 240, 0.6);
+    background: transparent;
+}
+
+::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
 }
 
 ::-webkit-scrollbar-thumb {
-    background: transparent;
-    border-radius: 1px;
-    transition: background 0.3s ease;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+    background-color: var(--gaudev-scrollbar-thumb);
+    transition: background-color 0.2s ease;
 }
 
-/* Révélation au survol de la zone de contenu */
 ::-webkit-scrollbar-thumb:hover {
-    background: rgba(224, 224, 225, 0.5);
+    background-color: var(--gaudev-scrollbar-thumb-hover);
 }
 
-/* Version sombre */
-.dark ::-webkit-scrollbar-track {
-    background: rgba(1, 16, 35, 0.6);
+::-webkit-scrollbar-thumb:active {
+    background-color: var(--gaudev-scrollbar-thumb-active);
 }
 
-.dark ::-webkit-scrollbar-thumb {
+::-webkit-scrollbar-corner {
     background: transparent;
-    transition: background 0.3s ease;
-}
-
-.dark ::-webkit-scrollbar-thumb:hover {
-    background: rgba(41, 50, 60, 0.6);
-}
-
-/* Pour le survol du thumb lui‑même (quand il est visible) */
-::-webkit-scrollbar-thumb:hover {
-    background: rgba(204, 206, 210, 0.7) !important;
-}
-
-.dark ::-webkit-scrollbar-thumb:hover {
-    background: rgba(34, 42, 54, 0.7) !important;
 }
 
 .os-theme-custom.os-scrollbar {
     --os-size: 8px;
     --os-padding-perpendicular: 2px;
-    --os-handle-bg: rgba(16, 185, 129, 0.4); /* émeraude semi-transparent */
-    --os-handle-bg-hover: rgba(16, 185, 129, 0.6);
-    --os-handle-bg-active: rgba(4, 120, 87, 0.8);
-    --os-handle-border-radius: 4px;
+    --os-handle-bg: var(--gaudev-scrollbar-thumb);
+    --os-handle-bg-hover: var(--gaudev-scrollbar-thumb-hover);
+    --os-handle-bg-active: var(--gaudev-scrollbar-thumb-active);
+    --os-handle-border-radius: 999px;
     --os-animation-duration: 0.4s;
+}
+
+/* === Identité GauDev : forêt sombre et accents émeraude === */
+.dark .fi-body,
+.dark .fi-main-ctn {
+    background-color: #050d0b;
+    color: #e8f4ee;
+}
+
+.dark .fi-sidebar,
+.dark .fi-sidebar-header {
+    background-color: #08140f;
+}
+
+.dark .fi-sidebar {
+    border-inline-end: 1px solid #18362b;
+}
+
+.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background-color: rgb(0 201 154 / 12%);
+}
+
+.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
+.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon,
+.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-sidebar-item-label {
+    color: #45e0b4;
+}
+
+.dark .fi-sidebar-item-has-url > .fi-sidebar-item-btn:hover,
+.dark .fi-sidebar-item-has-url > .fi-sidebar-item-btn:focus-visible,
+.dark .fi-topbar-item-btn:hover,
+.dark .fi-topbar-item-btn:focus-visible {
+    background-color: rgb(0 201 154 / 8%);
+}
+
+.dark .fi-topbar {
+    background-color: rgb(8 20 15 / 92%);
+    box-shadow: inset 0 -1px 0 #18362b;
+    backdrop-filter: blur(16px);
+}
+
+.dark .fi-section,
+.dark .fi-ta-ctn,
+.dark .fi-modal-window,
+.dark .fi-dropdown-panel {
+    border-color: var(--filament-card-border);
+    background-color: #0b1712;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 12%);
+}
+
+.dark .fi-wi-stats-overview-stat {
+    border: 1px solid var(--filament-card-border);
+    background-color: #0b1712;
+    box-shadow: 0 8px 20px rgb(0 0 0 / 18%);
+}
+
+.dark .fi-section-header,
+.dark .fi-ta-header-ctn,
+.dark .fi-ta-footer-ctn,
+.dark .fi-ta-row {
+    border-color: #18362b;
+}
+
+.dark .fi-input-wrp,
+.dark .fi-fo-rich-editor,
+.dark .fi-fo-code-editor,
+.dark .fi-fo-markdown-editor {
+    border-color: #244438;
+    background-color: #08140f;
+}
+
+.dark .fi-input-wrp:focus-within {
+    border-color: #00c99a;
+    box-shadow: 0 0 0 1px rgb(0 201 154 / 45%);
+}
+
+.dark .fi-ta-row:hover {
+    background-color: rgb(0 201 154 / 5%);
+}
+
+.fi-section,
+.fi-ta-ctn,
+.fi-modal-window,
+.fi-dropdown-panel,
+.fi-wi-stats-overview-stat {
+    border-color: var(--filament-card-border);
+    border-radius: var(--radius-2xl);
 }

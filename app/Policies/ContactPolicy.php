@@ -12,6 +12,18 @@ class ContactPolicy
 {
     use HandlesAuthorization;
 
+    /**
+     * Perform pre-authorization checks.
+     */
+    public function before(AuthUser $user, string $ability): ?bool
+    {
+        if ($user->hasRole('super_admin') || $user->hasRole('formateur') || $user->hasRole('editeur')) {
+            return true;
+        }
+
+        return null;
+    }
+
     public function viewAny(AuthUser $authUser): bool
     {
         return $authUser->can('ViewAny:Contact');

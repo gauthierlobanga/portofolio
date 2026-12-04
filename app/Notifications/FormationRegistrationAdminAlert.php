@@ -3,14 +3,17 @@
 namespace App\Notifications;
 
 use App\Models\FormationRegistration;
+use App\Notifications\Concerns\RespectsNotificationPreferences;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 final class FormationRegistrationAdminAlert extends Notification implements ShouldQueue
 {
     use Queueable;
+    use RespectsNotificationPreferences;
 
     public function __construct(public FormationRegistration $registration)
     {
@@ -19,28 +22,66 @@ final class FormationRegistrationAdminAlert extends Notification implements Shou
 
     public function via(object $notifiable): array
     {
-        return ['mail', 'database'];
+        return $notifiable instanceof AnonymousNotifiable
+            ? ['mail']
+            : $this->preferredChannels($notifiable, 'trainer', 'registrations', ['mail', 'database', 'broadcast']);
     }
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject('Nouvelle demande d’inscription')
-            ->greeting('Nouvelle inscription à traiter')
-            ->line($this->registration->user->name.' demande une inscription à « '.$this->registration->formation->title.' ».')
-            ->line('Statut : '.FormationRegistration::statusOptions()[$this->registration->status])
-            ->action('Ouvrir la gestion des inscriptions', route('filament.admin.resources.formation-registrations.index'));
+        $registration = $this->registration->loadMissing(['formation', 'user']);
+        $isConfirmedFreeRegistration = $registration->hasActiveAccess()
+            && $registration->payment_status === FormationRegistration::PAYMENT_FREE;
+        $details = (new MailMessage)
+            ->subject($isConfirmedFreeRegistration ? 'Nouvelle inscription gratuite confirmée' : 'Nouvelle demande d’inscription')
+            ->greeting($isConfirmedFreeRegistration ? 'Nouvelle inscription confirmée' : 'Nouvelle inscription à traiter')
+            ->line($isConfirmedFreeRegistration
+                ? $registration->user->name.' vient de s’inscrire à « '.$registration->formation->title.' ». Son accès est ouvert.'
+                : $registration->user->name.' demande une inscription à « '.$registration->formation->title.' ».')
+            ->line('Adresse e-mail : '.$registration->user->email);
+
+        if (filled($registration->user->telephone)) {
+            $details->line('Téléphone : '.$registration->user->telephone);
+        }
+
+        $details->line('Statut : '.(FormationRegistration::statusOptions()[$registration->status] ?? $registration->status))
+            ->line('Paiement : '.(FormationRegistration::paymentStatusOptions()[$registration->payment_status] ?? $registration->payment_status));
+
+        if ($registration->amount !== null && (float) $registration->amount > 0) {
+            $details->line('Montant : '.number_format((float) $registration->amount, 2, ',', ' ').' '.$registration->currency);
+        }
+
+        if (filled($registration->message)) {
+            $details->line('Message de l’apprenant : '.$registration->message);
+        }
+
+        return $details->action('Ouvrir la gestion des inscriptions', route('filament.admin.resources.formation-registrations.index'));
     }
 
     public function toArray(object $notifiable): array
     {
+        $registration = $this->registration->loadMissing(['formation', 'user']);
+        $isConfirmedFreeRegistration = $registration->hasActiveAccess()
+            && $registration->payment_status === FormationRegistration::PAYMENT_FREE;
+
         return [
             'type' => 'formation_registration_admin_alert',
-            'registration_id' => $this->registration->getKey(),
-            'formation_id' => $this->registration->formation_id,
-            'formation_title' => $this->registration->formation->title,
-            'participant_name' => $this->registration->user->name,
-            'status' => $this->registration->status,
+            'title' => $isConfirmedFreeRegistration ? 'Nouvelle inscription gratuite' : 'Nouvelle demande d’inscription',
+            'message' => $isConfirmedFreeRegistration
+                ? $registration->user->name.' est maintenant inscrit·e à « '.$registration->formation->title.' ».'
+                : $registration->user->name.' demande une inscription à « '.$registration->formation->title.' ».',
+            'registration_id' => $registration->getKey(),
+            'formation_id' => $registration->formation_id,
+            'formation_title' => $registration->formation->title,
+            'participant_name' => $registration->user->name,
+            'participant_email' => $registration->user->email,
+            'participant_telephone' => $registration->user->telephone,
+            'status' => $registration->status,
+            'payment_status' => $registration->payment_status,
+            'amount' => $registration->amount,
+            'currency' => $registration->currency,
+            'student_message' => $registration->message,
+            'url' => route('filament.admin.resources.formation-registrations.index'),
         ];
     }
 }

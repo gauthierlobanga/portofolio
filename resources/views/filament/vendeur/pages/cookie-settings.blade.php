@@ -4,7 +4,7 @@
 
         <div class="mt-6 flex justify-end">
             <x-filament::button type="submit">
-                Sauvegarder les paramètres
+                {{ __('Sauvegarder les paramètres') }}
             </x-filament::button>
         </div>
     </form>

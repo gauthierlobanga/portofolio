@@ -15,18 +15,43 @@
     } catch (\Throwable) {
         $appName = null;
     }
-    $appName = $appName ?: config('app.name', 'CADERSA ASBL');
+    $appName = $appName ?: config('app.name', 'GauDev');
 
-    // Title processing
-    $pageTitle = filled($title) ? $title . ' - ' . $appName : $appName;
+    // Keep a useful title on routed pages that do not define one themselves.
+    $routeTitle = match (request()->route()?->getName()) {
+        'services.index' => 'Services',
+        'services.show' => 'Service',
+        'projects.index' => 'Projets',
+        'projects.show' => 'Projet',
+        'skill' => 'Compétences',
+        'formations.index' => 'Formations',
+        'formations.show' => 'Formation',
+        'posts.index' => 'Articles',
+        'posts.show' => 'Article',
+        'learners.index' => 'Communauté des apprenants',
+        'learners.show' => 'Profil apprenant',
+        'contact' => 'Contact',
+        'gallery' => 'Galerie',
+        'search' => 'Recherche',
+        'assistant' => 'Assistant GauDev',
+        default => null,
+    };
+
+    // Specific page titles take precedence over route defaults.
+    $pageName = filled($title) ? $title : $routeTitle;
+    $pageTitle = filled($pageName) ? $pageName . ' - ' . $appName : $appName;
 
     // Description processing
-    $defaultDescription = "CADERSA accompagne les communautés rurales et périurbaines à travers des projets agricoles, sociaux et environnementaux.";
+    $defaultDescription = 'GauDev, le site de Gauthier Lobanga, développeur web full-stack spécialisé en Laravel, Livewire, Filament et applications modernes.';
     $pageDescription = filled($description) ? strip_tags($description) : $defaultDescription;
     $pageDescription = Str::limit($pageDescription, 160);
 
     // Image processing
-    $defaultImage = asset('images/logo-app.svg');
+    try {
+        $defaultImage = app(\App\Settings\SettingApp::class)->navbarLogoUrl() ?: asset('images/logo-app.svg');
+    } catch (\Throwable) {
+        $defaultImage = asset('images/logo-app.svg');
+    }
     $pageImage = filled($image) ? $image : $defaultImage;
 
     // URL processing
@@ -44,7 +69,8 @@
 <meta name="robots" content="{{ $robots ?? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' }}">
 <meta name="author" content="{{ $appName }}">
 <meta name="publisher" content="{{ $appName }}">
-<meta name="theme-color" content="#10b981"> {{-- Emerald 500 pour le thème --}}
+<meta name="theme-color" content="#0b1712">
+<meta name="color-scheme" content="light dark">
 
 {{-- Open Graph / Facebook --}}
 <meta property="og:type" content="{{ $type }}">
@@ -52,6 +78,7 @@
 <meta property="og:title" content="{{ $pageTitle }}">
 <meta property="og:description" content="{{ $pageDescription }}">
 <meta property="og:image" content="{{ $pageImage }}">
+<meta property="og:image:alt" content="{{ $pageTitle }} — {{ $appName }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:site_name" content="{{ $appName }}">
@@ -63,6 +90,7 @@
 <meta name="twitter:title" content="{{ $pageTitle }}">
 <meta name="twitter:description" content="{{ $pageDescription }}">
 <meta name="twitter:image" content="{{ $pageImage }}">
+<meta name="twitter:image:alt" content="{{ $pageTitle }} — {{ $appName }}">
 @php
     try {
         $twitterHandle = app(\App\Settings\SettingApp::class)->x_url;

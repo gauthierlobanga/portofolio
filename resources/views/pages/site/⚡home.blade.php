@@ -1,17 +1,17 @@
 <?php
 
-use Livewire\Component;
-use App\Models\Service;
-use App\Models\Project;
+use App\Concerns\Traits\HasImageUrl;
 use App\Models\Post;
+use App\Models\Project;
+use App\Models\Service;
 use App\Models\Testimonial;
-use Livewire\Attributes\Layout;
-use Livewire\Attributes\Computed;
-use Illuminate\Support\Facades\Cache;
 use App\Settings\AboutSettings;
 use App\Settings\SettingApp;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
-use App\Concerns\Traits\HasImageUrl;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
 
 new #[Layout('layouts::main')] class extends Component {
     use HasImageUrl;
@@ -94,14 +94,13 @@ new #[Layout('layouts::main')] class extends Component {
             'name' => 'Gauthier Lobanga',
             'url' => url('/'),
             'image' => $this->about->hero_image_url ? $this->imageUrl($this->about->hero_image_url) : $this->imageUrl('images/gaudev-hero.png'),
-            'description' => 'Gauthier Lobanga – Développeur Web Full‑Stack spécialisé Laravel, TALL stack (Tailwind CSS, Alpine.js, Livewire, Laravel), React (Starter Kit) et Inertia.js. Architecture moderne avec Filament, API robustes et interfaces performantes. Découvrez mon portfolio, mes projets et mon savoir‑faire.',
+            'description' => 'Gauthier Lobanga – Développeur Web Full‑Stack chez GauDev, spécialisé en Laravel, TALL stack (Tailwind CSS, Alpine.js, Livewire, Laravel), React et Inertia.js. Découvrez mes projets, mes formations et mon savoir‑faire.',
             'sameAs' => $sameAs,
         ];
 
         $view->layoutData([
-            'seoDescription' => 'Gauthier Lobanga – Développeur Web Full‑Stack spécialisé Laravel, TALL stack (Tailwind CSS, Alpine.js, Livewire, Laravel), React (Starter Kit) et Inertia.js. Bienvenue sur mon portfolio professionnel.',
-            'seoKeywords' => ['Gauthier Lobanga', 'portfolio', 'développeur web', 'TALL stack', 'Filament', 'Laravel', 'Livewire', 'RDC', 'React', 'Inertia.js', 'développement web', 'projets web', 'services web', 'front-end', 'back-end', 'full-stack', 'web design', 'web development', 'web applications', 'web solutions', 'web services', 'formation web', 'web tutorials', 'web resources', 'web technologies', 'web programming', 'web frameworks', 'web tools', 'web optimization', 'web performance', 'web security', 'web accessibility'],
-            'schema' => '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>',
+            'seoDescription' => 'Gauthier Lobanga – Développeur Web Full‑Stack chez GauDev, spécialisé en Laravel, TALL stack (Tailwind CSS, Alpine.js, Livewire, Laravel), React et Inertia.js. Bienvenue sur GauDev.',
+            'schema' => $schema,
         ]);
     }
 
@@ -134,50 +133,79 @@ new #[Layout('layouts::main')] class extends Component {
 };
 ?>
 
-<div class="bg-white text-zinc-700 antialiased dark:bg-zinc-950 dark:text-zinc-300">
+<div class="home-experience bg-white text-zinc-700 dark:bg-zinc-950 dark:text-zinc-300">
 
     {{-- ========== HERO ACCUEIL UNIFIÉ – Plus de duplication, animations OK ========== --}}
-    <section x-cloak class="relative overflow-hidden bg-slate-900 dark:bg-zinc-950" x-data="homeHeroReveal">
+    <section
+        class="home-hero relative isolate overflow-hidden bg-[#f4faf7] text-slate-900 dark:bg-[#06100d] dark:text-slate-100">
         @php
-            $heroImage = $this->about->hero_image_url
-                ? $this->imageUrl($this->about->hero_image_url)
-                : $this->imageUrl('images/gaudev-hero.png');
             $settings = $this->settings;
+            $heroTitle = filled($this->about->hero_title)
+                ? trim($this->about->hero_title)
+                : 'Je construis le web moderne et je vous apprends à le maîtriser';
+            $heroAccent = 'je vous apprends à le maîtriser';
+            $heroAccentOffset = mb_stripos($heroTitle, $heroAccent);
+            $formationBrand = filled($this->about->formation_banner_brand)
+                ? $this->about->formation_banner_brand
+                : 'Gaudev Academy';
+            $formationBrandLogo = $this->about->imageUrl($this->about->formation_banner_logo);
         @endphp
 
-        <div class="flex flex-col lg:flex-row lg:min-h-[50svh] max-w-7xl mx-auto">
+        <div aria-hidden="true"
+            class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_14%_18%,rgba(16,185,129,.12),transparent_36%),radial-gradient(ellipse_at_84%_78%,rgba(20,184,166,.10),transparent_38%)] dark:bg-[radial-gradient(ellipse_at_14%_18%,rgba(16,185,129,.16),transparent_36%),radial-gradient(ellipse_at_84%_78%,rgba(20,184,166,.12),transparent_38%)]">
+        </div>
+        <div aria-hidden="true"
+            class="pointer-events-none absolute inset-0 opacity-50 bg-[linear-gradient(rgba(15,23,42,.055)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,.055)_1px,transparent_1px)] bg-size-[48px_48px] dark:opacity-25 dark:bg-[linear-gradient(rgba(148,163,184,.11)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,.11)_1px,transparent_1px)]">
+        </div>
+        <div aria-hidden="true"
+            class="pointer-events-none absolute -right-24 top-10 hidden aspect-square w-136 rounded-full border border-emerald-900/10 dark:border-emerald-100/10 lg:block">
+        </div>
+        <div aria-hidden="true"
+            class="pointer-events-none absolute -right-8 top-28 hidden aspect-square w-[24rem] rounded-full border border-emerald-900/10 dark:border-emerald-100/10 lg:block">
+        </div>
+        <div class="relative mx-auto flex max-w-8xl flex-col lg:min-h-190 lg:flex-row">
             {{-- Texte --}}
             <div
-                class="flex items-center justify-center lg:justify-start w-full lg:w-1/2 px-6 py-12 lg:py-16 lg:px-12 order-2 lg:order-1">
+                class="flex w-full items-center justify-center px-5 py-14 sm:px-8 lg:order-1 lg:w-[50%] lg:justify-start lg:px-14 lg:py-20">
                 <div class="w-full max-w-2xl">
+                    <p
+                        class="mb-6 inline-flex items-center gap-2.5 rounded-full border border-emerald-900/10 bg-white/85 px-4 py-2 text-sm font-semibold tracking-tight text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">
+                        <span class="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
+                        {{ $this->about->hero_badge ?: 'GauDev · Développement web & formations' }}
+                    </p>
                     <h1 x-ref="title"
-                        class="text-4xl sm:text-5xl lg:text-6xl font-extrabold font-['Plus_Jakarta_Sans'] tracking-tight text-white leading-tight">
-                        {{ $this->about->hero_title }}
+                        class="max-w-[12ch] text-balance text-4xl font-semibold leading-[1.04] tracking-[-0.045em] text-slate-950 sm:text-5xl lg:text-[clamp(3.5rem,5vw,5.25rem)] dark:text-white">
+                        @if ($heroAccentOffset === false)
+                            {{ $heroTitle }}
+                        @else
+                            {{ mb_substr($heroTitle, 0, $heroAccentOffset) }}<span
+                                class="text-emerald-700 dark:text-emerald-400">{{ mb_substr($heroTitle, $heroAccentOffset) }}</span>
+                        @endif
                     </h1>
 
-                    <div x-ref="author" class="mt-4 flex items-center gap-3">
-                        <div class="h-px w-16 bg-emerald-500/80"></div>
+                    <div x-ref="author" class="mt-5 flex items-center gap-3">
+                        <div class="h-px w-8 bg-emerald-600 dark:bg-emerald-400"></div>
                         <p
-                            class="text-2xl font-extrabold font-['Plus_Jakarta_Sans'] tracking-tight text-emerald-300 lg:text-3xl">
+                            class="text-sm font-semibold tracking-wide text-emerald-800 sm:text-base dark:text-emerald-300">
                             {{ $this->about->author_home ?: 'Full-Stack Web Developer' }}
                         </p>
-                        <div class="h-px w-16 bg-emerald-500/80 hidden sm:block"></div>
                     </div>
 
-                    <p x-ref="subtitle" class="mt-8 text-xl leading-relaxed text-zinc-300 md:text-2xl font-medium">
+                    <p x-ref="subtitle"
+                        class="mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8 dark:text-slate-300">
                         {{ $this->about->hero_subtitle }}
                     </p>
 
                     {{-- Boutons CTA modernes – Thème Emerald / Slate --}}
-                    <div x-ref="buttons" class="mt-5 flex flex-col sm:flex-row items-center gap-5">
+                    <div x-ref="buttons" class="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
                         {{-- Bouton Découvrir mes projets --}}
                         <div x-data="buttonAnimation"
-                            class="rounded-full bg-emerald-600 dark:bg-emerald-500 shadow shadow-emerald-500/20">
+                            class="rounded-xl bg-emerald-600 shadow-sm shadow-emerald-500/20 dark:bg-emerald-500">
                             <a href="{{ route('projects.index') }}" wire:navigate
-                                class="group inline-flex w-full items-center justify-between rounded-full font-semibold whitespace-nowrap text-white transition duration-300 ease-out will-change-transform hover:scale-y-102 focus:outline-none focus-visible:ring focus-visible:ring-emerald-500/50 focus-visible:ring-inset h-13 gap-2.5 pr-1.25 pl-5 bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600">
-                                <span data-text class="grow">Découvrir mes projets</span>
+                                class="group inline-flex min-h-12 w-full items-center justify-between gap-3 rounded-xl bg-emerald-700 py-1.5 pl-5 pr-1.5 font-semibold whitespace-nowrap text-white transition-colors hover:bg-emerald-800 focus:outline-none focus-visible:ring focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:bg-emerald-500 dark:hover:bg-emerald-600 dark:focus-visible:ring-offset-zinc-950">
+                                <span data-text class="grow">{{ __('Découvrir mes projets') }}</span>
                                 <div data-icon
-                                    class="relative isolate grid shrink-0 place-items-center overflow-hidden rounded-full size-11 bg-white text-emerald-600 dark:bg-zinc-800 dark:text-emerald-400">
+                                    class="relative isolate grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-white text-emerald-700 dark:bg-zinc-800 dark:text-emerald-300">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-3.25" viewBox="0 0 28 22"
                                         fill="none">
                                         <path class="fill-current"
@@ -189,12 +217,12 @@ new #[Layout('layouts::main')] class extends Component {
 
                         {{-- Bouton En savoir plus --}}
                         <div x-data="buttonAnimation"
-                            class="rounded-full border-2 border-slate-300 bg-white/90 dark:border-slate-600 dark:bg-zinc-900/80 hover:border-emerald-400 dark:hover:border-emerald-600 transition-colors">
-                            <a href="{{ route('about') }}" wire:navigate
-                                class="group inline-flex w-full items-center justify-between rounded-full font-semibold whitespace-nowrap text-slate-700 dark:text-slate-200 transition duration-300 ease-out will-change-transform hover:scale-y-102 focus:outline-none focus-visible:ring focus-visible:ring-emerald-500/50 focus-visible:ring-inset h-13 gap-2.5 pr-1.25 pl-5 bg-transparent">
-                                <span data-text class="grow">En savoir plus</span>
+                            class="rounded-xl border border-slate-300/80 bg-white/80 transition-colors hover:border-emerald-500 hover:bg-emerald-50 dark:border-white/15 dark:bg-white/5 dark:hover:border-emerald-300/50 dark:hover:bg-white/10">
+                            <a href="{{ route('formations.index') }}" wire:navigate
+                                class="group inline-flex min-h-12 w-full items-center justify-between gap-3 rounded-xl bg-transparent py-1.5 pl-5 pr-1.5 font-semibold whitespace-nowrap text-slate-800 transition-colors hover:text-emerald-800 focus:outline-none focus-visible:ring focus-visible:ring-emerald-500 dark:text-white dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">
+                                <span data-text class="grow">{{ __('Explorer les formations') }}</span>
                                 <div data-icon
-                                    class="relative isolate grid shrink-0 place-items-center overflow-hidden rounded-full size-11 bg-emerald-600 text-white dark:bg-emerald-500 dark:text-zinc-100">
+                                    class="relative isolate grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-white">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-3.25" viewBox="0 0 28 22"
                                         fill="none">
                                         <path class="fill-current"
@@ -275,11 +303,21 @@ new #[Layout('layouts::main')] class extends Component {
                                 @endphp
 
                                 @foreach ($socials as $social)
-                                    @if ($social['url'])
+                                    @php
+                                        $socialUrl = $social['url'];
+                                        $socialScheme = is_string($socialUrl)
+                                            ? strtolower(parse_url($socialUrl, PHP_URL_SCHEME) ?? '')
+                                            : '';
+                                        $isSafeSocialUrl = in_array($socialScheme, ['http', 'https'], true)
+                                            ? filter_var($socialUrl, FILTER_VALIDATE_URL) !== false
+                                            : $socialScheme === 'mailto' &&
+                                                filter_var(substr($socialUrl, 7), FILTER_VALIDATE_EMAIL) !== false;
+                                    @endphp
+                                    @if ($isSafeSocialUrl)
                                         <li x-ref="{{ $social['ref'] }}"
                                             class="group relative flex flex-col items-center">
-                                            <a href="{{ $social['url'] }}" target="_blank" rel="noopener"
-                                                class="flex h-10 w-10 items-center justify-center rounded-md border border-transparent text-zinc-500 transition-all duration-300 ease-out hover:border-zinc-700 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/50 {{ $social['color'] }}"
+                                            <a href="{{ $social['url'] }}" target="_blank" rel="noopener noreferrer"
+                                                class="flex h-10 w-10 items-center justify-center rounded-md border border-transparent text-zinc-600 transition-colors hover:border-zinc-300 hover:bg-white dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/50 {{ $social['color'] }}"
                                                 aria-label="{{ $social['label'] }}">
                                                 <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
                                                     {!! $social['svg'] !!}
@@ -295,7 +333,7 @@ new #[Layout('layouts::main')] class extends Component {
                                                         d="M19 9l-7 7-7-7" />
                                                 </svg>
                                                 <span
-                                                    class="mt-0.5 rounded-md bg-zinc-800 px-2 py-1 text-xs font-medium text-white dark:bg-transparent dark:text-zinc-200">
+                                                    class="mt-0.5 rounded-md bg-white px-2 py-1 text-xs font-medium text-zinc-800 shadow-sm dark:bg-zinc-800 dark:text-zinc-200">
                                                     {{ $social['label'] }}
                                                 </span>
                                             </div>
@@ -311,31 +349,106 @@ new #[Layout('layouts::main')] class extends Component {
                 </div>
             </div>
 
-            <div class="w-full lg:w-1/2 order-1 lg:order-2 flex items-center justify-center lg:justify-end relative">
-                {{-- Halo lumineux – s'adapte à la taille de l'image --}}
-                <div class="absolute inset-0 bg-emerald-500/10 dark:bg-emerald-400/10 blur-3xl pointer-events-none">
+            <div
+                class="relative order-2 flex w-full items-center justify-center px-5 pb-14 sm:px-8 lg:order-2 lg:w-[50%] lg:justify-center lg:px-10 lg:py-16">
+                <div class="relative isolate mx-auto aspect-[1.04/1] w-full max-w-160">
+                    <div aria-hidden="true"
+                        class="absolute inset-[5%] rounded-full border border-emerald-900/10 dark:border-emerald-100/10">
+                    </div>
+                    <div aria-hidden="true"
+                        class="absolute inset-[14%] rounded-full border border-emerald-700/10 dark:border-emerald-100/10">
+                    </div>
+                    <div aria-hidden="true"
+                        class="absolute inset-[20%] rounded-full bg-emerald-500/10 blur-3xl dark:bg-emerald-400/10">
+                    </div>
+
+                    <div
+                        class="absolute left-[2%] top-[19%] z-10 w-[88%] overflow-hidden rounded-2xl border border-emerald-950/10 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,.28)] dark:border-white/10 dark:bg-[#0b1713] dark:shadow-[0_28px_80px_-36px_rgba(0,0,0,.8)]">
+                        <div
+                            class="flex h-12 items-center gap-2 border-b border-slate-200/80 bg-slate-50/90 px-4 dark:border-white/10 dark:bg-white/[0.035]">
+                            <span class="size-2.5 rounded-full bg-slate-300 dark:bg-slate-600"></span>
+                            <span class="size-2.5 rounded-full bg-slate-300 dark:bg-slate-600"></span>
+                            <span class="size-2.5 rounded-full bg-emerald-500"></span>
+                            <span
+                                class="ml-3 font-mono text-xs tracking-wide text-slate-500 dark:text-slate-400">GauDev.php</span>
+                        </div>
+                        <div class="overflow-hidden px-4 py-5 sm:px-7 sm:py-7">
+                            <pre class="overflow-hidden font-mono text-[11px] leading-[1.9] text-slate-600 sm:text-sm dark:text-slate-300"><span class="text-slate-400 dark:text-slate-500">01</span>  <span class="text-violet-700 dark:text-violet-300">&lt;?php</span>
+<span class="text-slate-400 dark:text-slate-500">02</span>
+<span class="text-slate-400 dark:text-slate-500">03</span>  <span class="text-emerald-700 dark:text-emerald-400">class</span> <span class="text-sky-700 dark:text-sky-300">GauDev</span> <span class="text-emerald-700 dark:text-emerald-400">extends</span> Component
+<span class="text-slate-400 dark:text-slate-500">04</span>  {
+<span class="text-slate-400 dark:text-slate-500">05</span>      <span class="text-emerald-700 dark:text-emerald-400">public array</span> $stack = [
+<span class="text-slate-400 dark:text-slate-500">06</span>          <span class="text-amber-700 dark:text-amber-300">'Laravel'</span>, <span class="text-amber-700 dark:text-amber-300">'Livewire'</span>,
+<span class="text-slate-400 dark:text-slate-500">07</span>          <span class="text-amber-700 dark:text-amber-300">'Tailwind CSS'</span>, <span class="text-amber-700 dark:text-amber-300">'Alpine.js'</span>,
+<span class="text-slate-400 dark:text-slate-500">08</span>      ];
+<span class="text-slate-400 dark:text-slate-500">09</span>
+<span class="text-slate-400 dark:text-slate-500">10</span>      <span class="text-emerald-700 dark:text-emerald-400">public function</span> <span class="text-sky-700 dark:text-sky-300">build</span>()
+<span class="text-slate-400 dark:text-slate-500">11</span>      {
+<span class="text-slate-400 dark:text-slate-500">12</span>          <span class="text-violet-700 dark:text-violet-300">return</span> view(<span class="text-amber-700 dark:text-amber-300">'home'</span>);
+<span class="text-slate-400 dark:text-slate-500">13</span>      }
+<span class="text-slate-400 dark:text-slate-500">14</span>  }</pre>
+                        </div>
+                    </div>
+
+                    <div
+                        class="absolute right-0 top-[7%] z-20 flex w-[72%] items-center gap-3 rounded-2xl border border-emerald-950/10 bg-white/95 p-3 shadow-lg shadow-slate-900/10 backdrop-blur sm:p-4 dark:border-white/10 dark:bg-[#0d1a15]/95 dark:shadow-black/30">
+                        <span
+                            class="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl border border-emerald-700/15 bg-emerald-600/10 p-1.5 text-emerald-700 dark:border-emerald-300/15 dark:bg-emerald-400/10 dark:text-emerald-300">
+                            @if (filled($formationBrandLogo))
+                                <img src="{{ $formationBrandLogo }}" alt=""
+                                    class="max-h-full max-w-full object-contain" loading="eager" />
+                            @else
+                                <svg aria-hidden="true" class="size-5" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"
+                                        d="m3 8 9-5 9 5-9 5-9-5Zm3.5 2.2v5.1c0 .7 2.5 2.7 5.5 2.7s5.5-2 5.5-2.7v-5.1M21 8v6" />
+                                </svg>
+                            @endif
+                        </span>
+                        <span class="min-w-0">
+                            <span
+                                class="block font-mono text-2xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">{{ __('Formation') }}</span>
+                            <span
+                                class="mt-1 block truncate text-sm font-semibold text-slate-900 dark:text-white">{{ $formationBrand }}</span>
+                        </span>
+                    </div>
+
+                    <div
+                        class="absolute bottom-[8%] right-[1%] z-20 w-[74%] rounded-2xl border border-emerald-950/10 bg-white/95 px-4 py-3 shadow-lg shadow-slate-900/10 backdrop-blur sm:px-5 sm:py-4 dark:border-white/10 dark:bg-[#0d1a15]/95 dark:shadow-black/30">
+                        <p class="font-mono text-[11px] text-emerald-700 dark:text-emerald-400">$ php artisan serve</p>
+                        <p class="mt-1 font-mono text-xs leading-5 text-slate-500 dark:text-slate-400">INFO&nbsp;
+                            Développer, apprendre et livrer des solutions utiles.</p>
+                    </div>
                 </div>
-                <img x-ref="bgImage" src="{{ $heroImage }}" alt="Portrait de Gauthier Lobanga"
-                    class="relative z-10 w-full max-w-lg md:max-w-2xl lg:max-w-full h-auto max-h-[60vh] md:max-h-[80vh] lg:max-h-full object-contain mx-auto lg:mx-0"
-                    loading="eager" fetchpriority="high" />
             </div>
         </div>
     </section>
+
+    <div class="home-stack-strip border-y border-emerald-950/10 bg-[#eaf4ef] dark:border-white/10 dark:bg-[#0a1511]">
+        <div
+            class="mx-auto flex max-w-8xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-5 py-5 text-sm font-semibold text-slate-600 sm:justify-between sm:px-8 lg:px-14 dark:text-slate-300">
+            <span
+                class="font-mono text-2xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">{{ __('Ma
+                stack') }}</span>
+            <span>{{ __('Laravel') }}</span><span>{{ __('Livewire') }}</span><span>{{ __('Alpine.js') }}</span><span>{{ __('Tailwind
+                CSS') }}</span><span>{{ __('React') }}</span><span>{{ __('Inertia.js') }}</span>
+        </div>
+    </div>
 
     {{-- ========== SERVICES ========== --}}
     @if ($this->stats['services'] > 0)
         <livewire:service.service />
     @endif
 
+    {{-- ========== PROJECTS ========== --}}
+    @if ($this->stats['projects'] > 0)
+        <livewire:projects.projects />
+    @endif
+
     {{-- ========== Compétences ========== --}}
     @php $skillCount = \App\Models\Skill::count(); @endphp
     @if ($skillCount > 0)
         <livewire:skill.skill />
-    @endif
-
-    {{-- ========== PROJECTS ========== --}}
-    @if ($this->stats['projects'] > 0)
-        <livewire:projects.projects />
     @endif
 
     {{-- ========== FORMATIONS ========== --}}
@@ -354,6 +467,31 @@ new #[Layout('layouts::main')] class extends Component {
         <livewire:blog.blog />
     @endif
 
-    {{-- ========== STATISTIQUES et CONTACT ========== --}}
-    <livewire:stats.stats />
+    <section
+        class="home-contact-cta relative isolate mx-auto my-12 w-[calc(100%-2rem)] max-w-336 overflow-hidden rounded-3xl border border-emerald-950/10 bg-white px-6 py-10 sm:my-16 sm:px-10 sm:py-14 lg:px-16 dark:border-white/10 dark:bg-[#0c1713]">
+        <div aria-hidden="true"
+            class="pointer-events-none absolute -right-32 -top-32 size-112 rounded-full border border-emerald-800/10 dark:border-emerald-100/10">
+        </div>
+        <div aria-hidden="true"
+            class="pointer-events-none absolute -right-16 -top-16 size-80 rounded-full border border-emerald-700/10 dark:border-emerald-100/10">
+        </div>
+        <div class="relative max-w-2xl">
+            <p
+                class="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400">
+                Un projet en tête&nbsp;?</p>
+            <h2
+                class="mt-4 text-balance text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl lg:text-5xl dark:text-white">
+                {{ __('Parlons-en.') }}</h2>
+            <p class="mt-4 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8 dark:text-slate-300">
+                {{ __('Décrivez votre besoin, nous trouverons ensemble la meilleure approche pour le réaliser.') }}</p>
+            <div class="mt-7 flex flex-wrap gap-3">
+                <a href="{{ route('contact') }}" wire:navigate
+                    class="inline-flex min-h-12 items-center justify-center rounded-xl bg-emerald-700 px-5 font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400">{{ __('Me
+                    contacter') }}</a>
+                <a href="{{ route('projects.index') }}" wire:navigate
+                    class="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 px-5 font-semibold text-slate-800 transition-colors hover:border-emerald-600 hover:bg-emerald-50 dark:border-white/15 dark:text-white dark:hover:border-emerald-400 dark:hover:bg-white/5">{{ __('Découvrir
+                    mes projets') }}</a>
+            </div>
+        </div>
+    </section>
 </div>

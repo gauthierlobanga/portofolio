@@ -28,8 +28,10 @@
         $errorSettings = app(\App\Settings\ErrorPagesSettings::class);
         $errorPageConfig = $errorSettings->pages[$statusCode] ?? [];
         $svgCode = $errorPageConfig['svg_code'] ?? '';
+        $safeSvgCode = $svgCode !== '' ? str($svgCode)->sanitizeHtml()->toString() : '';
     } catch (\Throwable) {
         $errorPageConfig = [];
+        $safeSvgCode = '';
     }
 
     // Use settings values when available, otherwise keep blade section values
@@ -109,12 +111,11 @@
     $primaryUrl = $statusCode === '419' ? $refreshUrl : $homeUrl;
     $primaryIcon = $statusCode === '419' ? 'refresh' : 'home';
 
-    // Thèmes dynamiques Tailwind selon le code (Subtils)
-    $accentColor = match ($statusCode) {
-        '401', '403', '419', '429' => 'amber',
-        '402' => 'sky',
-        '500', '503' => 'rose',
-        default => 'emerald',
+    $accentClasses = match ($statusCode) {
+        '401', '403', '419', '429' => ['primary' => 'bg-amber-300', 'secondary' => 'bg-amber-400', 'badge' => 'bg-amber-500'],
+        '402' => ['primary' => 'bg-sky-300', 'secondary' => 'bg-sky-400', 'badge' => 'bg-sky-500'],
+        '500', '503' => ['primary' => 'bg-rose-300', 'secondary' => 'bg-rose-400', 'badge' => 'bg-rose-500'],
+        default => ['primary' => 'bg-emerald-300', 'secondary' => 'bg-emerald-400', 'badge' => 'bg-emerald-500'],
     };
 @endphp
 
@@ -123,10 +124,9 @@
 
 <head>
     @include('partials.head')
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
 </head>
 
-<body class="bg-zinc-50 dark:bg-zinc-950 min-h-dvh flex antialiased selection:bg-zinc-200 selection:text-zinc-900 dark:selection:bg-zinc-800 dark:selection:text-white font-sans overflow-hidden">
+<body class="bg-zinc-50 dark:bg-zinc-950 min-h-dvh flex selection:bg-zinc-200 selection:text-zinc-900 dark:selection:bg-zinc-800 dark:selection:text-white font-sans overflow-hidden">
 
     <!-- Split Layout (No shadows, modern minimalist Figma pro) -->
     <div class="flex flex-col md:flex-row w-full h-dvh">
@@ -138,8 +138,8 @@
 
             <!-- Animated shapes (very subtle) -->
             <div class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-20 dark:opacity-10 mix-blend-multiply dark:mix-blend-lighten" data-shapes>
-                <div class="absolute w-[60vh] h-[60vh] bg-{{ $accentColor }}-300 rounded-full blur-[80px] top-[-10%] left-[-10%]"></div>
-                <div class="absolute w-[50vh] h-[50vh] bg-{{ $accentColor }}-400 rounded-full blur-[100px] bottom-[10%] right-[10%]"></div>
+                <div class="absolute w-[60vh] h-[60vh] {{ $accentClasses['primary'] }} rounded-full blur-[80px] top-[-10%] left-[-10%]"></div>
+                <div class="absolute w-[50vh] h-[50vh] {{ $accentClasses['secondary'] }} rounded-full blur-[100px] bottom-[10%] right-[10%]"></div>
             </div>
 
             <div class="relative z-10 flex flex-col items-center justify-center">
@@ -151,10 +151,10 @@
                 </h1>
 
                 <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" data-svg>
-                    @if($svgCode)
-                        {{-- Dynamic SVG from Spatie settings --}}
+                    @if(str_contains(strtolower($safeSvgCode), '<svg'))
+                        {{-- Sanitized illustration from the error page settings. --}}
                         <div class="w-[35vw] h-[35vw] max-w-xs md:max-w-sm lg:max-w-md opacity-90">
-                            {!! $svgCode !!}
+                            {!! $safeSvgCode !!}
                         </div>
                     @else
                         {{-- Fallback: subtle monochrome icon --}}
@@ -171,7 +171,7 @@
                 </div>
 
                 <div class="mt-4 px-4 py-1.5 rounded-full border border-zinc-300 dark:border-zinc-700 bg-white/50 dark:bg-zinc-800/50 backdrop-blur-md flex items-center gap-2" data-badge>
-                    <span class="w-1.5 h-1.5 rounded-full bg-{{ $accentColor }}-500 animate-pulse"></span>
+                    <span class="w-1.5 h-1.5 rounded-full {{ $accentClasses['badge'] }} animate-pulse"></span>
                     <span class="text-xs font-semibold uppercase tracking-widest text-zinc-600 dark:text-zinc-300">{{ $statusLabel }}</span>
                 </div>
             </div>
@@ -199,7 +199,7 @@
 
                 @if (count($nextSteps) > 0)
                     <div class="mb-10 space-y-4" data-stagger>
-                        <h3 class="text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-widest">Pistes de solution</h3>
+                        <h3 class="text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-widest">{{ __('Pistes de solution') }}</h3>
                         <ul class="space-y-3">
                             @foreach ($nextSteps as $step)
                                 <li class="flex items-start text-zinc-600 dark:text-zinc-400">
@@ -232,7 +232,7 @@
             <div class="p-8 md:p-12 lg:p-16 pt-0 mt-auto" data-stagger>
                 <a href="mailto:{{ $supportEmail }}" class="inline-flex items-center text-sm font-medium text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors">
                     <svg class="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" /></svg>
-                    Support technique
+                    {{ __('Support technique') }}
                 </a>
             </div>
         </div>
@@ -241,6 +241,11 @@
     <!-- GSAP Animation Logic -->
     <script>
         document.addEventListener('DOMContentLoaded', () => {
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || typeof window.gsap === 'undefined') {
+                return;
+            }
+
+            const gsap = window.gsap;
             gsap.config({ nullTargetWarn: false });
 
             const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });

@@ -24,8 +24,8 @@
             <h2
                 class="mt-4 text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-zinc-900 dark:text-white">
                 {{ $this->about->team_subtitle ?: 'Ce sont nos collaborateurs' }}<br />
-                <span class="bg-linear-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">qui font notre
-                    grandeur</span>
+                <span class="bg-linear-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">{{ __('qui font notre
+                    grandeur') }}</span>
             </h2>
             <div class="mt-6 h-1 w-20 rounded-full bg-linear-to-r from-emerald-500 to-teal-500 mx-auto"></div>
         </div>
@@ -74,7 +74,7 @@
 
                         <blockquote
                             class="text-pretty text-zinc-600 transition duration-500 ease-out will-change-transform group-hover:translate-x-0.5 mt-3 sm:mt-5 sm:text-lg dark:text-zinc-300">
-                            {!! $member->bio !!}
+                            {!! str($member->bio)->sanitizeHtml() !!}
                         </blockquote>
 
                         {{-- Liens sociaux --}}
@@ -95,7 +95,7 @@
                         @if (!empty($socialLinks))
                             <div class="mt-4 flex items-center gap-2">
                                 @foreach ($socialLinks as $platform => $url)
-                                    @if (isset($socialIcons[$platform]))
+                                    @if (isset($socialIcons[$platform]) && is_string($url) && filter_var($url, FILTER_VALIDATE_URL) && in_array(strtolower(parse_url($url, PHP_URL_SCHEME) ?? ''), ['http', 'https'], true))
                                         <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
                                             class="flex h-8 w-8 items-center justify-center rounded bg-zinc-100 text-zinc-500 transition-colors duration-200 hover:bg-emerald-100 hover:text-emerald-600 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-emerald-900/30 dark:hover:text-emerald-400"
                                             aria-label="{{ ucfirst($platform) }} de {{ $member->name }}">
@@ -112,7 +112,7 @@
                     </article>
                 @empty
                     <div class="col-span-full text-center py-12">
-                        <p class="text-zinc-500 dark:text-zinc-400">Aucun membre d'équipe pour le moment.</p>
+                        <p class="text-zinc-500 dark:text-zinc-400">{{ __('Aucun membre d\'équipe pour le moment.') }}</p>
                     </div>
                 @endforelse
             </div>

@@ -16,19 +16,19 @@
                 <div class="space-y-5">
                     <h1
                         class="flex items-center gap-3 text-4xl font-light tracking-tight text-zinc-900 dark:text-white md:text-5xl lg:text-6xl">
-                        <span>Bonjour, <span class="font-medium">{{ auth()->user()->name }}</span></span>
+                        <span>{{ __('Bonjour,') }} <span class="font-medium">{{ auth()->user()->name }}</span></span>
                         <flux:icon.hand-raised class="size-10 text-yellow-500/80 dark:text-yellow-500/70 lg:size-12" />
                     </h1>
                     <p class="max-w-2xl text-lg font-light leading-relaxed text-zinc-500 dark:text-zinc-400">
-                        Bienvenue dans votre espace personnel. Découvrez mon univers, explorez mes réalisations
-                        récentes, ou contactez-moi pour discuter de votre prochain projet.
+                        {{ __('Bienvenue dans votre espace personnel. Découvrez mon univers, explorez mes réalisations
+                        récentes, ou contactez-moi pour discuter de votre prochain projet.') }}
                     </p>
                 </div>
 
                 <div class="flex w-full shrink-0 flex-col gap-4 sm:flex-row md:w-auto">
                     <a href="{{ route('projects.index') }}" wire:navigate
                         class="group inline-flex items-center justify-center gap-3 rounded-full border border-black/5 bg-white/80 px-8 py-4 font-medium text-zinc-900 backdrop-blur-md transition-all duration-300 ease-out hover:bg-white dark:border-white/5 dark:bg-white/10 dark:text-white dark:hover:bg-white/20">
-                        Voir les projets
+                        {{ __('Voir les projets') }}
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
                             stroke="currentColor"
                             class="size-4 transition-transform duration-300 group-hover:translate-x-1">
@@ -51,7 +51,7 @@
                             d="M15.042 21.672 13.684 16.6m0 0-2.51 2.225.569-9.47 5.227 7.917-3.286-.672ZM12 2.25V4.5m5.834.166-1.591 1.591M20.25 10.5H18M7.757 14.743l-1.59 1.59M6 10.5H3.75m4.007-4.243-1.59-1.59" />
                     </svg>
                 </span>
-                Accès Rapide
+                {{ __('Accès Rapide') }}
             </h2>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -68,13 +68,15 @@
                             </svg>
                         </div>
                         <div>
-                            <h3 class="text-base font-medium text-zinc-900 transition-colors dark:text-white">Gauthier
-                                Lobanga</h3>
-                            <p class="text-sm font-light text-zinc-500 dark:text-zinc-400">Mon profil & parcours</p>
+                            <h3 class="text-base font-medium text-zinc-900 transition-colors dark:text-white">{{ __('Gauthier
+                                Lobanga') }}</h3>
+                            <p class="text-sm font-light text-zinc-500 dark:text-zinc-400">{{ __('Mon profil & parcours') }}</p>
                         </div>
                     </div>
-                    <a href="{{ route('about') }}" wire:navigate class="absolute inset-0 z-10"><span class="sr-only">À
-                            propos</span></a>
+                    <a href="{{ route('about') }}" wire:navigate
+                        class="absolute inset-0 z-10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-emerald-500"><span
+                            class="sr-only">{{ __('À
+                            propos') }}</span></a>
                 </div>
 
                 {{-- Contact --}}
@@ -90,13 +92,14 @@
                             </svg>
                         </div>
                         <div>
-                            <h3 class="text-base font-medium text-zinc-900 transition-colors dark:text-white">Me
-                                Contacter</h3>
-                            <p class="text-sm font-light text-zinc-500 dark:text-zinc-400">Discutons de votre idée</p>
+                            <h3 class="text-base font-medium text-zinc-900 transition-colors dark:text-white">{{ __('Me
+                                Contacter') }}</h3>
+                            <p class="text-sm font-light text-zinc-500 dark:text-zinc-400">{{ __('Discutons de votre idée') }}</p>
                         </div>
                     </div>
-                    <a href="{{ route('contact') }}" wire:navigate class="absolute inset-0 z-10"><span
-                            class="sr-only">Contact</span></a>
+                    <a href="{{ route('contact') }}" wire:navigate
+                        class="absolute inset-0 z-10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-emerald-500"><span
+                            class="sr-only">{{ __('Contact') }}</span></a>
                 </div>
 
                 {{-- Projets --}}
@@ -112,13 +115,14 @@
                             </svg>
                         </div>
                         <div>
-                            <h3 class="text-base font-medium text-zinc-900 transition-colors dark:text-white">Mes
-                                Projets</h3>
-                            <p class="text-sm font-light text-zinc-500 dark:text-zinc-400">Voir mes réalisations</p>
+                            <h3 class="text-base font-medium text-zinc-900 transition-colors dark:text-white">{{ __('Mes
+                                Projets') }}</h3>
+                            <p class="text-sm font-light text-zinc-500 dark:text-zinc-400">{{ __('Voir mes réalisations') }}</p>
                         </div>
                     </div>
-                    <a href="{{ route('projects.index') }}" wire:navigate class="absolute inset-0 z-10"><span
-                            class="sr-only">Projets</span></a>
+                    <a href="{{ route('projects.index') }}" wire:navigate
+                        class="absolute inset-0 z-10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-emerald-500"><span
+                            class="sr-only">{{ __('Projets') }}</span></a>
                 </div>
 
                 {{-- Blog / Articles --}}
@@ -134,13 +138,14 @@
                             </svg>
                         </div>
                         <div>
-                            <h3 class="text-base font-medium text-zinc-900 transition-colors dark:text-white">Blog &
-                                Articles</h3>
-                            <p class="text-sm font-light text-zinc-500 dark:text-zinc-400">Lire mes publications</p>
+                            <h3 class="text-base font-medium text-zinc-900 transition-colors dark:text-white">{{ __('Blog &
+                                Articles') }}</h3>
+                            <p class="text-sm font-light text-zinc-500 dark:text-zinc-400">{{ __('Lire mes publications') }}</p>
                         </div>
                     </div>
-                    <a href="{{ route('posts.index') }}" wire:navigate class="absolute inset-0 z-10"><span
-                            class="sr-only">Blog</span></a>
+                    <a href="{{ route('posts.index') }}" wire:navigate
+                        class="absolute inset-0 z-10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-emerald-500"><span
+                            class="sr-only">{{ __('Blog') }}</span></a>
                 </div>
 
                 {{-- Formations --}}
@@ -157,12 +162,13 @@
                         </div>
                         <div>
                             <h3 class="text-base font-medium text-zinc-900 transition-colors dark:text-white">
-                                Formations</h3>
-                            <p class="text-sm font-light text-zinc-500 dark:text-zinc-400">Accéder aux cours</p>
+                                {{ __('Formations') }}</h3>
+                            <p class="text-sm font-light text-zinc-500 dark:text-zinc-400">{{ __('Accéder aux cours') }}</p>
                         </div>
                     </div>
-                    <a href="{{ route('formations.index') }}" wire:navigate class="absolute inset-0 z-10"><span
-                            class="sr-only">Formations</span></a>
+                    <a href="{{ route('formations.index') }}" wire:navigate
+                        class="absolute inset-0 z-10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-emerald-500"><span
+                            class="sr-only">{{ __('Formations') }}</span></a>
                 </div>
 
                 {{-- Services --}}
@@ -178,13 +184,14 @@
                             </svg>
                         </div>
                         <div>
-                            <h3 class="text-base font-medium text-zinc-900 transition-colors dark:text-white">Services
+                            <h3 class="text-base font-medium text-zinc-900 transition-colors dark:text-white">{{ __('Services') }}
                             </h3>
-                            <p class="text-sm font-light text-zinc-500 dark:text-zinc-400">Découvrir mes offres</p>
+                            <p class="text-sm font-light text-zinc-500 dark:text-zinc-400">{{ __('Découvrir mes offres') }}</p>
                         </div>
                     </div>
-                    <a href="{{ route('services.index') }}" wire:navigate class="absolute inset-0 z-10"><span
-                            class="sr-only">Services</span></a>
+                    <a href="{{ route('services.index') }}" wire:navigate
+                        class="absolute inset-0 z-10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-emerald-500"><span
+                            class="sr-only">{{ __('Services') }}</span></a>
                 </div>
             </div>
         </div>
@@ -203,7 +210,7 @@
                                 d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
                         </svg>
                     </span>
-                    Nouveautés & Récents
+                    {{ __('Nouveautés & Récents') }}
                 </h2>
                 <a href="{{ route('projects.index') }}" wire:navigate
                     class="text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">
@@ -247,8 +254,8 @@
                 @empty
                     <div
                         class="col-span-full rounded-4xl border border-dashed border-black/10 bg-zinc-50/50 p-12 text-center dark:border-white/10 dark:bg-white/5">
-                        <p class="text-sm font-light text-zinc-500 dark:text-zinc-400">Aucun projet récent pour le
-                            moment.</p>
+                        <p class="text-sm font-light text-zinc-500 dark:text-zinc-400">{{ __('Aucun projet récent pour le
+                            moment.') }}</p>
                     </div>
                 @endforelse
             </div>
@@ -285,7 +292,7 @@
                                 d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
                         </svg>
                     </span>
-                    Services Proposés
+                    {{ __('Services Proposés') }}
                 </h2>
             </div>
 
@@ -316,7 +323,7 @@
                 @empty
                     <div
                         class="col-span-full rounded-4xl border border-dashed border-black/10 bg-zinc-50/50 p-12 text-center dark:border-white/10 dark:bg-white/5">
-                        <p class="text-sm font-light text-zinc-500 dark:text-zinc-400">Aucun service pour le moment.
+                        <p class="text-sm font-light text-zinc-500 dark:text-zinc-400">{{ __('Aucun service pour le moment.') }}
                         </p>
                     </div>
                 @endforelse
@@ -325,7 +332,7 @@
             <div class="flex justify-center pt-2">
                 <a href="{{ route('services.index') }}" wire:navigate
                     class="group inline-flex items-center gap-2 rounded-full border border-black/5 bg-zinc-50/50 px-6 py-3 text-sm font-medium text-zinc-900 backdrop-blur-sm transition-all duration-300 ease-out hover:bg-zinc-100 dark:border-white/5 dark:bg-white/5 dark:text-white dark:hover:bg-white/10">
-                    Explorer tous mes services
+                    {{ __('Explorer tous mes services') }}
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
                         stroke="currentColor"
                         class="size-4 transition-transform duration-300 group-hover:translate-x-1">
@@ -350,7 +357,7 @@
                                 d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z" />
                         </svg>
                     </span>
-                    <span class="inline md:inline">Mes Compétences</span>
+                    <span class="inline md:inline">{{ __('Mes Compétences') }}</span>
                 </h2>
             </div>
 
@@ -393,8 +400,8 @@
                 @empty
                     <div
                         class="col-span-full rounded-4xl border border-dashed border-black/10 bg-zinc-50/50 p-8 text-center dark:border-white/10 dark:bg-white/5">
-                        <p class="text-sm font-light text-zinc-500 dark:text-zinc-400">Aucune compétence pour le
-                            moment.</p>
+                        <p class="text-sm font-light text-zinc-500 dark:text-zinc-400">{{ __('Aucune compétence pour le
+                            moment.') }}</p>
                     </div>
                 @endforelse
             </div>
@@ -402,7 +409,7 @@
             <div class="flex justify-center pt-2">
                 <a href="{{ route('skill') }}" wire:navigate
                     class="group inline-flex items-center gap-2 rounded-full border border-black/5 bg-zinc-50/50 px-6 py-3 text-sm font-medium text-zinc-900 backdrop-blur-sm transition-all duration-300 ease-out hover:bg-zinc-100 dark:border-white/5 dark:bg-white/5 dark:text-white dark:hover:bg-white/10">
-                    Parcourir mes compétences
+                    {{ __('Parcourir mes compétences') }}
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
                         stroke="currentColor"
                         class="size-4 transition-transform duration-300 group-hover:translate-x-1">

@@ -20,10 +20,13 @@ class SitemapController extends Controller
         // Pages statiques
         $sitemap->add(Url::create(route('home'))->setPriority(1.0));
         $sitemap->add(Url::create(route('about'))->setPriority(0.8));
+        $sitemap->add(Url::create(route('faq'))->setPriority(0.6));
         $sitemap->add(Url::create(route('services.index'))->setPriority(0.8));
         $sitemap->add(Url::create(route('projects.index'))->setPriority(0.8));
         $sitemap->add(Url::create(route('posts.index'))->setPriority(0.8));
         $sitemap->add(Url::create(route('formations.index'))->setPriority(0.8));
+        $sitemap->add(Url::create(route('skill'))->setPriority(0.7));
+        $sitemap->add(Url::create(route('learners.index'))->setPriority(0.5));
         $sitemap->add(Url::create(route('contact'))->setPriority(0.6));
         $sitemap->add(Url::create(route('gallery'))->setPriority(0.6));
 
@@ -40,13 +43,6 @@ class SitemapController extends Controller
                 ->setPriority(0.7));
         }
 
-        // Services
-        foreach (Service::active()->get() as $service) {
-            $sitemap->add(Url::create(route('services.show', $service))
-                ->setLastModificationDate($service->updated_at)
-                ->setChangeFrequency(Url::CHANGE_FREQUENCY_MONTHLY)
-                ->setPriority(0.7));
-        }
         // Services
         foreach (Service::active()->get() as $service) {
             $sitemap->add(Url::create(route('services.show', $service))

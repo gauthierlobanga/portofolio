@@ -3,8 +3,7 @@
     <footer class="mb-2 flex items-center justify-between">
         <div class="flex items-center gap-4">
             <div class="flex items-center gap-2 sm:gap-4">
-                <flux:avatar circle alt="{{ $comment->user?->name ?? 'Anonyme' }}"
-                    src="{{ $comment->user?->avatar_url ?? 'https://ui-avatars.com/api/?name=' . urlencode($comment->user?->name ?? 'Anonyme') . '&background=random' }}" />
+                <x-user-avatar :user="$comment->user" size="size-10" alt="{{ $comment->user?->name ?? 'Utilisateur anonyme' }}" />
 
                 <div class="flex flex-col">
                     <div class="flex items-center gap-1.5">
@@ -12,7 +11,7 @@
                             {{ $comment->user?->name ?? 'Anonyme' }}
                         </span>
                         @if ($isAuthor)
-                            <flux:badge size="sm" color="blue">You</flux:badge>
+                            <flux:badge size="sm" color="blue">{{ __('You') }}</flux:badge>
                         @endif
                     </div>
                     <p class="text-xs text-zinc-500 dark:text-zinc-400">
@@ -46,31 +45,30 @@
                 <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M5 5h5M5 8h2m6-3h2m-5 3h6m2-7H2a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3v5l5-5h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1Z" />
             </svg>
-            Répondre
+            {{ __('Répondre') }}
         </button>
     </div>
 
     {{-- Formulaire de réponse --}}
     <div x-show="$wire.showReplyForm" x-transition.opacity.duration.200ms class="mt-4">
         <div class="flex items-start space-x-3">
-            <flux:avatar circle
-                src="{{ auth()->user()?->avatar_url ?? 'https://ui-avatars.com/api/?name=Anonyme&background=random' }}" />
+            <x-user-avatar :user="auth()->user()" size="size-10" />
             <div class="min-w-0 flex-1">
                 <textarea wire:model="replyContent"
                     class="w-full rounded border border-zinc-200 bg-white p-2 text-sm focus:border-emerald-400 focus:ring-1 focus:ring-emerald-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:focus:border-emerald-500 dark:focus:ring-emerald-500/20"
-                    rows="2" placeholder="Écrivez une réponse..."></textarea>
+                    rows="2" placeholder="{{ __('Écrivez une réponse...') }}"></textarea>
                 <button wire:click="addReply" wire:loading.attr="disabled"
                     class="mt-2 inline-flex items-center rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50 dark:bg-emerald-500 dark:hover:bg-emerald-600">
-                    Répondre
+                    {{ __('Répondre') }}
                 </button>
             </div>
         </div>
     </div>
 
     {{-- Réponses --}}
-    @if ($comment->replies->isNotEmpty())
+    @if ($comment->approvedReplies->isNotEmpty())
         <div class="mt-4 space-y-4">
-            @foreach ($comment->replies as $reply)
+            @foreach ($comment->approvedReplies as $reply)
                 <livewire:comments.comment-item :comment="$reply" :commentableType="$commentableType" :commentableId="$commentableId"
                     :key="$reply->id" />
             @endforeach

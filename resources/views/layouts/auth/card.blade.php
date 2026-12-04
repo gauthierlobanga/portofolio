@@ -5,7 +5,11 @@
     @include('partials.head')
 </head>
 
-<body class="min-h-screen bg-zinc-50 antialiased dark:bg-zinc-950">
+<body class="min-h-screen bg-zinc-50 dark:bg-zinc-950">
+    <div class="fixed right-4 top-4 z-20 sm:right-6 sm:top-6">
+        <x-language-switcher />
+    </div>
+
     {{-- Fond décoratif subtil --}}
     <div class="pointer-events-none fixed inset-0 z-0">
         <div

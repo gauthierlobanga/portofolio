@@ -7,11 +7,11 @@ use Spatie\LaravelSettings\Settings;
 
 class AboutSettings extends Settings
 {
-    public ?string $hero_title = '';
+    public ?string $hero_title = 'Je construis le web moderne et je vous apprends à le maîtriser';
 
     public ?string $hero_subtitle = '';
 
-    public ?string $hero_badge = '';
+    public ?string $hero_badge = 'GauDev · Développement web & formations';
 
     public ?string $service_title = '';
 
@@ -66,6 +66,10 @@ class AboutSettings extends Settings
     public ?string $formation_banner_title = '';
 
     public ?string $formation_banner_subtitle = '';
+
+    public ?string $formation_banner_brand = 'Gaudev Academy';
+
+    public ?string $formation_banner_logo = null;
 
     public ?string $author_home = '';
 
@@ -459,6 +463,38 @@ class AboutSettings extends Settings
     }
 
     public ?string $about_image_url = null;
+
+    public array $about_technologies = [
+        ['name' => 'Laravel', 'logo_url' => 'https://cdn.simpleicons.org/laravel/FF2D20', 'logo_file' => null],
+        ['name' => 'Livewire', 'logo_url' => 'https://cdn.simpleicons.org/livewire/4E56A6', 'logo_file' => null],
+        ['name' => 'React', 'logo_url' => 'https://cdn.simpleicons.org/react/61DAFB', 'logo_file' => null],
+        ['name' => 'Inertia.js', 'logo_url' => 'https://cdn.simpleicons.org/inertia/9553E9', 'logo_file' => null],
+    ];
+
+    public ?string $career_section_title = 'Les étapes qui m’ont mené ici';
+
+    public array $career_timeline = [[
+        'year' => 'Aujourd’hui',
+        'title' => 'Développeur Web Full-Stack & formateur',
+        'description' => 'Développement d’applications Laravel et React, et création d’une plateforme de formation en informatique.',
+    ]];
+
+    public ?string $principles_section_title = 'Trois principes que je garde en tête';
+
+    public array $about_principles = [
+        [
+            'title' => 'Un code propre et durable',
+            'description' => 'Des bases solides, lisibles et testables, pour que vos applications restent faciles à faire évoluer.',
+        ],
+        [
+            'title' => 'La pédagogie avant tout',
+            'description' => 'Expliquer clairement, avancer pas à pas et pratiquer : la méthode que j’applique dans mes formations.',
+        ],
+        [
+            'title' => 'Du pragmatisme',
+            'description' => 'Choisir l’outil adapté au besoin plutôt que la complexité à la mode, pour livrer vite et bien.',
+        ],
+    ];
 
     public static function group(): string
     {

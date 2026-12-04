@@ -1,228 +1,232 @@
 <?php
 
 use App\Models\Faq;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
-use Livewire\Attributes\Transition;
 use Livewire\Component;
 
-new #[Layout('layouts::main')] class extends Component
+new #[Title('Questions fréquentes')] #[Layout('layouts::main')] class extends Component
 {
+    private const TOPICS = [
+        'Présentiel' => ['présentiel', 'session', 'réservation', 'réserver', 'premier jour', 'annuler', 'reporter', 'lieu'],
+        'Évaluations' => ['quiz', 'examen', 'corrig', 'score', 'réussir', 'attestation'],
+        'Paiement' => ['paiement', 'payer', 'facture', 'rembours'],
+        'Compte' => ['compte', 'mot de passe', 'connexion', 'adresse e-mail', 'e-mail'],
+        'Formations en ligne' => ['formation', 'cours', 'mobile', 'inscrire', 'accéder'],
+    ];
+
     #[Url(as: 'q')]
     public string $search = '';
 
-    #[Transition(skip: true)]
-    public function clearSearch(): void
-    {
-        $this->reset('search');
-    }
+    #[Url(as: 'category')]
+    public string $category = 'Toutes';
 
     public function updatedSearch(string $value): void
     {
         $this->search = mb_substr(trim($value), 0, 120);
     }
 
+    public function selectCategory(string $category): void
+    {
+        $this->category = in_array($category, ['Toutes', 'Général', ...array_keys(self::TOPICS)], true)
+            ? $category
+            : 'Toutes';
+    }
+
+    public function clearFilters(): void
+    {
+        $this->reset('search');
+        $this->category = 'Toutes';
+    }
+
     #[Computed]
     public function faqs(): Collection
     {
-        $search = trim($this->search);
+        $search = Str::ascii(mb_strtolower(trim($this->search)));
 
         return Faq::query()
             ->active()
             ->ordered()
-            ->when($search !== '', function (Builder $query) use ($search): void {
-                $term = '%' . $search . '%';
-                $query->where(function (Builder $query) use ($term): void {
-                    $query
-                        ->where('question', 'like', $term)
-                        ->orWhere('answer', 'like', $term);
-                });
+            ->get()
+            ->filter(function (Faq $faq) use ($search): bool {
+                if ($this->category !== 'Toutes' && $this->categoryFor($faq) !== $this->category) {
+                    return false;
+                }
+
+                if ($search === '') {
+                    return true;
+                }
+
+                $content = Str::ascii(mb_strtolower($faq->question.' '.strip_tags($faq->answer)));
+
+                return Str::contains($content, $search);
             })
-            ->get();
+            ->values();
+    }
+
+    /** @return array<string, int> */
+    #[Computed]
+    public function topicCounts(): array
+    {
+        $counts = ['Toutes' => 0, 'Général' => 0];
+
+        foreach (array_keys(self::TOPICS) as $topic) {
+            $counts[$topic] = 0;
+        }
+
+        foreach (Faq::query()->active()->ordered()->get(['id', 'question', 'answer']) as $faq) {
+            $counts['Toutes']++;
+            $counts[$this->categoryFor($faq)]++;
+        }
+
+        return $counts;
+    }
+
+    private function categoryFor(Faq $faq): string
+    {
+        $question = Str::ascii(mb_strtolower($faq->question));
+
+        foreach (self::TOPICS as $topic => $keywords) {
+            foreach ($keywords as $keyword) {
+                if (Str::contains($question, Str::ascii($keyword))) {
+                    return $topic;
+                }
+            }
+        }
+
+        return 'Général';
     }
 
     public function rendering(View $view): void
     {
         $view->title('Questions fréquentes');
+
+        $mainEntities = Faq::query()
+            ->active()
+            ->ordered()
+            ->get()
+            ->map(fn (Faq $faq): array => [
+                '@type' => 'Question',
+                'name' => $faq->formatted_question,
+                'acceptedAnswer' => [
+                    '@type' => 'Answer',
+                    'text' => Str::squish(html_entity_decode(
+                        strip_tags(str_ireplace(['</p>', '</div>', '</li>', '<br>', '<br/>', '<br />'], ' ', $faq->formatted_answer)),
+                        ENT_QUOTES | ENT_HTML5,
+                        'UTF-8',
+                    )),
+                ],
+            ])
+            ->filter(fn (array $entity): bool => filled($entity['acceptedAnswer']['text']))
+            ->values()
+            ->all();
+
         $view->layoutData([
-            'seoDescription' => 'Retrouvez les réponses aux questions fréquentes sur mes services, formations et collaborations.',
+            'seoDescription' => 'Retrouvez les réponses aux questions fréquentes sur les formations, les évaluations, les paiements et votre compte.',
             'seoType' => 'website',
+            'schema' => $mainEntities === [] ? null : [
+                '@context' => 'https://schema.org',
+                '@type' => 'FAQPage',
+                'mainEntity' => $mainEntities,
+            ],
         ]);
     }
 };
 ?>
 
-<div class="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-
-    {{-- ==================== HERO ==================== --}}
-    <section class="relative overflow-hidden border-b border-zinc-200 bg-white py-20 dark:border-zinc-800 dark:bg-zinc-900/40 sm:py-28">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="absolute -left-32 -top-40 h-96 w-96 rounded-full bg-emerald-400/15 blur-3xl"></div>
-            <div class="absolute -bottom-48 -right-24 h-96 w-96 rounded-full bg-teal-400/10 blur-3xl"></div>
-            <div class="absolute inset-0 opacity-40 bg-[linear-gradient(to_right,#a1a1aa18_1px,transparent_1px),linear-gradient(to_bottom,#a1a1aa18_1px,transparent_1px)] bg-size-[32px_32px] mask-[radial-gradient(ellipse_at_center,#000_30%,transparent_75%)]"></div>
+<div class="min-h-screen bg-zinc-50 text-zinc-950 dark:bg-[#050b08] dark:text-[#e8f2ef]">
+    <section class="relative isolate overflow-hidden border-b border-zinc-200 bg-white dark:border-[#1d2a25] dark:bg-[#050b08]">
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+            <div class="absolute inset-0 opacity-50 [background-image:linear-gradient(to_right,rgba(116,145,133,.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(116,145,133,.08)_1px,transparent_1px)] [background-size:48px_48px]"></div>
+            <div class="absolute -right-48 -top-32 hidden size-[42rem] rounded-full border border-zinc-300/50 dark:border-[#1d2a25] lg:block"></div>
+            <div class="absolute -right-16 top-16 hidden size-[27rem] rounded-full border border-emerald-500/30 lg:block"></div>
         </div>
-
-        <div class="relative mx-auto max-w-4xl px-6 text-center lg:px-8">
-            <flux:badge class="border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
-                Centre d'aide
-            </flux:badge>
-            <h1 class="mt-6 text-4xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-6xl">
-                Les réponses aux questions<br class="hidden sm:block"> que vous vous posez
-            </h1>
-            <p class="mx-auto mt-6 max-w-2xl text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-                Explorez les réponses essentielles avant de démarrer une collaboration, une formation ou un nouveau projet.
-            </p>
+        <div class="relative mx-auto max-w-7xl px-5 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-14 lg:px-12">
+            <nav aria-label="{{ __('Fil d’Ariane') }}" class="mb-10 flex items-center gap-3 text-sm text-zinc-500 dark:text-[#8ea39a]">
+                <a href="{{ route('home') }}" wire:navigate class="hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Accueil') }}</a><span aria-hidden="true">/</span><span aria-current="page" class="text-zinc-900 dark:text-[#e8f2ef]">{{ __('FAQ') }}</span>
+            </nav>
+            <div class="max-w-3xl">
+                <p class="inline-flex items-center gap-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400"><span class="h-px w-8 bg-emerald-600 dark:bg-emerald-400" aria-hidden="true"></span>{{ __('Foire aux questions') }}</p>
+                <h1 class="mt-5 text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-zinc-950 dark:text-white sm:text-6xl">{{ __('Les réponses à') }} <span class="text-emerald-600 dark:text-emerald-400">{{ __('vos questions.') }}</span></h1>
+                <p class="mt-5 max-w-2xl text-base leading-8 text-zinc-600 dark:text-[#9aada5] sm:text-lg">Formations, évaluations, paiements, compte&nbsp;: trouvez rapidement des réponses claires aux questions que vous vous posez.</p>
+                <div class="relative mt-7 max-w-2xl">
+                    <svg aria-hidden="true" class="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-zinc-400 dark:text-[#8ea39a]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-4-4"/></svg>
+                    <input id="faq-search-input" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('Rechercher une question ou un sujet…') }}" autocomplete="off" class="h-14 w-full rounded-2xl border border-zinc-200 bg-zinc-50 pl-12 pr-12 text-sm text-zinc-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-[#23332c] dark:bg-[#0c1712] dark:text-white dark:placeholder:text-[#73867e] sm:text-base" aria-label="{{ __('Rechercher dans la FAQ') }}">
+                    <button type="button" wire:click="clearFilters" @if ($search === '' && $category === 'Toutes') hidden @endif class="absolute right-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-zinc-500 transition hover:bg-zinc-200 hover:text-zinc-900 dark:text-[#9aada5] dark:hover:bg-[#1a2a23] dark:hover:text-white" aria-label="{{ __('Effacer la recherche et les filtres') }}">×</button>
+                </div>
+            </div>
         </div>
     </section>
 
-    {{-- ==================== SECTION LISTE FAQ ==================== --}}
-    <section class="px-5 py-8 xs:px-8 md:p-10 mx-auto max-w-4xl lg:px-12">
-
-        {{-- Barre de recherche (même pattern que Skills/Projets/Formations) --}}
-        <div class="mb-6" x-data="{}">
-            <section class="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center" role="search">
-
-                {{-- Bouton Reset (apparaît si recherche active) --}}
-                <div x-show="$wire.search !== ''" x-cloak
-                    x-transition:enter="transition ease-out duration-200"
-                    x-transition:enter-start="opacity-0 scale-95"
-                    x-transition:enter-end="opacity-100 scale-100"
-                    x-transition:leave="transition ease-in duration-150"
-                    x-transition:leave-start="opacity-100 scale-100"
-                    x-transition:leave-end="opacity-0 scale-95"
-                    class="flex items-center">
-                    <div class="px-1">
-                        <svg class="h-px w-5 text-zinc-300 dark:text-zinc-600" viewBox="0 0 20 1" fill="none">
-                            <line stroke="currentColor" y1="0.5" x2="20" y2="0.5" stroke-dasharray="4 4" />
-                        </svg>
-                    </div>
-                    <button type="button" wire:click="clearSearch"
-                        class="group inline-flex h-10 items-center justify-center gap-1.5 border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-600 shadow-sm transition-all duration-300 ease-out hover:border-red-300 hover:bg-red-50 hover:text-red-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:border-red-800 dark:hover:bg-red-900/20 dark:hover:text-red-400 active:scale-[0.97]">
-                        <svg class="size-4 transition-transform duration-300 group-hover:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                        <span>Réinitialiser</span>
-                    </button>
-                </div>
-
-                {{-- Champ de recherche --}}
-                <div class="relative flex grow items-center">
-                    {{-- Icône loupe --}}
-                    <div class="pointer-events-none absolute left-3.5 flex items-center" aria-hidden="true">
-                        <svg class="size-4 text-zinc-400 dark:text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                        </svg>
-                    </div>
-
-                    <input
-                        type="search"
-                        wire:model.live.debounce.300ms="search"
-                        placeholder="Rechercher une question, un mot-clé…"
-                        autocomplete="off"
-                        spellcheck="false"
-                        class="h-10 w-full border border-zinc-200 bg-white pl-9 pr-9 text-sm text-zinc-900 placeholder-zinc-400 shadow-sm outline-none transition-all duration-200 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder-zinc-500 dark:focus:border-emerald-500 dark:focus:ring-emerald-500/20"
-                        id="faq-search-input"
-                        aria-label="Rechercher dans la FAQ"
-                    >
-
-                    {{-- Spinner de chargement --}}
-                    <div wire:loading wire:target="search"
-                        class="pointer-events-none absolute right-3 flex items-center" aria-hidden="true">
-                        <svg class="size-4 animate-spin text-emerald-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                        </svg>
-                    </div>
-                    {{-- Icône clear quand texte présent et pas en loading --}}
-                    <div wire:loading.remove wire:target="search"
-                        x-show="$wire.search !== ''" x-cloak
-                        class="pointer-events-none absolute right-3 flex items-center" aria-hidden="true">
-                        <svg class="size-3.5 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </div>
-                </div>
-            </section>
+    <nav aria-label="{{ __('Pages d’aide') }}" class="border-b border-zinc-200 dark:border-[#1d2a25]">
+        <div class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-5 sm:px-8 lg:px-12">
+            @foreach ([['help.center', 'Centre d’aide'], ['faq', 'FAQ'], ['support', 'Support'], ['community', 'Communauté']] as [$routeName, $label])
+                <a href="{{ route($routeName) }}" wire:navigate @if ($routeName === 'faq') aria-current="page" @endif class="shrink-0 border-b-2 px-4 py-4 text-sm font-semibold transition {{ $routeName === 'faq' ? 'border-emerald-500 text-zinc-950 dark:text-white' : 'border-transparent text-zinc-500 hover:text-emerald-700 dark:text-[#8ea39a] dark:hover:text-emerald-300' }}">{{ $label }}</a>
+            @endforeach
         </div>
+    </nav>
 
-        {{-- En-tête résultats --}}
-        <div class="mb-8 flex items-end justify-between gap-4">
-            <div>
-                <p class="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-600 dark:text-emerald-400">FAQ</p>
-                <h2 class="mt-2 text-2xl font-bold text-zinc-950 dark:text-white sm:text-3xl">
-                    Questions fréquentes
-                </h2>
+    <main class="mx-auto grid max-w-7xl items-start gap-7 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[15rem_minmax(0,1fr)] lg:px-12">
+        <aside class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-[#1d2a25] dark:bg-[#0b1511]">
+            <h2 class="px-3 py-2 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500 dark:text-[#8ea39a]">{{ __('Parcourir par thème') }}</h2>
+            <div class="mt-2 space-y-1">
+                @foreach ($this->topicCounts as $topic => $count)
+                    <button type="button" wire:click="selectCategory(@js($topic))" @if ($category === $topic) aria-current="true" @endif class="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition {{ $category === $topic ? 'bg-emerald-50 text-zinc-950 dark:bg-[#11251c] dark:text-white' : 'text-zinc-600 hover:bg-zinc-100 dark:text-[#9aada5] dark:hover:bg-[#111d17]' }}">
+                        <span>{{ $topic }}</span><span class="font-mono text-xs {{ $category === $topic ? 'text-emerald-700 dark:text-emerald-400' : 'text-zinc-400 dark:text-[#71877d]' }}">{{ $count }}</span>
+                    </button>
+                @endforeach
             </div>
-            <span class="hidden rounded-full border border-zinc-200 bg-white px-3 py-1 text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 sm:inline-flex" wire:loading.class="opacity-50" wire:target="search">
-                {{ $this->faqs->count() }} {{ $this->faqs->count() > 1 ? 'réponses' : 'réponse' }}
-            </span>
-        </div>
 
-        {{-- Liste accordéon --}}
-        <div x-data="{ open: null }" class="space-y-4" wire:loading.class="opacity-60" wire:target="search">
-            @forelse ($this->faqs as $faq)
-                <article
-                    wire:key="faq-{{ $faq->id }}"
-                    class="overflow-hidden rounded border border-zinc-200/80 bg-white transition hover:border-emerald-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-800"
-                >
-                    <button
-                        type="button"
-                        class="flex w-full items-center justify-between gap-6 px-5 py-5 text-left sm:px-7"
-                        @click="open = open === '{{ $faq->id }}' ? null : '{{ $faq->id }}'"
-                        :aria-expanded="open === '{{ $faq->id }}' ? 'true' : 'false'"
-                        aria-controls="faq-answer-{{ $faq->id }}"
-                    >
-                        <span class="text-base font-semibold text-zinc-900 dark:text-white sm:text-lg">
-                            {{ $faq->question }}
-                        </span>
-                        <span
-                            class="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 transition-transform duration-300 dark:bg-emerald-950/50 dark:text-emerald-300"
-                            :class="open === '{{ $faq->id }}' ? 'rotate-45' : ''"
-                            aria-hidden="true"
-                        >
-                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" d="M12 5v14M5 12h14" />
-                            </svg>
-                        </span>
-                    </button>
+            <div class="mt-5 rounded-xl border border-emerald-800/20 bg-emerald-50 p-4 dark:border-emerald-500/20 dark:bg-[#0c1913]">
+                <span class="grid size-9 place-items-center rounded-lg bg-emerald-100 text-lg text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" aria-hidden="true">✉</span>
+                <h3 class="mt-3 font-semibold">Vous avez encore une question&nbsp;?</h3>
+                <p class="mt-1 text-sm leading-6 text-zinc-600 dark:text-[#91a69d]">Décrivez-nous votre besoin&nbsp;: notre équipe vous orientera vers la bonne réponse.</p>
+                <a href="{{ route('support') }}" wire:navigate class="mt-3 inline-flex text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400">{{ __('Poser une question →') }}</a>
+            </div>
+        </aside>
 
-                    <div
-                        id="faq-answer-{{ $faq->id }}"
-                        x-cloak
-                        x-show="open === '{{ $faq->id }}'"
-                        x-transition:enter="transition ease-out duration-200"
-                        x-transition:enter-start="opacity-0 -translate-y-2"
-                        x-transition:enter-end="opacity-100 translate-y-0"
-                        x-transition:leave="transition ease-in duration-150"
-                        x-transition:leave-start="opacity-100 translate-y-0"
-                        x-transition:leave-end="opacity-0 -translate-y-2"
-                        class="border-t border-zinc-100 px-5 pb-6 pt-5 dark:border-zinc-800 sm:px-7"
-                    >
-                        <div class="prose prose-zinc max-w-none text-sm leading-7 dark:prose-invert sm:text-base">
-                            {!! $faq->formatted_answer !!}
+        <section class="min-w-0" aria-labelledby="faq-list-heading" wire:loading.class="opacity-60" wire:target="search,selectCategory">
+            <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <p class="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">{{ $category === 'Toutes' ? 'Base de connaissances' : $category }}</p>
+                    <h2 id="faq-list-heading" class="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{{ $search === '' ? 'Toutes les questions' : 'Résultats de recherche' }}</h2>
+                    <p class="mt-2 text-sm text-zinc-500 dark:text-[#8ea39a]">{{ $this->faqs->count() }} {{ $this->faqs->count() === 1 ? 'réponse disponible' : 'réponses disponibles' }}</p>
+                </div>
+                @if ($this->faqs->isNotEmpty())
+                    <button type="button" x-data @click="$dispatch('faq-close-all')" class="rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-[#23332c] dark:bg-[#0b1511] dark:text-[#c8d8d0] dark:hover:text-emerald-300">{{ __('Tout replier') }}</button>
+                @endif
+            </div>
+
+            <div x-data="{ open: null }" @faq-close-all.window="open = null" class="divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+                @forelse ($this->faqs as $faq)
+                    <article wire:key="faq-{{ $faq->getKey() }}" class="py-1">
+                        <h3>
+                            <button type="button" class="group flex w-full items-center justify-between gap-5 py-5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-inset" @click="open = open === '{{ $faq->getKey() }}' ? null : '{{ $faq->getKey() }}'" :aria-expanded="open === '{{ $faq->getKey() }}' ? 'true' : 'false'" aria-controls="faq-answer-{{ $faq->getKey() }}">
+                                <span class="font-semibold text-zinc-900 transition-colors group-hover:text-emerald-800 dark:text-white dark:group-hover:text-emerald-300 sm:text-lg">{{ $faq->question }}</span>
+                                <span class="grid size-9 shrink-0 place-items-center rounded-full border border-zinc-200 text-emerald-700 transition-transform dark:border-zinc-700 dark:text-emerald-300" :class="open === '{{ $faq->getKey() }}' ? 'rotate-180' : ''" aria-hidden="true"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg></span>
+                            </button>
+                        </h3>
+                        <div id="faq-answer-{{ $faq->getKey() }}" x-cloak x-show="open === '{{ $faq->getKey() }}'" x-transition class="pb-5 pr-2 sm:pr-12">
+                            <div class="prose prose-zinc max-w-3xl break-words text-sm leading-7 prose-a:font-semibold prose-a:text-emerald-700 prose-a:underline prose-a:decoration-emerald-500/40 prose-a:underline-offset-4 hover:prose-a:decoration-emerald-600 dark:prose-invert dark:prose-a:text-emerald-300 sm:text-base">{!! $faq->formatted_answer !!}</div>
+                        </div>
+                    </article>
+                @empty
+                    <div class="rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-14 text-center dark:border-[#31443b] dark:bg-[#0b1511]">
+                        <span class="mx-auto grid size-12 place-items-center rounded-full bg-zinc-100 text-xl text-emerald-700 dark:bg-[#14241c] dark:text-emerald-300" aria-hidden="true">?</span>
+                        <h3 class="mt-4 text-lg font-semibold">{{ __('Aucune question trouvée') }}</h3>
+                        <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-600 dark:text-[#91a69d]">{{ __('Aucune réponse ne correspond à cette recherche. Essayez un autre mot-clé ou posez votre question à notre équipe.') }}</p>
+                        <div class="mt-5 flex flex-wrap justify-center gap-3">
+                            <button type="button" wire:click="clearFilters" class="rounded-xl border border-zinc-300 px-4 py-2.5 text-sm font-semibold transition hover:border-emerald-500 dark:border-[#31443b]">{{ __('Effacer les filtres') }}</button>
+                            <a href="{{ route('support') }}" wire:navigate class="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700">{{ __('Contacter le support') }}</a>
                         </div>
                     </div>
-                </article>
-            @empty
-                <div class="rounded border border-dashed border-zinc-300 bg-white px-6 py-16 text-center dark:border-zinc-700 dark:bg-zinc-900">
-                    <div class="mx-auto flex size-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-                        <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 9a2.5 2.5 0 1 1 4.7 1.2c-.6.9-1.7 1.2-2.2 2.1-.2.3-.3.7-.3 1.2M12 17.5h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                        </svg>
-                    </div>
-                    <h3 class="mt-4 text-lg font-semibold text-zinc-900 dark:text-white">Aucun résultat</h3>
-                    <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                        Essayez un autre mot-clé ou contactez-moi directement.
-                    </p>
-                    <a href="{{ route('contact') }}" wire:navigate class="mt-6 inline-flex items-center rounded-full bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700">
-                        Poser une question
-                    </a>
-                </div>
-            @endforelse
-        </div>
-    </section>
+                @endforelse
+            </div>
+        </section>
+    </main>
 </div>

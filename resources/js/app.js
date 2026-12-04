@@ -3,6 +3,13 @@ import intersect from "@alpinejs/intersect";
 // Import flowbite locally (avoid CDN / tracking prevention issues)
 import "flowbite";
 import autoAnimate from "@formkit/auto-animate";
+import "./gaudev-logo-ui";
+import "./announcement-countdown";
+import "./learner-dashboard-charts";
+import "./portfolio-analytics-charts";
+import "./trainer-reviewed-submissions-charts";
+import "./trainer-corrections-heatmap";
+import "./submission-code-viewer";
 
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
@@ -20,11 +27,52 @@ globalThis.SplitText = globalThis.SplitText || SplitText;
 globalThis.ScrollTrigger = globalThis.ScrollTrigger || ScrollTrigger;
 globalThis.autoAnimate = globalThis.autoAnimate || autoAnimate;
 
+const userPrefersReducedMotion = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const ensureMainContentSkipTarget = () => {
+    const mainContent =
+        document.querySelector("[data-flux-main]") ||
+        document.querySelector("main");
+
+    if (!mainContent) return;
+
+    mainContent.id = "main-content";
+    mainContent.tabIndex = -1;
+};
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", ensureMainContentSkipTarget, {
+        once: true,
+    });
+} else {
+    ensureMainContentSkipTarget();
+}
+
+document.addEventListener("livewire:navigated", ensureMainContentSkipTarget);
+
 if (typeof window !== "undefined") {
     window.gsap = window.gsap || gsap;
     window.SplitText = window.SplitText || SplitText;
     window.ScrollTrigger = window.ScrollTrigger || ScrollTrigger;
     window.autoAnimate = window.autoAnimate || autoAnimate;
+    window.loadApexCharts = window.loadApexCharts || (() => {
+        let apexChartsPromise;
+
+        return (callback) => {
+            apexChartsPromise ??= import("apexcharts").then(({ default: ApexCharts }) => {
+                window.ApexCharts = window.ApexCharts || ApexCharts;
+
+                return window.ApexCharts;
+            });
+
+            if (typeof callback === "function") {
+                apexChartsPromise.then(callback);
+            }
+
+            return apexChartsPromise;
+        };
+    })();
 }
 
 // Le plugin Intersect doit être enregistré sur l'instance Alpine de Livewire.
@@ -75,7 +123,7 @@ document.addEventListener("alpine:init", () => {
 
 // ---------- Utilitaires sécurisés ----------
 const safeGsapFromTo = (target, fromVars, toVars) => {
-    if (typeof gsap === "undefined") return;
+    if (userPrefersReducedMotion() || typeof gsap === "undefined") return;
     const arr = gsap.utils
         ? gsap.utils.toArray(target)
         : Array.isArray(target)
@@ -86,7 +134,7 @@ const safeGsapFromTo = (target, fromVars, toVars) => {
 };
 
 const safeGsapTo = (target, vars) => {
-    if (typeof gsap === "undefined") return;
+    if (userPrefersReducedMotion() || typeof gsap === "undefined") return;
     const arr = gsap.utils
         ? gsap.utils.toArray(target)
         : Array.isArray(target)
@@ -103,7 +151,11 @@ document.addEventListener("alpine:init", () => {
 
     Alpine.data("buttonAnimation", () => ({
         init() {
-            if (typeof gsap === "undefined" || typeof SplitText === "undefined")
+            if (
+                userPrefersReducedMotion() ||
+                typeof gsap === "undefined" ||
+                typeof SplitText === "undefined"
+            )
                 return;
             const button = this.$el.querySelector("a");
             if (!button) return;
@@ -201,6 +253,7 @@ document.addEventListener("alpine:init", () => {
         editor: null,
         initialCode,
         editorLoaded: false,
+        saveTimeout: null,
 
         init() {
             const loadEditor = () => {
@@ -224,21 +277,20 @@ document.addEventListener("alpine:init", () => {
 
                 this.editor.getSession().on('change', () => {
                     if (this.$wire) {
-                        this.$wire.set(`answers.${this.questionId}`, this.editor.getValue());
+                        clearTimeout(this.saveTimeout);
+                        this.saveTimeout = setTimeout(() => {
+                            this.$wire.set(`answers.${this.questionId}`, this.editor.getValue());
+                        }, 500);
                     }
                 });
             };
 
-            if (typeof window.ace === 'undefined') {
-                const script = document.createElement('script');
-                script.src = 'https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/ace.js';
-                script.onload = loadEditor;
-                script.onerror = () => {
-                    console.error('Ace editor failed to load.');
-                };
-                document.head.appendChild(script);
-            } else {
+            if (typeof window.ace !== 'undefined') {
                 loadEditor();
+            } else {
+                window.loadGaudevAceEditor()
+                    .then(loadEditor)
+                    .catch(() => console.error('Ace editor failed to load.'));
             }
         },
     }));
@@ -274,15 +326,28 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("scrollToTop", () => ({
         show: false,
         hovering: false,
+        updateVisibility: null,
         init() {
-            window.addEventListener(
-                "scroll",
-                () => {
-                    this.show = window.scrollY > 300;
-                },
-                { passive: true },
-            );
-            this.show = window.scrollY > 300;
+            this.updateVisibility = () => {
+                const main = document.querySelector("[data-flux-main]");
+                const scrollTop = Math.max(
+                    window.scrollY || 0,
+                    document.documentElement.scrollTop || 0,
+                    document.body.scrollTop || 0,
+                    main?.scrollTop || 0,
+                );
+
+                this.show = scrollTop > 300;
+            };
+
+            window.addEventListener("scroll", this.updateVisibility, {
+                passive: true,
+            });
+            document.addEventListener("scroll", this.updateVisibility, {
+                capture: true,
+                passive: true,
+            });
+            this.updateVisibility();
 
             this.$nextTick(() => {
                 const button = this.$el.querySelector("button");
@@ -292,6 +357,10 @@ document.addEventListener("alpine:init", () => {
                 const arrow = button.querySelector("svg");
 
                 if (
+                    textWrapper &&
+                    arrow &&
+                    !userPrefersReducedMotion() &&
+                    window.matchMedia("(min-width: 640px)").matches &&
                     typeof window.SplitText !== "undefined" &&
                     typeof window.gsap !== "undefined"
                 ) {
@@ -351,8 +420,19 @@ document.addEventListener("alpine:init", () => {
                 }
             });
         },
+        destroy() {
+            if (!this.updateVisibility) return;
+
+            window.removeEventListener("scroll", this.updateVisibility);
+            document.removeEventListener("scroll", this.updateVisibility, true);
+        },
         scrollToTop() {
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            const behavior = userPrefersReducedMotion() ? "auto" : "smooth";
+
+            document
+                .querySelector("[data-flux-main]")
+                ?.scrollTo({ top: 0, behavior });
+            window.scrollTo({ top: 0, behavior });
         },
     }));
 
@@ -366,6 +446,7 @@ document.addEventListener("alpine:init", () => {
                 const arrow = link.querySelector("svg");
 
                 if (
+                    !userPrefersReducedMotion() &&
                     typeof window.SplitText !== "undefined" &&
                     typeof window.gsap !== "undefined"
                 ) {
@@ -427,7 +508,7 @@ document.addEventListener("alpine:init", () => {
         scrollToBottom() {
             window.scrollTo({
                 top: document.body.scrollHeight,
-                behavior: "smooth",
+                behavior: userPrefersReducedMotion() ? "auto" : "smooth",
             });
         },
     }));
@@ -501,6 +582,7 @@ document.addEventListener("alpine:init", () => {
         init() {
             this.$nextTick(() => {
                 if (
+                    userPrefersReducedMotion() ||
                     typeof gsap === "undefined" ||
                     typeof ScrollTrigger === "undefined"
                 ) {
@@ -574,7 +656,7 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("footerCitationReveal", () => ({
         init() {
             this.$nextTick(() => {
-                if (typeof gsap === "undefined") {
+                if (userPrefersReducedMotion() || typeof gsap === "undefined") {
                     return;
                 }
 
@@ -619,6 +701,7 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("returnToTopButton", () => ({
         init() {
             if (
+                userPrefersReducedMotion() ||
                 typeof gsap === "undefined" ||
                 typeof SplitText === "undefined"
             ) {
@@ -663,13 +746,16 @@ document.addEventListener("alpine:init", () => {
             button.addEventListener("mouseleave", () => tl.reverse());
         },
         scrollToTop() {
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            window.scrollTo({
+                top: 0,
+                behavior: userPrefersReducedMotion() ? "auto" : "smooth",
+            });
         },
     }));
 
     Alpine.data("hoverStatsCard", () => ({
         init() {
-            if (typeof gsap === "undefined") {
+            if (userPrefersReducedMotion() || typeof gsap === "undefined") {
                 return;
             }
 
@@ -725,7 +811,7 @@ document.addEventListener("alpine:init", () => {
 
     Alpine.data("rotatingBadge", () => ({
         init() {
-            if (typeof gsap === "undefined") {
+            if (userPrefersReducedMotion() || typeof gsap === "undefined") {
                 return;
             }
 
@@ -784,7 +870,7 @@ document.addEventListener("alpine:init", () => {
 
     Alpine.data("buttonTextReveal", () => ({
         init() {
-            if (typeof gsap === "undefined") return;
+            if (userPrefersReducedMotion() || typeof gsap === "undefined") return;
             const link = this.$el.querySelector("a");
             if (!link) return;
 
@@ -844,6 +930,8 @@ document.addEventListener("alpine:init", () => {
 
     Alpine.data("autoAnimateGrid", () => ({
         init() {
+            if (userPrefersReducedMotion()) return;
+
             if (
                 typeof Alpine === "undefined" ||
                 typeof Alpine.autoAnimate === "undefined"
@@ -961,6 +1049,12 @@ document.addEventListener("alpine:init", () => {
         },
         animate() {
             if (!this.parsedTarget || this.count) return;
+            if (userPrefersReducedMotion()) {
+                this.count = this.parsedTarget;
+
+                return;
+            }
+
             const start = performance.now();
             const duration = 1100;
             const target = this.parsedTarget;
@@ -1160,6 +1254,7 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("teamMemberGrid", () => ({
         init() {
             if (
+                userPrefersReducedMotion() ||
                 typeof gsap === "undefined" ||
                 typeof ScrollTrigger === "undefined"
             ) {
@@ -1209,7 +1304,7 @@ document.addEventListener("alpine:init", () => {
 
     Alpine.data("HeroReveal", () => ({
         init() {
-            if (typeof gsap === "undefined") return;
+            if (userPrefersReducedMotion() || typeof gsap === "undefined") return;
 
             const refs = this.$refs;
             if (
@@ -1383,6 +1478,7 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("homeHeroReveal", () => ({
         init() {
             if (
+                userPrefersReducedMotion() ||
                 typeof gsap === "undefined" ||
                 typeof SplitText === "undefined" ||
                 typeof ScrollTrigger === "undefined"
@@ -1469,6 +1565,7 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("aboutHeroReveal", () => ({
         init() {
             if (
+                userPrefersReducedMotion() ||
                 typeof gsap === "undefined" ||
                 typeof SplitText === "undefined" ||
                 typeof ScrollTrigger === "undefined"
@@ -1555,6 +1652,7 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("aboutQuoteReveal", () => ({
         init() {
             if (
+                userPrefersReducedMotion() ||
                 typeof gsap === "undefined" ||
                 typeof ScrollTrigger === "undefined"
             )
@@ -1663,6 +1761,7 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("serviceHeroReveal", () => ({
         init() {
             if (
+                userPrefersReducedMotion() ||
                 typeof gsap === "undefined" ||
                 typeof SplitText === "undefined" ||
                 typeof ScrollTrigger === "undefined"
@@ -1719,6 +1818,7 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("projectShowHeroReveal", () => ({
         init() {
             if (
+                userPrefersReducedMotion() ||
                 typeof gsap === "undefined" ||
                 typeof SplitText === "undefined" ||
                 typeof ScrollTrigger === "undefined"
@@ -1824,7 +1924,11 @@ const registerCookieConsentAlpineData = () => {
                 };
                 bindEntangle();
 
-                if (this.show && typeof window.gsap !== "undefined") {
+                if (
+                    this.show &&
+                    !userPrefersReducedMotion() &&
+                    typeof window.gsap !== "undefined"
+                ) {
                     const banner = this.$refs.banner;
                     if (banner) {
                         window.gsap.set(banner, { yPercent: 120, opacity: 0 });
@@ -1844,6 +1948,7 @@ const registerCookieConsentAlpineData = () => {
                     if (
                         !value &&
                         this.$refs.banner &&
+                        !userPrefersReducedMotion() &&
                         typeof window.gsap !== "undefined"
                     ) {
                         window.gsap.to(this.$refs.banner, {
@@ -1856,7 +1961,12 @@ const registerCookieConsentAlpineData = () => {
                 });
  
                 this.$watch("preferences", (value) => {
-                    if (typeof window.gsap === "undefined") return;
+                    if (
+                        userPrefersReducedMotion() ||
+                        typeof window.gsap === "undefined"
+                    ) {
+                        return;
+                    }
                     const modal = this.$refs.modal;
                     const backdrop = this.$refs.backdrop;
  
@@ -1913,6 +2023,12 @@ registerCookieConsentAlpineData();
 
 // ---------- Global Pro Animations (Filament style) ----------
 const initGlobalAnimations = () => {
+    if (document.querySelector("[data-no-global-animations]")) return;
+
+    if (userPrefersReducedMotion()) {
+        return;
+    }
+
     if (
         typeof window.gsap === "undefined" ||
         typeof window.ScrollTrigger === "undefined"
@@ -2038,7 +2154,9 @@ const initAnchorSmoothScroll = () => {
                 }
 
                 event.preventDefault();
-                target.scrollIntoView({ behavior: "smooth" });
+                target.scrollIntoView({
+                    behavior: userPrefersReducedMotion() ? "auto" : "smooth",
+                });
             });
         });
 };
@@ -2065,3 +2183,11 @@ if (
 // enregistré le magic $flux. Appeler Alpine.start() ici provoquerait
 // une erreur « $flux is not defined » car Flux n'aurait pas encore
 // enregistré ses plugins Alpine.
+
+/**
+ * Echo exposes an expressive API for subscribing to channels and listening
+ * for events that are broadcast by Laravel. Echo and event broadcasting
+ * allow your team to quickly build robust real-time web applications.
+ */
+
+import './echo';

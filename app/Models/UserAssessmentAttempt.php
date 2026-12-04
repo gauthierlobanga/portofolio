@@ -12,6 +12,8 @@ class UserAssessmentAttempt extends Model
 {
     use HasFactory, HasUuids;
 
+    public const LEARNER_ANALYTICS_CACHE_PREFIX = 'learner_analytics:user:';
+
     protected $fillable = [
         'user_id',
         'assessment_id',
@@ -20,6 +22,7 @@ class UserAssessmentAttempt extends Model
         'completed_at',
         'score',
         'passed',
+        'feedback',
     ];
 
     protected function casts(): array
@@ -27,6 +30,7 @@ class UserAssessmentAttempt extends Model
         return [
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
+            'score' => 'decimal:2',
             'passed' => 'boolean',
         ];
     }
@@ -53,28 +57,35 @@ class UserAssessmentAttempt extends Model
 
     public function recalculateScore(): void
     {
-        $attempt = $this->loadMissing(['assessment.questions', 'answers']);
+        $this->refresh();
+
+        if (! in_array($this->status, ['completed', 'graded'], true)) {
+            return;
+        }
+
+        $this->loadMissing(['assessment.questions', 'answers.question']);
 
         $totalPossible = $this->assessment->questions->sum('points');
-        $awarded = $this->answers->sum(fn ($answer) => $answer->points_awarded ?? 0);
-        $percentage = $totalPossible > 0 ? round(($awarded / $totalPossible) * 100, 2) : 0.0;
-        $passed = $this->assessment->passing_score !== null ? $percentage >= $this->assessment->passing_score : false;
-        $hasPendingCode = $this->codeSubmissions()->whereIn('status', ['pending', 'running'])->exists();
+        $awarded = $this->answers->sum(function (UserAssessmentAnswer $answer): float {
+            $questionPoints = (float) ($answer->question?->points ?? 0);
+            $pointsAwarded = (float) ($answer->points_awarded ?? 0);
 
-        $this->update([
+            return min($questionPoints, max(0, $pointsAwarded));
+        });
+        $percentage = $totalPossible > 0 ? round(($awarded / $totalPossible) * 100, 2) : 0.0;
+        $hasUngradedAnswers = $this->answers->count() < $this->assessment->questions->count()
+            || $this->answers->contains(
+                fn (UserAssessmentAnswer $answer): bool => $answer->is_correct === null,
+            );
+        $isGraded = ! $hasUngradedAnswers;
+        $passed = $isGraded
+            && $percentage >= $this->assessment->passing_score;
+
+        $this->forceFill([
             'score' => $percentage,
             'passed' => $passed,
-            'status' => $hasPendingCode ? 'completed' : 'graded',
-        ]);
-
-        if ($passed && $this->assessment->formation_module_id) {
-            UserModuleProgress::updateOrCreate(
-                [
-                    'user_id' => $this->user_id,
-                    'formation_module_id' => $this->assessment->formation_module_id,
-                ],
-                ['is_completed' => true, 'completed_at' => now()]
-            );
-        }
+            'status' => $isGraded ? 'graded' : 'completed',
+            'completed_at' => $this->completed_at ?? now(),
+        ])->save();
     }
 }

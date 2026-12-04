@@ -1,6 +1,6 @@
 {{-- resources/views/livewire/formation-list.blade.php --}}
-<div class="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-    <section x-cloak id="scroll-to-reference" aria-label="Recherche et filtres des formations"
+<div data-home-section="formations" class="min-h-screen bg-zinc-50 dark:bg-zinc-950">
+    <section x-cloak id="scroll-to-reference" aria-label="{{ __('Recherche et filtres des formations') }}"
         class="scroll-mt-11 px-5 py-8 xs:px-8 md:p-10 mx-auto max-w-7xl lg:px-12">
 
         {{-- En‑tête --}}
@@ -18,7 +18,7 @@
         {{-- Grille des formations --}}
         <div wire:loading.class="opacity-50 pointer-events-none"
             class="mt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 items-start gap-7 transition-opacity duration-300 no-animate"
-            aria-label="Liste des formations">
+            aria-label="{{ __('Liste des formations') }}">
             @forelse ($this->formations as $formation)
                 <a href="{{ route('formations.show', $formation) }}" wire:navigate
                     class="group relative flex flex-col border rounded-md border-zinc-200/50 bg-white transition-all duration-500 ease-out
@@ -89,7 +89,7 @@
                     <div class="flex h-11 items-stretch text-sm font-medium">
                         <div
                             class="inline-flex grow items-center justify-between gap-3 px-4 bg-emerald-50 text-emerald-700 transition-all duration-300 ease-out group-hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-300 dark:group-hover:bg-emerald-900/30">
-                            <span>En savoir plus</span>
+                            <span>{{ __('En savoir plus') }}</span>
                             <span class="transition duration-300 ease-out group-hover:translate-x-1">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3" viewBox="0 0 28 22"
                                     fill="none">
@@ -115,9 +115,9 @@
                                         d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9.5a2 2 0 00-2-2h-2" />
                                 </svg>
                             </div>
-                            <h3 class="text-xl font-bold text-zinc-900 dark:text-white">Aucune formation trouvée</h3>
+                            <h3 class="text-xl font-bold text-zinc-900 dark:text-white">{{ __('Aucune formation trouvée') }}</h3>
                             <p class="mt-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
-                                Essayez d'ajuster votre recherche ou vos filtres.
+                                {{ __('Essayez d\'ajuster votre recherche ou vos filtres.') }}
                             </p>
                             @if ($search || $categorySlug)
                                 <button wire:click="clearFilters"
@@ -126,7 +126,7 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                                     </svg>
-                                    Réinitialiser les filtres
+                                    {{ __('Réinitialiser les filtres') }}
                                 </button>
                             @endif
                         </div>
@@ -141,7 +141,7 @@
                 <div x-data="buttonAnimation" class="rounded-full bg-emerald-200 dark:bg-emerald-900">
                     <a href="{{ route('formations.index') }}" wire:navigate
                         class="group inline-flex w-full items-center justify-between rounded-full font-medium whitespace-nowrap text-stone-900 dark:text-white transition duration-300 ease-out will-change-transform hover:scale-y-102 focus:outline-none focus-visible:ring focus-visible:ring-emerald-500/50 focus-visible:ring-inset h-13 gap-2.5 pr-1.25 pl-5 bg-emerald-200 hover:bg-emerald-100 dark:bg-emerald-900 dark:hover:bg-emerald-800">
-                        <span data-text class="grow">Voir toutes les formations</span>
+                        <span data-text class="grow">{{ __('Voir toutes les formations') }}</span>
                         <div data-icon
                             class="relative isolate grid shrink-0 place-items-center overflow-hidden rounded-full size-11 bg-white text-stone-900 dark:bg-zinc-800 dark:text-zinc-100">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-3.25" viewBox="0 0 28 22" fill="none">

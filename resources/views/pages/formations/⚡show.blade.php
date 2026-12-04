@@ -1,16 +1,30 @@
 <?php
 
+use App\Actions\Analytics\TrackPortfolioEvent;
 use App\Actions\Formations\ChangeFormationRegistrationStatus;
+use App\Actions\Formations\NotifyFormationTeamOfRegistration;
 use App\Actions\Formations\RegisterForFormation;
+use App\Actions\Newsletter\SubscribeToNewsletter;
 use App\Exceptions\Formations\FormationRegistrationException;
+use App\Models\Assessment;
 use App\Models\Formation;
+use App\Models\FormationModule;
+use App\Models\FormationModulePurchase;
 use App\Models\FormationRegistration;
+use App\Models\ModuleProject;
 use App\Models\User;
-use App\Notifications\FormationRegistrationAdminAlert;
+use App\Models\UserAssessmentAttempt;
+use App\Models\UserModuleProgress;
+use App\Notifications\FormationModulePurchaseAdminAlert;
+use App\Notifications\FormationModulePurchaseSubmitted;
 use App\Notifications\FormationRegistrationSubmitted;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -20,45 +34,192 @@ use Livewire\Component;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
-new #[Layout('layouts::main')] class extends Component {
+new #[Layout('layouts::main')] class extends Component
+{
     public Formation $formation;
+
     public $likesCount = 0;
+
     public $isLiked = false;
+
     public $bookmarksCount = 0;
+
+    #[Locked]
     public $isBookmarked = false;
+
+    #[Locked]
+    public int $approvedReviewCount = 0;
+
+    #[Locked]
+    public int $ratedReviewCount = 0;
+
+    #[Locked]
+    public float $averageReviewRating = 0;
+
+    #[Locked]
+    public int $enrolledLearnerCount = 0;
+
     #[Locked]
     public ?string $activeModule = null;
+
     #[Locked]
     public ?string $activeProject = null;
+
     public bool $showRegistrationModal = false;
+
     public string $registrationMessage = '';
+
+    public string $paymentReference = '';
+
     public bool $termsAccepted = false;
+
+    public bool $privacyAccepted = false;
+
+    public bool $newsletterOptIn = false;
+
+    #[Locked]
+    public int $registrationStep = 1;
+
+    public array $registrationDetails = [
+        'first_name' => '',
+        'last_name' => '',
+        'telephone' => '',
+        'city' => '',
+        'country' => '',
+        'level' => 'beginner',
+        'situation' => 'student',
+        'discovery_source' => '',
+        'objective' => '',
+        'has_computer' => true,
+        'accessibility_needs' => false,
+    ];
+
+    public string $paymentPreference = 'full';
+
     public string $registrationSuccessMessage = '';
 
-    public function mount(Formation $formation)
+    public bool $showModulePurchaseModal = false;
+
+    #[Locked]
+    public ?string $purchaseModuleId = null;
+
+    public string $modulePaymentReference = '';
+
+    public bool $modulePurchaseTermsAccepted = false;
+
+    public function mount(Formation $formation): void
     {
-        $this->formation = $formation->load(['category', 'media', 'tags', 'user', 'modules.projects', 'assessments']);
-        $sessionKey = 'viewed_formation_' . $formation->id;
-        if (!session()->has($sessionKey)) {
+        abort_unless($formation->is_active && $formation->published_at?->isPast(), 404);
+
+        $this->formation = $formation;
+        $this->loadFormationRelations();
+        $this->formation->loadCount([
+            'comments as approved_reviews_count' => fn (Builder $query): Builder => $query->approved(),
+            'registrations as enrolled_learners_count' => fn (Builder $query): Builder => $query->withActiveAccess(),
+        ]);
+        $this->approvedReviewCount = (int) $this->formation->approved_reviews_count;
+        $this->enrolledLearnerCount = (int) $this->formation->enrolled_learners_count;
+        $reviewRatings = $this->formation
+            ->comments()
+            ->approved()
+            ->whereNull('parent_id')
+            ->get(['metadata'])
+            ->pluck('metadata')
+            ->map(fn (mixed $metadata): mixed => is_array($metadata) ? $metadata['rating'] ?? null : null)
+            ->filter(fn (mixed $rating): bool => is_numeric($rating) && (int) $rating >= 1 && (int) $rating <= 5)
+            ->values();
+        $this->ratedReviewCount = $reviewRatings->count();
+        $this->averageReviewRating = $reviewRatings->isNotEmpty() ? round((float) $reviewRatings->avg(), 1) : 0;
+        $sessionKey = 'viewed_formation_'.$formation->id;
+        if (! session()->has($sessionKey)) {
             $this->formation->increment('views_count');
             session()->put($sessionKey, true);
         }
+        $user = Auth::user();
+
         if (method_exists($this->formation, 'likes')) {
             $this->likesCount = $this->formation->likes()->count();
-            if ($user = Auth::user()) {
+            if ($user) {
                 $this->isLiked = $this->formation->isLikedBy($user);
-                $this->isBookmarked = $this->formation->isBookmarkedBy($user);
-                $this->bookmarksCount = $this->formation->bookmarkedBy()->count();
             }
         }
+
+        if ($user instanceof User) {
+            $this->isBookmarked = $this->formation->isBookmarkedBy($user);
+            $this->bookmarksCount = $this->formation->bookmarkedBy()->count();
+        }
+
+        $requestedModuleSlug = request()->query('module');
+        $requestedModule = is_string($requestedModuleSlug) ? $this->formation->modules->firstWhere('slug', $requestedModuleSlug) : null;
+
+        if ($requestedModule && $this->canAccessLearningContent && $this->canAccessModuleContent($requestedModule) && ! $this->moduleIsLocked($requestedModule)) {
+            $this->activeModule = (string) $requestedModule->getKey();
+        }
+    }
+
+    public function hydrate(): void
+    {
+        $this->loadFormationRelations();
+    }
+
+    private function loadFormationRelations(): void
+    {
+        $this->formation->load([
+            'category',
+            'media',
+            'tags',
+            'user',
+            'modules' => function (Builder|HasMany $query): void {
+                $query->where('is_active', true);
+            },
+            'modules.skills',
+            'modules.prerequisiteModule',
+            'modules.media',
+            'modules.projects',
+            'modules.assessments' => function (Builder|HasMany $query): void {
+                $query->where('is_active', true);
+            },
+            'assessments' => function (Builder|HasMany $query): void {
+                $query->where('is_active', true);
+            },
+        ]);
+    }
+
+    #[Computed]
+    public function learningObjectives(): Collection
+    {
+        $this->formation->loadMissing([
+            'modules' => function (Builder|HasMany $query): void {
+                $query->where('is_active', true);
+            },
+        ]);
+
+        return $this->formation->modules->flatMap(fn (FormationModule $module): array => is_array($module->objectives) ? $module->objectives : [])->filter(fn (mixed $objective): bool => is_string($objective) && filled($objective))->unique()->take(8)->values();
+    }
+
+    #[Computed]
+    public function learningSkills(): Collection
+    {
+        $this->formation->loadMissing([
+            'modules' => function (Builder|HasMany $query): void {
+                $query->where('is_active', true);
+            },
+        ]);
+        $this->formation->modules->loadMissing('skills');
+
+        return $this->formation->modules->flatMap(fn (FormationModule $module): Collection => $module->skills)->unique('id')->take(10)->values();
     }
 
     #[Computed]
     public function pdfs()
     {
+        if (! $this->canAccessLearningContent) {
+            return collect();
+        }
+
         return $this->formation->getMedia('documents', ['mime_type' => 'application/pdf'])->map(
-            fn($media) => [
-                'url' => $media->getUrl(),
+            fn ($media) => [
+                'url' => route('formations.media', [$this->formation->slug, $media->getKey()]),
                 'name' => $media->name ?? ($media->file_name ?? 'Document'),
                 'size' => $media->size,
                 'file_name' => $media->file_name,
@@ -69,7 +230,7 @@ new #[Layout('layouts::main')] class extends Component {
     #[Computed]
     public function hasPdf()
     {
-        return $this->formation->getFirstMedia('documents', ['mime_type' => 'application/pdf']) !== null;
+        return $this->canAccessLearningContent && $this->formation->getFirstMedia('documents', ['mime_type' => 'application/pdf']) !== null;
     }
 
     #[Computed]
@@ -77,7 +238,7 @@ new #[Layout('layouts::main')] class extends Component {
     {
         $user = Auth::user();
 
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             return null;
         }
 
@@ -91,23 +252,215 @@ new #[Layout('layouts::main')] class extends Component {
     }
 
     #[Computed]
+    public function admissionAssessment(): ?Assessment
+    {
+        if (! $this->formation->requires_admission_test) {
+            return null;
+        }
+
+        return $this->formation->admissionAssessment()
+            ->where('formation_id', $this->formation->getKey())
+            ->whereNull('formation_module_id')
+            ->where('type', 'admission')
+            ->first();
+    }
+
+    #[Computed]
+    public function admissionPassed(): bool
+    {
+        $user = Auth::user();
+
+        return $this->formation->hasPassedAdmissionTest($user instanceof User ? $user : null);
+    }
+
+    #[Computed]
+    public function latestAdmissionAttempt(): ?UserAssessmentAttempt
+    {
+        $user = Auth::user();
+        $assessment = $this->admissionAssessment;
+
+        if (! $user instanceof User || ! $assessment) {
+            return null;
+        }
+
+        return $assessment->attempts()
+            ->whereBelongsTo($user, 'user')
+            ->latest('started_at')
+            ->first();
+    }
+
+    #[Computed]
+    public function admissionAttemptsRemaining(): int
+    {
+        $user = Auth::user();
+        $assessment = $this->admissionAssessment;
+
+        if (! $user instanceof User || ! $assessment) {
+            return 0;
+        }
+
+        $attemptCount = $assessment->attempts()
+            ->whereBelongsTo($user, 'user')
+            ->count();
+
+        return max(0, max(1, (int) $assessment->attempts_limit) - $attemptCount);
+    }
+
+    #[Computed]
     public function canRegister(): bool
     {
-        return $this->formation->acceptsRegistrations() && $this->existingRegistration === null;
+        $user = Auth::user();
+
+        return $this->formation->acceptsRegistrations()
+            && $this->formation->hasPassedAdmissionTest($user instanceof User ? $user : null)
+            && (! $this->existingRegistration || ! $this->existingRegistration->isOpen());
+    }
+
+    #[Computed]
+    public function canAccessLearningContent(): bool
+    {
+        return $this->formation->canAccessLearningContent(Auth::user());
+    }
+
+    #[Computed]
+    public function modulePurchases(): Collection
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            return collect();
+        }
+
+        return FormationModulePurchase::query()->where('user_id', $user->getKey())->whereHas('module', fn (Builder $query): Builder => $query->where('formation_id', $this->formation->getKey()))->get()->keyBy('formation_module_id');
+    }
+
+    #[Computed]
+    public function completedModuleIds(): array
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User || ! $this->canAccessLearningContent) {
+            return [];
+        }
+
+        return UserModuleProgress::query()->where('user_id', $user->getKey())->where('status', 'completed')->whereHas('module', fn (Builder $query): Builder => $query->where('formation_id', $this->formation->getKey())->where('is_active', true))->pluck('formation_module_id')->all();
+    }
+
+    #[Computed]
+    public function lockedModuleIds(): array
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User || ! $this->canAccessLearningContent) {
+            return [];
+        }
+
+        $lockedModuleIds = [];
+        $modules = FormationModule::query()->with('prerequisiteModule')->where('formation_id', $this->formation->getKey())->where('is_active', true)->get();
+
+        foreach ($modules as $module) {
+            if (! $module->prerequisite_module_id) {
+                continue;
+            }
+
+            $prerequisite = $module->prerequisiteModule;
+
+            if (! $prerequisite || $prerequisite->formation_id !== $this->formation->getKey()) {
+                $lockedModuleIds[] = $module->getKey();
+
+                continue;
+            }
+
+            if ($prerequisite->is_active && ! in_array($prerequisite->getKey(), $this->completedModuleIds, true)) {
+                $lockedModuleIds[] = $module->getKey();
+            }
+        }
+
+        return $lockedModuleIds;
+    }
+
+    public function moduleIsCompleted(FormationModule $module): bool
+    {
+        return in_array($module->getKey(), $this->completedModuleIds, true);
+    }
+
+    public function startAdmissionTest(): void
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            session()->put('url.intended', route('formations.show', $this->formation->slug));
+            $this->redirectRoute('login');
+
+            return;
+        }
+
+        if (! $user->hasVerifiedEmail()) {
+            $this->redirectRoute('verification.notice');
+
+            return;
+        }
+
+        $assessment = $this->admissionAssessment;
+
+        if (! $assessment || ! $assessment->is_active) {
+            Flux::toast(heading: __('Test indisponible'), text: __('Le test d’admission est momentanément indisponible. Réessayez plus tard.'), variant: 'warning');
+
+            return;
+        }
+
+        $this->redirectRoute('assessments.take', $assessment);
+    }
+
+    public function moduleIsLocked(FormationModule $module): bool
+    {
+        return in_array($module->getKey(), $this->lockedModuleIds, true);
+    }
+
+    public function canAccessModuleContent(FormationModule $module): bool
+    {
+        if ($module->formation_id !== $this->formation->getKey()
+            || ! $module->is_active
+            || ! $this->canAccessLearningContent) {
+            return false;
+        }
+
+        if ((float) ($this->formation->price ?? 0) > 0 || ! $module->is_paid) {
+            return true;
+        }
+
+        $user = Auth::user();
+
+        return $user instanceof User && $user->hasVerifiedEmail() && $this->modulePurchases->get($module->getKey())?->status === FormationModulePurchase::STATUS_PAID;
+    }
+
+    public function moduleIsPaywalled(FormationModule $module): bool
+    {
+        return $module->is_paid && (float) ($this->formation->price ?? 0) <= 0 && ! $this->canAccessModuleContent($module);
+    }
+
+    #[Computed]
+    public function selectedModulePurchase(): ?FormationModulePurchase
+    {
+        if (! $this->selectedModule) {
+            return null;
+        }
+
+        return $this->modulePurchases->get($this->selectedModule->getKey());
     }
 
     public function openRegistration(): void
     {
         $user = Auth::user();
 
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             session()->put('url.intended', url()->current());
             $this->redirectRoute('login');
 
             return;
         }
 
-        if (!$user->hasVerifiedEmail()) {
+        if (! $user->hasVerifiedEmail()) {
             $message = 'Vérifiez votre adresse email avant de vous inscrire.';
             $this->addError('registration', $message);
             Flux::toast(heading: 'Email à vérifier', text: $message, variant: 'warning');
@@ -115,7 +468,15 @@ new #[Layout('layouts::main')] class extends Component {
             return;
         }
 
-        if (!$this->canRegister) {
+        if (! $this->formation->hasPassedAdmissionTest($user)) {
+            $message = __('Réussissez le test d’admission avant de vous inscrire à cette formation.');
+            $this->addError('registration', $message);
+            Flux::toast(heading: __('Test d’admission requis'), text: $message, variant: 'warning');
+
+            return;
+        }
+
+        if (! $this->canRegister) {
             $message = 'Vous ne pouvez pas vous inscrire à cette formation pour le moment.';
             $this->addError('registration', $message);
             Flux::toast(heading: 'Inscription indisponible', text: $message, variant: 'warning');
@@ -126,30 +487,256 @@ new #[Layout('layouts::main')] class extends Component {
         $this->resetValidation();
         $this->registrationSuccessMessage = '';
         $this->registrationMessage = '';
+        $this->paymentReference = '';
         $this->termsAccepted = false;
+        $this->privacyAccepted = false;
+        $this->newsletterOptIn = false;
+        $this->registrationStep = 1;
+        $nameParts = preg_split('/\s+/u', trim($user->name), 2, PREG_SPLIT_NO_EMPTY) ?: [];
+        $this->registrationDetails = [
+            'first_name' => $user->first_name ?: ($nameParts[0] ?? ''),
+            'last_name' => $user->last_name ?: ($nameParts[1] ?? ''),
+            'telephone' => (string) ($user->telephone ?? ''),
+            'city' => '',
+            'country' => '',
+            'level' => 'beginner',
+            'situation' => 'student',
+            'discovery_source' => '',
+            'objective' => '',
+            'has_computer' => true,
+            'accessibility_needs' => false,
+        ];
+        $this->paymentPreference = (float) ($this->formation->price ?? 0) > 0 ? 'full' : 'free';
         $this->showRegistrationModal = true;
     }
 
-    public function register(RegisterForFormation $register): void
+    public function continueRegistration(): void
+    {
+        if ($this->registrationStep === 2) {
+            $this->validate([
+                'registrationDetails.first_name' => ['required', 'string', 'max:100'],
+                'registrationDetails.last_name' => ['required', 'string', 'max:100'],
+                'registrationDetails.telephone' => ['nullable', 'string', 'max:40'],
+                'registrationDetails.city' => ['required', 'string', 'max:120'],
+                'registrationDetails.country' => ['required', 'string', 'max:100'],
+            ]);
+        }
+
+        if ($this->registrationStep === 3) {
+            $this->validate([
+                'registrationDetails.level' => ['required', 'in:beginner,intermediate,advanced'],
+                'registrationDetails.situation' => ['required', 'in:student,employee,freelance,job_seeker,other'],
+                'registrationDetails.discovery_source' => ['nullable', 'in:search,social,recommendation,blog,other'],
+                'registrationDetails.objective' => ['nullable', 'string', 'max:500'],
+                'registrationDetails.has_computer' => ['required', 'boolean'],
+                'registrationDetails.accessibility_needs' => ['required', 'boolean'],
+            ]);
+        }
+
+        $this->resetValidation();
+        $this->transition(type: 'forward');
+        $this->registrationStep = min(4, $this->registrationStep + 1);
+    }
+
+    public function previousRegistrationStep(): void
+    {
+        $this->resetValidation();
+        $this->transition(type: 'backward');
+        $this->registrationStep = max(1, $this->registrationStep - 1);
+    }
+
+    public function openModulePurchase(string $moduleId): void
+    {
+        $module = $this->formation->modules->firstWhere('id', $moduleId);
+
+        if (! $module instanceof FormationModule || ! $module->is_active) {
+            abort(404);
+        }
+
+        $this->activeModule = $module->getKey();
+        $this->activeProject = null;
+
+        if ($this->moduleIsLocked($module)) {
+            Flux::toast(heading: 'Étape verrouillée', text: 'Terminez le module prérequis avant de continuer.', variant: 'warning');
+
+            return;
+        }
+
+        if ((float) ($this->formation->price ?? 0) > 0) {
+            $this->openRegistration();
+
+            return;
+        }
+
+        if (! $module->is_paid || (float) ($module->price ?? 0) <= 0) {
+            $this->setModule($moduleId);
+
+            return;
+        }
+
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            session()->put('url.intended', url()->current());
+            $this->redirectRoute('login');
+
+            return;
+        }
+
+        if (! $user->hasVerifiedEmail()) {
+            Flux::toast(heading: 'Email à vérifier', text: 'Vérifiez votre adresse email pour acheter un module.', variant: 'warning');
+
+            return;
+        }
+
+        if ($this->canAccessModuleContent($module)) {
+            return;
+        }
+
+        $registration = $this->existingRegistration;
+
+        if (! $registration) {
+            $this->openRegistration();
+
+            return;
+        }
+
+        if ($registration->status !== FormationRegistration::STATUS_APPROVED || $registration->payment_status !== FormationRegistration::PAYMENT_FREE) {
+            Flux::toast(heading: 'Inscription requise', text: 'Votre inscription gratuite doit être approuvée avant de demander l’accès à un module premium.', variant: 'warning');
+
+            return;
+        }
+
+        if (blank($this->formation->payment_instructions)) {
+            Flux::toast(heading: 'Paiement non configuré', text: 'Les instructions de paiement de cette formation ne sont pas encore disponibles.', variant: 'warning');
+
+            return;
+        }
+
+        $purchase = $this->modulePurchases->get($module->getKey());
+        $this->purchaseModuleId = $module->getKey();
+        $this->modulePaymentReference = $purchase?->payment_reference ?? '';
+        $this->modulePurchaseTermsAccepted = false;
+        $this->resetValidation(['modulePaymentReference', 'modulePurchaseTermsAccepted']);
+        $this->showModulePurchaseModal = true;
+    }
+
+    public function requestModulePurchase(): void
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof User && $user->hasVerifiedEmail() && $this->formation->canAccessLearningContent($user), 403);
+
+        $module = $this->formation->modules->firstWhere('id', $this->purchaseModuleId);
+        abort_unless($module instanceof FormationModule && $module->is_active && $module->is_paid && (float) ($module->price ?? 0) > 0 && (float) ($this->formation->price ?? 0) <= 0 && filled($this->formation->payment_instructions), 404);
+
+        abort_if($this->moduleIsLocked($module), 403);
+
+        $validated = $this->validate(
+            [
+                'modulePaymentReference' => ['required', 'string', 'max:255'],
+                'modulePurchaseTermsAccepted' => ['accepted'],
+            ],
+            [
+                'modulePaymentReference.required' => 'Saisissez la référence du virement ou du paiement mobile.',
+                'modulePurchaseTermsAccepted.accepted' => 'Acceptez les conditions d’achat pour envoyer la demande.',
+            ],
+        );
+
+        $purchase = DB::transaction(function () use ($module, $user, $validated): FormationModulePurchase {
+            $lockedFormation = Formation::query()->lockForUpdate()->findOrFail($this->formation->getKey());
+
+            abort_unless($lockedFormation->is_active && $lockedFormation->published_at?->isPast() && (float) ($lockedFormation->price ?? 0) <= 0 && filled($lockedFormation->payment_instructions), 404);
+            abort_unless($lockedFormation->canAccessLearningContent($user), 403);
+
+            $lockedModule = FormationModule::query()->where('formation_id', $this->formation->getKey())->lockForUpdate()->with('prerequisiteModule')->findOrFail($module->getKey());
+
+            abort_unless($lockedModule->is_active && $lockedModule->is_paid && (float) ($lockedModule->price ?? 0) > 0, 404);
+
+            abort_if(! $lockedModule->prerequisitesSatisfiedFor((string) $user->getKey()), 403);
+
+            $purchase = FormationModulePurchase::query()->where('formation_module_id', $lockedModule->getKey())->where('user_id', $user->getKey())->lockForUpdate()->first();
+
+            if ($purchase?->status === FormationModulePurchase::STATUS_PAID) {
+                return $purchase->load(['module.formation', 'user']);
+            }
+
+            if ($purchase?->status === FormationModulePurchase::STATUS_PENDING) {
+                throw ValidationException::withMessages([
+                    'modulePaymentReference' => 'Votre paiement est déjà en cours de vérification.',
+                ]);
+            }
+
+            $purchaseData = [
+                'user_id' => $user->getKey(),
+                'status' => FormationModulePurchase::STATUS_PENDING,
+                'amount' => $lockedModule->price,
+                'currency' => $lockedFormation->currency ?: 'EUR',
+                'payment_reference' => trim($validated['modulePaymentReference']),
+                'terms_accepted_at' => now(),
+                'approved_at' => null,
+                'admin_notes' => null,
+            ];
+
+            if ($purchase) {
+                $purchase->fill($purchaseData)->save();
+            } else {
+                $purchase = $lockedModule->purchases()->create($purchaseData);
+            }
+
+            return $purchase->load(['module.formation', 'user']);
+        }, attempts: 3);
+
+        unset($this->modulePurchases, $this->selectedModulePurchase);
+
+        if ($purchase->status === FormationModulePurchase::STATUS_PAID) {
+            Flux::toast(heading: 'Module déjà débloqué', text: 'Vous avez déjà accès à ce contenu.', variant: 'success');
+
+            return;
+        }
+
+        $user->notify(new FormationModulePurchaseSubmitted($purchase));
+
+        User::query()->whereHas('roles', fn (Builder $query): Builder => $query->whereIn('name', ['super_admin', 'admin', 'Manager']))->get()->each(fn (User $admin): mixed => $admin->notify(new FormationModulePurchaseAdminAlert($purchase)));
+
+        $this->showModulePurchaseModal = false;
+        $this->modulePurchaseTermsAccepted = false;
+        Flux::toast(heading: 'Paiement à vérifier', text: 'Votre référence a été transmise. Le module sera ouvert après vérification.', variant: 'success', duration: 7000);
+    }
+
+    public function register(RegisterForFormation $register, TrackPortfolioEvent $trackPortfolioEvent): void
     {
         $user = Auth::user();
 
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             $this->openRegistration();
 
             return;
         }
 
         try {
-            $this->validate(
-                [
-                    'registrationMessage' => ['nullable', 'string', 'max:2000'],
-                    'termsAccepted' => ['accepted'],
-                ],
-                [
-                    'termsAccepted.accepted' => 'Vous devez accepter les conditions d’inscription.',
-                ],
-            );
+            $isPaidFormation = (float) ($this->formation->price ?? 0) > 0;
+            $validated = $this->validate([
+                'registrationDetails.first_name' => ['required', 'string', 'max:100'],
+                'registrationDetails.last_name' => ['required', 'string', 'max:100'],
+                'registrationDetails.telephone' => ['nullable', 'string', 'max:40'],
+                'registrationDetails.city' => ['required', 'string', 'max:120'],
+                'registrationDetails.country' => ['required', 'string', 'max:100'],
+                'registrationDetails.level' => ['required', 'in:beginner,intermediate,advanced'],
+                'registrationDetails.situation' => ['required', 'in:student,employee,freelance,job_seeker,other'],
+                'registrationDetails.discovery_source' => ['nullable', 'in:search,social,recommendation,blog,other'],
+                'registrationDetails.objective' => ['nullable', 'string', 'max:500'],
+                'registrationDetails.has_computer' => ['required', 'boolean'],
+                'registrationDetails.accessibility_needs' => ['required', 'boolean'],
+                'registrationMessage' => ['nullable', 'string', 'max:2000'],
+                'paymentReference' => ['nullable', 'string', 'max:255'],
+                'paymentPreference' => [$isPaidFormation ? 'required' : 'nullable', 'in:'.($isPaidFormation ? 'full,deposit,on_site' : 'free')],
+                'termsAccepted' => ['accepted'],
+                'privacyAccepted' => ['accepted'],
+                'newsletterOptIn' => ['boolean'],
+            ], [
+                'termsAccepted.accepted' => 'Vous devez accepter les conditions de participation.',
+                'privacyAccepted.accepted' => 'Vous devez accepter la politique de confidentialité pour gérer votre inscription.',
+            ]);
         } catch (ValidationException $exception) {
             Flux::toast(heading: 'Formulaire incomplet', text: 'Acceptez les conditions d’inscription pour continuer.', variant: 'warning');
 
@@ -157,7 +744,31 @@ new #[Layout('layouts::main')] class extends Component {
         }
 
         try {
-            $registration = $register($this->formation, $user, $this->registrationMessage, $this->termsAccepted);
+            $validatedDetails = $validated['registrationDetails'];
+            $details = [
+                'first_name' => trim($validatedDetails['first_name']),
+                'last_name' => trim($validatedDetails['last_name']),
+                'telephone' => trim((string) $validatedDetails['telephone']) ?: null,
+                'city' => trim($validatedDetails['city']),
+                'country' => trim($validatedDetails['country']),
+                'level' => $validatedDetails['level'],
+                'situation' => $validatedDetails['situation'],
+                'discovery_source' => $validatedDetails['discovery_source'] ?: null,
+                'objective' => trim((string) $validatedDetails['objective']) ?: null,
+                'has_computer' => (bool) $validatedDetails['has_computer'],
+                'accessibility_needs' => (bool) $validatedDetails['accessibility_needs'],
+                'payment_preference' => $validated['paymentPreference'],
+                'newsletter_opt_in' => (bool) $validated['newsletterOptIn'],
+                'privacy_accepted_at' => now()->toIso8601String(),
+            ];
+            $registration = $register(
+                $this->formation,
+                $user,
+                $validated['registrationMessage'],
+                (bool) $validated['termsAccepted'],
+                $validated['paymentReference'],
+                $details,
+            );
         } catch (FormationRegistrationException $exception) {
             $this->addError('registration', $exception->getMessage());
             Flux::toast(heading: 'Inscription impossible', text: $exception->getMessage(), variant: 'danger');
@@ -165,22 +776,59 @@ new #[Layout('layouts::main')] class extends Component {
             return;
         }
 
-        $user->notify(new FormationRegistrationSubmitted($registration));
+        $user->forceFill([
+            'first_name' => $details['first_name'],
+            'last_name' => $details['last_name'],
+            'telephone' => $details['telephone'],
+        ])->save();
 
-        User::query()->whereHas('roles', fn(Builder $query): Builder => $query->whereIn('name', ['super_admin', 'admin', 'Manager']))->get()->each(fn(User $admin): mixed => $admin->notify(new FormationRegistrationAdminAlert($registration)));
+        if ($details['newsletter_opt_in']) {
+            try {
+                app(SubscribeToNewsletter::class)($user->email, 'compte', 'inscription_formation');
+            } catch (Throwable $exception) {
+                Log::warning('La demande de newsletter liée à une inscription n’a pas pu être confirmée.', [
+                    'user_id' => $user->getKey(),
+                    'exception' => $exception::class,
+                ]);
+            }
+        }
+
+        $user->notify(new FormationRegistrationSubmitted($registration));
+        $trackPortfolioEvent('formation_registration', $registration->formation, ['status' => $registration->status]);
+
+        app(NotifyFormationTeamOfRegistration::class)($registration);
 
         $this->showRegistrationModal = false;
-        $this->registrationSuccessMessage = $registration->status === FormationRegistration::STATUS_WAITLISTED ? 'La formation est complète. Votre demande a été ajoutée à la liste d’attente.' : 'Votre demande d’inscription a bien été envoyée.';
-        Flux::toast(heading: $registration->status === FormationRegistration::STATUS_WAITLISTED ? 'Vous êtes sur la liste d’attente' : 'Demande envoyée', text: $this->registrationSuccessMessage, variant: 'success', duration: 7000);
+        $hasImmediateAccess = $registration->status === FormationRegistration::STATUS_APPROVED
+            && in_array($registration->payment_status, [FormationRegistration::PAYMENT_FREE, FormationRegistration::PAYMENT_PAID], true);
+        if ($hasImmediateAccess) {
+            $this->enrolledLearnerCount++;
+        }
+        $this->registrationSuccessMessage = match (true) {
+            $registration->status === FormationRegistration::STATUS_WAITLISTED => 'La formation est complète. Votre demande a été ajoutée à la liste d’attente.',
+            $hasImmediateAccess => 'Votre inscription est confirmée. Vous pouvez commencer la formation dès maintenant.',
+            default => 'Votre demande d’inscription a bien été envoyée. Vous recevrez une notification après son traitement.',
+        };
+        Flux::toast(
+            heading: $registration->status === FormationRegistration::STATUS_WAITLISTED
+                ? 'Vous êtes sur la liste d’attente'
+                : ($hasImmediateAccess ? 'Inscription confirmée' : 'Demande envoyée'),
+            text: $this->registrationSuccessMessage,
+            variant: 'success',
+            duration: 7000,
+        );
         $this->registrationMessage = '';
+        $this->paymentReference = '';
         $this->termsAccepted = false;
+        $this->privacyAccepted = false;
+        $this->newsletterOptIn = false;
     }
 
     public function cancelRegistration(ChangeFormationRegistrationStatus $changeStatus): void
     {
         $registration = $this->existingRegistration;
 
-        if (!$registration?->isOpen()) {
+        if (! $registration?->isOpen()) {
             $message = 'Cette inscription ne peut plus être annulée.';
             $this->addError('registration', $message);
             Flux::toast(heading: 'Annulation impossible', text: $message, variant: 'danger');
@@ -202,6 +850,11 @@ new #[Layout('layouts::main')] class extends Component {
             '@context' => 'https://schema.org',
             '@type' => 'Course',
             'name' => $this->formation->title,
+            'url' => route('formations.show', $this->formation->slug),
+            'mainEntityOfPage' => [
+                '@type' => 'WebPage',
+                '@id' => route('formations.show', $this->formation->slug),
+            ],
             'image' => [$imageUrl],
             'description' => $description,
             'provider' => ['@type' => 'Person', 'name' => 'Gauthier Lobanga'],
@@ -211,28 +864,102 @@ new #[Layout('layouts::main')] class extends Component {
             'seoImage' => $imageUrl,
             'seoType' => 'article',
             'seoKeywords' => $this->formation->tags->pluck('name')->toArray(),
-            'schema' => '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>',
+            'schema' => $schema,
         ]);
     }
 
     #[Computed]
     public function activeVideo(): ?\Spatie\MediaLibrary\MediaCollections\Models\Media
     {
-        return null;
+        $module = $this->selectedModule;
+
+        if (! $module || ! $this->formation->canAccessModuleContent($module, Auth::user())) {
+            return null;
+        }
+
+        return $module->getFirstMedia('videos');
     }
 
     #[Computed]
-    public function selectedModule(): ?\App\Models\FormationModule
+    public function selectedModule(): ?FormationModule
     {
         if (blank($this->activeModule)) {
             return null;
         }
 
-        return $this->formation->modules->firstWhere('id', $this->activeModule);
+        $module = $this->formation->modules->firstWhere('id', $this->activeModule);
+
+        $module?->loadMissing(['skills', 'prerequisiteModule', 'projects', 'assessments']);
+
+        return $module;
     }
 
     #[Computed]
-    public function selectedProject(): ?\App\Models\ModuleProject
+    public function selectedModuleAssessments(): Collection
+    {
+        $assessments = $this->selectedModule?->assessments ?? collect();
+        $user = Auth::user();
+
+        if ($assessments->isEmpty()) {
+            return $assessments;
+        }
+
+        if (! $user instanceof User) {
+            return $assessments->map(
+                fn (Assessment $assessment): array => [
+                    'assessment' => $assessment,
+                    'attempt' => null,
+                ],
+            );
+        }
+
+        $latestAttempts = $user->assessmentAttempts()->whereIn('assessment_id', $assessments->modelKeys())->latest('started_at')->get()->unique('assessment_id')->keyBy('assessment_id');
+
+        return $assessments->map(
+            fn (Assessment $assessment): array => [
+                'assessment' => $assessment,
+                'attempt' => $latestAttempts->get($assessment->getKey()),
+            ],
+        );
+    }
+
+    #[Computed]
+    public function canAttemptFormationAssessment(): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof User && $this->formation->canAccessLearningContent($user);
+    }
+
+    public function canAttemptAssessment(Assessment $assessment, ?FormationModule $module = null): bool
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User || ! $assessment->is_active) {
+            return false;
+        }
+
+        if ($assessment->formation_id !== null && $assessment->formation_id !== $this->formation->getKey()) {
+            return false;
+        }
+
+        if ($assessment->formation_module_id !== null) {
+            $module ??= $this->formation->modules->firstWhere('id', $assessment->formation_module_id);
+
+            if (! $module || $module->formation_id !== $this->formation->getKey() || ! $this->formation->canAccessModuleContent($module, $user) || ! $module->prerequisitesSatisfiedFor((string) $user->getKey())) {
+                return false;
+            }
+        }
+
+        if ($assessment->type === 'admission') {
+            return true;
+        }
+
+        return $user->hasVerifiedEmail() && $this->formation->canAccessLearningContent($user) && $this->canAttemptFormationAssessment;
+    }
+
+    #[Computed]
+    public function selectedProject(): ?ModuleProject
     {
         if (blank($this->activeProject)) {
             return null;
@@ -295,6 +1022,7 @@ new #[Layout('layouts::main')] class extends Component {
         return Formation::published()
             ->with(['category', 'media'])
             ->where('id', '!=', $this->formation->id)
+            ->where('delivery_mode', $this->formation->delivery_mode)
             ->where('formation_category_id', $this->formation->formation_category_id)
             ->latest('published_at')
             ->take(3)
@@ -305,7 +1033,7 @@ new #[Layout('layouts::main')] class extends Component {
     public function galleryImages()
     {
         return $this->formation->getMedia('gallery')->map(
-            fn($media) => [
+            fn ($media) => [
                 'url' => $media->hasGeneratedConversion('large') ? $media->getUrl('large') : $media->getUrl(),
                 'medium' => $media->hasGeneratedConversion('card') ? $media->getUrl('card') : $media->getUrl(),
                 'thumb' => $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $media->getUrl(),
@@ -319,9 +1047,13 @@ new #[Layout('layouts::main')] class extends Component {
     #[Computed]
     public function videos()
     {
+        if (! $this->canAccessLearningContent) {
+            return collect();
+        }
+
         return $this->formation->getMedia('videos')->map(
-            fn($media) => [
-                'url' => $media->getUrl(),
+            fn ($media) => [
+                'url' => route('formations.media', [$this->formation->slug, $media->getKey()]),
                 'name' => $media->name ?? $media->file_name,
                 'mime_type' => $media->mime_type,
                 'poster' => $media->getCustomProperty('poster', ''),
@@ -332,16 +1064,16 @@ new #[Layout('layouts::main')] class extends Component {
     #[Computed]
     public function hasVideo()
     {
-        return $this->formation->getFirstMedia('videos') !== null;
+        return $this->canAccessLearningContent && $this->formation->getFirstMedia('videos') !== null;
     }
 
     public function like()
     {
-        if (!method_exists($this->formation, 'likes')) {
+        if (! method_exists($this->formation, 'likes')) {
             return;
         }
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return;
         }
         if ($this->formation->isLikedBy($user)) {
@@ -354,22 +1086,20 @@ new #[Layout('layouts::main')] class extends Component {
         $this->likesCount = $this->formation->likes()->count();
     }
 
-    public function bookmark()
+    public function bookmark(): void
     {
-        if (!method_exists($this->formation, 'bookmarkedBy')) {
-            return;
-        }
         $user = Auth::user();
-        if (!$user) {
-            return;
-        }
+
+        abort_unless($user instanceof User, 401);
+        abort_unless($this->formation->is_active && $this->formation->published_at?->isPast(), 404);
+
         if ($this->formation->isBookmarkedBy($user)) {
-            $this->formation->bookmarkedBy()->detach($user->id);
-            $this->isBookmarked = false;
+            $this->formation->bookmarkedBy()->detach($user->getKey());
         } else {
-            $this->formation->bookmarkedBy()->attach($user->id);
-            $this->isBookmarked = true;
+            $this->formation->bookmarkedBy()->syncWithoutDetaching([$user->getKey()]);
         }
+
+        $this->isBookmarked = $this->formation->isBookmarkedBy($user);
         $this->bookmarksCount = $this->formation->bookmarkedBy()->count();
     }
 
@@ -387,8 +1117,14 @@ new #[Layout('layouts::main')] class extends Component {
         }
 
         $module = $this->formation->modules->firstWhere('id', $moduleId);
-        if (!$module) {
+        if (! $module) {
             $this->addError('module', 'Module introuvable.');
+
+            return;
+        }
+
+        if ($this->moduleIsLocked($module)) {
+            $this->addError('module', 'Terminez d’abord le module prérequis pour débloquer cette étape.');
 
             return;
         }
@@ -396,6 +1132,17 @@ new #[Layout('layouts::main')] class extends Component {
         $this->resetValidation(['module', 'project']);
         $this->activeModule = $moduleId;
         $this->activeProject = null;
+
+        if (! $this->canAccessModuleContent($module)) {
+            if ($module->is_paid && (float) ($this->formation->price ?? 0) <= 0) {
+                $this->openModulePurchase($moduleId);
+            } else {
+                $this->openRegistration();
+            }
+
+            return;
+        }
+
     }
 
     public function setProject(string $projectId): void
@@ -409,8 +1156,14 @@ new #[Layout('layouts::main')] class extends Component {
             }
         }
 
-        if (!$projectModule) {
+        if (! $projectModule) {
             $this->addError('project', 'Projet introuvable.');
+
+            return;
+        }
+
+        if ($this->moduleIsLocked($projectModule)) {
+            $this->addError('project', 'Terminez d’abord le module prérequis pour débloquer ce projet.');
 
             return;
         }
@@ -418,6 +1171,17 @@ new #[Layout('layouts::main')] class extends Component {
         $this->resetValidation(['module', 'project']);
         $this->activeProject = $projectId;
         $this->activeModule = $projectModule->getKey();
+
+        if (! $this->canAccessModuleContent($projectModule)) {
+            if ($projectModule->is_paid && (float) ($this->formation->price ?? 0) <= 0) {
+                $this->openModulePurchase($projectModule->getKey());
+            } else {
+                $this->openRegistration();
+            }
+
+            return;
+        }
+
     }
 
     private function sanitizeRichText(?string $content): string
@@ -426,1139 +1190,299 @@ new #[Layout('layouts::main')] class extends Component {
             return '';
         }
 
-        $config = (new HtmlSanitizerConfig)
-            ->allowSafeElements()
-            ->allowRelativeLinks();
+        $config = new HtmlSanitizerConfig()->allowSafeElements()->allowRelativeLinks();
 
-        return (new HtmlSanitizer($config))->sanitize($content);
+        return new HtmlSanitizer($config)->sanitize($content);
     }
 };
 ?>
 
 <div class="min-h-screen bg-white dark:bg-zinc-950">
-    {{-- Barre de progression --}}
-    <div x-data="pageProgress()" class="fixed top-0 left-0 z-50 h-0.5 w-full bg-zinc-200 dark:bg-zinc-800">
-        <div class="h-full bg-emerald-500 transition-all duration-150" :style="{ width: progress + '%' }"></div>
-    </div>
-
-    {{-- Fil d'Ariane --}}
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
-        <nav aria-label="Fil d'Ariane" class="flex items-center gap-1 text-xs sm:text-sm">
-            <a href="{{ route('home') }}" wire:navigate
-                class="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-zinc-500 transition-all duration-200 hover:bg-emerald-50 hover:text-emerald-600 dark:text-zinc-400 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-400">
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1" />
-                </svg>
-                <span>Accueil</span>
-            </a>
-            <svg class="h-4 w-4 shrink-0 text-zinc-300 dark:text-zinc-600" fill="none" stroke="currentColor"
-                viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-            </svg>
-            <a href="{{ route('formations.index') }}" wire:navigate
-                class="rounded-lg px-2.5 py-1.5 text-zinc-500 transition-all duration-200 hover:bg-emerald-50 hover:text-emerald-600 dark:text-zinc-400 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-400">
-                Formations
-            </a>
-            @if ($formation->category)
-                <svg class="h-4 w-4 shrink-0 text-zinc-300 dark:text-zinc-600" fill="none" stroke="currentColor"
-                    viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                </svg>
-                <a href="{{ route('formations.index', ['cat' => $formation->category->slug]) }}" wire:navigate
-                    class="rounded-lg px-2.5 py-1.5 text-zinc-500 transition-all duration-200 hover:bg-emerald-50 hover:text-emerald-600 dark:text-zinc-400 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-400">
-                    {{ $formation->category->name }}
-                </a>
-            @endif
-        </nav>
-    </div>
-    {{-- ==================== HERO SOBRE – Texte élargi, typo soignée ==================== --}}
-    <section class="relative overflow-hidden bg-white dark:bg-zinc-900 py-16 sm:py-24 lg:py-0">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="grid lg:grid-cols-3 lg:min-h-[60vh] items-center gap-8 lg:gap-12">
-
-                {{-- Colonne gauche : texte (2/3 de la largeur) --}}
-                <div class="lg:col-span-2 order-2 lg:order-1" x-data="{ shown: false }" x-intersect="shown = true">
-                    <div class="w-full max-w-3xl">
-
-                        {{-- Badge catégorie --}}
-                        @if ($formation->category)
-                            <span
-                                class="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 transition-all duration-500"
-                                :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'">
-                                <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-                                {{ $formation->category->name }}
-                            </span>
-                        @endif
-
-                        {{-- Titre --}}
-                        <h1 class="mt-6 text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight tracking-tight text-zinc-900 dark:text-white transition-all duration-700 delay-100"
-                            :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'">
-                            {{ $formation->title }}
-                        </h1>
-
-                        {{-- Sous‑titre éventuel --}}
-                        @if ($formation->subtitle)
-                            <p class="mt-4 text-lg sm:text-xl text-zinc-600 dark:text-zinc-400 leading-relaxed transition-all duration-700 delay-200"
-                                :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'">
-                                {{ $formation->subtitle }}
-                            </p>
-                        @endif
-
-                        {{-- Métadonnées --}}
-                        <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4 text-base text-zinc-600 dark:text-zinc-400 font-medium transition-all duration-700 delay-300"
-                            :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'">
-                            <div class="flex items-center gap-2.5">
-                                <svg class="h-6 w-6 text-emerald-500 shrink-0" fill="none" stroke="currentColor"
-                                    viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                <span>{{ $formation->duration ?? 'Durée non définie' }}</span>
-                            </div>
-                            <div class="flex items-center gap-2.5">
-                                <svg class="h-6 w-6 text-emerald-500 shrink-0" fill="none" stroke="currentColor"
-                                    viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M12 6v12m-6-6h12M4.5 4.5h15A2.25 2.25 0 0121.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75A2.25 2.25 0 014.5 4.5z" />
-                                </svg>
-                                <span>{{ $formation->delivery_mode_label }}</span>
-                            </div>
-                            <div class="flex items-center gap-2.5">
-                                <svg class="h-6 w-6 text-emerald-500 shrink-0" fill="none" stroke="currentColor"
-                                    viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0zM2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                                <span>{{ \Illuminate\Support\Number::format($formation->views_count ?? 0, locale: 'fr') }}
-                                    vues</span>
-                            </div>
-                            @if ($formation->location)
-                                <div class="flex items-center gap-2.5">
-                                    <svg class="h-6 w-6 text-emerald-500 shrink-0" fill="none" stroke="currentColor"
-                                        viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    </svg>
-                                    <span>{{ $formation->location }}</span>
-                                </div>
-                            @endif
-                            @if ($formation->niveau)
-                                <div class="flex items-center gap-2.5">
-                                    <svg class="h-6 w-6 text-emerald-500 shrink-0" fill="none" stroke="currentColor"
-                                        viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M13 10V3L4 14h7v7l9-11h-7z" />
-                                    </svg>
-                                    <span>Niveau {{ $formation->niveau }}</span>
-                                </div>
-                            @endif
-                            @if ($formation->price !== null)
-                                <div class="flex items-center gap-2.5">
-                                    <svg class="h-6 w-6 text-emerald-500 shrink-0" fill="none" stroke="currentColor"
-                                        viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                    </svg>
-                                    <span>{{ \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency, locale: 'fr') }}</span>
-                                </div>
-                            @endif
-                            @if ($formation->capacity !== null)
-                                <div class="flex items-center gap-2.5">
-                                    <svg class="h-6 w-6 text-emerald-500 shrink-0" fill="none" stroke="currentColor"
-                                        viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2m7-8a4 4 0 100-8 4 4 0 000 8zm7-1a4 4 0 10-3-3.465M22 21v-2a4 4 0 00-3-3.87" />
-                                    </svg>
-                                    <span>{{ $this->availableSeats }}
-                                        place{{ $this->availableSeats === 1 ? '' : 's' }}
-                                        disponible{{ $this->availableSeats === 1 ? '' : 's' }}</span>
-                                </div>
-                            @endif
-                        </div>
-
-                        {{-- Boutons d'action --}}
-                        {{-- <div class="mt-10 flex flex-wrap items-center gap-4 transition-all duration-700 delay-500"
-                            :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'">
-                            @if ($this->existingRegistration)
-                                <div class="flex flex-wrap items-center gap-3">
-                                    <span class="inline-flex h-14 items-center rounded-full border border-emerald-200 bg-emerald-50 px-6 text-sm font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-                                        Demande : {{ \App\Models\FormationRegistration::statusOptions()[$this->existingRegistration->status] ?? $this->existingRegistration->status }}
-                                    </span>
-                                    @if ($this->existingRegistration->isOpen())
-                                        <button type="button" wire:click="cancelRegistration"
-                                            wire:confirm="Voulez-vous vraiment annuler cette inscription ?"
-                                            class="inline-flex h-14 items-center justify-center rounded-full border border-zinc-300 px-6 text-sm font-semibold text-zinc-700 transition hover:border-rose-300 hover:text-rose-700 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-rose-700 dark:hover:text-rose-400">
-                                            Annuler l’inscription
-                                        </button>
-                                    @endif
-                                </div>
-                            @elseif ($this->canRegister)
-                                <button type="button" wire:click="openRegistration" @click.prevent="$wire.openRegistration()"
-                                    class="inline-flex h-14 items-center justify-center rounded-full bg-emerald-600 px-8 text-sm font-semibold text-white shadow-lg shadow-emerald-600/20 transition-all duration-300 hover:bg-emerald-700 hover:shadow-emerald-700/30 dark:bg-emerald-500 dark:hover:bg-emerald-600 active:scale-[0.97]">
-                                    Je m'inscris à cette formation
-                                    <svg class="ml-2 h-5 w-5 transition-transform group-hover:translate-x-1" fill="none"
-                                        stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                                            d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                                    </svg>
-                                </button>
-                            @else
-                                <span class="inline-flex h-14 items-center rounded-full border border-zinc-300 px-8 text-sm font-semibold text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
-                                    Inscriptions fermées
-                                </span>
-                            @endif
-                            @if ($errors->has('registration'))
-                                <p class="basis-full text-sm font-medium text-rose-600 dark:text-rose-400">{{ $errors->first('registration') }}</p>
-                            @endif
-                            @if ($registrationSuccessMessage)
-                                <p class="basis-full text-sm font-medium text-emerald-700 dark:text-emerald-400">{{ $registrationSuccessMessage }}</p>
-                            @endif
-                            <a href="#chapitres"
-                                class="inline-flex h-14 items-center justify-center rounded-full border border-zinc-300 bg-white px-8 text-sm font-semibold text-zinc-700 shadow-sm transition-all duration-300 hover:border-emerald-300 hover:text-emerald-700 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-emerald-500 dark:hover:text-emerald-400 active:scale-[0.97]">
-                                Voir le programme
-                                <svg class="ml-2 h-5 w-5 transition-transform group-hover:translate-y-0.5"
-                                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M19 9l-7 7-7-7" />
-                                </svg>
-                            </a>
-                        </div> --}}
-                        {{-- Boutons d'action --}}
-                        <div class="mt-10 flex flex-wrap items-center gap-4 transition-all duration-700 delay-500"
-                            :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'">
-                            @if ($this->existingRegistration)
-                                <div class="flex flex-wrap items-center gap-3">
-                                    <span
-                                        class="inline-flex h-14 items-center rounded-full border border-emerald-200/70 bg-emerald-50/80 backdrop-blur-sm px-6 text-sm font-semibold text-emerald-700 shadow-sm dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-300">
-                                        Demande :
-                                        {{ \App\Models\FormationRegistration::statusOptions()[$this->existingRegistration->status] ?? $this->existingRegistration->status }}
-                                    </span>
-                                    @if ($this->existingRegistration->isOpen())
-                                        <button type="button" wire:click="cancelRegistration"
-                                            wire:confirm="Voulez-vous vraiment annuler cette inscription ?"
-                                            class="inline-flex h-14 items-center justify-center rounded-full border border-zinc-200/70 bg-white/80 backdrop-blur-sm px-6 text-sm font-semibold text-zinc-700 shadow-sm transition-all duration-300 hover:border-rose-300/60 hover:bg-rose-50/80 hover:text-rose-700 dark:border-zinc-700/60 dark:bg-zinc-900/50 dark:text-zinc-300 dark:hover:border-rose-700/60 dark:hover:bg-rose-950/30 dark:hover:text-rose-400">
-                                            Annuler l’inscription
-                                        </button>
-                                    @endif
-                                </div>
-                            @elseif ($this->canRegister)
-                                {{-- Variante fantôme --}}
-                                <button type="button" wire:click="openRegistration"
-                                    @click.prevent="$wire.openRegistration()"
-                                    class="group inline-flex h-14 items-center justify-center rounded-full border border-zinc-300 bg-white/70 px-8 text-sm font-semibold text-zinc-800 shadow-sm backdrop-blur-sm transition-all duration-300 ease-out
-           hover:border-emerald-400 hover:text-emerald-700 hover:shadow-md hover:shadow-emerald-500/10
-           dark:border-zinc-600 dark:bg-zinc-900/50 dark:text-zinc-200 dark:hover:border-emerald-500 dark:hover:text-emerald-400
-           active:scale-[0.97]">
-                                    Je m'inscris à cette formation
-                                    <svg class="ml-2 h-5 w-5 transition-transform duration-300 group-hover:translate-x-1"
-                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                                            d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                                    </svg>
-                                </button>
-                            @else
-                                <span
-                                    class="inline-flex h-14 items-center rounded-full border border-zinc-200/70 bg-white/80 backdrop-blur-sm px-8 text-sm font-semibold text-zinc-500 shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900/50 dark:text-zinc-400">
-                                    Inscriptions fermées
-                                </span>
-                            @endif
-                            @if ($errors->has('registration'))
-                                <p class="basis-full text-sm font-medium text-rose-600 dark:text-rose-400">
-                                    {{ $errors->first('registration') }}</p>
-                            @endif
-                            @if ($registrationSuccessMessage)
-                                <p class="basis-full text-sm font-medium text-emerald-700 dark:text-emerald-400">
-                                    {{ $registrationSuccessMessage }}</p>
-                            @endif
-                            <a href="#chapitres"
-                                class="inline-flex h-14 items-center justify-center rounded-full border border-zinc-200/70 bg-white/80 backdrop-blur-sm px-8 text-sm font-semibold text-zinc-700 shadow-sm transition-all duration-300 hover:border-emerald-300/60 hover:bg-emerald-50/80 hover:text-emerald-700 dark:border-zinc-700/60 dark:bg-zinc-900/50 dark:text-zinc-300 dark:hover:border-emerald-500/60 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-400 active:scale-[0.97]">
-                                Voir le programme
-                                <svg class="ml-2 h-5 w-5 transition-transform duration-300 group-hover:translate-y-0.5"
-                                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M19 9l-7 7-7-7" />
-                                </svg>
-                            </a>
-                        </div>
-
-                        @if (
-                            $this->existingRegistration?->status === \App\Models\FormationRegistration::STATUS_APPROVED &&
-                                $formation->hasOnlineAccess() &&
-                                $formation->online_url)
-                            <div
-                                class="mt-6 rounded-2xl border border-sky-200 bg-sky-50 p-5 text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-100">
-                                <p class="text-sm font-semibold">Votre accès en ligne est disponible</p>
-                                <p class="mt-1 text-sm text-sky-700 dark:text-sky-300">Utilisez ce lien pour rejoindre
-                                    la session à distance.</p>
-                                <a href="{{ $formation->online_url }}" target="_blank" rel="noopener noreferrer"
-                                    class="mt-4 inline-flex items-center rounded-full bg-sky-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-600">
-                                    Rejoindre la formation
-                                    <svg class="ml-2 h-4 w-4" fill="none" stroke="currentColor"
-                                        viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4m-6-10h6m0 0v6m0-6L10 14" />
-                                    </svg>
-                                </a>
-                            </div>
-                        @endif
+    @if ($formation->requires_admission_test)
+        <section class="mx-auto max-w-7xl px-4 pt-5 sm:px-6 sm:pt-7 lg:px-8" aria-labelledby="admission-test-heading">
+            <div class="flex flex-col gap-5 rounded-2xl border border-emerald-700/20 bg-emerald-50/70 p-5 dark:border-emerald-400/20 dark:bg-emerald-950/20 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                <div class="flex min-w-0 items-start gap-4">
+                    <span class="grid size-11 shrink-0 place-items-center rounded-xl border border-emerald-700/20 bg-white text-emerald-800 dark:border-emerald-400/20 dark:bg-zinc-900 dark:text-emerald-300"><flux:icon.academic-cap class="size-5" /></span>
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold uppercase tracking-[0.15em] text-emerald-800 dark:text-emerald-300">{{ __('Étape préalable · admission') }}</p>
+                        <h2 id="admission-test-heading" class="mt-1 text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">{{ __('Validez votre niveau avant l’inscription') }}</h2>
+                        <p class="mt-1 max-w-3xl text-sm leading-6 text-zinc-700 dark:text-zinc-300">{{ __('Cette formation demande la réussite d’une évaluation avant l’inscription et l’ouverture des cours. Niveau attendu :') }} <strong>{{ $formation->niveau ? __($formation->niveau) : __('Tous niveaux') }}</strong>@if ($this->admissionAssessment) · {{ __('Seuil :') }} <strong>{{ number_format((float) $this->admissionAssessment->passing_score, 0) }} %</strong>@endif</p>
                     </div>
                 </div>
 
-                {{-- Colonne droite : image réduite (1/3 de la largeur) --}}
-                <div class="lg:col-span-1 order-1 lg:order-2 flex justify-center lg:justify-end"
-                    x-data="{ shown: false }" x-intersect="shown = true">
-                    <div class="transition-all duration-700 delay-200"
-                        :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'">
-                        @if ($formation->hasMedia('cover'))
-                            <img src="{{ $formation->getFirstMediaUrl('cover') }}" alt="{{ $formation->title }}"
-                                class="w-full max-w-65 sm:max-w-75 lg:max-w-[320px] h-auto object-contain rounded-2xl"
-                                loading="eager" />
-                        @else
-                            <div
-                                class="w-full max-w-65 sm:max-w-75 lg:max-w-[320px] aspect-4/3 flex items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
-                                <svg class="h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                </svg>
-                            </div>
-                        @endif
-                    </div>
-                </div>
-
-            </div>
-        </div>
-    </section>
-
-    {{-- ==================== CONTENU PRINCIPAL AVEC SIDEBAR CHAPITRES ==================== --}}
-    <div id="chapitres" class="mx-auto max-w-8xl px-4 sm:px-6 lg:px-8 py-12 sm:py-20">
-        <div class="grid gap-8 lg:grid-cols-12 lg:gap-8">
-
-            {{-- Sidebar gauche : chapitres (design pro) --}}
-            <aside class="lg:col-span-3 order-1 lg:order-1">
-                <div class="sticky top-28">
-                    <div class="flex items-center gap-3 mb-6">
-                        <div class="h-8 w-1 rounded-full bg-emerald-500"></div>
-                        <h3 class="text-sm font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
-                            Contenu de la formation
-                        </h3>
-                    </div>
-                    <nav class="space-y-1">
-                        {{-- Vue d’ensemble --}}
-                        <button type="button" wire:click="setModule"
-                            class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-3 group
-                           {{ is_null($activeModule) && is_null($activeProject) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 shadow-sm' : 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800' }}">
-                            <span
-                                class="shrink-0 w-6 h-6 flex items-center justify-center rounded-md bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300 text-xs font-bold">
-                                1
-                            </span>
-                            <span>Vue d'ensemble</span>
-                        </button>
-
-                        {{-- Modules et projets --}}
-                        @foreach ($formation->modules as $moduleIndex => $module)
-                            {{-- Module --}}
-                            <div class="space-y-1">
-                        <button type="button" wire:key="formation-module-{{ $module->getKey() }}"
-                            wire:click="setModule('{{ $module->getKey() }}')"
-                            wire:loading.attr="disabled" wire:target="setModule"
-                                    class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center gap-3 group
-                                   {{ $activeModule === $module->id && is_null($activeProject) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 shadow-sm' : 'text-zinc-900 dark:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800' }}">
-                                    <span
-                                        class="shrink-0 w-6 h-6 flex items-center justify-center rounded-md bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400 text-xs font-bold">
-                                        {{ $moduleIndex + 2 }}
-                                    </span>
-                                    <span>{{ $module->title }}</span>
-                                </button>
-
-                                {{-- Projets --}}
-                                @if ($module->projects->isNotEmpty())
-                                    <div class="ml-10 space-y-1 border-l-2 border-zinc-200 dark:border-zinc-700 pl-4">
-                                        @foreach ($module->projects as $project)
-                                            <button type="button" wire:key="formation-project-{{ $project->getKey() }}"
-                                                wire:click="setProject('{{ $project->getKey() }}')"
-                                                wire:loading.attr="disabled" wire:target="setProject"
-                                                class="w-full text-left py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center justify-between group
-                                               {{ $activeProject === $project->id ? 'text-emerald-700 dark:text-emerald-300' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200' }}">
-                                                <span class="flex items-center gap-2">
-                                                    <svg class="h-4 w-4 shrink-0 text-emerald-500" fill="none"
-                                                        stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                            stroke-width="2"
-                                                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                                    </svg>
-                                                    <span class="line-clamp-1">{{ $project->title }}</span>
-                                                </span>
-                                            </button>
-                                        @endforeach
-                                    </div>
-                                @endif
-                            </div>
-                        @endforeach
-                    </nav>
-                </div>
-            </aside>
-
-            {{-- Colonne centrale --}}
-            <div class="lg:col-span-6 order-2 lg:order-2">
-
-                {{-- Vidéo de la formation --}}
-                @if ($this->hasVideo)
-                    <div
-                        class="mb-10 overflow-hidden rounded-2xl shadow-lg ring-1 ring-zinc-200/50 dark:ring-zinc-700/50">
-                        @php $video = $this->formation->getFirstMedia('videos'); @endphp
-                        <video controls class="w-full aspect-video object-cover"
-                            poster="{{ $video->getCustomProperty('poster') ?? '' }}" preload="metadata">
-                            <source src="{{ $video->getUrl() }}" type="{{ $video->mime_type }}">
-                            Votre navigateur ne supporte pas la lecture de vidéos.
-                        </video>
-                    </div>
-                @endif
-
-                {{-- Vidéo du chapitre / leçon actif --}}
-                @if ($this->activeVideo)
-                    <div
-                        class="mb-8 overflow-hidden rounded-2xl shadow-lg ring-1 ring-zinc-200/50 dark:ring-zinc-700/50">
-                        <video controls class="w-full aspect-video object-cover" preload="metadata"
-                            poster="{{ $this->activeVideo->getCustomProperty('poster') ?? '' }}">
-                            <source src="{{ $this->activeVideo->getUrl() }}"
-                                type="{{ $this->activeVideo->mime_type }}">
-                            Votre navigateur ne supporte pas la lecture de vidéos.
-                        </video>
-                    </div>
-                @endif
-
-                {{-- Barre d'actions flottante --}}
-                <div class="sticky top-20 z-20 mb-10 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-200/50 bg-white/70 px-4 py-2 backdrop-blur-xl shadow-sm dark:border-zinc-700/50 dark:bg-zinc-900/70"
-                    x-data="socialShare()" data-share-url="{{ url()->current() }}"
-                    data-share-title="{{ $formation->title }}">
-                    <div class="flex items-center gap-2">
-                        @if (method_exists($formation, 'likes'))
-                            <button wire:click="like"
-                                class="group flex h-10 items-center gap-1.5 px-3 text-sm font-medium transition-all {{ $isLiked ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400 ring-1 ring-emerald-200 dark:ring-emerald-500/30' : 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800' }}">
-                                <svg class="h-5 w-5 transition-transform group-active:scale-90"
-                                    fill="{{ $isLiked ? 'currentColor' : 'none' }}" stroke="currentColor"
-                                    viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                                </svg>
-                                <span>{{ $likesCount }}</span>
-                            </button>
-                            <div class="h-5 w-px bg-zinc-200 dark:bg-zinc-700"></div>
-                            <button wire:click="bookmark"
-                                class="group flex h-10 items-center gap-1.5 px-3 text-sm font-medium transition-all {{ $isBookmarked ? 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400 ring-1 ring-amber-200 dark:ring-amber-500/30' : 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800' }}">
-                                <svg class="h-5 w-5 transition-transform group-active:scale-90"
-                                    fill="{{ $isBookmarked ? 'currentColor' : 'none' }}" stroke="currentColor"
-                                    viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-                                </svg>
-                                <span>{{ $bookmarksCount }}</span>
-                            </button>
-                        @endif
-                    </div>
-                    <button @click="share()"
-                        class="flex h-10 items-center gap-1.5 bg-zinc-900 px-4 text-sm font-medium text-white transition-all hover:bg-emerald-600 dark:bg-white dark:text-zinc-900 dark:hover:bg-emerald-400">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                        </svg>
-                        <span>Partager</span>
-                    </button>
-                </div>
-
-                {{-- Sous‑titre --}}
-                @if ($formation->subtitle)
-                    <div
-                        class="mb-10 text-xl sm:text-2xl font-light leading-relaxed text-slate-600 dark:text-slate-300 border-l-4 border-emerald-500 pl-6">
-                        {{ $formation->subtitle }}
-                    </div>
-                @endif
-
-                {{-- Contenu (module, projet ou vue d'ensemble) avec transition --}}
-                <div wire:key="formation-content-{{ $activeProject ?: ($activeModule ?: 'overview') }}"
-                    wire:transition
-                    class="fi-prose max-w-none w-full mb-16 prose-li:my-0 prose-ul:my-1 prose-ol:my-1">
-                    @if ($this->selectedProject)
-                        <h2 class="text-2xl font-bold mb-4 text-zinc-900 dark:text-white flex items-center gap-2">
-                            <svg class="h-6 w-6 text-emerald-500" fill="none" stroke="currentColor"
-                                viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                            </svg>
-                            Projet : {{ $this->selectedProject->title }}
-                        </h2>
-                        <div class="mb-6 flex flex-wrap gap-3 text-sm">
-                            <span
-                                class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
-                                Délai : {{ $this->selectedProject->deadline_days }} jours
-                            </span>
-                            <span
-                                class="inline-flex items-center gap-2 rounded-full bg-zinc-100 px-3 py-1 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-                                Points : {{ $this->selectedProject->points }} pts
-                            </span>
-                            <span
-                                class="inline-flex items-center gap-2 rounded-full px-3 py-1 {{ $this->selectedProject->is_mandatory ? 'bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' }}">
-                                {{ $this->selectedProject->is_mandatory ? 'Obligatoire' : 'Optionnel' }}
-                            </span>
-                        </div>
-                        <div class="prose dark:prose-invert max-w-none">
-                            {!! $this->selectedProjectDescription !!}
-                        </div>
-                    @elseif ($this->selectedModule)
-                        <h2 class="text-3xl font-bold mb-4 text-zinc-900 dark:text-white flex items-center gap-2">
-                            <span
-                                class="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300 w-10 h-10 rounded-lg flex items-center justify-center font-bold text-lg">M</span>
-                            {{ $this->selectedModule->title }}
-                        </h2>
-                        <div class="prose dark:prose-invert max-w-none mb-8">
-                            {!! $this->selectedModuleDescription !!}
-                        </div>
-
-                        @if ($this->selectedModule->projects->isNotEmpty())
-                            <h3 class="text-xl font-bold mt-8 mb-4 text-zinc-800 dark:text-zinc-200">Projets de ce
-                                module</h3>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                @foreach ($this->selectedModule->projects as $project)
-                                    <button type="button" wire:key="formation-module-project-{{ $project->getKey() }}"
-                                        wire:click="setProject('{{ $project->getKey() }}')"
-                                        wire:loading.attr="disabled" wire:target="setProject"
-                                        class="flex flex-col text-left p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:border-emerald-500 hover:shadow-md transition-all group bg-zinc-50 dark:bg-zinc-900/50">
-                                        <div class="flex items-center gap-2 mb-2">
-                                            <svg class="h-5 w-5 text-emerald-500 group-hover:scale-110 transition-transform"
-                                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                            </svg>
-                                            <h4 class="font-bold text-zinc-900 dark:text-white line-clamp-1">
-                                                {{ $project->title }}</h4>
-                                        </div>
-                                        <p class="text-sm text-zinc-500 dark:text-zinc-400 line-clamp-2">
-                                            {{ Str::limit(strip_tags($project->description ?? ''), 100) }}
-                                        </p>
-                                        <div
-                                            class="mt-4 flex flex-wrap gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-                                            <span
-                                                class="rounded-full bg-emerald-100 px-2.5 py-1 dark:bg-emerald-900/30 dark:text-emerald-300">
-                                                {{ $project->deadline_days }}j
-                                            </span>
-                                            <span class="rounded-full bg-zinc-100 px-2.5 py-1 dark:bg-zinc-800">
-                                                {{ $project->points }} pts
-                                            </span>
-                                            <span
-                                                class="rounded-full px-2.5 py-1 {{ $project->is_mandatory ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' }}">
-                                                {{ $project->is_mandatory ? 'Obligatoire' : 'Optionnel' }}
-                                            </span>
-                                        </div>
-                                    </button>
-                                @endforeach
-                            </div>
-                        @endif
+                <div class="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
+                    @if ($this->admissionPassed)
+                        <span class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-emerald-700/20 bg-white px-4 text-sm font-semibold text-emerald-800 dark:border-emerald-400/20 dark:bg-zinc-900 dark:text-emerald-300"><flux:icon.check-circle class="size-4" /> {{ __('Admission validée') }}</span>
+                        <span class="text-xs text-zinc-600 dark:text-zinc-400">{{ __('Vous pouvez maintenant vous inscrire.') }}</span>
+                    @elseif (! $this->admissionAssessment || ! $this->admissionAssessment->is_active)
+                        <span class="inline-flex min-h-10 items-center justify-center rounded-xl border border-amber-700/20 bg-amber-50 px-4 text-sm font-semibold text-amber-900 dark:border-amber-400/20 dark:bg-amber-950/30 dark:text-amber-200">{{ __('Évaluation momentanément indisponible') }}</span>
+                    @elseif (! auth()->user() || ! auth()->user()->hasVerifiedEmail())
+                        <button type="button" wire:click="startAdmissionTest" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">{{ auth()->user() ? __('Vérifier mon adresse e-mail') : __('Se connecter pour passer le test') }} <flux:icon.arrow-right class="size-4" /></button>
+                    @elseif ($this->admissionAttemptsRemaining > 0 || $this->latestAdmissionAttempt?->status === 'started')
+                        <button type="button" wire:click="startAdmissionTest" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">{{ $this->latestAdmissionAttempt?->status === 'started' ? __('Reprendre le test') : ($this->latestAdmissionAttempt ? __('Voir le résultat et réessayer') : __('Passer le test')) }} <flux:icon.arrow-right class="size-4" /></button>
+                        <span class="text-xs text-zinc-600 dark:text-zinc-400">{{ $this->latestAdmissionAttempt?->status === 'started' ? __('Votre tentative est en cours.') : trans_choice(':count tentative restante|:count tentatives restantes', $this->admissionAttemptsRemaining, ['count' => $this->admissionAttemptsRemaining]) }}</span>
                     @else
-                        @if (is_array($formation->content))
-                            {!! new \Tiptap\Editor()->setContent($formation->content)->getHTML() !!}
-                        @else
-                            {!! $formation->content !!}
+                        <span class="inline-flex min-h-10 items-center justify-center rounded-xl border border-amber-700/20 bg-amber-50 px-4 text-sm font-semibold text-amber-900 dark:border-amber-400/20 dark:bg-amber-950/30 dark:text-amber-200">{{ __('Tentatives autorisées épuisées') }}</span>
+                        @if ($this->latestAdmissionAttempt)
+                            <button type="button" wire:click="startAdmissionTest" class="text-sm font-semibold text-emerald-800 underline underline-offset-4 dark:text-emerald-300">{{ __('Consulter le dernier résultat') }}</button>
                         @endif
                     @endif
                 </div>
-
-                {{-- Galerie d'images --}}
-                @if ($this->galleryImages->count() > 0)
-                    <div x-cloak x-data="{ shown: false }" x-intersect.once="shown = true"
-                        :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'"
-                        class="transition-all duration-500 ease-out mb-16">
-                        <div
-                            class="mb-6 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
-                            <h3 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Galerie média
-                            </h3>
-                            <span
-                                class="text-sm font-medium text-zinc-500 dark:text-zinc-400">{{ $this->galleryImages->count() }}
-                                médias</span>
-                        </div>
-
-                        <div x-data="{
-                            images: @js($this->galleryImages),
-                            lightboxOpen: false,
-                            activeIndex: 0,
-                            get activeImage() { return this.images[this.activeIndex]; },
-                            open(index) {
-                                this.activeIndex = index;
-                                this.lightboxOpen = true;
-                                document.body.style.overflow = 'hidden';
-                            },
-                            close() {
-                                this.lightboxOpen = false;
-                                document.body.style.overflow = '';
-                            },
-                            prev() { this.activeIndex = (this.activeIndex - 1 + this.images.length) % this.images.length; },
-                            next() { this.activeIndex = (this.activeIndex + 1) % this.images.length; },
-                        }" @keydown.escape.window="close()"
-                            @keydown.arrow-left.window="lightboxOpen && prev()"
-                            @keydown.arrow-right.window="lightboxOpen && next()">
-
-                            <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                                @foreach ($this->galleryImages as $index => $image)
-                                    <button type="button" @click="open({{ $index }})"
-                                        class="group relative aspect-square cursor-zoom-in overflow-hidden rounded-xl border border-zinc-200/50 bg-zinc-100 transition-all duration-300 hover:shadow  dark:border-zinc-700/50 dark:bg-zinc-800">
-                                        <img loading="eager" src="{{ $image['thumb'] }}" alt="{{ $image['alt'] }}"
-                                            class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110">
-                                        <div
-                                            class="absolute inset-0 bg-linear-to-t from-zinc-950/60 via-zinc-950/10 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                                        </div>
-                                        <div
-                                            class="absolute inset-x-0 bottom-0 flex translate-y-2 flex-col gap-1 p-3 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
-                                            @if ($image['title'])
-                                                <p class="truncate text-xs font-semibold text-white drop-shadow">
-                                                    {{ $image['title'] }}</p>
-                                            @endif
-                                            <div class="flex items-center gap-1.5">
-                                                <span
-                                                    class="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/80 text-white"><svg
-                                                        class="h-3 w-3" fill="none" stroke="currentColor"
-                                                        viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                            stroke-width="2.5"
-                                                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                                    </svg></span>
-                                                <span class="text-2xs font-medium text-white/80">Agrandir</span>
-                                            </div>
-                                        </div>
-                                    </button>
-                                @endforeach
-                            </div>
-
-                            {{-- Lightbox --}}
-                            <template x-teleport="body">
-                                <div x-show="lightboxOpen" x-transition:enter="transition ease-out duration-300"
-                                    x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-                                    x-transition:leave="transition ease-in duration-200"
-                                    x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
-                                    class="fixed inset-0 z-200 flex flex-col bg-zinc-950/97 backdrop-blur-sm" x-cloak>
-                                    <div
-                                        class="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3 sm:px-6">
-                                        <div class="flex items-center gap-3">
-                                            <span
-                                                class="rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-400">Galerie
-                                                — <span x-text="activeIndex + 1"></span>/<span
-                                                    x-text="images.length"></span></span>
-                                            <p class="hidden truncate text-sm font-medium text-white sm:block max-w-xs"
-                                                x-text="activeImage?.title || ''"></p>
-                                        </div>
-                                        <button @click="close()"
-                                            class="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition hover:bg-white/15 hover:border-white/20"
-                                            aria-label="Fermer"><svg class="h-5 w-5" fill="none"
-                                                stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                    d="M6 18L18 6M6 6l12 12" />
-                                            </svg></button>
-                                    </div>
-                                    <div
-                                        class="relative flex flex-1 items-center justify-center overflow-hidden px-14 py-4 sm:px-20">
-                                        <button @click="prev()"
-                                            class="absolute left-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition hover:bg-emerald-500/30 hover:border-emerald-500/50 hover:scale-105 sm:left-5"
-                                            aria-label="Image précédente"><svg class="h-5 w-5" fill="none"
-                                                stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                    d="M15 19l-7-7 7-7" />
-                                            </svg></button>
-                                        <div class="flex max-h-full max-w-5xl flex-col items-center gap-5">
-                                            <div class="relative overflow-hidden rounded-sm"><img
-                                                    :src="activeImage?.url" :alt="activeImage?.alt || ''"
-                                                    class="max-h-[58vh] w-auto max-w-full object-contain sm:max-h-[63vh]"
-                                                    x-transition:enter="transition ease-out duration-250"
-                                                    x-transition:enter-start="opacity-0 scale-97"
-                                                    x-transition:enter-end="opacity-100 scale-100"></div>
-                                            <div class="w-full max-w-2xl text-center"
-                                                x-show="activeImage?.title || activeImage?.description"
-                                                x-transition:enter="transition ease-out duration-200"
-                                                x-transition:enter-start="opacity-0 translate-y-2"
-                                                x-transition:enter-end="opacity-100 translate-y-0">
-                                                <p class="text-base font-semibold text-white"
-                                                    x-text="activeImage?.title"></p>
-                                                <p class="mt-1 text-sm leading-relaxed text-zinc-400"
-                                                    x-text="activeImage?.description"
-                                                    x-show="activeImage?.description"></p>
-                                            </div>
-                                        </div>
-                                        <button @click="next()"
-                                            class="absolute right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition hover:bg-emerald-500/30 hover:border-emerald-500/50 hover:scale-105 sm:right-5"
-                                            aria-label="Image suivante"><svg class="h-5 w-5" fill="none"
-                                                stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                    d="M9 5l7 7-7 7" />
-                                            </svg></button>
-                                    </div>
-                                    <div class="shrink-0 border-t border-white/10 bg-zinc-900/60 px-4 py-4">
-                                        <div class="flex items-center justify-center gap-2 overflow-x-auto pb-1">
-                                            <template x-for="(img, i) in images" :key="i">
-                                                <button type="button" @click="activeIndex = i"
-                                                    :class="activeIndex === i ?
-                                                        'opacity-100 scale-105' :
-                                                        'opacity-40 hover:opacity-75'"
-                                                    class="relative h-14 w-14 shrink-0 overflow-hidden rounded-md transition-all duration-200"><img
-                                                        :src="img.thumb" :alt="img.alt || ''"
-                                                        class="h-full w-full object-cover"></button>
-                                            </template>
-                                        </div>
-                                        <p class="mt-2 text-center text-2xs text-zinc-600">← → pour naviguer · <kbd
-                                                class="rounded bg-zinc-800 px-1 py-0.5 font-mono text-zinc-400">Esc</kbd>
-                                            pour fermer</p>
-                                    </div>
-                                </div>
-                            </template>
-                        </div>
-                    </div>
-                @endif
-
-                {{-- Navigation précédent / suivant --}}
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    @if ($this->previousFormation)
-                        <a href="{{ route('formations.show', $this->previousFormation) }}" wire:navigate
-                            class="group flex items-center gap-4 rounded-2xl border border-zinc-200 bg-white p-4 transition-transform duration-300 hover:-translate-y-1 hover:shadow dark:border-zinc-800 dark:bg-zinc-900">
-                            <svg class="ml-auto h-5 w-5 text-emerald-500 transition-transform duration-300 group-hover:translate-x-1"
-                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M15 19l-7-7 7-7" />
-                            </svg>
-                            <div class="flex flex-col text-left"><span class="text-xs text-zinc-400">Formation
-                                    précédente</span><span
-                                    class="text-sm font-semibold text-zinc-900 dark:text-white">{{ \Illuminate\Support\Str::limit($this->previousFormation->title, 80) }}</span>
-                            </div>
-                        </a>
-                    @endif
-                    @if ($this->nextFormation)
-                        <a href="{{ route('formations.show', $this->nextFormation) }}" wire:navigate
-                            class="group flex items-center gap-4 rounded-2xl border border-zinc-200 bg-white p-4 transition-transform duration-300 hover:-translate-y-1 hover:shadow dark:border-zinc-800 dark:bg-zinc-900">
-                            <div class="flex flex-col text-left"><span class="text-xs text-zinc-400">Formation
-                                    suivante</span><span
-                                    class="text-sm font-semibold text-zinc-900 dark:text-white">{{ \Illuminate\Support\Str::limit($this->nextFormation->title, 80) }}</span>
-                            </div>
-                            <svg class="ml-auto h-5 w-5 text-emerald-500 transition-transform duration-300 group-hover:translate-x-1"
-                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M9 5l7 7-7 7" />
-                            </svg>
-                        </a>
-                    @endif
-                </div>
-            </div>
-
-            {{-- Sidebar droite : infos clés, formateur, etc. --}}
-            <aside class="lg:col-span-3 order-3 lg:order-3">
-                <div class="sticky top-28 flex flex-col gap-8">
-                    {{-- Carte Formateur --}}
-                    <div x-data="{ hover: false }" @mouseenter="hover = true" @mouseleave="hover = false"
-                        class="group relative overflow-hidden rounded-2xl border border-zinc-200/50 bg-white/70 p-6 backdrop-blur-xl shadow-sm transition-all duration-500 hover:-translate-y-1 hover:shadow-lg dark:border-zinc-700/50 dark:bg-zinc-900/70">
-                        <div
-                            class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-emerald-100/40 via-transparent to-transparent opacity-50 transition-opacity duration-300 group-hover:opacity-100 dark:from-emerald-900/20">
-                        </div>
-                        <div class="flex items-center gap-4 mb-4">
-                            <div
-                                class="relative h-14 w-14 overflow-hidden rounded-full ring-2 ring-white dark:ring-zinc-800">
-                                <img loading="eager"
-                                    src="{{ $formation->user?->avatar_url ?? asset('images/gauthier-lobanga.jpg') }}"
-                                    alt="{{ $formation->user?->name ?? 'Gauthier Lobanga' }}"
-                                    class="h-full w-full object-cover">
-                            </div>
-                            <div>
-                                <h3 class="font-bold text-zinc-900 dark:text-white">
-                                    {{ $formation->user?->name ?? 'Gauthier Lobanga' }}</h3>
-                                <p
-                                    class="text-xs font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
-                                    Formateur</p>
-                            </div>
-                        </div>
-                        <p class="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                            {{ $formation->user?->bio ?? 'Développeur Full‑Stack passionné par la transmission des connaissances.' }}
-                        </p>
-                    </div>
-
-                    {{-- Informations clés --}}
-                    <div
-                        class="rounded-2xl border border-zinc-200/50 bg-white/70 p-6 backdrop-blur-xl shadow-sm dark:border-zinc-700/50 dark:bg-zinc-900/70">
-                        <h3 class="mb-4 text-sm font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
-                            Informations clés</h3>
-                        <ul class="space-y-4 text-sm">
-                            @if ($formation->start_date)
-                                <li class="flex items-center gap-3">
-                                    <svg class="h-5 w-5 text-emerald-500 shrink-0" fill="none"
-                                        stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                    </svg>
-                                    <span class="text-zinc-700 dark:text-zinc-300">Début :
-                                        <strong>{{ $formation->start_date->translatedFormat('d F Y') }}</strong></span>
-                                </li>
-                            @endif
-                            @if ($formation->end_date)
-                                <li class="flex items-center gap-3">
-                                    <svg class="h-5 w-5 text-emerald-500 shrink-0" fill="none"
-                                        stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                    </svg>
-                                    <span class="text-zinc-700 dark:text-zinc-300">Fin :
-                                        <strong>{{ $formation->end_date->translatedFormat('d F Y') }}</strong></span>
-                                </li>
-                            @endif
-                            @if ($formation->location)
-                                <li class="flex items-center gap-3">
-                                    <svg class="h-5 w-5 text-emerald-500 shrink-0" fill="none"
-                                        stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    </svg>
-                                    <span class="text-zinc-700 dark:text-zinc-300">{{ $formation->location }}</span>
-                                </li>
-                            @endif
-                            <li class="flex items-center gap-3">
-                                <svg class="h-5 w-5 text-emerald-500 shrink-0" fill="none" stroke="currentColor"
-                                    viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                <span class="text-zinc-700 dark:text-zinc-300">Statut :
-                                    <strong>{{ $formation->status_label ?? $formation->status }}</strong></span>
-                            </li>
-                        </ul>
-                    </div>
-
-                    {{-- Évaluations disponibles --}}
-                    @if ($formation->assessments->isNotEmpty())
-                        <div
-                            class="rounded-2xl border border-emerald-200/70 bg-emerald-50/80 p-5 shadow-sm dark:border-emerald-900/50 dark:bg-emerald-950/20">
-                            <div class="mb-4 flex items-start justify-between gap-3">
-                                <div class="flex min-w-0 items-start gap-3">
-                                    <span
-                                        class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm dark:bg-emerald-500">
-                                        <svg class="size-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                                                d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 12c0 5.591 3.824 10.291 9 11.622C17.176 22.291 21 17.591 21 12c0-1.39-.236-2.725-.672-3.968" />
-                                        </svg>
-                                    </span>
-                                    <div class="min-w-0">
-                                        <h3 class="text-sm font-bold text-emerald-900 dark:text-emerald-100">
-                                            Évaluations disponibles</h3>
-                                        <p class="mt-1 text-xs leading-relaxed text-emerald-800/80 dark:text-emerald-200/80">
-                                            Passez le test ou consultez les questions liées à cette formation.</p>
-                                    </div>
-                                </div>
-                                <span
-                                    class="inline-flex shrink-0 items-center rounded-full bg-emerald-600 px-2.5 py-1 text-2xs font-bold text-white dark:bg-emerald-500">
-                                    {{ $formation->assessments->count() }}
-                                </span>
-                            </div>
-
-                            <div class="flex flex-col gap-2.5">
-                                @foreach ($formation->assessments as $assessment)
-                                    <a href="{{ route('assessments.take', $assessment) }}" wire:navigate
-                                        class="group rounded-xl border border-emerald-200/80 bg-white/80 p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-white hover:shadow-sm dark:border-emerald-800/70 dark:bg-zinc-900/70 dark:hover:border-emerald-600 dark:hover:bg-emerald-950/50">
-                                        <div class="flex items-start justify-between gap-3">
-                                            <h4
-                                                class="min-w-0 text-sm font-semibold leading-snug text-zinc-900 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">
-                                                {{ $assessment->title }}</h4>
-                                            <svg class="mt-0.5 size-4 shrink-0 text-emerald-500 transition-transform group-hover:translate-x-0.5"
-                                                fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                                                aria-hidden="true">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                    d="M9 5l7 7-7 7" />
-                                            </svg>
-                                        </div>
-                                        <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-                                            {{ \Illuminate\Support\Str::limit($assessment->description, 110) }}</p>
-                                        <div class="mt-3 flex flex-wrap items-center gap-1.5 text-2xs text-zinc-500 dark:text-zinc-400">
-                                            <span
-                                                class="rounded-full bg-emerald-100 px-2 py-1 font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
-                                                {{ ucfirst($assessment->type) }}</span>
-                                            @if ($assessment->duration_minutes)
-                                                <span class="rounded-full bg-zinc-100 px-2 py-1 dark:bg-zinc-800">
-                                                    {{ $assessment->duration_minutes }} min</span>
-                                            @endif
-                                        </div>
-                                    </a>
-                                @endforeach
-                            </div>
-                        </div>
-                    @endif
-
-                    {{-- Documents PDF --}}
-                    @if ($this->hasPdf)
-                        <div
-                            class="rounded-2xl border border-zinc-200/50 bg-white/70 p-5 backdrop-blur-xl shadow-sm dark:border-zinc-700/50 dark:bg-zinc-900/70">
-                            <h3 class="mb-4 flex items-center gap-2.5 text-sm font-bold text-zinc-900 dark:text-white">
-                                <svg class="h-4 w-4 text-emerald-600 dark:text-emerald-400" fill="none"
-                                    stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                </svg>
-                                Documents joints
-                            </h3>
-                            <div class="flex flex-col gap-2">
-                                @foreach ($this->pdfs as $pdf)
-                                    <a href="{{ $pdf['url'] }}" target="_blank"
-                                        class="group flex items-center gap-2.5 rounded-xl border border-zinc-200/50 bg-zinc-50/50 p-2.5 transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-300/50 hover:bg-emerald-50/50 hover:shadow-sm dark:border-zinc-700/50 dark:bg-zinc-800/50 dark:hover:border-emerald-700/50 dark:hover:bg-emerald-900/20">
-                                        <svg class="h-4 w-4 text-emerald-600 dark:text-emerald-400" fill="none"
-                                            stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        </svg>
-                                        <span
-                                            class="flex-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200 truncate">{{ $pdf['name'] }}</span>
-                                        <span
-                                            class="text-2xs font-medium text-zinc-400 dark:text-zinc-500">{{ round($pdf['size'] / 1024) }}
-                                            KB</span>
-                                    </a>
-                                @endforeach
-                            </div>
-                        </div>
-                    @endif
-
-                    {{-- Tags --}}
-                    @if ($formation->tags && $formation->tags->count() > 0)
-                        <div
-                            class="rounded-2xl border border-zinc-200/50 bg-white/70 p-6 backdrop-blur-xl shadow-sm dark:border-zinc-700/50 dark:bg-zinc-900/70">
-                            <h3
-                                class="mb-4 flex items-center gap-3 text-xs font-bold uppercase tracking-widest text-zinc-900 dark:text-white">
-                                <span class="h-2 w-2 rounded-full bg-emerald-500"></span> Thématiques
-                            </h3>
-                            <div class="flex flex-wrap gap-2">
-                                @foreach ($formation->tags as $tag)
-                                    <a href="{{ route('formations.index', ['tag' => $tag->slug]) }}" wire:navigate
-                                        class="inline-flex items-center rounded-lg border border-zinc-200/80 bg-zinc-50/50 px-3 py-1.5 text-xs font-semibold text-zinc-600 transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 hover:shadow-sm dark:border-zinc-700/80 dark:bg-zinc-800/50 dark:text-zinc-300 dark:hover:border-emerald-700/80 dark:hover:bg-emerald-900/30 dark:hover:text-emerald-300">{{ $tag->name }}</a>
-                                @endforeach
-                            </div>
-                        </div>
-                    @endif
-
-                    {{-- Partager --}}
-                    @php
-                        $shareUrl = url()->current();
-                        $shareTitle = urlencode($formation->title);
-                    @endphp
-                    <div class="rounded-2xl border border-zinc-200/50 bg-white/70 p-6 backdrop-blur-xl shadow-sm dark:border-zinc-700/50 dark:bg-zinc-900/70"
-                        x-data="socialShare()" data-share-url="{{ $shareUrl }}"
-                        data-share-title="{{ $shareTitle }}">
-                        <h3
-                            class="mb-4 text-center text-xs font-bold uppercase tracking-widest text-zinc-600 dark:text-zinc-400">
-                            Partager</h3>
-                        <div class="flex items-center justify-center gap-2.5">
-                            <button @click="share('facebook')"
-                                class="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200/80 bg-zinc-50/50 text-zinc-600 transition-all hover:bg-[#1877F2] hover:text-white hover:border-[#1877F2] hover:scale-105 dark:border-zinc-700/80 dark:bg-zinc-800/50 dark:text-zinc-400"><svg
-                                    class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                                    <path
-                                        d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z" />
-                                </svg></button>
-                            <button @click="share('twitter')"
-                                class="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200/80 bg-zinc-50/50 text-zinc-600 transition-all hover:bg-black hover:text-white hover:border-black hover:scale-105 dark:border-zinc-700/80 dark:bg-zinc-800/50 dark:text-zinc-400"><svg
-                                    class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                                    <path
-                                        d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                                </svg></button>
-                            <button @click="share('linkedin')"
-                                class="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200/80 bg-zinc-50/50 text-zinc-600 transition-all hover:bg-[#0A66C2] hover:text-white hover:border-[#0A66C2] hover:scale-105 dark:border-zinc-700/80 dark:bg-zinc-800/50 dark:text-zinc-400"><svg
-                                    class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                                    <path
-                                        d="M4.98 3.5c0 1.381-1.11 2.5-2.48 2.5s-2.48-1.119-2.48-2.5c0-1.38 1.11-2.5 2.48-2.5s2.48 1.12 2.48 2.5zm.02 4.5h-5v16h5v-16zm7.982 0h-4.968v16h4.969v-8.399c0-4.67 6.029-5.052 6.029 0v8.399h4.988v-10.131c0-7.88-8.922-7.593-11.018-3.714v-2.155z" />
-                                </svg></button>
-                            <button @click="share('whatsapp')"
-                                class="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200/80 bg-zinc-50/50 text-zinc-600 transition-all hover:bg-[#25D366] hover:text-white hover:border-[#25D366] hover:scale-105 dark:border-zinc-700/80 dark:bg-zinc-800/50 dark:text-zinc-400"><svg
-                                    class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                                    <path
-                                        d="M20.52 3.449C18.24 1.245 15.24 0 12.045 0 5.463 0 .104 5.334.101 11.893c-.001 2.106.549 4.16 1.595 5.975L0 24l6.335-1.652c1.747.96 3.711 1.468 5.704 1.469h.004c6.58 0 11.939-5.336 11.943-11.893.002-3.181-1.238-6.173-3.466-8.475zm-8.476 19.333c-1.785-.001-3.536-.48-5.068-1.387l-.363-.214-3.766.982.999-3.655-.235-.373c-1.004-1.591-1.532-3.428-1.531-5.335.003-5.526 4.512-10.024 10.045-10.024 2.68 0 5.197 1.042 7.089 2.932 1.892 1.889 2.935 4.398 2.933 7.07-.003 5.523-4.512 10.004-10.003 10.004zm5.518-7.502c-.302-.15-1.789-.882-2.066-.983-.277-.1-.478-.15-.68.15s-.781.983-.957 1.183c-.176.2-.352.225-.654.075-1.921-.976-3.32-2.457-4.108-4.593-.075-.205.228-.182.523-.765.1-.2.05-.375-.025-.525s-.68-1.631-.932-2.233c-.246-.587-.496-.508-.68-.517-.176-.008-.377-.01-.579-.01-.2 0-.527.075-.803.375s-1.054 1.025-1.054 2.5 1.08 2.898 1.231 3.098c.15.2 2.115 3.208 5.12 4.49 2.112.903 2.87.777 3.931.625.816-.118 2.516-1.031 2.87-2.025.352-.993.352-1.844.247-2.025-.105-.175-.377-.275-.68-.425z" />
-                                </svg></button>
-                            <button @click="copyLink()"
-                                class="relative flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200/80 bg-zinc-50/50 text-zinc-600 transition-all hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-600 hover:scale-105 dark:border-zinc-700/80 dark:bg-zinc-800/50 dark:text-zinc-400">
-                                <svg x-show="!copied" class="h-4 w-4" fill="none" stroke="currentColor"
-                                    viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
-                                </svg>
-                                <span x-show="copied" class="text-sm font-semibold text-emerald-600">✓</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </aside>
-        </div>
-    </div>
-
-    {{-- ==================== FORMATIONS SIMILAIRES ==================== --}}
-    @if (count($this->relatedFormations) > 0)
-        <div class="border-t border-zinc-200 bg-zinc-50/40 py-16 sm:py-24 dark:border-zinc-800 dark:bg-zinc-950/50">
-            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <h2 class="mb-10 text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-white">Formations similaires
-                </h2>
-                <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    @foreach ($this->relatedFormations as $related)
-                        <a wire:navigate href="{{ route('formations.show', $related->slug) }}"
-                            class="gsap-reveal group relative flex flex-col overflow-hidden rounded-2xl border border-zinc-200/50 bg-white transition-all duration-500 ease-out hover:-translate-y-1 hover:border-emerald-300 hover:shadow-lg dark:border-zinc-700/60 dark:bg-zinc-900 dark:hover:border-emerald-700 dark:hover:shadow-emerald-900/20">
-                            <div
-                                class="relative aspect-video w-full overflow-hidden bg-zinc-100 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700">
-                                @if ($related->hasMedia('cover'))
-                                    <img loading="eager" src="{{ $related->getFirstMediaUrl('cover', 'card') }}"
-                                        alt="{{ $related->title }}"
-                                        class="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-105">
-                                @else
-                                    <div class="flex h-full w-full items-center justify-center"><svg
-                                            class="h-12 w-12 text-zinc-400" fill="none" stroke="currentColor"
-                                            viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                        </svg></div>
-                                @endif
-                            </div>
-                            <div class="flex flex-1 flex-col p-5">
-                                <div
-                                    class="relative transition duration-300 ease-out will-change-transform group-hover:translate-x-4.5">
-                                    <div x-data="rotatingBadge()" class="absolute top-1/2 -left-4 -translate-y-1/2">
-                                        <div
-                                            class="translate-x-0.5 opacity-0 transition duration-300 ease-out will-change-transform group-hover:translate-x-0 group-hover:opacity-100">
-                                            <div data-rotating class="flex items-center gap-0.75">
-                                                <div class="flex flex-col gap-1">
-                                                    <div data-box class="size-0.75 bg-current"></div>
-                                                    <div data-box class="size-0.75 bg-current"></div>
-                                                </div>
-                                                <div data-box class="size-0.75 bg-current"></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <p
-                                        class="line-clamp-1 font-semibold text-zinc-900 transition-colors duration-300 group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-400">
-                                        {{ $related->title }}</p>
-                                </div>
-                                <p class="mt-2 line-clamp-2 text-sm text-zinc-500 dark:text-zinc-400">
-                                    {{ $related->getPlainTextContent(100) }}</p>
-                                <div class="mt-auto flex items-center justify-between pt-4">
-                                    <span
-                                        class="text-sm text-zinc-500 dark:text-zinc-400">{{ $related->start_date?->translatedFormat('d M Y') }}</span>
-                                    @if ($related->category)
-                                        <span
-                                            class="inline-flex items-center gap-1 rounded-full border border-zinc-200/60 bg-white px-2 py-0.5 text-xs font-medium dark:border-zinc-700 dark:bg-zinc-800"
-                                            style="color: {{ $related->category->color }}">{{ $related->category->name }}</span>
-                                    @endif
-                                </div>
-                            </div>
-                            <div class="flex h-10 items-stretch text-sm font-medium">
-                                <div
-                                    class="inline-flex grow items-center justify-between gap-3 px-4 bg-emerald-50 text-emerald-700 transition-all duration-300 ease-out group-hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-300 dark:group-hover:bg-emerald-900/30">
-                                    <span>En savoir plus</span>
-                                    <span class="transition duration-300 ease-out group-hover:translate-x-1"><svg
-                                            xmlns="http://www.w3.org/2000/svg" class="h-3" viewBox="0 0 28 22"
-                                            fill="none">
-                                            <path class="fill-current"
-                                                d="M1 10H5.96046e-08V12H1V10ZM27 12C27.5523 12 28 11.5523 28 11C28 10.4477 27.5523 10 27 10V12ZM18 1V5.96046e-08H16V1H18ZM26.4207 11.7774C26.9055 12.0419 27.5129 11.8632 27.7774 11.3783C28.0419 10.8935 27.8632 10.286 27.3783 10.0216L26.4207 11.7774ZM15.9999 20.8995V21.8995H17.9999V20.8995H15.9999ZM1 12H26.8994V10H1V12ZM26.8994 12H27V10H26.8994V12ZM16 1C16 2.47241 16.7953 3.87873 17.7716 5.0769C18.7678 6.29956 20.0716 7.44977 21.3383 8.42854C22.6109 9.41186 23.8784 10.2469 24.825 10.835C25.2993 11.1295 25.6952 11.3635 25.9738 11.5245C26.1131 11.605 26.2233 11.6674 26.2993 11.71C26.3374 11.7314 26.3669 11.7478 26.3873 11.7591C26.3975 11.7647 26.4055 11.7691 26.411 11.7721C26.4138 11.7737 26.416 11.7749 26.4176 11.7758C26.4184 11.7762 26.4191 11.7765 26.4196 11.7768C26.4199 11.777 26.4201 11.7771 26.4202 11.7772C26.4205 11.7773 26.4207 11.7774 26.8995 10.8995C27.3783 10.0216 27.3784 10.0217 27.3785 10.0217C27.3785 10.0217 27.3785 10.0217 27.3785 10.0217C27.3784 10.0216 27.3781 10.0215 27.3777 10.0213C27.3769 10.0208 27.3756 10.0201 27.3736 10.019C27.3697 10.0168 27.3634 10.0134 27.3549 10.0087C27.3378 9.99926 27.3118 9.98479 27.2773 9.96547C27.2084 9.92682 27.1058 9.86878 26.9745 9.79288C26.7117 9.64102 26.3342 9.41799 25.8804 9.13606C24.9708 8.57104 23.7635 7.77501 22.5612 6.84596C21.353 5.91235 20.182 4.86894 19.322 3.81356C18.4422 2.73371 18 1.77759 18 1H16ZM26.8994 11C26.5248 10.0728 26.5245 10.0729 26.5242 10.0731C26.524 10.0731 26.5237 10.0733 26.5234 10.0734C26.5228 10.0736 26.522 10.0739 26.5211 10.0743C26.5193 10.0751 26.5169 10.076 26.5138 10.0773C26.5078 10.0797 26.4994 10.0832 26.4888 10.0876C26.4674 10.0964 26.4369 10.1091 26.3979 10.1257C26.3199 10.1587 26.2077 10.2071 26.0662 10.2703C25.7834 10.3967 25.3826 10.5825 24.903 10.824C23.9463 11.3055 22.6639 12.0142 21.3751 12.919C20.0914 13.8201 18.7665 14.94 17.7546 16.2535C16.7415 17.5685 15.9999 19.1342 15.9999 20.8995H17.9999C17.9999 19.715 18.4958 18.5685 19.3389 17.4742C20.1831 16.3784 21.333 15.3922 22.5242 14.5559C23.7103 13.7232 24.9028 13.0632 25.8022 12.6104C26.2507 12.3846 26.6233 12.2119 26.8818 12.0965C27.011 12.0388 27.1115 11.9955 27.1785 11.967C27.212 11.9528 27.2371 11.9424 27.2533 11.9357C27.2613 11.9324 27.2671 11.93 27.2706 11.9286C27.2724 11.9279 27.2735 11.9274 27.2741 11.9271C27.2744 11.927 27.2745 11.927 27.2745 11.927C27.2745 11.927 27.2744 11.927 27.2744 11.927C27.2742 11.9271 27.274 11.9272 26.8994 11Z" />
-                                        </svg></span>
-                                </div>
-                            </div>
-                        </a>
-                    @endforeach
-                </div>
-            </div>
-        </div>
-    @endif
-
-    {{-- ==================== COMMENTAIRES ==================== --}}
-    @if (method_exists($formation, 'comments'))
-        <section class="bg-white py-16 antialiased lg:py-24 dark:bg-zinc-950">
-            <div class="mx-auto max-w-6xl px-4">
-                <div class="mb-6 flex items-center justify-between">
-                    <h2 class="text-lg font-bold text-zinc-900 lg:text-2xl dark:text-white">Discussion</h2>
-                    <span
-                        class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400">
-                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                        </svg>
-                        {{ $formation->comments_count ?? 0 }}
-                    </span>
-                </div>
-                <livewire:comments.comments commentableType="App\Models\Formation" :commentableId="$formation->id" />
             </div>
         </section>
     @endif
 
-    <flux:modal wire:model="showRegistrationModal" variant="floating" class="w-full max-w-xl" scroll="body">
-        <div class="space-y-7">
-            <div class="flex items-start gap-4">
-                <div
-                    class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-                    <svg class="size-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                        aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                            d="M12 14.25a4.5 4.5 0 100-9 4.5 4.5 0 000 9zm0 0c-4.142 0-7.5 1.679-7.5 3.75M12 14.25c4.142 0 7.5 1.679 7.5 3.75M19.5 9.75a3 3 0 10-2.357-4.86M4.5 9.75a3 3 0 112.357-4.86" />
-                    </svg>
+    @if ($formation->delivery_mode === 'in_person')
+        <x-formations.in-person-show
+            :formation="$formation"
+            :available-seats="$this->availableSeats"
+            :can-register="$this->canRegister"
+            :existing-registration="$this->existingRegistration"
+            :objectives="$this->learningObjectives"
+            :registration-success-message="$registrationSuccessMessage"
+            :is-bookmarked="$isBookmarked"
+            :admission-required="$formation->requires_admission_test"
+            :admission-passed="$this->admissionPassed"
+            :admission-assessment="$this->admissionAssessment"
+        />
+    @else
+        <x-formations.online-show
+            :formation="$formation"
+            :objectives="$this->learningObjectives"
+            :skills="$this->learningSkills"
+            :related-formations="$this->relatedFormations"
+            :can-register="$this->canRegister"
+            :can-access-learning-content="$this->canAccessLearningContent"
+            :existing-registration="$this->existingRegistration"
+            :approved-review-count="$approvedReviewCount"
+            :rated-review-count="$ratedReviewCount"
+            :average-review-rating="$averageReviewRating"
+            :enrolled-learner-count="$enrolledLearnerCount"
+            :is-bookmarked="$isBookmarked"
+            :admission-required="$formation->requires_admission_test"
+            :admission-passed="$this->admissionPassed"
+            :admission-assessment="$this->admissionAssessment"
+        />
+    @endif
+    <flux:modal wire:model="showRegistrationModal" variant="floating" class="w-full max-w-5xl" scroll="body">
+        <div class="space-y-6">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div class="flex items-start gap-4">
+                    <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"><flux:icon.academic-cap class="size-6" /></span>
+                    <div>
+                        <flux:heading size="lg">{{ (float) ($formation->price ?? 0) > 0 ? __('Votre demande d’inscription') : __('Inscription à la formation') }}</flux:heading>
+                        <flux:text class="mt-1">
+                            @if ((float) ($formation->price ?? 0) > 0)
+                                {{ __('Complétez les quatre étapes. Le paiement et l’accès seront confirmés par l’équipe.') }}
+                            @elseif ($formation->requires_registration_approval)
+                                {{ __('Complétez les quatre étapes. Le formateur validera votre inscription avant l’ouverture de l’accès.') }}
+                            @else
+                                {{ __('Complétez les quatre étapes. Votre accès gratuit sera activé dès la confirmation.') }}
+                            @endif
+                        </flux:text>
+                    </div>
                 </div>
-                <div class="min-w-0">
-                    <flux:heading size="lg">S’inscrire à la formation</flux:heading>
-                    <flux:text class="mt-1" variant="subtle">
-                        Votre demande sera examinée avant confirmation définitive.
-                    </flux:text>
-                    <p class="mt-2 truncate text-sm font-semibold text-zinc-900 dark:text-white"
-                        title="{{ $formation->title }}">
-                        {{ $formation->title }}
-                    </p>
-                </div>
+                <p class="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">{{ __('Étape :current sur :total', ['current' => $registrationStep, 'total' => 4]) }}</p>
             </div>
 
-            <flux:separator variant="subtle" />
+            <ol class="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="{{ __('Étapes de l’inscription') }}">
+                @foreach ([__('Formation'), __('Informations'), __('Profil'), (float) ($formation->price ?? 0) > 0 ? __('Paiement') : ($formation->requires_registration_approval ? __('Validation') : __('Confirmation'))] as $stepLabel)
+                    <li class="rounded-xl border p-3 {{ $registrationStep === $loop->iteration ? 'border-emerald-600 bg-emerald-50 dark:border-emerald-500 dark:bg-emerald-950/50' : ($registrationStep > $loop->iteration ? 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/20' : 'border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900') }}">
+                        <span class="text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">0{{ $loop->iteration }}</span>
+                        <span class="mt-1 block text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ $stepLabel }}</span>
+                    </li>
+                @endforeach
+            </ol>
 
-            <div class="grid gap-3 sm:grid-cols-2">
-                <div
-                    class="rounded-2xl border border-zinc-200 bg-zinc-50/80 p-4 dark:border-zinc-700 dark:bg-zinc-800/60">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Format
-                    </p>
-                    <p class="mt-1 font-semibold text-zinc-900 dark:text-white">{{ $formation->delivery_mode_label }}
-                    </p>
+            <form wire:submit="register" class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+                <div class="min-w-0 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950 sm:p-7">
+                    @if ($registrationStep === 1)
+                        <div wire:transition="registration-step" class="space-y-4">
+                        <h3 class="text-lg font-semibold text-zinc-950 dark:text-white">{{ __('Confirmez votre formation') }}</h3>
+                        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ __('Vérifiez les informations avant de poursuivre.') }}</p>
+                        <div class="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 dark:border-emerald-900/70 dark:bg-emerald-950/30">
+                            <span class="inline-flex rounded-full border border-emerald-700/30 px-3 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300">{{ __($formation->delivery_mode_label) }}</span>
+                            <h4 class="mt-3 text-xl font-semibold text-zinc-950 dark:text-white">{{ $formation->title }}</h4>
+                            @if ($formation->subtitle)<p class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">{{ $formation->subtitle }}</p>@endif
+                            <dl class="mt-5 grid gap-3 border-t border-emerald-900/10 pt-4 text-sm sm:grid-cols-2 dark:border-emerald-100/10">
+                                <div><dt class="text-zinc-500 dark:text-zinc-400">{{ __('Tarif') }}</dt><dd class="mt-1 font-semibold text-zinc-900 dark:text-white">{{ (float) ($formation->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency, locale: app()->getLocale()) : __('Gratuit') }}</dd></div>
+                                <div><dt class="text-zinc-500 dark:text-zinc-400">{{ __('Durée') }}</dt><dd class="mt-1 font-semibold text-zinc-900 dark:text-white">{{ $formation->duration ?: __('À préciser') }}</dd></div>
+                                @if ($formation->start_date)<div><dt class="text-zinc-500 dark:text-zinc-400">{{ __('Prochaine session') }}</dt><dd class="mt-1 font-semibold text-zinc-900 dark:text-white">{{ $formation->start_date->locale(app()->getLocale())->translatedFormat('d M Y') }}@if ($formation->end_date) {{ __('au') }} {{ $formation->end_date->locale(app()->getLocale())->translatedFormat('d M Y') }}@endif</dd></div>@endif
+                                @if ($formation->location)<div><dt class="text-zinc-500 dark:text-zinc-400">{{ __('Lieu') }}</dt><dd class="mt-1 font-semibold text-zinc-900 dark:text-white">{{ $formation->location }}</dd></div>@endif
+                            </dl>
+                        </div>
+                        @if ($formation->payment_instructions && (float) ($formation->price ?? 0) > 0)
+                            <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100"><p class="font-semibold">{{ __('Modalités de règlement') }}</p><p class="mt-1 whitespace-pre-line">{{ $formation->payment_instructions }}</p></div>
+                        @endif
+                        </div>
+                    @elseif ($registrationStep === 2)
+                        <div wire:transition="registration-step" class="space-y-4">
+                        <h3 class="text-lg font-semibold text-zinc-950 dark:text-white">{{ __('Vos informations') }}</h3>
+                        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ __('Votre adresse de compte recevra les confirmations de l’équipe.') }}</p>
+                        <div class="mt-5 grid gap-4 sm:grid-cols-2">
+                            <flux:input wire:model="registrationDetails.first_name" label="{{ __('Prénom') }}" autocomplete="given-name" />
+                            <flux:input wire:model="registrationDetails.last_name" label="{{ __('Nom') }}" autocomplete="family-name" />
+                            <flux:input type="email" :value="auth()->user()->email" label="{{ __('Adresse e-mail du compte') }}" readonly />
+                            <flux:input type="tel" wire:model="registrationDetails.telephone" label="{{ __('Téléphone / WhatsApp') }}" autocomplete="tel" />
+                            <flux:input wire:model="registrationDetails.city" label="{{ __('Ville') }}" autocomplete="address-level2" />
+                            <flux:input wire:model="registrationDetails.country" label="{{ __('Pays') }}" autocomplete="country-name" />
+                        </div>
+                        </div>
+                    @elseif ($registrationStep === 3)
+                        <div wire:transition="registration-step" class="space-y-4">
+                        <h3 class="text-lg font-semibold text-zinc-950 dark:text-white">{{ __('Votre profil d’apprentissage') }}</h3>
+                        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ __('Ces informations aident le formateur à adapter son accompagnement.') }}</p>
+                        <div class="mt-5 grid gap-4 sm:grid-cols-2">
+                            <flux:field>
+                                <x-responsive-select id="registration-level" :label="__('Votre niveau actuel')" model="registrationDetails.level" :live="false" :value="$registrationDetails['level'] ?? ''" :placeholder="__('Choisir un niveau')" :options="['beginner' => __('Débutant'), 'intermediate' => __('Intermédiaire'), 'advanced' => __('Avancé')]" />
+                                <flux:error name="registrationDetails.level" />
+                            </flux:field>
+                            <flux:field>
+                                    <x-responsive-select id="registration-situation" :label="__('Votre situation')" model="registrationDetails.situation" :live="false" :value="$registrationDetails['situation'] ?? ''" :placeholder="__('Choisir votre situation')" :options="['student' => __('Étudiant(e)'), 'employee' => __('Salarié(e)'), 'freelance' => __('Indépendant(e)'), 'job_seeker' => __('En recherche d’emploi'), 'other' => __('Autre')]" />
+                                <flux:error name="registrationDetails.situation" />
+                            </flux:field>
+                            <div class="sm:col-span-2">
+                                <flux:field>
+                                    <x-responsive-select id="registration-discovery-source" :label="__('Comment avez-vous connu cette formation ?')" model="registrationDetails.discovery_source" :live="false" :value="$registrationDetails['discovery_source'] ?? ''" :options="['' => __('Je préfère ne pas préciser'), 'search' => __('Recherche web'), 'social' => __('Réseaux sociaux'), 'recommendation' => __('Recommandation'), 'blog' => __('Blog ou vidéo'), 'other' => __('Autre')]" />
+                                    <flux:error name="registrationDetails.discovery_source" />
+                                </flux:field>
+                            </div>
+                            <div class="sm:col-span-2"><flux:textarea wire:model="registrationDetails.objective" label="{{ __('Votre objectif') }}" description="{{ __('Facultatif, 500 caractères maximum.') }}" rows="3" maxlength="500" placeholder="{{ __('Qu’aimeriez-vous construire ou apprendre ?') }}" /></div>
+                        </div>
+                        <div class="mt-5 space-y-3 rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-900">
+                            <flux:checkbox wire:model="registrationDetails.has_computer" label="{{ __('Je dispose d’un ordinateur et d’une connexion internet.') }}" />
+                            <flux:checkbox wire:model="registrationDetails.accessibility_needs" label="{{ __('Je souhaite parler d’un besoin d’adaptation avec le formateur.') }}" />
+                        </div>
+                        </div>
+                    @else
+                        <div wire:transition="registration-step" class="space-y-4">
+                        <h3 class="text-lg font-semibold text-zinc-950 dark:text-white">{{ (float) ($formation->price ?? 0) > 0 ? __('Paiement et validation') : __('Confirmez votre inscription') }}</h3>
+                        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                            @if ((float) ($formation->price ?? 0) > 0)
+                                {{ __('Envoyez votre demande. Aucun paiement n’est débité à cette étape.') }}
+                            @elseif ($formation->requires_registration_approval)
+                                {{ __('L’inscription est gratuite. Votre demande sera validée par le formateur avant l’accès au contenu.') }}
+                            @else
+                                {{ __('La formation est gratuite. Après confirmation, vous pourrez accéder au programme et suivre votre progression.') }}
+                            @endif
+                        </p>
+                        @if ((float) ($formation->price ?? 0) > 0)
+                            <div class="mt-5 space-y-3">
+                                @foreach (['full' => [__('Paiement complet'), __('Le montant total sera confirmé avec les instructions de règlement.')], 'deposit' => [__('Acompte à la réservation'), __('À confirmer par l’équipe selon les modalités de la formation.')], 'on_site' => [__('Paiement sur place'), __('À confirmer par l’équipe avant la session.')]] as $method => [$methodTitle, $methodDescription])
+                                    <label class="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition {{ $paymentPreference === $method ? 'border-emerald-600 bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/30' : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950' }}">
+                                        <input type="radio" wire:model="paymentPreference" value="{{ $method }}" class="mt-1 size-4 accent-emerald-700">
+                                        <span><span class="block font-semibold text-zinc-900 dark:text-white">{{ $methodTitle }}</span><span class="mt-1 block text-sm leading-5 text-zinc-600 dark:text-zinc-400">{{ $methodDescription }}</span></span>
+                                    </label>
+                                @endforeach
+                            </div>
+                            <flux:input class="mt-4" wire:model="paymentReference" label="{{ __('Référence de paiement déjà effectué') }}" description="{{ __('Facultatif. Ne saisissez jamais de numéro de carte ou de code secret.') }}" autocomplete="off" maxlength="255" />
+                        @else
+                            <div class="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">{{ __('Cette formation est gratuite.') }}</div>
+                        @endif
+                        <flux:textarea class="mt-4" wire:model="registrationMessage" label="{{ __('Message complémentaire') }}" description="{{ __('Facultatif : attentes ou contraintes à signaler.') }}" rows="3" maxlength="2000" />
+                        <div class="mt-5 space-y-3 rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
+                            <flux:checkbox wire:model="termsAccepted" label="{{ __('J’accepte les conditions de participation.') }}" />
+                            <p class="-mt-2 ml-7 text-xs text-zinc-500 dark:text-zinc-400"><a class="underline underline-offset-2" href="{{ route('terms') }}" target="_blank" rel="noopener">{{ __('Lire les conditions d’utilisation') }}</a></p>
+                            <flux:checkbox wire:model="privacyAccepted" label="{{ __('J’ai lu la politique de confidentialité et accepte l’utilisation de mes données pour gérer mon inscription.') }}" />
+                            <p class="-mt-2 ml-7 text-xs text-zinc-500 dark:text-zinc-400"><a class="underline underline-offset-2" href="{{ route('privacy') }}" target="_blank" rel="noopener">{{ __('Lire la politique de confidentialité') }}</a></p>
+                            <flux:checkbox wire:model="newsletterOptIn" label="{{ __('Je souhaite recevoir la newsletter GauDev. Je pourrai me désinscrire à tout moment.') }}" />
+                        </div>
+                        </div>
+                    @endif
+                    <flux:error name="registration" />
+                    <div class="mt-7 flex flex-col-reverse gap-3 border-t border-zinc-200 pt-5 dark:border-zinc-800 sm:flex-row sm:items-center sm:justify-between">
+                        @if ($registrationStep > 1)<flux:button type="button" variant="ghost" wire:click="previousRegistrationStep" class="w-full sm:w-auto">{{ __('Retour') }}</flux:button>@else<flux:modal.close><flux:button type="button" variant="ghost" class="w-full sm:w-auto">{{ __('Annuler') }}</flux:button></flux:modal.close>@endif
+                        @if ($registrationStep < 4)
+                            <flux:button type="button" variant="primary" wire:click="continueRegistration" wire:loading.attr="disabled" wire:target="continueRegistration" class="w-full sm:w-auto">{{ __('Continuer') }} <flux:icon.arrow-right class="size-4" /></flux:button>
+                        @else
+                            <flux:button variant="primary" type="submit" class="w-full sm:w-auto" wire:loading.attr="disabled" wire:target="register"><span wire:loading.remove wire:target="register">{{ (float) ($formation->price ?? 0) <= 0 && ! $formation->requires_registration_approval ? __('Confirmer mon inscription') : __('Envoyer ma demande') }}</span><span wire:loading wire:target="register">{{ __('Envoi en cours…') }}</span></flux:button>
+                        @endif
+                    </div>
                 </div>
-                <div
-                    class="rounded-2xl border border-zinc-200 bg-zinc-50/80 p-4 dark:border-zinc-700 dark:bg-zinc-800/60">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Tarif
-                    </p>
-                    <p class="mt-1 font-semibold text-zinc-900 dark:text-white">
-                        {{ $formation->price !== null ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency, locale: 'fr') : 'Gratuit' }}
-                    </p>
-                </div>
-            </div>
 
-            @if ($formation->payment_instructions && $formation->price !== null)
-                <div
-                    class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
-                    <p class="font-semibold">Instructions de paiement</p>
-                    <p class="mt-2 whitespace-pre-line leading-relaxed">{{ $formation->payment_instructions }}</p>
-                </div>
-            @endif
-
-            <form wire:submit="register" class="space-y-6">
-                <flux:textarea wire:model="registrationMessage" label="Message complémentaire"
-                    description="Facultatif : niveau, attentes ou contraintes particulières." rows="4"
-                    placeholder="Écrivez votre message…" />
-
-                <div class="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-700">
-                    <flux:checkbox wire:model="termsAccepted"
-                        label="J’accepte les conditions d’inscription et le traitement de mes données." />
-                </div>
-
-                <flux:error name="registration" />
-
-                <div
-                    class="flex flex-col-reverse gap-3 border-t border-zinc-200 pt-5 sm:flex-row sm:justify-end dark:border-zinc-700">
-                    <flux:modal.close>
-                        <flux:button variant="ghost" type="button" class="w-full sm:w-auto">Annuler</flux:button>
-                    </flux:modal.close>
-                    <flux:button variant="primary" type="submit" class="w-full sm:w-auto"
-                        wire:loading.attr="disabled" wire:target="register">
-                        <span wire:loading.remove wire:target="register">Envoyer ma demande</span>
-                        <span wire:loading wire:target="register">Envoi en cours…</span>
-                    </flux:button>
-                </div>
+                <aside class="h-fit rounded-2xl border border-zinc-200 bg-zinc-50 p-5 dark:border-zinc-800 dark:bg-zinc-900 lg:sticky lg:top-4">
+                    <h3 class="font-semibold text-zinc-950 dark:text-white">{{ __('Récapitulatif') }}</h3>
+                    <dl class="mt-4 space-y-4 border-t border-zinc-200 pt-4 text-sm dark:border-zinc-700">
+                        <div><dt class="text-zinc-500 dark:text-zinc-400">{{ __('Formation') }}</dt><dd class="mt-1 font-semibold text-zinc-900 dark:text-white">{{ $formation->title }}</dd></div>
+                        <div><dt class="text-zinc-500 dark:text-zinc-400">{{ __('Format') }}</dt><dd class="mt-1 font-medium text-zinc-900 dark:text-white">{{ __($formation->delivery_mode_label) }}</dd></div>
+                        <div><dt class="text-zinc-500 dark:text-zinc-400">{{ __('Tarif et accès') }}</dt><dd class="mt-1 font-medium text-zinc-900 dark:text-white">{{ (float) ($formation->price ?? 0) > 0 ? ($paymentPreference === 'deposit' ? __('Acompte demandé') : ($paymentPreference === 'on_site' ? __('Sur place demandé') : __('Paiement complet'))) : ($formation->requires_registration_approval ? __('Gratuit · validation requise') : __('Gratuit · accès immédiat après confirmation')) }}</dd></div>
+                    </dl>
+                    <div class="mt-5 flex items-end justify-between border-t border-zinc-200 pt-4 dark:border-zinc-700"><span class="text-sm text-zinc-600 dark:text-zinc-400">{{ __('Total indiqué') }}</span><strong class="text-xl text-zinc-950 dark:text-white">{{ (float) ($formation->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency, locale: app()->getLocale()) : __('Gratuit') }}</strong></div>
+                    <p class="mt-4 flex gap-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400"><flux:icon.shield-check class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" />@if ((float) ($formation->price ?? 0) > 0){{ __('Le paiement et l’accès seront confirmés après vérification par l’équipe.') }}@elseif ($formation->requires_registration_approval){{ __('Le formateur confirmera votre accès après examen de l’inscription.') }}@else{{ __('Votre accès sera disponible immédiatement après la confirmation de votre inscription gratuite.') }}@endif</p>
+                </aside>
             </form>
         </div>
+    </flux:modal>
+
+    <flux:modal wire:model="showModulePurchaseModal" variant="floating" class="w-full max-w-xl" scroll="body">
+        @php
+            $modulePurchase = $purchaseModuleId ? $this->modulePurchases->get($purchaseModuleId) : null;
+            $purchaseModule = $purchaseModuleId ? $formation->modules->firstWhere('id', $purchaseModuleId) : null;
+        @endphp
+        @if ($purchaseModule)
+            <div class="space-y-6">
+                <div class="flex items-start gap-4">
+                    <span
+                        class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                        <flux:icon.lock-closed class="size-5" />
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold uppercase tracking-[0.16em] text-amber-800 dark:text-amber-300">
+                            {{ __('Accès premium') }}</p>
+                        <flux:heading size="lg" class="mt-1">{{ $purchaseModule->title }}</flux:heading>
+                        <flux:text class="mt-1">{{ $formation->title }}</flux:text>
+                    </div>
+                </div>
+
+                @if ($modulePurchase?->status === \App\Models\FormationModulePurchase::STATUS_PENDING)
+                    <div
+                        class="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30">
+                        <p class="font-semibold text-amber-950 dark:text-amber-100">{{ __('Votre référence est en cours de vérification') }}</p>
+                        <p class="mt-2 text-sm leading-6 text-zinc-700 dark:text-zinc-300">{{ __('Référence :') }} <span
+                                class="font-semibold">{{ $modulePurchase->payment_reference }}</span>. {{ __('Une notification vous sera envoyée après décision.') }}</p>
+                    </div>
+                @else
+                    <div
+                        class="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/70">
+                        <div class="flex items-center justify-between gap-4">
+                            <span class="text-sm font-medium text-zinc-600 dark:text-zinc-300">{{ __('Montant à régler') }}</span>
+                            <span
+                                class="text-xl font-bold tabular-nums text-zinc-950 dark:text-white">{{ \Illuminate\Support\Number::currency((float) $purchaseModule->price, $formation->currency, locale: app()->getLocale()) }}</span>
+                        </div>
+                        <p class="mt-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400">{{ __('L’accès est activé après contrôle manuel du paiement par l’équipe.') }}</p>
+                    </div>
+
+                    <div
+                        class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+                        <p class="font-semibold">{{ __('Instructions de paiement') }}</p>
+                        <p class="mt-2 whitespace-pre-line leading-6">{{ $formation->payment_instructions }}</p>
+                        <p class="mt-3 text-xs leading-5">{{ __('Seule la référence de transaction est demandée ici. N’envoyez jamais vos données de carte, votre code PIN ou un mot de passe.') }}</p>
+                    </div>
+
+                    <form wire:submit="requestModulePurchase" class="space-y-5">
+                        <flux:input wire:model="modulePaymentReference" label="{{ __('Référence de transaction') }}"
+                            description="{{ __('Référence du virement ou du paiement mobile, sans données bancaires confidentielles.') }}"
+                            autocomplete="off" maxlength="255" required />
+                        <flux:checkbox wire:model="modulePurchaseTermsAccepted"
+                            label="{{ __('Je confirme avoir effectué le paiement et j’accepte les conditions d’achat du module.') }}" />
+                        <flux:error name="modulePaymentReference" />
+                        <flux:error name="modulePurchaseTermsAccepted" />
+                        <div
+                            class="flex flex-col-reverse gap-3 border-t border-zinc-200 pt-5 sm:flex-row sm:justify-end dark:border-zinc-700">
+                            <flux:modal.close>
+                                <flux:button variant="ghost" type="button" class="w-full sm:w-auto">{{ __('Fermer') }}
+                                </flux:button>
+                            </flux:modal.close>
+                            <flux:button variant="primary" type="submit" class="w-full sm:w-auto"
+                                wire:loading.attr="disabled" wire:target="requestModulePurchase">
+                                <span wire:loading.remove wire:target="requestModulePurchase">{{ __('Envoyer la référence') }}</span>
+                                <span wire:loading wire:target="requestModulePurchase">{{ __('Envoi en cours…') }}</span>
+                            </flux:button>
+                        </div>
+                    </form>
+                @endif
+            </div>
+        @endif
     </flux:modal>
 
     @script

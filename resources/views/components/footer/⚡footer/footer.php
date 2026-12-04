@@ -2,6 +2,7 @@
 
 use App\Settings\AboutSettings;
 use App\Settings\SettingApp;
+use App\Support\ExternalUrl;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Livewire\Attributes\Layout;
@@ -11,7 +12,9 @@ new #[Layout('layouts::main')] class extends Component
 {
     public string $appName = 'Gauthier Lobanga';
 
-    public ?string $logoUrl = null;
+    public ?string $logoLightUrl = null;
+
+    public ?string $logoDarkUrl = null;
 
     public array $socialLinks = [];
 
@@ -37,7 +40,8 @@ new #[Layout('layouts::main')] class extends Component
     public function boot(SettingApp $appSettings): void
     {
         $this->appName = $appSettings->name ?: 'Gauthier Lobanga';
-        $this->logoUrl = $appSettings->logoUrl();
+        $this->logoLightUrl = $appSettings->footerLogoLightUrl();
+        $this->logoDarkUrl = $appSettings->footerLogoDarkUrl();
         $this->socialLinks = $this->buildSocialLinks($appSettings);
         $this->phone = $appSettings->phone;
         $this->email = $appSettings->email;
@@ -79,20 +83,17 @@ new #[Layout('layouts::main')] class extends Component
     protected function buildSocialLinks(SettingApp $settings): array
     {
         $links = [];
-        if ($settings->facebook_url) {
-            $links['facebook'] = $settings->facebook_url;
-        }
-        if ($settings->x_url) {
-            $links['x'] = $settings->x_url;
-        }
-        if ($settings->linkedin_url) {
-            $links['linkedin'] = $settings->linkedin_url;
-        }
-        if ($settings->instagram_url) {
-            $links['instagram'] = $settings->instagram_url;
-        }
-        if ($settings->youtube_url) {
-            $links['youtube'] = $settings->youtube_url;
+
+        foreach ([
+            'facebook' => $settings->facebook_url,
+            'x' => $settings->x_url,
+            'linkedin' => $settings->linkedin_url,
+            'instagram' => $settings->instagram_url,
+            'youtube' => $settings->youtube_url,
+        ] as $network => $url) {
+            if ($safeUrl = ExternalUrl::forHttp($url)) {
+                $links[$network] = $safeUrl;
+            }
         }
 
         return $links;

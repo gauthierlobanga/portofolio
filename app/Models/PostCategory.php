@@ -219,8 +219,10 @@ class PostCategory extends Model implements Sitemapable
      */
     public function scopeRecherche(Builder $query, string $term): Builder
     {
-        return $query->where('nom', 'like', "%{$term}%")
-            ->orWhere('description', 'like', "%{$term}%");
+        return $query->where(function (Builder $query) use ($term): void {
+            $query->where('nom', 'like', "%{$term}%")
+                ->orWhere('description', 'like', "%{$term}%");
+        });
     }
 
     // Méthodes métier

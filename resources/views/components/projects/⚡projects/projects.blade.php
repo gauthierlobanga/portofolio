@@ -1,4 +1,4 @@
-<div class="min-h-screen bg-zinc-50 dark:bg-zinc-950">
+<div data-home-section="projects" class="min-h-screen bg-zinc-50 dark:bg-zinc-950">
     <section class="px-5 py-8 xs:px-8 md:p-6 mx-auto max-w-7xl lg:px-12">
         <div class="mb-16 max-w-3xl" x-data="cspState" x-intersect="shown = true">
             @if ($this->about->project_hero_badge)
@@ -19,7 +19,7 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 auto-rows-fr items-start gap-7 no-animate"
-            aria-label="Liste des projets">
+            aria-label="{{ __('Liste des projets') }}">
             @forelse($this->projects as $project)
                 <a wire:navigate href="{{ route('projects.show', $project) }}"
                     class="group relative flex h-full flex-col border border-zinc-200/50 bg-white transition-all duration-500 ease-out
@@ -87,11 +87,11 @@
                         <div
                             class="inline-flex min-w-25 items-center justify-center border-r border-r-white/20 dark:border-r-zinc-700/30 px-3 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
                             <span
-                                class="inline-flex items-center gap-1.5 bg-transparent px-2.5 py-0.5 text-xs font-semibold">Terminé</span>
+                                class="inline-flex items-center gap-1.5 bg-transparent px-2.5 py-0.5 text-xs font-semibold">{{ __('Terminé') }}</span>
                         </div>
                         <div
                             class="inline-flex grow items-center justify-between gap-3 px-4 bg-emerald-50 text-emerald-700 transition-all duration-300 ease-out group-hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-300 dark:group-hover:bg-emerald-900/30">
-                            <span>Détails</span>
+                            <span>{{ __('Détails') }}</span>
                             <span class="transition duration-300 ease-out group-hover:translate-x-1">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3" viewBox="0 0 28 22"
                                     fill="none">
@@ -117,9 +117,9 @@
                                         d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9.5a2 2 0 00-2-2h-2" />
                                 </svg>
                             </div>
-                            <h3 class="text-xl font-bold text-zinc-900 dark:text-white">Aucun projet terminé</h3>
-                            <p class="mt-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">Revenez bientôt
-                                pour découvrir nos réalisations.</p>
+                            <h3 class="text-xl font-bold text-zinc-900 dark:text-white">{{ __('Aucun projet terminé') }}</h3>
+                            <p class="mt-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">{{ __('Revenez bientôt
+                                pour découvrir nos réalisations.') }}</p>
                         </div>
                     </div>
                 </div>
@@ -131,7 +131,7 @@
                 <div x-data="buttonAnimation" class="rounded-full bg-emerald-200 dark:bg-emerald-900">
                     <a href="{{ route('projects.index') }}" wire:navigate
                         class="group inline-flex w-full items-center justify-between rounded-full font-medium whitespace-nowrap text-stone-900 dark:text-white transition duration-300 ease-out will-change-transform hover:scale-y-102 focus:outline-none focus-visible:ring focus-visible:ring-emerald-500/50 focus-visible:ring-inset h-13 gap-2.5 pr-1.25 pl-5 bg-emerald-200 hover:bg-emerald-100 dark:bg-emerald-900 dark:hover:bg-emerald-800">
-                        <span data-text class="grow">Voir tous les projets</span>
+                        <span data-text class="grow">{{ __('Voir tous les projets') }}</span>
                         <div data-icon
                             class="relative isolate grid shrink-0 place-items-center overflow-hidden rounded-full size-11 bg-white text-stone-900 dark:bg-zinc-800 dark:text-zinc-100">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-3.25" viewBox="0 0 28 22" fill="none">

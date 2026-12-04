@@ -171,7 +171,7 @@ class Comment extends Model
         }, e($this->content));
 
         $content = preg_replace(
-            '/(http?:\/\/[^\s]+)/',
+            '/(https?:\/\/[^\s<>]+?)(?=[.,!?;:)]*(?:\s|$))/i',
             '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">$1</a>',
             $content
         );

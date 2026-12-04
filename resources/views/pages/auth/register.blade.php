@@ -13,6 +13,20 @@
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
 
+        @php($socialProviders = app(\App\Services\SocialiteService::class)->getEnabledProviders())
+        @if ($socialProviders !== [])
+            <div class="space-y-4">
+                @foreach ($socialProviders as $provider => $configuration)
+                    <x-social-provider-button :provider="$provider" />
+                @endforeach
+                <flux:text class="text-center text-xs text-zinc-500 dark:text-zinc-400">{{ __('ou créez un compte avec votre adresse e-mail') }}</flux:text>
+            </div>
+        @endif
+
+        @error('social')
+            <flux:text role="alert" class="text-center text-sm text-red-600 dark:text-red-400">{{ $message }}</flux:text>
+        @enderror
+
         <form method="POST" action="{{ route('register.store') }}" class="flex flex-col gap-5">
             @csrf
 
@@ -26,7 +40,7 @@
                     required
                     autofocus
                     autocomplete="name"
-                    placeholder="Jean Dupont"
+                    placeholder="{{ __('Jean Dupont') }}"
                     class="rounded-xl border-zinc-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                 />
             </div>
@@ -40,7 +54,7 @@
                     type="email"
                     required
                     autocomplete="email"
-                    placeholder="exemple@cadersa.org"
+                    placeholder="vous@exemple.com"
                     class="rounded-xl border-zinc-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                 />
             </div>
@@ -71,22 +85,22 @@
                     <div class="flex items-center gap-1.5 transition-colors duration-300" :class="hasLength ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-zinc-500 dark:text-zinc-400'">
                         <svg x-show="hasLength" class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                         <svg x-show="!hasLength" class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2"></circle></svg>
-                        12 caractères min.
+                        {{ __('12 caractères min.') }}
                     </div>
                     <div class="flex items-center gap-1.5 transition-colors duration-300" :class="hasUppercase ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-zinc-500 dark:text-zinc-400'">
                         <svg x-show="hasUppercase" class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                         <svg x-show="!hasUppercase" class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2"></circle></svg>
-                        Une majuscule
+                        {{ __('Une majuscule') }}
                     </div>
                     <div class="flex items-center gap-1.5 transition-colors duration-300" :class="hasNumber ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-zinc-500 dark:text-zinc-400'">
                         <svg x-show="hasNumber" class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                         <svg x-show="!hasNumber" class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2"></circle></svg>
-                        Un chiffre
+                        {{ __('Un chiffre') }}
                     </div>
                     <div class="flex items-center gap-1.5 transition-colors duration-300" :class="hasSymbol ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-zinc-500 dark:text-zinc-400'">
                         <svg x-show="hasSymbol" class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                         <svg x-show="!hasSymbol" class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2"></circle></svg>
-                        Un symbole
+                        {{ __('Un symbole') }}
                     </div>
                 </div>
             </div>

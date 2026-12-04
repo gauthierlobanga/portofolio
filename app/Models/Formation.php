@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ExternalUrl;
 use App\Traits\HasComments;
 use Filament\Forms\Components\RichEditor\Models\Concerns\InteractsWithRichContent;
 use Filament\Forms\Components\RichEditor\Models\Contracts\HasRichContent;
@@ -10,9 +11,14 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Laravel\Scout\Attributes\SearchUsingFullText;
+use Laravel\Scout\Attributes\SearchUsingPrefix;
 use Laravel\Scout\Searchable;
 use Spatie\Feed\Feedable;
 use Spatie\Feed\FeedItem;
@@ -69,6 +75,9 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
         'currency',
         'capacity',
         'registration_deadline',
+        'requires_registration_approval',
+        'requires_admission_test',
+        'admission_assessment_id',
         'online_url',
         'payment_instructions',
     ];
@@ -84,6 +93,8 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
         'price' => 'decimal:2',
         'capacity' => 'integer',
         'registration_deadline' => 'date',
+        'requires_registration_approval' => 'boolean',
+        'requires_admission_test' => 'boolean',
     ];
 
     public function setUpRichContent(): void
@@ -100,6 +111,8 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
      *
      * @return array<string, mixed>
      */
+    #[SearchUsingFullText(['title', 'subtitle', 'excerpt', 'content', 'location', 'niveau'])]
+    #[SearchUsingPrefix(['slug'])]
     public function toSearchableArray(): array
     {
         return [
@@ -109,10 +122,7 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
             'excerpt' => $this->getRawOriginal('excerpt'),
             'content' => $this->getRawOriginal('content'),
             'location' => $this->location,
-            'status' => $this->status,
             'niveau' => $this->niveau,
-            'meta' => $this->getRawOriginal('meta'),
-            'duration' => $this->duration,
         ];
     }
 
@@ -169,6 +179,27 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
         static::updating(function (Formation $formation) {
             if ($formation->isDirty('title') && empty($formation->slug)) {
                 $formation->slug = Str::slug($formation->title ?: 'formation');
+            }
+        });
+
+        static::saving(function (Formation $formation): void {
+            if (! $formation->requires_admission_test) {
+                return;
+            }
+
+            $isConfiguredAdmissionAssessment = filled($formation->admission_assessment_id)
+                && Assessment::query()
+                    ->whereKey($formation->admission_assessment_id)
+                    ->where('formation_id', $formation->getKey())
+                    ->whereNull('formation_module_id')
+                    ->where('type', 'admission')
+                    ->where('is_active', true)
+                    ->exists();
+
+            if (! $isConfiguredAdmissionAssessment) {
+                throw ValidationException::withMessages([
+                    'admission_assessment_id' => 'Sélectionnez un test d’admission actif, rattaché directement à cette formation.',
+                ]);
             }
         });
     }
@@ -237,14 +268,58 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
         return $this->hasMany(FormationRegistration::class);
     }
 
+    public function bookmarkedBy(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'formation_bookmarks', 'formation_id', 'user_id')
+            ->withTimestamps();
+    }
+
+    public function isBookmarkedBy(?User $user): bool
+    {
+        return $user !== null
+            && $this->bookmarkedBy()->where('users.id', $user->getKey())->exists();
+    }
+
     public function modules(): HasMany
     {
         return $this->hasMany(FormationModule::class)->orderBy('sort_order');
     }
 
+    public function projects(): HasManyThrough
+    {
+        return $this->hasManyThrough(ModuleProject::class, FormationModule::class);
+    }
+
     public function assessments(): HasMany
     {
         return $this->hasMany(Assessment::class, 'formation_id');
+    }
+
+    public function admissionAssessment(): BelongsTo
+    {
+        return $this->belongsTo(Assessment::class, 'admission_assessment_id');
+    }
+
+    public function hasPassedAdmissionTest(?User $user): bool
+    {
+        if (! $this->requires_admission_test) {
+            return true;
+        }
+
+        if (! $user || blank($this->admission_assessment_id)) {
+            return false;
+        }
+
+        return UserAssessmentAttempt::query()
+            ->where('assessment_id', $this->admission_assessment_id)
+            ->whereBelongsTo($user, 'user')
+            ->where('status', 'graded')
+            ->where('passed', true)
+            ->whereHas('assessment', fn ($query) => $query
+                ->where('formation_id', $this->getKey())
+                ->whereNull('formation_module_id')
+                ->where('type', 'admission'))
+            ->exists();
     }
 
     public function moduleAssessments()
@@ -307,6 +382,44 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
         return in_array($this->delivery_mode, ['online', 'hybrid'], true);
     }
 
+    public function safeOnlineUrl(): ?string
+    {
+        return ExternalUrl::forHttp($this->online_url);
+    }
+
+    public function canAccessLearningContent(?User $user): bool
+    {
+        if (! $user || ! $user->hasVerifiedEmail()) {
+            return false;
+        }
+
+        return $this->hasPassedAdmissionTest($user)
+            && $this->registrations()
+                ->whereBelongsTo($user, 'user')
+                ->withActiveAccess()
+                ->exists();
+    }
+
+    public function canAccessModuleContent(FormationModule $module, ?User $user): bool
+    {
+        if ($module->formation_id !== $this->getKey() || ! $module->is_active) {
+            return false;
+        }
+
+        if (! $this->canAccessLearningContent($user)) {
+            return false;
+        }
+
+        if ((float) ($this->price ?? 0) > 0 || ! $module->is_paid) {
+            return true;
+        }
+
+        return $module->purchases()
+            ->whereBelongsTo($user, 'user')
+            ->where('status', FormationModulePurchase::STATUS_PAID)
+            ->exists();
+    }
+
     // --------------------------------------------------------------
     // Media
     // --------------------------------------------------------------
@@ -322,11 +435,15 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
             ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp']);
 
         $this->addMediaCollection('videos')
-            ->useDisk('public')
+            ->useDisk('local')
             ->acceptsFile(function (File $file) {
                 // Accepte tout fichier dont le type MIME commence par "video/"
                 return str_starts_with($file->mimeType, 'video/');
             });
+
+        $this->addMediaCollection('documents')
+            ->useDisk('local')
+            ->acceptsMimeTypes(['application/pdf']);
     }
 
     public function registerMediaConversions(?Media $media = null): void

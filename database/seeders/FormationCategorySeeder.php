@@ -9,7 +9,7 @@ class FormationCategorySeeder extends Seeder
 {
     public function run(): void
     {
-        FormationCategory::factory()->createMany([
+        $categories = [
             ['name' => 'Développement Web',       'slug' => 'developpement-web',       'color' => '#10b981', 'sort_order' => 10],
             ['name' => 'Frameworks & Librairies', 'slug' => 'frameworks-librairies',   'color' => '#059669', 'sort_order' => 20],
             ['name' => 'Bases de données',         'slug' => 'bases-de-donnees',        'color' => '#0ea5e9', 'sort_order' => 30],
@@ -23,6 +23,13 @@ class FormationCategorySeeder extends Seeder
             ['name' => 'Sécurité & Tests',         'slug' => 'securite-tests',          'color' => '#dc2626', 'sort_order' => 110],
             ['name' => 'Cloud & Hébergement',      'slug' => 'cloud-hebergement',       'color' => '#0891b2', 'sort_order' => 120],
             ['name' => 'Soft Skills & Carrière',   'slug' => 'soft-skills-carriere',    'color' => '#8b5cf6', 'sort_order' => 130],
-        ]);
+        ];
+
+        foreach ($categories as $category) {
+            FormationCategory::query()->updateOrCreate(
+                ['slug' => $category['slug']],
+                $category,
+            );
+        }
     }
 }

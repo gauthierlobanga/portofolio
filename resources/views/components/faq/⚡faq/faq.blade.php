@@ -7,19 +7,18 @@
     <div class="relative mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start lg:gap-16">
         <div>
             <flux:badge class="border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
-                Centre d'aide
+                {{ $badge }}
             </flux:badge>
             <h2 class="mt-5 text-3xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
-                Questions fréquentes
+                {{ $heading }}
             </h2>
             <p class="mt-4 max-w-md text-base leading-7 text-zinc-600 dark:text-zinc-400">
-                Une réponse est peut-être déjà disponible. Recherchez un mot-clé ou ouvrez une question pour en savoir plus.
+                {{ $description }}
             </p>
 
             <div class="mt-8 max-w-md" x-data="{}">
-                {{-- Barre de recherche (nouveau style stable) --}}
                 <div class="flex flex-col gap-2">
-                    <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300">Rechercher une réponse</label>
+                    <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Rechercher dans les réponses') }}</label>
                     <div class="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center" role="search">
                         
                         {{-- Bouton Reset (apparaît si recherche active) --}}
@@ -36,7 +35,7 @@
                                 <svg class="size-4 transition-transform duration-300 group-hover:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                                 </svg>
-                                <span>Effacer</span>
+                                <span>{{ __('Effacer') }}</span>
                             </button>
                             <div class="px-1">
                                 <svg class="h-px w-3 text-zinc-300 dark:text-zinc-600" viewBox="0 0 12 1" fill="none">
@@ -57,11 +56,11 @@
                             <input
                                 type="search"
                                 wire:model.live.debounce.300ms="search"
-                                placeholder="Ex. tarifs, projet, formation."
+                                placeholder="{{ __('Ex. inscription, tarifs, projet…') }}"
                                 autocomplete="off"
                                 spellcheck="false"
-                                class="h-10 w-full border border-zinc-200 bg-white pl-9 pr-9 text-sm text-zinc-900 placeholder-zinc-400 shadow-sm outline-none transition-all duration-200 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder-zinc-500 dark:focus:border-emerald-500 dark:focus:ring-emerald-500/20 rounded-none"
-                                aria-label="Rechercher une réponse"
+                                class="h-12 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-10 text-sm text-zinc-900 placeholder-zinc-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder-zinc-500 dark:focus:border-emerald-500"
+                                aria-label="{{ __('Rechercher une réponse') }}"
                             >
 
                             {{-- Spinner de chargement --}}
@@ -90,7 +89,7 @@
                 wire:navigate
                 class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 transition hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
             >
-                Voir toutes les questions
+                {{ __('Parcourir toutes les réponses') }}
                 <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
                 </svg>
@@ -102,37 +101,36 @@
                 <p class="text-sm text-zinc-500 dark:text-zinc-400" aria-live="polite" wire:loading.class="opacity-50" wire:target="search">
                     {{ $this->faqs->count() }} {{ $this->faqs->count() > 1 ? 'réponses affichées' : 'réponse affichée' }}
                 </p>
-                <span class="hidden rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 sm:inline-flex">
-                    Mis à jour régulièrement
-                </span>
             </div>
 
-            <div x-data="{ open: null }" class="space-y-3" wire:loading.class="opacity-60" wire:target="search">
+            <div x-data="{ open: null }" class="divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800" wire:loading.class="opacity-60" wire:target="search">
                 @forelse ($this->faqs as $faq)
                     <article
                         wire:key="contact-faq-{{ $faq->id }}"
-                        class="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm transition hover:border-emerald-300 hover:shadow-lg hover:shadow-emerald-900/5 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-800"
+                        class="py-1"
                     >
-                        <button
-                            type="button"
-                            class="flex w-full items-center justify-between gap-5 px-5 py-5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-inset sm:px-6"
-                            @click="open = open === '{{ $faq->id }}' ? null : '{{ $faq->id }}'"
-                            :aria-expanded="open === '{{ $faq->id }}' ? 'true' : 'false'"
-                            aria-controls="contact-faq-answer-{{ $faq->id }}"
-                        >
-                            <span class="text-sm font-semibold leading-6 text-zinc-900 dark:text-white sm:text-base">
-                                {{ $faq->question }}
-                            </span>
-                            <span
-                                class="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 transition-transform duration-300 dark:bg-emerald-950/50 dark:text-emerald-300"
-                                :class="open === '{{ $faq->id }}' ? 'rotate-45' : ''"
-                                aria-hidden="true"
+                        <h3>
+                            <button
+                                type="button"
+                                class="group flex w-full items-center justify-between gap-5 py-5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-inset"
+                                @click="open = open === '{{ $faq->id }}' ? null : '{{ $faq->id }}'"
+                                :aria-expanded="open === '{{ $faq->id }}' ? 'true' : 'false'"
+                                aria-controls="contact-faq-answer-{{ $faq->id }}"
                             >
-                                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" d="M12 5v14M5 12h14" />
-                                </svg>
-                            </span>
-                        </button>
+                                <span class="text-sm font-semibold leading-6 text-zinc-900 transition-colors group-hover:text-emerald-800 dark:text-white dark:group-hover:text-emerald-300 sm:text-base">
+                                    {{ $faq->question }}
+                                </span>
+                                <span
+                                    class="grid size-9 shrink-0 place-items-center rounded-full border border-zinc-200 text-emerald-700 transition-transform duration-300 dark:border-zinc-700 dark:text-emerald-300"
+                                    :class="open === '{{ $faq->id }}' ? 'rotate-180' : ''"
+                                    aria-hidden="true"
+                                >
+                                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+                                    </svg>
+                                </span>
+                            </button>
+                        </h3>
 
                         <div
                             id="contact-faq-answer-{{ $faq->id }}"
@@ -144,25 +142,25 @@
                             x-transition:leave="transition ease-in duration-150"
                             x-transition:leave-start="opacity-100 translate-y-0"
                             x-transition:leave-end="opacity-0 -translate-y-2"
-                            class="border-t border-zinc-100 px-5 pb-6 pt-5 dark:border-zinc-800 sm:px-6"
+                            class="pb-5 pr-2 sm:pr-12"
                         >
-                            <div class="prose prose-zinc max-w-none text-sm leading-7 dark:prose-invert">
+                            <div class="prose prose-zinc max-w-3xl break-words text-sm leading-7 prose-a:font-semibold prose-a:text-emerald-700 prose-a:underline prose-a:decoration-emerald-500/40 prose-a:underline-offset-4 hover:prose-a:decoration-emerald-600 dark:prose-invert dark:prose-a:text-emerald-300">
                                 {!! $faq->formatted_answer !!}
                             </div>
                         </div>
                     </article>
                 @empty
-                    <div class="rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
-                        <h3 class="text-lg font-semibold text-zinc-900 dark:text-white">Aucun résultat</h3>
+                    <div class="rounded-2xl border border-dashed border-zinc-300 px-6 py-12 text-center dark:border-zinc-700">
+                        <h3 class="text-lg font-semibold text-zinc-900 dark:text-white">{{ __('Aucune réponse trouvée') }}</h3>
                         <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                            Essayez un autre mot-clé ou consultez la FAQ complète.
+                            {{ __('Essayez un autre mot-clé ou consultez toutes les questions fréquentes.') }}
                         </p>
                         <a
                             href="{{ route('faq') }}"
                             wire:navigate
                             class="mt-5 inline-flex items-center rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
                         >
-                            Ouvrir la FAQ
+                            {{ __('Ouvrir la FAQ') }}
                         </a>
                     </div>
                 @endforelse

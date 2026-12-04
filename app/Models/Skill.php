@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Laravel\Scout\Searchable;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
@@ -29,6 +30,21 @@ class Skill extends Model implements HasMedia
     public function categorySkill()
     {
         return $this->belongsTo(SkillCategory::class, 'skill_category_id');
+    }
+
+    public function formationModules(): BelongsToMany
+    {
+        return $this->belongsToMany(FormationModule::class, 'formation_module_skill')->withTimestamps();
+    }
+
+    public function projects(): BelongsToMany
+    {
+        return $this->belongsToMany(Project::class)->withTimestamps();
+    }
+
+    public function certifications(): BelongsToMany
+    {
+        return $this->belongsToMany(Certification::class)->withTimestamps();
     }
 
     // --------------------------------------------------------------

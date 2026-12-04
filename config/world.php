@@ -252,7 +252,7 @@ return [
         | Get a free license key at: https://www.maxmind.com/en/geolite2/signup
         |--------------------------------------------------------------------------
         */
-        'maxmind_license_key' => env('MAXMIND_LICENSE_KEY'),
+        'maxmind_license_key' => null,
 
         /*
         |--------------------------------------------------------------------------

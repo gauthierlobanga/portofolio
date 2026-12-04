@@ -28,7 +28,7 @@ return new class extends SettingsMigration
             'about.project_banner_subtitle' => 'Des cas concrets qui mettent en lumière des solutions pensées pour le terrain.',
 
             'about.blog_hero_badge' => 'Blog & Actualités',
-            'about.blog_hero_title' => 'Le pouls de CADERSA ASBL',
+            'about.blog_hero_title' => 'Le pouls de GauDev',
             'about.blog_hero_subtitle' => 'Retrouvez des articles, des nouvelles et des ressources pour mieux comprendre nos actions et nos engagements.',
             'about.blog_content_title' => 'Actualités et savoir-faire',
             'about.blog_content_subtitle' => 'Des contenus pensés pour partager nos retours d’expérience et nos apprentissages.',
@@ -56,7 +56,7 @@ return new class extends SettingsMigration
 
             'legal.hero_badge' => 'Informations Juridiques',
             'legal.hero_title' => 'Mentions Légales',
-            'legal.hero_subtitle' => 'Transparence et conformité concernant l’édition et l’hébergement du site de CADERSA ASBL.',
+            'legal.hero_subtitle' => 'Informations sur l’éditeur et l’hébergement du site GauDev.',
 
             'privacy.hero_badge' => 'Données Personnelles',
             'privacy.hero_title' => 'Politique de Confidentialité',
@@ -64,7 +64,7 @@ return new class extends SettingsMigration
 
             'terms.hero_badge' => 'Règles d’Usage',
             'terms.hero_title' => 'Conditions d’Utilisation',
-            'terms.hero_subtitle' => 'Les règles régissant l’utilisation de la plateforme web de CADERSA ASBL.',
+            'terms.hero_subtitle' => 'Les règles régissant l’utilisation de la plateforme GauDev.',
         ];
 
         foreach ($properties as $key => $value) {

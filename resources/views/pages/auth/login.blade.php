@@ -16,6 +16,20 @@
         {{-- Passkey (si activé) --}}
         <x-passkey-verify />
 
+        @php($socialProviders = app(\App\Services\SocialiteService::class)->getEnabledProviders())
+        @if ($socialProviders !== [])
+            <div class="space-y-4">
+                @foreach ($socialProviders as $provider => $configuration)
+                    <x-social-provider-button :provider="$provider" />
+                @endforeach
+                <flux:text class="text-center text-xs text-zinc-500 dark:text-zinc-400">{{ __('ou avec votre adresse e-mail') }}</flux:text>
+            </div>
+        @endif
+
+        @error('social')
+            <flux:text role="alert" class="text-center text-sm text-red-600 dark:text-red-400">{{ $message }}</flux:text>
+        @enderror
+
         <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-5">
             @csrf
 
@@ -28,7 +42,7 @@
                 required
                 autofocus
                 autocomplete="email"
-                placeholder="exemple@cadersa.org"
+                placeholder="vous@exemple.com"
                 class="rounded-xl border-zinc-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
             />
 
@@ -56,7 +70,7 @@
             <flux:checkbox name="remember" :label="__('Se souvenir de moi')" :checked="old('remember')" />
 
             <!-- Bouton de connexion -->
-            <flux:button type="submit" class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 transition shadow-sm shadow-emerald-200 dark:shadow-emerald-900/30">
+            <flux:button type="submit" class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 transition">
                 {{ __('Se connecter') }}
             </flux:button>
         </form>

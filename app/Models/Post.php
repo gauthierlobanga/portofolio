@@ -22,6 +22,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Laravel\Scout\Searchable;
 use Spatie\Feed\Feedable;
 use Spatie\Feed\FeedItem;
@@ -69,6 +70,16 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
     use InteractsWithRichContent;
     use Searchable;
     use SoftDeletes;
+
+    private array $pendingRevision = [];
+
+    public const string WORKFLOW_DRAFT = 'draft';
+
+    public const string WORKFLOW_IN_REVIEW = 'in_review';
+
+    public const string WORKFLOW_CHANGES_REQUESTED = 'changes_requested';
+
+    public const string WORKFLOW_APPROVED = 'approved';
 
     public function setUpRichContent(): void
     {
@@ -144,6 +155,8 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             'published_at' => 'datetime',
             'scheduled_for' => 'datetime',
             'expires_at' => 'datetime',
+            'review_requested_at' => 'datetime',
+            'reviewed_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
             'deleted_at' => 'datetime',
@@ -208,6 +221,17 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
         ];
     }
 
+    /** @return array<string, string> */
+    public static function getWorkflowStatuses(): array
+    {
+        return [
+            self::WORKFLOW_DRAFT => 'Brouillon',
+            self::WORKFLOW_IN_REVIEW => 'En relecture',
+            self::WORKFLOW_CHANGES_REQUESTED => 'Modifications demandées',
+            self::WORKFLOW_APPROVED => 'Approuvé',
+        ];
+    }
+
     // ========== RELATIONS ==========
 
     public function user(): BelongsTo
@@ -227,6 +251,11 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             ->withPivot('est_principale', 'ordre')
             ->withTimestamps()
             ->orderByPivot('ordre');
+    }
+
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(PostRevision::class)->latest('created_at');
     }
 
     /**
@@ -833,8 +862,10 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
 
     public function scopeScheduled(Builder $query): Builder
     {
-        return $query->where('status', self::STATUS_SCHEDULED)
-            ->orWhere('scheduled_for', '>', now());
+        return $query->where(function (Builder $query): void {
+            $query->where('status', self::STATUS_SCHEDULED)
+                ->orWhere('scheduled_for', '>', now());
+        });
     }
 
     public function scopeExpired(Builder $query): Builder
@@ -881,6 +912,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
 
     public function publish(): void
     {
+        $this->ensureEditorialApproval();
         $this->status = self::STATUS_PUBLISHED;
         $this->published_at = now();
         $this->scheduled_for = null;
@@ -890,10 +922,78 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
 
     public function schedule(Carbon $date): void
     {
+        $this->ensureEditorialApproval();
         $this->status = self::STATUS_SCHEDULED;
         $this->scheduled_for = $date;
         $this->save();
         $this->clearMediaCache();
+    }
+
+    public function submitForReview(): void
+    {
+        if (! in_array($this->workflow_status, [self::WORKFLOW_DRAFT, self::WORKFLOW_CHANGES_REQUESTED], true)) {
+            throw ValidationException::withMessages([
+                'workflow_status' => 'Seuls les brouillons ou les contenus à corriger peuvent être soumis à relecture.',
+            ]);
+        }
+
+        $this->forceFill([
+            'workflow_status' => self::WORKFLOW_IN_REVIEW,
+            'review_requested_at' => now(),
+            'reviewed_at' => null,
+            'reviewed_by' => null,
+            'review_notes' => null,
+        ])->save();
+    }
+
+    public function approveReview(): void
+    {
+        $this->ensureInReview();
+
+        $this->forceFill([
+            'workflow_status' => self::WORKFLOW_APPROVED,
+            'reviewed_at' => now(),
+            'reviewed_by' => auth()->id(),
+            'review_notes' => null,
+        ])->save();
+    }
+
+    public function requestChanges(string $notes): void
+    {
+        $this->ensureInReview();
+
+        $validatedNotes = trim($notes);
+
+        if ($validatedNotes === '' || mb_strlen($validatedNotes) > 5000) {
+            throw ValidationException::withMessages([
+                'review_notes' => 'Ajoutez un retour de relecture de 1 à 5 000 caractères.',
+            ]);
+        }
+
+        $this->forceFill([
+            'workflow_status' => self::WORKFLOW_CHANGES_REQUESTED,
+            'reviewed_at' => now(),
+            'reviewed_by' => auth()->id(),
+            'review_notes' => $validatedNotes,
+        ])->save();
+    }
+
+    private function ensureEditorialApproval(): void
+    {
+        if ($this->workflow_status !== self::WORKFLOW_APPROVED) {
+            throw ValidationException::withMessages([
+                'workflow_status' => 'Le contenu doit être approuvé avant sa publication ou sa programmation.',
+            ]);
+        }
+    }
+
+    private function ensureInReview(): void
+    {
+        if ($this->workflow_status !== self::WORKFLOW_IN_REVIEW) {
+            throw ValidationException::withMessages([
+                'workflow_status' => 'Cette action est réservée aux contenus en cours de relecture.',
+            ]);
+        }
     }
 
     public function archive(): void
@@ -1014,7 +1114,18 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             }
         });
 
-        static::updated(function ($post) {
+        static::saving(function (Post $post): void {
+            if (in_array($post->status, [self::STATUS_PUBLISHED, self::STATUS_SCHEDULED], true)) {
+                $post->ensureEditorialApproval();
+            }
+        });
+
+        static::updated(function (Post $post): void {
+            if ($post->pendingRevision !== []) {
+                $post->revisions()->create($post->pendingRevision);
+                $post->pendingRevision = [];
+            }
+
             $post->clearMediaCache();
         });
 
@@ -1023,7 +1134,32 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             Cache::forget("post_{$post->id}_gallery_images");
         });
 
-        static::updating(function ($post) {
+        static::updating(function (Post $post): void {
+            $versionedAttributes = ['title', 'slug', 'excerpt', 'content', 'metadata'];
+
+            if ($post->isDirty($versionedAttributes)) {
+                $post->pendingRevision = [
+                    'editor_id' => auth()->id(),
+                    'title' => $post->getOriginal('title'),
+                    'slug' => $post->getOriginal('slug'),
+                    'excerpt' => $post->getOriginal('excerpt'),
+                    'content' => $post->getOriginal('content'),
+                    'metadata' => $post->getOriginal('metadata'),
+                    'status' => $post->getOriginal('status'),
+                ];
+
+                if (in_array($post->getOriginal('status'), [self::STATUS_PUBLISHED, self::STATUS_SCHEDULED], true)) {
+                    $post->status = self::STATUS_DRAFT;
+                    $post->published_at = null;
+                    $post->scheduled_for = null;
+                    $post->workflow_status = self::WORKFLOW_IN_REVIEW;
+                    $post->review_requested_at = now();
+                    $post->reviewed_at = null;
+                    $post->reviewed_by = null;
+                    $post->review_notes = null;
+                }
+            }
+
             if ($post->isDirty('content') && empty($post->reading_time_minutes)) {
                 $post->reading_time_minutes = $post->reading_time;
             }

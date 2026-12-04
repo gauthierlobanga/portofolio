@@ -22,9 +22,9 @@ class FormationFactory extends Factory
 
         return [
             'user_id' => User::inRandomOrder()->first()?->id
-                                      ?? User::factory(),
+                ?? User::factory(),
             'formation_category_id' => FormationCategory::inRandomOrder()->first()?->id
-                                      ?? FormationCategory::factory(),
+                ?? FormationCategory::factory(),
             'title' => $title,
             'slug' => Str::slug($title).'-'.fake()->unique()->numerify('##'),
             'subtitle' => fake()->optional()->sentence(6),
@@ -37,11 +37,11 @@ class FormationFactory extends Factory
             'is_active' => true,
             'start_date' => $start ? $start->format('Y-m-d') : null,
             'end_date' => $end ? $end->format('Y-m-d') : null,
-            'published_at' => fake()->optional(0.6)->dateTimeBetween('-1 years', 'now'),
+            'published_at' => now(),
             'meta' => $meta,
             'sort_order' => fake()->numberBetween(1, 200),
             'price' => $meta['prix'],
-            'currency' => 'EUR',
+            'currency' => 'USD',
             'capacity' => $meta['places_limit'],
         ];
     }

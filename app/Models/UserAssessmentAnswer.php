@@ -20,6 +20,14 @@ class UserAssessmentAnswer extends Model
         'points_awarded',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'is_correct' => 'boolean',
+            'points_awarded' => 'decimal:2',
+        ];
+    }
+
     public function attempt(): BelongsTo
     {
         return $this->belongsTo(UserAssessmentAttempt::class, 'user_assessment_attempt_id');

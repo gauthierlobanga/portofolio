@@ -29,6 +29,14 @@ class UserPreferences implements JsonSerializable
 
     public const KEY_MARKETING_CONSENT = 'marketing_consent';
 
+    public const KEY_LEARNING_CAREER_GOAL = 'learning_career_goal';
+
+    public const KEY_LEARNING_CAREER_GOAL_CONTEXT = 'learning_career_goal_context';
+
+    public const DEFAULT_LEARNING_CAREER_GOAL = 'full_stack';
+
+    public const AVAILABLE_LEARNING_CAREER_GOALS = ['full_stack', 'backend', 'frontend', 'freelance', 'devops'];
+
     // Valeurs par défaut
     private const DEFAULTS = [
         self::KEY_NOTIFICATIONS => true,
@@ -41,13 +49,15 @@ class UserPreferences implements JsonSerializable
         self::KEY_DASHBOARD_WIDGETS => [],
         self::KEY_EMAIL_FREQUENCY => 'daily',
         self::KEY_MARKETING_CONSENT => false,
+        self::KEY_LEARNING_CAREER_GOAL => self::DEFAULT_LEARNING_CAREER_GOAL,
+        self::KEY_LEARNING_CAREER_GOAL_CONTEXT => '',
     ];
 
     // Thèmes disponibles
     public const AVAILABLE_THEMES = ['light', 'dark', 'system'];
 
     // Langues disponibles
-    public const AVAILABLE_LANGUAGES = ['fr', 'en', 'es', 'de', 'it'];
+    public const AVAILABLE_LANGUAGES = ['fr', 'en'];
 
     // Formats de date disponibles
     public const AVAILABLE_DATE_FORMATS = [
@@ -85,6 +95,20 @@ class UserPreferences implements JsonSerializable
      */
     private function validate(): void
     {
+        $careerGoal = $this->preferences[self::KEY_LEARNING_CAREER_GOAL] ?? null;
+
+        if ($careerGoal !== null && (! is_string($careerGoal) || ! in_array($careerGoal, self::AVAILABLE_LEARNING_CAREER_GOALS, true))) {
+            $this->preferences[self::KEY_LEARNING_CAREER_GOAL] = self::DEFAULT_LEARNING_CAREER_GOAL;
+        }
+
+        $careerGoalContext = $this->preferences[self::KEY_LEARNING_CAREER_GOAL_CONTEXT] ?? null;
+
+        if ($careerGoalContext !== null) {
+            $this->preferences[self::KEY_LEARNING_CAREER_GOAL_CONTEXT] = is_string($careerGoalContext)
+                ? mb_substr(trim($careerGoalContext), 0, 180)
+                : '';
+        }
+
         // Valider le thème
         if (
             isset($this->preferences[self::KEY_THEME]) &&

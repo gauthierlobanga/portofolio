@@ -12,63 +12,75 @@ class AnnouncementPolicy
 {
     use HandlesAuthorization;
 
+    /**
+     * Perform pre-authorization checks.
+     */
+    public function before(AuthUser $user, string $ability): ?bool
+    {
+        if ($user->hasRole('super_admin') || $user->hasRole('editeur')) {
+            return true;
+        }
+
+        return null;
+    }
+
     public function viewAny(AuthUser $authUser): bool
     {
-        return $authUser->can('ViewAny Announcement');
+        return $authUser->can('ViewAny:Announcement');
     }
 
     public function view(AuthUser $authUser, Announcement $announcement): bool
     {
-        return $authUser->can('View Announcement');
+        return $authUser->can('View:Announcement');
     }
 
     public function create(AuthUser $authUser): bool
     {
-        return $authUser->can('Create Announcement');
+        return $authUser->can('Create:Announcement');
     }
 
     public function update(AuthUser $authUser, Announcement $announcement): bool
     {
-        return $authUser->can('Update Announcement');
+        return $authUser->can('Update:Announcement');
     }
 
     public function delete(AuthUser $authUser, Announcement $announcement): bool
     {
-        return $authUser->can('Delete Announcement');
+        return $authUser->can('Delete:Announcement');
     }
 
     public function deleteAny(AuthUser $authUser): bool
     {
-        return $authUser->can('DeleteAny Announcement');
+        return $authUser->can('DeleteAny:Announcement');
     }
 
     public function restore(AuthUser $authUser, Announcement $announcement): bool
     {
-        return $authUser->can('Restore Announcement');
+        return $authUser->can('Restore:Announcement');
     }
 
     public function forceDelete(AuthUser $authUser, Announcement $announcement): bool
     {
-        return $authUser->can('ForceDelete Announcement');
+        return $authUser->can('ForceDelete:Announcement');
     }
 
     public function forceDeleteAny(AuthUser $authUser): bool
     {
-        return $authUser->can('ForceDeleteAny Announcement');
+        return $authUser->can('ForceDeleteAny:Announcement');
     }
 
     public function restoreAny(AuthUser $authUser): bool
     {
-        return $authUser->can('RestoreAny Announcement');
+        return $authUser->can('RestoreAny:Announcement');
     }
 
     public function replicate(AuthUser $authUser, Announcement $announcement): bool
     {
-        return $authUser->can('Replicate Announcement');
+        return $authUser->can('Replicate:Announcement');
     }
 
     public function reorder(AuthUser $authUser): bool
     {
-        return $authUser->can('Reorder Announcement');
+        return $authUser->can('Reorder:Announcement');
     }
 }

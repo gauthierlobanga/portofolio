@@ -11,209 +11,160 @@ class ProjectSeeder extends Seeder
 {
     public function run(): void
     {
-        // Création des tags techniques
-        $tags = [
-            'Laravel',
-            'Livewire',
-            'Alpine.js',
-            'Tailwind CSS',
-            'Filament',
-            'React',
-            'Inertia.js',
-            'MySQL',
-            'PostgreSQL',
-            'Docker',
-            'Git',
-            'API REST',
-            'Full‑Stack',
-            'TALL Stack',
-            'Freelance',
+        $projects = [
+            [
+                'slug' => 'gaudev-portfolio-plateforme-apprentissage',
+                'title' => 'GauDev — Plateforme de projets et de formation',
+                'excerpt' => 'GauDev réunit projets, contenus éditoriaux, parcours de formation, évaluations et suivi apprenant.',
+                'location' => 'Projet personnel · RDC',
+                'status' => 'ongoing',
+                'start_date' => '2025-01-10',
+                'end_date' => null,
+                'problematic' => ['Contexte' => ['Une vitrine classique présente des réalisations mais ne montre ni leur processus de construction ni les parcours de formation associés.'], 'Contraintes' => ['Garder une expérience rapide et accessible', 'Permettre la gestion des contenus sans déploiement', 'Protéger les espaces apprenants et les fichiers']],
+                'solution' => ['Architecture' => ['Laravel 13, Livewire 4 et Tailwind CSS 4', 'Filament 5 pour l’administration éditoriale', 'Laravel Scout pour la recherche et notifications temps réel selon configuration']],
+                'results' => ['Fonctionnalités livrées' => ['Catalogue de projets, compétences et formations', 'Parcours avec modules, évaluations et soumissions', 'Workflow éditorial, assistant de recherche et certificats vérifiables', 'Suivi des apprenants avec notifications et indicateurs']],
+                'tags' => ['Laravel', 'Livewire', 'Filament', 'Tailwind CSS', 'MySQL', 'Pest', 'Full-stack'],
+            ],
+            [
+                'slug' => 'etude-de-cas-gestion-interventions-techniques',
+                'title' => 'Étude de cas — Gestion des interventions techniques',
+                'excerpt' => 'Un outil métier pour planifier les interventions, suivre les équipements et donner aux équipes une vue fiable de leur charge.',
+                'location' => 'Étude de cas · Projet de démonstration',
+                'status' => 'completed',
+                'start_date' => '2026-02-02',
+                'end_date' => '2026-05-22',
+                'problematic' => ['Situation' => ['Les demandes arrivent par plusieurs canaux et les responsables ne disposent pas d’un historique homogène des interventions.'], 'Risques à traiter' => ['Doublons de dossiers', 'Affectations non traçables', 'Pièces et équipements dont le statut est inconnu']],
+                'solution' => ['Périmètre' => ['Dossiers de demande avec priorité et site', 'Affectation d’un technicien et suivi des statuts', 'Historique des actions et pièces jointes', 'Vue de pilotage filtrable par équipe et période']],
+                'results' => ['Livrables' => ['Modèle de données et workflow documentés', 'Back-office avec permissions par rôle', 'Tests couvrant l’isolation des dossiers et les transitions', 'Indicateurs calculés avec une période clairement définie']],
+                'tags' => ['Laravel', 'Filament', 'MySQL', 'Pest', 'Architecture logicielle'],
+            ],
+            [
+                'slug' => 'etude-de-cas-api-reservation-services',
+                'title' => 'Étude de cas — API de réservation de services',
+                'excerpt' => 'Une API versionnée pour consulter des créneaux, réserver une prestation et gérer annulations et confirmations sans doublons.',
+                'location' => 'Étude de cas · API REST',
+                'status' => 'completed',
+                'start_date' => '2026-01-12',
+                'end_date' => '2026-03-18',
+                'problematic' => ['Situation' => ['Un client mobile doit connaître les disponibilités et réserver un créneau sans accéder aux données d’autres clients.'], 'Contraintes' => ['Éviter les doubles réservations', 'Conserver un contrat compatible avec les clients existants', 'Traiter les retries réseau et callbacks externes']],
+                'solution' => ['Conception' => ['Endpoints REST versionnés et réponses par ressources', 'Authentification Sanctum et policies par réservation', 'Validation des dates et transaction sur le créneau', 'Clé d’idempotence, limitation de débit et journal d’événements']],
+                'results' => ['Livrables' => ['Contrat OpenAPI et collection de requêtes', 'Tests couvrant droits, conflits et retries', 'Documentation de révocation des tokens et de gestion des erreurs']],
+                'tags' => ['Laravel', 'API REST', 'Laravel Sanctum', 'OpenAPI', 'MySQL', 'Pest'],
+            ],
+            [
+                'slug' => 'etude-de-cas-stock-commandes-multisites',
+                'title' => 'Étude de cas — Stocks et commandes multi-sites',
+                'excerpt' => 'Un domaine de gestion qui relie produits, mouvements de stock, commandes et transferts entre plusieurs dépôts.',
+                'location' => 'Étude de cas · Application métier',
+                'status' => 'completed',
+                'start_date' => '2025-10-06',
+                'end_date' => '2026-01-30',
+                'problematic' => ['Situation' => ['Les quantités sont suivies dans des fichiers séparés, ce qui rend les transferts et la préparation des commandes difficiles à auditer.'], 'Règles métier' => ['Le stock ne peut pas devenir négatif', 'Un transfert possède un dépôt source et une destination', 'Chaque correction conserve un motif et un auteur']],
+                'solution' => ['Périmètre' => ['Catalogue avec unités et seuils d’alerte', 'Journal immuable des mouvements', 'Commandes avec lignes et statuts', 'Transactions et verrouillage pour les opérations concurrentes']],
+                'results' => ['Livrables' => ['Schéma relationnel avec contraintes', 'Écrans opérationnels pour les agents et superviseurs', 'Scénarios Pest pour mouvements concurrents et annulation', 'Requêtes de synthèse documentées et contrôlées']],
+                'tags' => ['Laravel', 'Filament', 'MySQL', 'SQL', 'Pest'],
+            ],
+            [
+                'slug' => 'etude-de-cas-workflow-editorial',
+                'title' => 'Étude de cas — Workflow éditorial et publication',
+                'excerpt' => 'Un espace de rédaction où chaque article passe par brouillon, relecture, aperçu et publication planifiée.',
+                'location' => 'Étude de cas · Produit éditorial',
+                'status' => 'completed',
+                'start_date' => '2025-08-04',
+                'end_date' => '2025-10-17',
+                'problematic' => ['Situation' => ['Les équipes éditoriales ont besoin de relire les contenus et de préparer une publication sans exposer un brouillon au public.'], 'Contraintes' => ['Historique de versions consultable', 'Accès d’aperçu limité et révocable', 'Date de publication respectée par les pages publiques']],
+                'solution' => ['Périmètre' => ['États éditoriaux et transitions autorisées', 'Révisions enregistrées à chaque mise à jour', 'Aperçus signés avec expiration', 'Métadonnées SEO et liens vers des contenus associés']],
+                'results' => ['Livrables' => ['Workflow testé avec rôles rédacteur et relecteur', 'Historique permettant de comparer les versions', 'Pages publiques filtrées sur le contenu effectivement publié']],
+                'tags' => ['Laravel', 'Livewire', 'Filament', 'MySQL', 'Architecture logicielle'],
+            ],
+            [
+                'slug' => 'pipeline-livraison-laravel-docker',
+                'title' => 'Pipeline de livraison pour une application Laravel',
+                'excerpt' => 'Un flux CI qui prépare l’environnement, vérifie le code, exécute les tests et documente le déploiement réversible.',
+                'location' => 'Projet de démonstration · DevOps',
+                'status' => 'completed',
+                'start_date' => '2026-06-08',
+                'end_date' => '2026-08-14',
+                'problematic' => ['Situation' => ['Les validations faites uniquement sur le poste de développement ne garantissent pas un résultat reproductible sur le serveur.'], 'Risques à traiter' => ['Tests non exécutés avant fusion', 'Secrets enregistrés dans le dépôt', 'Migration qui rend un retour arrière impossible']],
+                'solution' => ['Pipeline' => ['Environnement de test conteneurisé', 'Contrôles de format et analyse statique', 'Suite Pest et rapports de résultat', 'Étapes de déploiement séparées des secrets']],
+                'results' => ['Livrables' => ['Configuration versionnée du pipeline', 'Instructions de développement local', 'Checklist de santé après mise en ligne', 'Runbook de déploiement et de retour arrière']],
+                'tags' => ['Laravel', 'Docker', 'GitHub Actions', 'Pest', 'Git'],
+            ],
         ];
 
-        foreach ($tags as $name) {
-            $slug = Str::slug($name);
-            $nameJson = json_encode(['fr' => $name]);
-            $slugJson = json_encode(['fr' => $slug]);
+        $allTags = collect($projects)->flatMap(fn (array $project): array => $project['tags'])->unique()->values();
 
-            Tag::firstOrCreate(
+        foreach ($allTags as $name) {
+            $slug = Str::slug($name);
+            $nameJson = json_encode(['fr' => $name], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            $slugJson = json_encode(['fr' => $slug], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+            Tag::query()->firstOrCreate(
                 ['slug' => $slugJson],
-                [
-                    'name' => $nameJson,
-                    'type' => 'project',
-                    'is_active' => true,
-                    'order_column' => 0,
-                ]
+                ['name' => $nameJson, 'type' => 'project', 'is_active' => true, 'order_column' => 0],
             );
         }
 
-        // Projet 1 – Portfolio TALL
-        $slug1 = Str::slug('Portfolio personnel TALL stack');
-        $project1 = Project::updateOrCreate(
-            ['slug' => $slug1],
-            [
-                'title' => 'Portfolio personnel TALL stack',
-                'excerpt' => 'Création d’un portfolio moderne avec Laravel, Livewire, Alpine.js, Tailwind CSS et Filament.',
-                'content' => 'Conception et développement de mon portfolio personnel en utilisant le stack TALL. Le site présente mes compétences, projets et formations. Il intègre un blog, une galerie de projets et un back-office administrable via Filament.',
-                'location' => 'En ligne',
-                'status' => 'completed',
-                'start_date' => '2025-01-10',
-                'end_date' => '2025-02-20',
-                'is_active' => true,
-            ]
-        );
-        $project1->attachTags(['Laravel', 'Livewire', 'Alpine.js', 'Tailwind CSS', 'Filament', 'Full‑Stack', 'TALL Stack']);
+        foreach ($projects as $data) {
+            $project = Project::query()->updateOrCreate(
+                ['slug' => $data['slug']],
+                [
+                    'title' => $data['title'],
+                    'slug' => $data['slug'],
+                    'excerpt' => $this->document(['Résumé' => [$data['excerpt']]]),
+                    'content' => $this->document([
+                        'Contexte' => $data['problematic']['Situation'] ?? $data['problematic']['Contexte'],
+                        'Périmètre et conception' => collect($data['solution'])->flatten()->all(),
+                        'Livrables et critères de réception' => collect($data['results'])->flatten()->all(),
+                    ]),
+                    'problematic' => $this->document($data['problematic']),
+                    'solution' => $this->document($data['solution']),
+                    'results' => $this->document($data['results']),
+                    'location' => $data['location'],
+                    'status' => $data['status'],
+                    'start_date' => $data['start_date'],
+                    'end_date' => $data['end_date'],
+                    'is_active' => true,
+                    'website_url' => null,
+                    'repository_url' => null,
+                    'meta_title' => Str::limit($data['title'], 60, ''),
+                    'meta_description' => Str::limit($data['excerpt'], 155),
+                ],
+            );
 
-        // Projet 2 – Dashboard Filament pour une PME
-        $slug2 = Str::slug('Dashboard de gestion pour une PME');
-        $project2 = Project::updateOrCreate(
-            ['slug' => $slug2],
-            [
-                'title' => 'Dashboard de gestion pour une PME',
-                'excerpt' => 'Application sur mesure avec Filament pour la gestion des stocks, ventes et ressources humaines.',
-                'content' => 'Développement d’un panneau d’administration complet à l’aide de FilamentPHP. Le système permet de gérer les stocks, les ventes, les clients et les employés. Des tableaux de bord dynamiques avec graphiques sont générés automatiquement.',
-                'location' => 'Kinshasa, RDC',
-                'status' => 'ongoing',
-                'start_date' => '2025-06-01',
-                'end_date' => null,
-                'is_active' => true,
-            ]
-        );
-        $project2->attachTags(['Filament', 'MySQL', 'Full‑Stack', 'Laravel']);
+            $project->attachTags($data['tags']);
+        }
 
-        // Projet 3 – API REST avec Laravel & Sanctum
-        $slug3 = Str::slug('API REST sécurisée avec Laravel Sanctum');
-        $project3 = Project::updateOrCreate(
-            ['slug' => $slug3],
-            [
-                'title' => 'API REST sécurisée avec Laravel Sanctum',
-                'excerpt' => 'Mise en place d’une API RESTful pour une application mobile, avec authentification par token.',
-                'content' => 'Création d’une API REST complète destinée à une application mobile. Utilisation de Laravel Sanctum pour l’authentification et gestion des rôles. Documentation interactive générée avec Swagger/OpenAPI.',
-                'location' => 'Remote',
-                'status' => 'completed',
-                'start_date' => '2024-11-01',
-                'end_date' => '2024-12-15',
-                'is_active' => true,
-            ]
-        );
-        $project3->attachTags(['API REST', 'Laravel', 'MySQL', 'Git']);
+        $this->command?->info('6 études de cas détaillées ont été créées ou actualisées.');
+    }
 
-        // Projet 4 – Migration d’une app React vers Inertia.js
-        $slug4 = Str::slug('Migration React vers Inertia.js dans Laravel');
-        $project4 = Project::updateOrCreate(
-            ['slug' => $slug4],
-            [
-                'title' => 'Migration d’une app React vers Inertia.js',
-                'excerpt' => 'Refonte d’une application monopage React en utilisant Inertia.js avec Laravel.',
-                'content' => 'Projet de migration progressive d’une SPA React existante vers une architecture Inertia.js couplée à Laravel. Amélioration des performances, SEO et simplification de la base de code.',
-                'location' => 'Remote',
-                'status' => 'completed',
-                'start_date' => '2025-03-01',
-                'end_date' => '2025-04-30',
-                'is_active' => true,
-            ]
-        );
-        $project4->attachTags(['React', 'Inertia.js', 'Laravel', 'Full‑Stack', 'Git']);
+    /** @param array<string, list<string>> $sections
+     * @return array<string, mixed>
+     */
+    private function document(array $sections): array
+    {
+        $content = [];
 
-        // Projet 5 – Site vitrine pour une ONG
-        $slug5 = Str::slug('Site vitrine pour une ONG locale');
-        $project5 = Project::updateOrCreate(
-            ['slug' => $slug5],
-            [
-                'title' => 'Site vitrine pour une ONG locale',
-                'excerpt' => 'Création d’un site internet responsive avec Tailwind CSS et Alpine.js pour une organisation humanitaire.',
-                'content' => 'Conception complète : charte graphique, maquettes, développement front‑end avec Tailwind CSS et animations Alpine.js. Backend Laravel pour la gestion des actualités et des dons.',
-                'location' => 'Goma, RDC',
-                'status' => 'ongoing',
-                'start_date' => '2025-05-15',
-                'end_date' => null,
-                'is_active' => true,
-            ]
-        );
-        $project5->attachTags(['Tailwind CSS', 'Alpine.js', 'Laravel', 'Git']);
+        foreach ($sections as $heading => $paragraphs) {
+            $content[] = [
+                'type' => 'heading',
+                'attrs' => ['level' => 2],
+                'content' => [['type' => 'text', 'text' => $heading]],
+            ];
+            $content[] = [
+                'type' => count($paragraphs) === 1 ? 'paragraph' : 'bulletList',
+                'content' => count($paragraphs) === 1
+                    ? [['type' => 'text', 'text' => $paragraphs[0]]]
+                    : array_map(fn (string $paragraph): array => [
+                        'type' => 'listItem',
+                        'content' => [[
+                            'type' => 'paragraph',
+                            'content' => [['type' => 'text', 'text' => $paragraph]],
+                        ]],
+                    ], $paragraphs),
+            ];
+        }
 
-        // Projet 6 – E‑commerce avec Laravel & Livewire
-        $slug6 = Str::slug('Plateforme e‑commerce avec Laravel Livewire');
-        $project6 = Project::updateOrCreate(
-            ['slug' => $slug6],
-            [
-                'title' => 'Plateforme e‑commerce avec Laravel Livewire',
-                'excerpt' => 'Boutique en ligne dynamique développée avec Laravel, Livewire et MySQL.',
-                'content' => 'Développement d’un site marchand complet : gestion des produits, panier, commandes, paiement via Mobile Money. Interface administrateur avec Filament. Forte interactivité grâce à Livewire.',
-                'location' => 'Lubumbashi, RDC',
-                'status' => 'planned',
-                'start_date' => '2025-07-01',
-                'end_date' => '2025-09-30',
-                'is_active' => true,
-            ]
-        );
-        $project6->attachTags(['Laravel', 'Livewire', 'Filament', 'MySQL', 'Full‑Stack']);
-
-        // Projet 7 – Mise en place de CI/CD avec Docker & Git
-        $slug7 = Str::slug('Automatisation CI/CD avec Docker et GitLab');
-        $project7 = Project::updateOrCreate(
-            ['slug' => $slug7],
-            [
-                'title' => 'Automatisation CI/CD avec Docker et GitLab',
-                'excerpt' => 'Configuration d’un pipeline de déploiement continu avec GitLab CI, Docker et Laravel Forge.',
-                'content' => 'Mise en place de l’intégration continue pour un projet Laravel. Tests automatisés, construction d’images Docker et déploiement automatique sur serveur de production via Laravel Forge.',
-                'location' => 'Remote',
-                'status' => 'completed',
-                'start_date' => '2025-02-01',
-                'end_date' => '2025-02-28',
-                'is_active' => true,
-            ]
-        );
-        $project7->attachTags(['Docker', 'Git', 'Laravel', 'API REST']);
-
-        // Projet 8 – Système de gestion de formations
-        $slug8 = Str::slug('Système de gestion de formations en ligne');
-        $project8 = Project::updateOrCreate(
-            ['slug' => $slug8],
-            [
-                'title' => 'Système de gestion de formations en ligne',
-                'excerpt' => 'Application de gestion des inscriptions et du suivi des formations avec Filament.',
-                'content' => 'Développement d’une plateforme de gestion de formations pour un centre de formation professionnelle. Gestion des sessions, des formateurs, des apprenants et des évaluations. Génération de certificats PDF.',
-                'location' => 'Kinshasa, RDC',
-                'status' => 'ongoing',
-                'start_date' => '2025-04-01',
-                'end_date' => null,
-                'is_active' => true,
-            ]
-        );
-        $project8->attachTags(['Filament', 'Laravel', 'PostgreSQL', 'API REST', 'Full‑Stack']);
-
-        // Projet 9 – Blog technique & partage de connaissances
-        $slug9 = Str::slug('Blog technique avec Laravel');
-        $project9 = Project::updateOrCreate(
-            ['slug' => $slug9],
-            [
-                'title' => 'Blog technique avec Laravel',
-                'excerpt' => 'Création d’un blog performant pour publier des articles sur le développement web.',
-                'content' => 'Blog construit avec Laravel et Livewire. Gestion des articles, catégories, tags et commentaires. Interface d’administration avec Filament. Optimisé pour le référencement et les performances.',
-                'location' => 'En ligne',
-                'status' => 'completed',
-                'start_date' => '2024-10-01',
-                'end_date' => '2024-11-15',
-                'is_active' => true,
-            ]
-        );
-        $project9->attachTags(['Laravel', 'Livewire', 'Filament', 'MySQL', 'Full‑Stack']);
-
-        // Projet 10 – Application de suivi de projet freelance
-        $slug10 = Str::slug('Application de suivi de projet freelance');
-        $project10 = Project::updateOrCreate(
-            ['slug' => $slug10],
-            [
-                'title' => 'Application de suivi de projet freelance',
-                'excerpt' => 'Outil interne pour gérer les clients, les factures et le temps passé sur les missions.',
-                'content' => 'Développement d’une application web destinée aux freelances. Fonctionnalités : gestion des clients, suivi du temps, génération de factures PDF, statistiques de rentabilité. Stack : Laravel, Livewire, Alpine.js, Tailwind CSS.',
-                'location' => 'Remote',
-                'status' => 'planned',
-                'start_date' => '2025-08-01',
-                'end_date' => '2025-10-31',
-                'is_active' => true,
-            ]
-        );
-        $project10->attachTags(['Laravel', 'Livewire', 'Alpine.js', 'Tailwind CSS', 'Freelance']);
+        return ['type' => 'doc', 'content' => $content];
     }
 }

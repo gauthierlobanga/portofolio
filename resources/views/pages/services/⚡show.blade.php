@@ -1,17 +1,25 @@
 {{-- resources/views/pages/services/show.blade.php --}}
 <?php
 
-use Livewire\Component;
 use App\Models\Service;
-use Livewire\Attributes\Layout;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
 
-new #[Layout('layouts::main')] class extends Component {
+new #[Layout('layouts::main')] class extends Component
+{
     public Service $service;
 
-    public function mount(Service $service)
+    public function mount(Service $service): void
     {
-        $this->service = $service;
+        abort_unless($service->is_active, 404);
+
+        $this->service = $service->loadMissing('tags');
+    }
+
+    public function hydrate(): void
+    {
+        $this->service->loadMissing('tags');
     }
 
     public function rendering(\Illuminate\View\View $view): void
@@ -39,7 +47,7 @@ new #[Layout('layouts::main')] class extends Component {
             'seoDescription' => $description,
             'seoImage' => $imageUrl,
             'seoType' => 'article',
-            'schema' => '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>',
+            'schema' => $schema,
         ]);
     }
 
@@ -53,7 +61,7 @@ new #[Layout('layouts::main')] class extends Component {
     public function galleryImages()
     {
         return $this->service->getMedia('gallery')->map(
-            fn($media) => [
+            fn ($media) => [
                 'url' => $media->getUrl(),
                 'thumb' => $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $media->getUrl(),
             ],
@@ -64,7 +72,7 @@ new #[Layout('layouts::main')] class extends Component {
     public function pdfs()
     {
         return $this->service->getMedia('documents')->map(
-            fn($media) => [
+            fn ($media) => [
                 'url' => $media->getUrl(),
                 'name' => $media->name ?? ($media->file_name ?? 'Brochure'),
                 'size' => $media->size,
@@ -88,46 +96,62 @@ new #[Layout('layouts::main')] class extends Component {
         <div class="absolute top-80 right-0 h-100 w-100 rounded-full bg-teal-500/10 blur-[120px] transform-gpu"></div>
     </div>
 
-    {{-- Hero Section Service --}}
-    <section x-cloak class="relative flex min-h-[60vh] items-center overflow-hidden" x-data="serviceHeroReveal()">
-        <div x-ref="bg" class="absolute inset-0">
+    {{-- Hero éditorial du service --}}
+    <section
+        class="relative isolate min-h-[25rem] overflow-hidden border-b border-emerald-200 bg-slate-50 sm:min-h-[27rem] lg:min-h-[30rem] dark:border-zinc-800 dark:bg-zinc-950">
+        <div aria-hidden="true" class="absolute inset-0 overflow-hidden bg-gradient-to-br from-white via-emerald-50/80 to-slate-100 dark:from-zinc-950 dark:via-slate-950 dark:to-emerald-950/80">
             @if ($service->hasMedia('image'))
                 <img loading="eager" fetchpriority="high" src="{{ $service->getFirstMediaUrl('image') }}"
-                    alt="{{ $service->title }}" class="h-full w-full object-cover origin-center">
+                    alt="" class="absolute inset-y-0 right-0 h-full w-full object-contain object-right opacity-100 sm:right-[2%] sm:w-[76%] lg:right-[4%] lg:w-[64%] dark:opacity-75">
             @else
-                <div class="h-full w-full bg-linear-to-br from-zinc-800 to-zinc-900"></div>
+                <div class="absolute -right-24 top-1/2 hidden size-[38rem] -translate-y-1/2 rounded-full border-[5rem] border-emerald-700/5 bg-emerald-300/10 dark:border-emerald-400/10 dark:bg-emerald-300/5 lg:block"></div>
+                <div class="absolute right-[8%] top-1/2 hidden size-[26rem] -translate-y-1/2 rounded-full border border-emerald-700/15 dark:border-emerald-300/20 lg:block"></div>
+                <div class="absolute right-[20%] top-1/2 hidden size-36 -translate-y-1/2 rounded-[2rem] border border-emerald-700/15 bg-white/50 backdrop-blur-sm dark:border-emerald-200/20 dark:bg-white/5 lg:block"></div>
             @endif
-            <div class="absolute inset-0 bg-linear-to-br from-zinc-950/90 via-zinc-900/70 to-emerald-950/70"></div>
-            <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,.20),transparent_45%)]">
-            </div>
-            <div
-                class="absolute inset-0 bg-[radial-gradient(circle_at_bottom_right,rgba(255,255,255,.08),transparent_35%)]">
-            </div>
+            <div class="absolute inset-0 bg-gradient-to-r from-white via-white/90 via-45% to-white/45 lg:from-white lg:via-white/95 lg:via-38% lg:to-white/5 dark:from-zinc-950 dark:via-zinc-950/90 dark:to-zinc-950/60 dark:lg:from-zinc-950 dark:lg:via-zinc-950/95 dark:lg:to-zinc-950/10"></div>
+            <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_18%_45%,rgba(16,185,129,.12),transparent_48%)] dark:bg-[radial-gradient(ellipse_at_18%_45%,rgba(16,185,129,.20),transparent_48%)]"></div>
+            <div class="absolute inset-0 opacity-[0.06] [background-image:linear-gradient(rgba(15,23,42,.35)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,.35)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_right,black,transparent_80%)] dark:opacity-[0.08] dark:[background-image:linear-gradient(rgba(255,255,255,.35)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.35)_1px,transparent_1px)]"></div>
         </div>
 
-        <div class="relative z-10 mx-auto max-w-4xl px-6 pt-20 pb-16 text-center lg:px-8">
-            <h1
-                class="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-tighter">
-                {{ $service->title }}
-            </h1>
-            @if ($service->excerpt)
-                <div x-ref="excerpt" class="mt-8 mx-auto max-w-2xl">
-                    <div
-                        class="prose mt-6 text-lg leading-relaxed text-zinc-300 prose-lg prose-invert prose-headings:font-light prose-p:leading-relaxed prose-p:text-zinc-300 prose-strong:text-white prose-a:text-emerald-400 hover:prose-a:text-emerald-300 text-left mx-auto">
-                        {!! $service->renderRichContent('excerpt') !!}
-                    </div>
+        <div class="relative z-10 mx-auto grid min-h-[25rem] max-w-7xl grid-cols-1 items-center gap-7 px-5 py-8 sm:min-h-[27rem] sm:px-8 sm:py-10 lg:min-h-[30rem] lg:grid-cols-12 lg:px-8">
+            <div class="max-w-3xl lg:col-span-7">
+                <p class="mb-4 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800 dark:text-emerald-200">
+                    <span class="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
+                    Expertise &amp; accompagnement
+                </p>
+                <h1 class="text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-zinc-950 sm:text-5xl lg:text-[3.5rem] dark:text-white">
+                    {{ $service->title }}
+                </h1>
+                <div class="mt-4 max-w-2xl">
+                    @if ($service->excerpt)
+                        <div class="fi-prose">
+                            {!! $service->renderRichContent('excerpt') !!}
+                        </div>
+                    @else
+                        <p class="text-base leading-7 text-zinc-700 sm:text-lg dark:text-zinc-300">{{ __('Une expertise conçue pour répondre à vos besoins avec une approche claire, durable et adaptée à votre contexte.') }}</p>
+                    @endif
                 </div>
-            @endif
+                <div class="mt-6 flex flex-wrap items-center gap-3">
+                    <a href="{{ route('contact') }}" wire:navigate
+                        class="group inline-flex min-h-12 items-center gap-2 rounded-lg bg-emerald-700 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:bg-emerald-400 dark:text-zinc-950 dark:hover:bg-emerald-300 dark:focus-visible:ring-offset-zinc-950">
+                        {{ __('Parlons de votre besoin') }}
+                        <flux:icon.arrow-right class="size-4" />
+                    </a>
+                    <a href="#service-details" class="inline-flex min-h-12 items-center gap-2 rounded-lg border border-zinc-300 bg-white/70 px-5 py-3 text-sm font-semibold text-zinc-800 hover:border-emerald-400 hover:bg-white dark:border-white/20 dark:bg-white/5 dark:text-white dark:hover:border-white/40 dark:hover:bg-white/10">
+                        {{ __('Découvrir l’approche') }}
+                        <flux:icon.chevron-down class="size-4" />
+                    </a>
+                </div>
+            </div>
+            <div class="hidden lg:col-span-5 lg:block" aria-hidden="true"></div>
         </div>
     </section>
 
     {{-- Contenu & Galerie --}}
-    <section class="relative py-20 lg:py-32">
-        <div class="mx-auto max-w-4xl px-6 lg:px-8">
-            <div x-cloak x-data="cspState()" x-intersect.once="shown = true"
-                :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'"
-                class="fi-prose max-w-none transition-all duration-500 ease-out
-                    bg-white/50 dark:bg-zinc-900/50 backdrop-blur-xl p-8 md:p-12 w-full">
+    <section id="service-details" class="relative scroll-mt-24 py-16 lg:py-24">
+        <div class="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-12 lg:px-8">
+            <main class="mx-auto w-full max-w-3xl min-w-0 space-y-10">
+            <div class="fi-prose max-w-none">
                 {!! $service->renderRichContent('content') !!}
             </div>
 
@@ -137,13 +161,13 @@ new #[Layout('layouts::main')] class extends Component {
                     class="mt-24 transition-all duration-500 delay-200 ease-out">
                     <div
                         class="mb-10 flex items-center justify-between border-b border-zinc-200 pb-4 dark:border-zinc-800">
-                        <h3 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Galerie</h3>
+                        <h3 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">{{ __('Galerie') }}</h3>
                     </div>
                     <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:gap-6" x-data="cspState()">
                         @foreach ($this->galleryImages as $index => $image)
                             <div @click="lightbox = true; activeImage = '{{ $image['url'] }}'"
                                 class="group relative aspect-square cursor-zoom-in overflow-hidden bg-zinc-100 dark:bg-zinc-800 shadow-sm transition-all duration-300 hover:shadow-lg hover:shadow-emerald-500/10">
-                                <img loading="eager" decoding="async" src="{{ $image['thumb'] }}" alt="Galerie"
+                                <img loading="eager" decoding="async" src="{{ $image['thumb'] }}" alt="{{ __('Galerie') }}"
                                     class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110">
                                 <div
                                     class="absolute inset-0 bg-linear-to-t from-zinc-900/60 via-zinc-900/0 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100">
@@ -209,7 +233,7 @@ new #[Layout('layouts::main')] class extends Component {
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                 </svg>
-                                Documents
+                                {{ __('Documents') }}
                             </span>
                         </h3>
                         <span class="text-sm text-zinc-500 dark:text-zinc-400">
@@ -238,6 +262,46 @@ new #[Layout('layouts::main')] class extends Component {
                     </div>
                 </div>
             @endif
+            </main>
+
+            <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start" aria-label="{{ __('Informations clés du service') }}">
+                <section class="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                    <div class="border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
+                        <p class="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">{{ __('À propos de l’offre') }}</p>
+                        <h2 class="mt-1 text-base font-semibold text-zinc-950 dark:text-white">{{ __('Informations clés') }}</h2>
+                    </div>
+                    <dl class="divide-y divide-zinc-100 px-5 text-sm dark:divide-zinc-800">
+                        <div class="flex items-center justify-between gap-3 py-3.5">
+                            <dt class="text-zinc-500 dark:text-zinc-400">{{ __('Statut') }}</dt>
+                            <dd class="inline-flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-300"><span class="size-2 rounded-full bg-emerald-500"></span>{{ __('Disponible') }}</dd>
+                        </div>
+                        <div class="flex items-center justify-between gap-3 py-3.5">
+                            <dt class="text-zinc-500 dark:text-zinc-400">{{ __('Galerie') }}</dt>
+                            <dd class="font-semibold text-zinc-900 dark:text-zinc-100">{{ $this->galleryImages->count() }} médias</dd>
+                        </div>
+                        <div class="flex items-center justify-between gap-3 py-3.5">
+                            <dt class="text-zinc-500 dark:text-zinc-400">{{ __('Documents') }}</dt>
+                            <dd class="font-semibold text-zinc-900 dark:text-zinc-100">{{ $this->pdfs->count() }} PDF</dd>
+                        </div>
+                        @if ($service->updated_at)
+                            <div class="flex items-center justify-between gap-3 py-3.5">
+                                <dt class="text-zinc-500 dark:text-zinc-400">{{ __('Mis à jour') }}</dt>
+                                <dd class="text-right font-semibold text-zinc-900 dark:text-zinc-100">{{ $service->updated_at->translatedFormat('d M Y') }}</dd>
+                            </div>
+                        @endif
+                    </dl>
+                    @if ($service->tags->isNotEmpty())
+                        <div class="border-t border-zinc-100 px-5 py-4 dark:border-zinc-800">
+                            <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">{{ __('Expertises associées') }}</h3>
+                            <div class="mt-3 flex flex-wrap gap-2">
+                                @foreach ($service->tags as $tag)
+                                    <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">{{ $tag->name }}</span>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+                </section>
+            </aside>
         </div>
     </section>
 
@@ -248,10 +312,10 @@ new #[Layout('layouts::main')] class extends Component {
                 <div x-cloak x-data="cspState()" x-intersect.once="shown = true"
                     :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'"
                     class="mb-12 flex flex-col items-center justify-between gap-6 sm:flex-row transition-all duration-300 ease-out">
-                    <h2 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Découvrez aussi</h2>
+                    <h2 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">{{ __('Découvrez aussi') }}</h2>
                     <a href="{{ route('services.index') }}" wire:navigate
                         class="group inline-flex items-center gap-2 border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-emerald-700 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-300">
-                        Tous les services
+                        {{ __('Tous les services') }}
                         <svg class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -310,7 +374,7 @@ new #[Layout('layouts::main')] class extends Component {
                                         class="inline-flex grow items-center justify-between gap-3 px-4
                                             bg-emerald-50 text-emerald-700 transition-all duration-300 ease-out
                                             group-hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-300 dark:group-hover:bg-emerald-900/30">
-                                        <span>Découvrir</span>
+                                        <span>{{ __('Découvrir') }}</span>
                                         <span class="transition duration-300 ease-out group-hover:translate-x-1">
                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-3"
                                                 viewBox="0 0 28 22" fill="none">
@@ -327,4 +391,15 @@ new #[Layout('layouts::main')] class extends Component {
             </div>
         </div>
     @endif
+
+    <section class="border-t border-zinc-200 bg-zinc-50/70 py-14 dark:border-zinc-800 dark:bg-zinc-900/30 lg:py-20" aria-labelledby="service-reviews-title">
+        <div class="mx-auto max-w-5xl px-5 sm:px-8">
+            <div class="mb-7 max-w-2xl">
+                <p class="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">{{ __('Avis clients') }}</p>
+                <h2 id="service-reviews-title" class="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">{{ __('Votre expérience compte') }}</h2>
+                <p class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ __('Évaluez ce service et partagez les résultats de votre accompagnement.') }}</p>
+            </div>
+            <livewire:comments.comments commentableType="App\Models\Service" :commentableId="$service->id" />
+        </div>
+    </section>
 </div>

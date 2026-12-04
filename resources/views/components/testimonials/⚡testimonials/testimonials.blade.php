@@ -1,4 +1,4 @@
-<section class="relative overflow-hidden bg-white px-4 py-10 sm:px-8 sm:py-14 lg:px-12 lg:py-20 dark:bg-zinc-950">
+<section data-home-section="testimonials" class="relative overflow-hidden bg-white px-4 py-10 sm:px-8 sm:py-14 lg:px-12 lg:py-20 dark:bg-zinc-950">
     {{-- Ambiance lumineuse de fond --}}
     <div class="pointer-events-none absolute inset-0 z-0">
         <div
@@ -24,8 +24,8 @@
             <h2
                 class="mt-4 text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-zinc-900 dark:text-white">
                 {{ $this->about->testimonial_subtitle ?? 'Ce que disent' }}<br />
-                <span class="bg-linear-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">nos clients et
-                    partenaires</span>
+                <span class="bg-linear-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">{{ __('nos clients et
+                    partenaires') }}</span>
             </h2>
             <div class="mt-6 h-1 w-20 rounded-full bg-linear-to-r from-emerald-500 to-teal-500 mx-auto"></div>
         </div>
@@ -76,7 +76,7 @@
 
                         <blockquote
                             class="text-pretty text-zinc-600 transition duration-500 ease-out will-change-transform group-hover:translate-x-0.5 mt-3 sm:mt-5 sm:text-lg dark:text-zinc-300">
-                            {!! $testimonial->content !!}
+                            {!! str($testimonial->content)->sanitizeHtml() !!}
                         </blockquote>
                     </article>
                 @empty
@@ -95,11 +95,11 @@
 
                             <div class="space-y-2">
                                 <h3 class="text-xl font-bold tracking-tight text-zinc-900 dark:text-white">
-                                    Aucun témoignage pour le moment
+                                    {{ __('Aucun témoignage pour le moment') }}
                                 </h3>
                                 <p class="max-w-md text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
-                                    Les avis et retours de nos clients seront affichés ici.
-                                    Revenez bientôt pour découvrir leurs expériences.
+                                    {{ __('Les avis et retours de nos clients seront affichés ici.
+                                    Revenez bientôt pour découvrir leurs expériences.') }}
                                 </p>
                             </div>
 
@@ -111,7 +111,7 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M12 4v16m8-8H4" />
                                     </svg>
-                                    Ajouter un témoignage
+                                    {{ __('Ajouter un témoignage') }}
                                 </a>
                             @endif
                         </div>

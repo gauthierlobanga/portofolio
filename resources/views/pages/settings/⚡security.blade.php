@@ -13,7 +13,7 @@ use Laravel\Passkeys\Actions\DeletePasskey;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 
-new #[Title('Security settings')] class extends Component {
+new #[Title('Paramètres de sécurité')] class extends Component {
     use PasswordValidationRules;
 
     public string $current_password = '';
@@ -167,11 +167,11 @@ new #[Title('Security settings')] class extends Component {
 }; ?>
 
 <div>
-<x-pages::settings.layout :heading="__('Update password')" :subheading="__('Ensure your account is using a long, random password to stay secure')">
+<x-pages::settings.layout :heading="__('Mot de passe')" :subheading="__('Utilisez un mot de passe long et difficile à deviner pour protéger votre compte.')">
     <form method="POST" wire:submit="updatePassword" class="w-full space-y-6">
         <flux:input
             wire:model="current_password"
-            :label="__('Current password')"
+            :label="__('Mot de passe actuel')"
             type="password"
             required
             autocomplete="current-password"
@@ -179,7 +179,7 @@ new #[Title('Security settings')] class extends Component {
         />
         <flux:input
             wire:model="password"
-            :label="__('New password')"
+            :label="__('Nouveau mot de passe')"
             type="password"
             required
             autocomplete="new-password"
@@ -188,7 +188,7 @@ new #[Title('Security settings')] class extends Component {
         />
         <flux:input
             wire:model="password_confirmation"
-            :label="__('Confirm password')"
+            :label="__('Confirmer le mot de passe')"
             type="password"
             required
             autocomplete="new-password"
@@ -199,7 +199,7 @@ new #[Title('Security settings')] class extends Component {
         <div class="flex items-center gap-4 pt-2">
             <div class="flex w-full items-center justify-end sm:w-auto">
                 <flux:button variant="primary" type="submit" class="w-full sm:w-auto" data-test="update-password-button">
-                    {{ __('Save') }}
+                    {{ __('Mettre à jour le mot de passe') }}
                 </flux:button>
             </div>
         </div>
@@ -207,14 +207,14 @@ new #[Title('Security settings')] class extends Component {
 
     @if ($canManageTwoFactor)
         <section class="mt-12 pt-8 border-t border-zinc-200/80 dark:border-zinc-800/80">
-            <flux:heading size="lg">{{ __('Two-factor authentication') }}</flux:heading>
-            <flux:subheading>{{ __('Manage your two-factor authentication settings') }}</flux:subheading>
+            <flux:heading size="lg">{{ __('Authentification à deux facteurs') }}</flux:heading>
+            <flux:subheading>{{ __('Ajoutez une seconde étape de vérification à la connexion.') }}</flux:subheading>
 
             <div class="mt-6 flex flex-col w-full mx-auto space-y-6 text-sm" wire:cloak>
                 @if ($twoFactorEnabled)
                     <div class="space-y-4">
                         <flux:text>
-                            {{ __('You will be prompted for a secure, random pin during login, which you can retrieve from the TOTP-supported application on your phone.') }}
+                            {{ __('Un code temporaire généré par votre application d’authentification vous sera demandé à chaque connexion.') }}
                         </flux:text>
 
                         <div class="flex justify-start">
@@ -222,7 +222,7 @@ new #[Title('Security settings')] class extends Component {
                                 variant="danger"
                                 wire:click="disable"
                             >
-                                {{ __('Disable 2FA') }}
+                                {{ __('Désactiver la double authentification') }}
                             </flux:button>
                         </div>
 
@@ -231,7 +231,7 @@ new #[Title('Security settings')] class extends Component {
                 @else
                     <div class="space-y-4">
                         <flux:text variant="subtle">
-                            {{ __('When you enable two-factor authentication, you will be prompted for a secure pin during login. This pin can be retrieved from a TOTP-supported application on your phone.') }}
+                            {{ __('À chaque connexion, un code temporaire généré par votre application d’authentification vous sera demandé.') }}
                         </flux:text>
 
                         <flux:modal.trigger name="two-factor-setup-modal">
@@ -239,7 +239,7 @@ new #[Title('Security settings')] class extends Component {
                                 variant="primary"
                                 wire:click="$dispatch('start-two-factor-setup')"
                             >
-                                {{ __('Enable 2FA') }}
+                                {{ __('Activer la double authentification') }}
                             </flux:button>
                         </flux:modal.trigger>
 
@@ -252,8 +252,8 @@ new #[Title('Security settings')] class extends Component {
 
     @if ($canManagePasskeys)
         <section class="mt-12 pt-8 border-t border-zinc-200/80 dark:border-zinc-800/80">
-            <flux:heading size="lg">{{ __('Passkeys') }}</flux:heading>
-            <flux:subheading>{{ __('Manage your passkeys for passwordless sign-in') }}</flux:subheading>
+            <flux:heading size="lg">{{ __('Clés d’accès') }}</flux:heading>
+            <flux:subheading>{{ __('Gérez les clés d’accès qui vous permettent de vous connecter sans mot de passe.') }}</flux:subheading>
 
             <div class="mt-6 flex flex-col w-full mx-auto space-y-6 text-sm" wire:cloak>
                 <div class="overflow-hidden rounded-2xl border border-zinc-200/80 bg-zinc-50/50 dark:border-zinc-800/80 dark:bg-zinc-900/50">
@@ -271,10 +271,10 @@ new #[Title('Security settings')] class extends Component {
                                         @endif
                                     </div>
                                     <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                                        {{ __('Added :time', ['time' => $passkey['created_at_diff']]) }}
+                                        {{ __('Ajoutée :time', ['time' => $passkey['created_at_diff']]) }}
                                         @if ($passkey['last_used_at_diff'])
                                             <span class="mx-1.5 opacity-40">/</span>
-                                            {{ __('Last used :time', ['time' => $passkey['last_used_at_diff']]) }}
+                                            {{ __('Utilisée pour la dernière fois :time', ['time' => $passkey['last_used_at_diff']]) }}
                                         @endif
                                     </p>
                                 </div>
@@ -286,6 +286,7 @@ new #[Title('Security settings')] class extends Component {
                                 icon="trash"
                                 icon:variant="outline"
                                 wire:click="confirmDelete({{ $passkey['id'] }})"
+                                aria-label="{{ __('Supprimer la clé d’accès :name', ['name' => $passkey['name']]) }}"
                                 class="text-red-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/50"
                             />
                         </div>
@@ -294,8 +295,8 @@ new #[Title('Security settings')] class extends Component {
                             <div class="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-black/5 dark:bg-zinc-800 dark:ring-white/10">
                                 <flux:icon.key class="size-7 text-zinc-400 dark:text-zinc-500" />
                             </div>
-                            <p class="font-medium text-zinc-900 dark:text-white">{{ __('No passkeys yet') }}</p>
-                            <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ __('Add a passkey to sign in without a password') }}</p>
+                            <p class="font-medium text-zinc-900 dark:text-white">{{ __('Aucune clé d’accès enregistrée') }}</p>
+                            <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ __('Ajoutez une clé d’accès pour vous connecter sans mot de passe.') }}</p>
                         </div>
                     @endforelse
                 </div>
@@ -316,9 +317,9 @@ new #[Title('Security settings')] class extends Component {
 >
     <div class="space-y-6">
         <div class="space-y-2">
-            <flux:heading size="lg">{{ __('Remove passkey') }}</flux:heading>
+            <flux:heading size="lg">{{ __('Supprimer cette clé d’accès ?') }}</flux:heading>
             <flux:text>
-                {{ __('Are you sure you want to remove the passkey ":name"? You will no longer be able to use it to sign in.', ['name' => $deletingPasskeyName]) }}
+                {{ __('La clé « :name » ne pourra plus être utilisée pour vous connecter.', ['name' => $deletingPasskeyName]) }}
             </flux:text>
         </div>
 
@@ -327,13 +328,13 @@ new #[Title('Security settings')] class extends Component {
                 variant="outline"
                 wire:click="closeDeleteModal"
             >
-                {{ __('Cancel') }}
+                {{ __('Annuler') }}
             </flux:button>
             <flux:button
                 variant="danger"
                 wire:click="deletePasskey"
             >
-                {{ __('Remove passkey') }}
+                {{ __('Supprimer la clé d’accès') }}
             </flux:button>
         </div>
     </div>

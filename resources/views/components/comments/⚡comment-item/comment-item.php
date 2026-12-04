@@ -1,17 +1,22 @@
 <?php
 
+use App\Actions\Comments\FindPublicCommentTarget;
 use App\Models\Comment;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 new class extends Component
 {
+    #[Locked]
     public Comment $comment;
 
-    public $commentableType;
+    #[Locked]
+    public string $commentableType;
 
-    public $commentableId;
+    #[Locked]
+    public string $commentableId;
 
     public $replyContent = '';
 
@@ -19,40 +24,54 @@ new class extends Component
 
     public $isAuthor = false;
 
-    public function mount(Comment $comment, $commentableType, $commentableId)
+    public function mount(Comment $comment, string $commentableType, string $commentableId): void
     {
-        $this->comment = $comment->load('user', 'approvedReplies.user');
-        $this->commentableType = $commentableType;
+        $type = str_replace('\\\\', '\\', $commentableType);
+        $target = app(FindPublicCommentTarget::class)->execute($type, $commentableId);
+
+        abort_unless(
+            $target
+                && $comment->status === Comment::STATUS_APPROVED
+                && $comment->commentable_type === $type
+                && $comment->commentable_id === $commentableId,
+            404,
+        );
+
+        $this->comment = $comment->load('user.media', 'approvedReplies.user.media');
+        $this->commentableType = $type;
         $this->commentableId = $commentableId;
         $this->isAuthor = Auth::check() && Auth::id() === $comment->user_id;
 
     }
 
-    public function like()
+    public function like(): void
     {
-        if (! Auth::check()) {
+        if (! Auth::check() || $this->comment->status !== Comment::STATUS_APPROVED) {
             return;
         }
         $this->comment->toggleLike(Auth::user());
         $this->comment->refresh();
     }
 
-    public function addReply()
+    public function addReply(): void
     {
         if (! Auth::check()) {
             return;
         }
-        if (empty(trim($this->replyContent))) {
-            return;
-        }
+
+        $this->validate([
+            'replyContent' => ['required', 'string', 'max:5000'],
+        ]);
 
         $type = str_replace('\\\\', '\\', $this->commentableType);
-        $modelClass = $type;
-        if (! class_exists($modelClass)) {
-            return;
-        }
+        abort_unless(
+            $this->comment->commentable_type === $type
+                && $this->comment->commentable_id === $this->commentableId
+                && $this->comment->status === Comment::STATUS_APPROVED,
+            404,
+        );
 
-        $model = $modelClass::find($this->commentableId);
+        $model = app(FindPublicCommentTarget::class)->execute($type, $this->commentableId);
         if (! $model) {
             return;
         }

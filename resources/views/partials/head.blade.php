@@ -39,7 +39,7 @@ if (!isset($schema)) {
         'jobTitle' => 'Développeur Web',
         'url' => url('/'),
         'image' => $appLogo,
-        'description' => 'Portfolio de développeur passionné par la création d\'applications web performantes et d\'expériences utilisateur uniques.',
+        'description' => 'GauDev présente les projets et formations de Gauthier Lobanga, développeur web passionné par les applications performantes et les expériences utilisateur de qualité.',
         'address' => [
             '@type' => 'PostalAddress',
             'streetAddress' => $street,
@@ -58,13 +58,83 @@ if (!isset($schema)) {
         ),
     ];
 }
+
+$routeName = request()->route()?->getName();
+$breadcrumbConfig = match ($routeName) {
+    'formations.index' => ['current' => __('Formations')],
+    'formations.show' => ['section' => ['name' => __('Formations'), 'url' => route('formations.index')]],
+    'posts.index' => ['current' => __('Blog')],
+    'posts.show' => ['section' => ['name' => __('Blog'), 'url' => route('posts.index')]],
+    'projects.index' => ['current' => __('Projets')],
+    'projects.show' => ['section' => ['name' => __('Projets'), 'url' => route('projects.index')]],
+    'services.index' => ['current' => __('Services')],
+    'services.show' => ['section' => ['name' => __('Services'), 'url' => route('services.index')]],
+    'faq' => ['current' => __('FAQ')],
+    'learners.index' => ['current' => __('Apprenants')],
+    'learners.show' => ['section' => ['name' => __('Apprenants'), 'url' => route('learners.index')]],
+    default => null,
+};
+
+$breadcrumbSchema = null;
+
+if ($breadcrumbConfig !== null) {
+    $pageUrl = filled($seoUrl ?? null) ? $seoUrl : request()->url();
+    $currentBreadcrumbName = $breadcrumbConfig['current'] ?? ($title ?? config('app.name', 'GauDev'));
+    $breadcrumbItems = [[
+        '@type' => 'ListItem',
+        'position' => 1,
+        'name' => __('Accueil'),
+        'item' => route('home'),
+    ]];
+
+    if (isset($breadcrumbConfig['section'])) {
+        $breadcrumbItems[] = [
+            '@type' => 'ListItem',
+            'position' => count($breadcrumbItems) + 1,
+            'name' => $breadcrumbConfig['section']['name'],
+            'item' => $breadcrumbConfig['section']['url'],
+        ];
+    }
+
+    $breadcrumbItems[] = [
+        '@type' => 'ListItem',
+        'position' => count($breadcrumbItems) + 1,
+        'name' => $currentBreadcrumbName,
+        'item' => $pageUrl,
+    ];
+
+    $breadcrumbSchema = [
+        '@type' => 'BreadcrumbList',
+        '@id' => $pageUrl.'#breadcrumb',
+        'itemListElement' => $breadcrumbItems,
+    ];
+}
+
+$schemaGraph = is_array($schema) ? [$schema] : [];
+
+if ($breadcrumbSchema !== null) {
+    $schemaGraph[] = $breadcrumbSchema;
+}
+
+$structuredData = [
+    '@context' => 'https://schema.org',
+    '@graph' => array_map(static function (array $schemaNode): array {
+        unset($schemaNode['@context']);
+
+        return $schemaNode;
+    }, $schemaGraph),
+];
 @endphp
 
 <x-seo :title="$title ?? null" :description="$seoDescription ?? null" :image="$seoImage" :url="$seoUrl ?? null" :type="$seoType ?? 'website'" :keywords="$seoKeywords ?? null">
-    @if(isset($schema) && is_string($schema))
+    @if (is_string($schema))
         {!! $schema !!}
+
+        @if ($breadcrumbSchema !== null)
+            <script type="application/ld+json">{!! json_encode($breadcrumbSchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+        @endif
     @else
-        <script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}</script>
+        <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
     @endif
 </x-seo>
 
@@ -75,13 +145,13 @@ if (!isset($schema)) {
 @endif
 
 {{-- Favicon --}}
-<link id="favicon" rel="icon" href="{{ $faviconUrl }}" data-favicon-href="{{ $faviconUrl }}">
-<link id="apple-touch-icon" rel="apple-touch-icon" href="{{ $faviconUrl }}">
-<link rel="preconnect" href="https://fonts.bunny.net">
+<link id="favicon-svg" rel="icon" type="image/svg+xml" href="{{ $faviconUrl }}" data-favicon-href="{{ $faviconUrl }}">
+<link id="favicon-ico" rel="alternate icon" type="image/x-icon" href="{{ \App\Support\Branding\Favicon::centralIcoUrl() }}">
+<link id="apple-touch-icon" rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+<link rel="stylesheet" href="{{ asset('fonts/filament/filament/inter/index.css') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..700;1,14..32,300..500&family=Playfair+Display:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&display=swap">
 <style>
     /* removed overflow-x: hidden to allow position: sticky to work */
     .glass-panel {
@@ -144,6 +214,9 @@ html:active-view-transition-type(backward) {
 </style>
 
 @fonts
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,100..900;1,100..900&family=Outfit:wght@100..900&display=swap" rel="stylesheet">
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 @fluxAppearance
 @livewireStyles
@@ -255,4 +328,3 @@ html:active-view-transition-type(backward) {
     })();
 </script>
 
-    

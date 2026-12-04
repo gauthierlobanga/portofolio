@@ -11,6 +11,17 @@ class PostFactory extends Factory
 {
     protected $model = Post::class;
 
+    public function configure(): static
+    {
+        return $this->afterMaking(function (Post $post): void {
+            $post->forceFill([
+                'workflow_status' => in_array($post->status, [Post::STATUS_PUBLISHED, Post::STATUS_SCHEDULED], true)
+                    ? Post::WORKFLOW_APPROVED
+                    : Post::WORKFLOW_DRAFT,
+            ]);
+        });
+    }
+
     public function definition(): array
     {
         $title = $this->faker->sentence;

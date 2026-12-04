@@ -1,5 +1,14 @@
 {{-- ========== STATS & CTA – Responsive, Dark/Light ========== --}}
-<section id="stats-cta" class="relative overflow-hidden bg-white dark:bg-zinc-950 py-24">
+<section id="stats-cta" class="relative isolate overflow-hidden border-y border-emerald-950/10 bg-[#f5faf7] py-20 dark:border-slate-800 dark:bg-[#07110d] sm:py-24">
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+        <div
+            class="absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(15,23,42,.035)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,.035)_1px,transparent_1px)] [background-size:56px_56px] dark:opacity-20 dark:[background-image:linear-gradient(rgba(148,163,184,.07)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,.07)_1px,transparent_1px)]">
+        </div>
+        <div class="absolute -right-48 top-6 size-[38rem] bg-[radial-gradient(circle,rgba(16,185,129,.09),transparent_68%)] dark:bg-[radial-gradient(circle,rgba(16,185,129,.12),transparent_68%)]"></div>
+        <div class="absolute right-10 top-14 size-28 opacity-30 [background-image:radial-gradient(rgba(5,120,87,.45)_1px,transparent_1px)] [background-size:14px_14px] dark:opacity-25 dark:[background-image:radial-gradient(rgba(52,211,153,.45)_1px,transparent_1px)]"></div>
+        <div class="absolute -right-64 top-8 size-[40rem] rounded-full border border-emerald-800/10 dark:border-emerald-300/10"></div>
+        <div class="absolute -right-36 top-36 size-[24rem] rounded-full border border-emerald-700/15 dark:border-emerald-300/15"></div>
+    </div>
     {{-- Overlay subtil (mode clair : émeraude léger ; mode sombre : émeraude profond) --}}
     <div
         class="absolute inset-0 bg-linear-to-b from-emerald-50/80 to-transparent dark:from-emerald-900/20 dark:to-transparent pointer-events-none">
@@ -11,11 +20,11 @@
             <span
                 class="inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 backdrop-blur-sm transition-all duration-300 ease-out"
                 :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'">
-                Quelques chiffres
+                {{ __('Quelques chiffres') }}
             </span>
             <h2 class="mt-4 text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-zinc-900 dark:text-white transition-all duration-300 delay-100 ease-out"
                 :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'">
-                {{ $this->about->impactHeading() ?: 'Des résultats concrets' }}
+                {{ $this->about->impactHeading() ?: 'Mon activité en un coup d’œil' }}
             </h2>
             @if ($this->about->impactSubtitle())
                 <p class="mt-4 md:mt-6 text-base md:text-lg leading-7 md:leading-8 text-zinc-600 dark:text-zinc-400 transition-all duration-300 delay-200 ease-out"
@@ -78,12 +87,16 @@
         </div>
 
         {{-- Bloc CTA --}}
-        <div x-cloak class="mt-12 md:mt-16" x-data="{ shown: false }" x-intersect="shown = true"
-            :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'"
-            class="transition-all duration-300 ease-out">
+        <div x-cloak class="mt-12 transition-all duration-300 ease-out md:mt-16" x-data="{ shown: false }" x-intersect="shown = true"
+            :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'">
             <div
-                class="overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50/80 backdrop-blur-md dark:border-white/10 dark:bg-white/5">
-                <div class="grid gap-6 md:gap-8 p-6 sm:p-8 md:grid-cols-2 md:p-12">
+                class="relative isolate overflow-hidden rounded-[1.75rem] border border-emerald-950/10 bg-white/90 dark:border-white/10 dark:bg-[#0b1713]">
+                <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+                    <div class="absolute -right-28 -top-32 size-[28rem] rounded-full border border-emerald-800/10 dark:border-emerald-300/10"></div>
+                    <div class="absolute -right-8 -top-12 size-[17rem] rounded-full border border-emerald-700/15 dark:border-emerald-300/15"></div>
+                    <div class="absolute inset-0 bg-[radial-gradient(circle_at_85%_50%,rgba(16,185,129,.07),transparent_34%)] dark:bg-[radial-gradient(circle_at_85%_50%,rgba(16,185,129,.08),transparent_34%)]"></div>
+                </div>
+                <div class="relative z-10 grid gap-6 p-6 sm:p-8 md:grid-cols-2 md:gap-8 md:p-12">
                     {{-- Colonne de gauche --}}
                     <div>
                         <h3 class="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white">
@@ -95,23 +108,23 @@
                             @endphp
                             @if ($highlightText)
                                 @if (is_array($highlightText) && isset($highlightText['type']))
-                                    {!! new \Tiptap\Editor()->setContent($highlightText)->getHTML() !!}
-                                @else
-                                    {!! $highlightText !!}
+                                    {!! str((new \Tiptap\Editor())->setContent($highlightText)->getHTML())->sanitizeHtml() !!}
+                                @elseif (is_string($highlightText))
+                                    {!! str($highlightText)->sanitizeHtml() !!}
                                 @endif
                             @else
-                                <p>Discutons de vos besoins en développement web, de vos idées d'application ou de votre
-                                    besoin de formation. Je vous réponds rapidement.</p>
+                                <p>{{ __('Discutons de vos besoins en développement web, de vos idées d\'application ou de votre
+                                    besoin de formation. Je vous réponds rapidement.') }}</p>
                             @endif
                         </div>
                     </div>
 
                     {{-- Colonne de droite --}}
                     <div
-                        class="rounded-2xl border border-zinc-200 bg-white/80 p-5 md:p-6 flex flex-col justify-center dark:border-white/10 dark:bg-white/5">
+                        class="rounded-2xl border border-emerald-950/10 bg-[#f2f8f5]/90 p-5 md:p-6 flex flex-col justify-center dark:border-white/10 dark:bg-[#10221a]/90">
                         <p
                             class="text-xs sm:text-sm uppercase tracking-[0.2em] text-emerald-600 dark:text-emerald-300 font-semibold">
-                            Contact
+                            {{ __('Contact') }}
                         </p>
                         <p class="mt-3 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
                             {{ $this->about->impactSubtitle() ?: 'Un message suffit pour démarrer une collaboration.' }}

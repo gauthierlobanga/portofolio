@@ -1,18 +1,6 @@
-<flux:footer class="relative overflow-hidden border-t border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 font-outfit">
-    {{-- Ambiance lumineuse de fond --}}
-    <div class="pointer-events-none absolute inset-0 z-0">
-        <div
-            class="absolute -top-40 right-0 h-150 w-150 rounded-full bg-linear-to-br from-emerald-200/20 to-teal-100/0 blur-3xl dark:from-emerald-500/5 dark:to-transparent">
-        </div>
-        <div
-            class="absolute -bottom-20 -left-20 h-125 w-125 rounded-full bg-linear-to-tr from-zinc-200/40 to-emerald-100/0 blur-3xl dark:from-zinc-900/50 dark:to-transparent">
-        </div>
-        <div
-            class="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-size-[14px_24px] mask-[radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]">
-        </div>
-    </div>
-
-    <div x-data="footerScrollReveal" x-ref="scrollWrapper" class="relative z-10 px-5 pt-4 pb-4 sm:px-8 sm:pt-10">
+<flux:footer
+    class="site-footer relative overflow-hidden border-t border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 font-outfit">
+    <div x-data="footerScrollReveal" x-ref="scrollWrapper" class="relative z-10 px-5 pt-2 pb-4 sm:px-8 sm:pt-6">
 
         {{-- Zone Supérieure : Logo + Description --}}
         <div class="flex flex-col items-start justify-between gap-8 sm:flex-row">
@@ -22,10 +10,9 @@
                         class="group inline-flex items-center rounded-lg py-1.5 transition duration-300 ease-out
                               hover:-translate-x-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50
                               focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900">
-                        <div class="h-16 w-auto max-w-full shrink-0 overflow-hidden">
-                            <img loading="eager" decoding="async"
-                                src="{{ $this->logoUrl ?? Storage::url('images/logo-app.svg') }}"
-                                alt="{{ $this->appName }}" class="h-full w-auto object-contain object-left" />
+                        <div class="h-11 w-auto max-w-full shrink-0">
+                            <x-brand.animated-logo variant="footer" :label="$this->appName"
+                                class="h-10 w-auto object-contain object-left" />
                         </div>
                     </a>
                 </div>
@@ -40,7 +27,7 @@
                             “
                         </span>
 
-                        {!! $footerText !!}
+                        {!! str($footerText)->sanitizeHtml() !!}
                     </blockquote>
                 @endif
             </div>
@@ -48,12 +35,12 @@
         {{-- Zone Intermédiaire : Réseaux sociaux + Les 3 Colonnes de Navigation --}}
         <div class="mt-8 flex flex-col md:flex-row items-start justify-between gap-6 w-full">
             <div data-animate="enter-from-left" class="shrink-0">
-                <nav class="inline-flex flex-wrap divide-x divide-zinc-100 dark:divide-white/10 border-zinc-200 md:w-13 md:flex-col md:divide-x-0 md:divide-y border dark:border-white/10 bg-white dark:bg-zinc-800/50"
-                    aria-label="Réseaux sociaux">
+                <nav class="inline-flex flex-wrap divide-x divide-emerald-900/10 dark:divide-white/10 border-emerald-900/15 md:w-11 md:flex-col md:divide-x-0 md:divide-y border dark:border-white/10 bg-emerald-50/70 dark:bg-zinc-800/50"
+                    aria-label="{{ __('Réseaux sociaux') }}">
                     @foreach ($this->socialLinks as $network => $url)
                         <a href="{{ $url }}" target="_blank" rel="external noopener noreferrer"
                             aria-label="{{ ucfirst($network) }}"
-                            class="group relative inline-grid place-items-center transition-colors duration-300 size-13 hover:bg-zinc-50 dark:hover:bg-zinc-700/50">
+                            class="group relative inline-grid place-items-center transition-colors duration-300 size-11 hover:bg-emerald-100/80 dark:hover:bg-zinc-700/50">
                             @switch($network)
                                 @case('facebook')
                                     <svg class="size-5.5 fill-current" role="img" viewBox="0 0 24 24">
@@ -115,10 +102,10 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-8 w-full md:max-w-3xl flex-1">
                 {{-- Navigation --}}
                 <div data-animate="enter-from-left-staggered" class="flex flex-col items-start gap-5">
-                    <h3 class="text-sm font-bold uppercase tracking-widest text-zinc-900 dark:text-white">Navigation
+                    <h3 class="text-sm font-bold uppercase tracking-widest text-zinc-900 dark:text-white">{{ __('Navigation') }}
                     </h3>
-                    <nav class="flex flex-col items-start space-y-2.5" aria-label="Liens principaux">
-                        @foreach ([['route' => 'home', 'label' => 'Accueil'], ['route' => 'about', 'label' => 'À propos'], ['route' => 'contact', 'label' => 'Contact'], ['route' => 'faq', 'label' => 'FAQ']] as $link)
+                    <nav class="flex flex-col items-start space-y-2.5" aria-label="{{ __('Liens principaux') }}">
+                        @foreach ([['route' => 'home', 'label' => 'Accueil'], ['route' => 'assistant', 'label' => 'Assistant'], ['route' => 'about', 'label' => 'À propos'], ['route' => 'contact', 'label' => 'Contact'], ['route' => 'help.center', 'label' => 'Centre d’aide'], ['route' => 'faq', 'label' => 'FAQ'], ['route' => 'support', 'label' => 'Support'], ['route' => 'community', 'label' => 'Communauté']] as $link)
                             <a href="{{ route($link['route']) }}" wire:navigate
                                 class="group relative flex items-center py-1 text-base text-zinc-600 transition-colors duration-300 hover:text-emerald-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:text-zinc-400 dark:hover:text-emerald-400 rounded-sm">
                                 <span
@@ -136,10 +123,10 @@
 
                 {{-- Nos Actions --}}
                 <div data-animate="enter-from-left-staggered" class="flex flex-col items-start gap-5">
-                    <h3 class="text-sm font-bold uppercase tracking-widest text-zinc-900 dark:text-white">Nos Actions
+                    <h3 class="text-sm font-bold uppercase tracking-widest text-zinc-900 dark:text-white">{{ __('Nos Actions') }}
                     </h3>
-                    <nav class="flex flex-col items-start space-y-2.5" aria-label="Liens d'activités">
-                        @foreach ([['route' => 'services.index', 'label' => 'Services'], ['route' => 'projects.index', 'label' => 'Projets'],['route' => 'formations.index', 'label' => 'Formations'],['route' => 'skill', 'label' => 'Skills'], ['route' => 'posts.index', 'label' => 'Actualités']] as $link)
+                    <nav class="flex flex-col items-start space-y-2.5" aria-label="{{ __('Liens d\'activités') }}">
+                        @foreach ([['route' => 'services.index', 'label' => 'Services'], ['route' => 'projects.index', 'label' => 'Projets'], ['route' => 'formations.index', 'label' => 'Formations'], ['route' => 'skill', 'label' => 'Skills'], ['route' => 'posts.index', 'label' => 'Actualités']] as $link)
                             <a href="{{ route($link['route']) }}" wire:navigate
                                 class="group relative flex items-center py-1 text-base text-zinc-600 transition-colors duration-300 hover:text-emerald-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:text-zinc-400 dark:hover:text-emerald-400 rounded-sm">
                                 <span
@@ -157,9 +144,9 @@
 
                 {{-- Informations Légales --}}
                 <div data-animate="enter-from-left-staggered" class="flex flex-col items-start gap-5">
-                    <h3 class="text-sm font-bold uppercase tracking-widest text-zinc-900 dark:text-white">Informations
+                    <h3 class="text-sm font-bold uppercase tracking-widest text-zinc-900 dark:text-white">{{ __('Informations') }}
                     </h3>
-                    <nav class="flex flex-col items-start space-y-2.5" aria-label="Liens légaux">
+                    <nav class="flex flex-col items-start space-y-2.5" aria-label="{{ __('Liens légaux') }}">
                         @foreach ([['route' => 'terms', 'label' => 'Conditions générales'], ['route' => 'privacy', 'label' => 'Politique de confidentialité'], ['route' => 'legal', 'label' => 'Mentions légales'], ['route' => 'cookies', 'label' => 'Gestion des cookies']] as $link)
                             <a href="{{ route($link['route']) }}" wire:navigate
                                 class="group relative flex items-center py-1 text-base text-zinc-600 transition-colors duration-300 hover:text-emerald-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:text-zinc-400 dark:hover:text-emerald-400 rounded-sm">
@@ -183,39 +170,30 @@
             class="mt-4 flex flex-col items-center justify-between gap-4 border-t border-zinc-200/60 pt-4 dark:border-zinc-700/60 sm:flex-row">
             {{-- Citation --}}
             <div x-data="footerCitationReveal"
-                class="relative w-full max-w-xl cursor-default overflow-hidden text-sm text-zinc-500 dark:text-zinc-400"
-                style="min-height: 2.75rem;">
-                <p x-ref="originalText" class="absolute inset-0 m-0 flex items-center">
+                class="relative grid w-full max-w-xl cursor-default overflow-hidden text-sm text-zinc-500 dark:text-zinc-400">
+                <p x-ref="originalText" class="col-start-1 row-start-1 m-0 flex items-center leading-5">
                     &copy; {{ date('Y') }} {{ $this->appName }}. {{ $footerCopyright }}
                 </p>
-                <div x-ref="warningText" class="absolute inset-0 m-0 flex items-center" style="opacity: 0;">
+                <div x-ref="warningText" class="col-start-1 row-start-1 m-0 flex items-center" style="opacity: 0;">
                     @php
                         $aboutSettings = app(\App\Settings\AboutSettings::class);
                         $footerCitation = trim(
                             $aboutSettings->citation_footer ?:
-                            'Vivre c’est reconnaître ses semblables créés à l’image de Dieu. — Prof. Dr Bernard HANGI',
+                            'Construire le web de demain, transmettre le savoir qui le rend possible.',
                         );
                         $citationParts = preg_split('/\s+—\s+/', $footerCitation, 2);
                         $footerQuote = trim($citationParts[0] ?? $footerCitation);
                         $footerAuthor = trim($citationParts[1] ?? '');
                     @endphp
                     @if ($footerQuote)
-                        <blockquote
-                            class="relative overflow-hidden rounded-2xl border border-zinc-200/70 dark:border-zinc-700/60
-               bg-white/60 dark:bg-zinc-900/40 backdrop-blur-sm
-               p-6 text-pretty">
-                            <svg class="absolute right-5 top-5 h-10 w-10 text-emerald-500/10" fill="currentColor"
-                                viewBox="0 0 32 32">
-                                <path
-                                    d="M9 8C5 8 3 11 3 15c0 4 2 7 6 9l2-2c-2-1-4-3-4-6h5V8H9zm14 0c-4 0-6 3-6 7 0 4 2 7 6 9l2-2c-2-1-4-3-4-6h5V8h-3z" />
-                            </svg>
-
-                            <p class="text-base leading-6 italic text-zinc-700 dark:text-zinc-300">
+                        <blockquote class="w-full border-l-2 border-emerald-500/40 py-0.5 pl-3 text-pretty">
+                            <p class="text-sm leading-5 italic text-zinc-700 dark:text-zinc-300">
                                 {{ $footerQuote }}
                             </p>
 
                             @if ($footerAuthor)
-                                <footer class="mt-6 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+                                <footer
+                                    class="mt-0.5 text-xs leading-4 font-semibold text-emerald-700 dark:text-emerald-400">
                                     — {{ $footerAuthor }}
                                 </footer>
                             @endif

@@ -29,13 +29,24 @@ class RunCodeSubmissionJob implements ShouldQueue
             return;
         }
 
+        $submission->loadMissing('question');
         $submission->update(['status' => 'running']);
 
         try {
             $client = new Judge0Client;
             $language = $submission->language ?? 'php';
+            $question = $submission->question;
+            $options = [];
 
-            $result = $client->submit($submission->source_code, $language);
+            if (filled($question?->code_test_input)) {
+                $options['stdin'] = $question->code_test_input;
+            }
+
+            if (filled($question?->expected_output)) {
+                $options['expected_output'] = $question->expected_output;
+            }
+
+            $result = $client->submit($submission->source_code, $language, $options);
 
             if (! $result['ok']) {
                 $submission->update([
@@ -55,9 +66,19 @@ class RunCodeSubmissionJob implements ShouldQueue
             $compileOutput = $body['compile_output'] ?? null;
             $status = $body['status'] ?? null;
             $passed = null;
+            $expectedOutput = filled($question?->expected_output)
+                ? $question->expected_output
+                : ($body['expected_output'] ?? null);
+            $executionAccepted = match (true) {
+                is_array($status) && isset($status['id']) => (int) $status['id'] === 3,
+                is_array($status) && isset($status['description']) => $status['description'] === 'Accepted',
+                is_string($status) => $status === 'Accepted',
+                default => true,
+            };
 
-            if (isset($body['expected_output']) && isset($stdout)) {
-                $passed = trim((string) $stdout) === trim((string) $body['expected_output']);
+            if ($expectedOutput !== null && isset($stdout)) {
+                $passed = $executionAccepted
+                    && trim((string) $stdout) === trim((string) $expectedOutput);
             }
 
             $submission->update([
@@ -73,15 +94,15 @@ class RunCodeSubmissionJob implements ShouldQueue
                 'judge0_token' => $body['token'] ?? null,
             ]);
 
-            if ($passed) {
+            if ($passed !== null) {
                 $question = $submission->question;
-                $points = $question?->points ?? 0;
+                $points = $passed ? ($question?->points ?? 0) : 0;
 
                 UserAssessmentAnswer::query()
                     ->where('user_assessment_attempt_id', $submission->user_assessment_attempt_id)
                     ->where('assessment_question_id', $submission->assessment_question_id)
                     ->update([
-                        'is_correct' => true,
+                        'is_correct' => $passed,
                         'points_awarded' => $points,
                     ]);
             }

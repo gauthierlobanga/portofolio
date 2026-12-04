@@ -3,8 +3,6 @@
 namespace App\Mail;
 
 use App\Models\Contact;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
@@ -17,9 +15,9 @@ use Illuminate\Queue\SerializesModels;
  * Cet e-mail est envoyé à l'administrateur de l'application lorsqu'un
  * visiteur soumet un message depuis la page de contact.
  */
-class ContactFormSubmitted extends Mailable implements ShouldQueue
+class ContactFormSubmitted extends Mailable
 {
-    use Queueable, SerializesModels;
+    use SerializesModels;
 
     /**
      * Create a new message instance.

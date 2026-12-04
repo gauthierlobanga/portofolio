@@ -1,0 +1,1002 @@
+<?php
+
+use App\Actions\Formations\GenerateFormationCertificateQrCode;
+use App\Actions\Recommendations\BuildLearningRecommendations;
+use App\Models\Formation;
+use App\Models\FormationModule;
+use App\Models\FormationRegistration;
+use App\Models\User;
+use App\Models\UserAssessmentAttempt;
+use App\Models\UserModuleProgress;
+use App\ValueObjects\UserPreferences;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+
+new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class extends Component
+{
+    /** @var array<string, list<array{title: string, url: string, reason: string}>> */
+    #[Locked]
+    public array $recommendations = [];
+
+    public string $careerGoal = UserPreferences::DEFAULT_LEARNING_CAREER_GOAL;
+
+    public string $careerGoalContext = '';
+
+    public bool $careerGoalSaved = false;
+
+    public function mount(BuildLearningRecommendations $buildRecommendations): void
+    {
+        $user = auth()->user();
+
+        if ($user instanceof User && $user->canAccessLearnerDashboard()) {
+            $careerGoal = $user->getPreference(UserPreferences::KEY_LEARNING_CAREER_GOAL);
+            $careerGoalContext = $user->getPreference(UserPreferences::KEY_LEARNING_CAREER_GOAL_CONTEXT, '');
+            $this->careerGoal = is_string($careerGoal) && in_array($careerGoal, UserPreferences::AVAILABLE_LEARNING_CAREER_GOALS, true)
+                ? $careerGoal
+                : UserPreferences::DEFAULT_LEARNING_CAREER_GOAL;
+            $this->careerGoalContext = is_string($careerGoalContext) ? $careerGoalContext : '';
+            $this->recommendations = $buildRecommendations->execute($user);
+        }
+    }
+
+    public function saveCareerGoal(BuildLearningRecommendations $buildRecommendations): void
+    {
+        $user = auth()->user();
+        abort_unless($user instanceof User && $user->canAccessLearnerDashboard(), 403);
+
+        $validated = $this->validate([
+            'careerGoal' => ['required', 'string', Rule::in(UserPreferences::AVAILABLE_LEARNING_CAREER_GOALS)],
+            'careerGoalContext' => ['nullable', 'string', 'max:180'],
+        ]);
+        $careerGoalContext = Str::squish((string) ($validated['careerGoalContext'] ?? ''));
+
+        $user->setPreferences([
+            UserPreferences::KEY_LEARNING_CAREER_GOAL => $validated['careerGoal'],
+            UserPreferences::KEY_LEARNING_CAREER_GOAL_CONTEXT => $careerGoalContext,
+        ]);
+
+        $this->careerGoalContext = $careerGoalContext;
+        $this->recommendations = $buildRecommendations->execute($user);
+        $this->careerGoalSaved = true;
+    }
+
+    public function updatedCareerGoal(): void
+    {
+        $this->careerGoalSaved = false;
+    }
+
+    public function updatedCareerGoalContext(): void
+    {
+        $this->careerGoalSaved = false;
+    }
+
+    /** @return array<string, mixed> */
+    public function with(GenerateFormationCertificateQrCode $qrCodeGenerator): array
+    {
+        $user = auth()->user();
+
+        if ($user->canAccessTrainerDashboard()) {
+            $canManageAllFormations = $user->hasAnyRole(['super_admin', 'admin', 'Manager']);
+            $trainerFormationsQuery = Formation::query()
+                ->withCount(['registrations as pending_registrations_count' => fn (Builder $registrations): Builder => $registrations->whereIn('status', [FormationRegistration::STATUS_PENDING, FormationRegistration::STATUS_WAITLISTED])]);
+
+            if (! $canManageAllFormations) {
+                $trainerFormationsQuery->where('user_id', $user->getKey());
+            }
+
+            $trainerFormationCount = (clone $trainerFormationsQuery)->count();
+            $trainerFormations = $trainerFormationsQuery->latest()->limit(8)->get();
+            $trainerRegistrationQuery = FormationRegistration::query()
+                ->whereHas('formation', fn (Builder $formations): Builder => $formations->when(
+                    ! $canManageAllFormations,
+                    fn (Builder $query): Builder => $query->where('user_id', $user->getKey()),
+                ));
+
+            return [
+                'dashboardAudience' => 'trainer',
+                'hasLearningAccess' => true,
+                'trainerFormations' => $trainerFormations,
+                'trainerStats' => [
+                    'formations' => $trainerFormationCount,
+                    'pendingRegistrations' => (clone $trainerRegistrationQuery)->whereIn('status', [FormationRegistration::STATUS_PENDING, FormationRegistration::STATUS_WAITLISTED])->count(),
+                    'approvedRegistrations' => (clone $trainerRegistrationQuery)->withActiveAccess()->count(),
+                    'unreadNotifications' => $user->unreadNotifications()->count(),
+                ],
+                'notifications' => $user->unreadNotifications()->latest()->limit(6)->get(),
+            ];
+        }
+
+        if (! $user->canAccessLearnerDashboard()) {
+            return [
+                'dashboardAudience' => 'restricted',
+                'hasLearningAccess' => false,
+            ];
+        }
+
+        $registrations = $user
+            ->formationRegistrations()
+            ->with([
+                'certificate',
+                'formation' => fn (BelongsTo $query): BelongsTo => $query->withCount([
+                    'modules as active_modules_count' => fn (Builder $modules): Builder => $modules->where('is_active', true),
+                    'modules as completed_modules_count' => fn (Builder $modules): Builder => $modules->where('is_active', true)->whereHas('userProgress', fn (Builder $progress): Builder => $progress->where('user_id', $user->id)->where('status', 'completed')),
+                ]),
+            ])
+            ->latest()
+            ->get();
+
+        $accessibleRegistrations = $registrations->filter(fn (FormationRegistration $registration): bool => $registration->hasActiveAccess() && $registration->formation !== null)->values();
+        $publishedCertificates = $accessibleRegistrations
+            ->filter(fn (FormationRegistration $registration): bool => $registration->certificate?->published_at !== null && $registration->certificate?->revoked_at === null)
+            ->values();
+        $certificateDownloadQrCodes = $publishedCertificates->mapWithKeys(fn (FormationRegistration $registration): array => [
+            (string) $registration->certificate->getKey() => $qrCodeGenerator->generateDownload($registration->certificate),
+        ]);
+        $formationIds = $accessibleRegistrations->pluck('formation_id')->all();
+        $totalModules = (int) $accessibleRegistrations->sum(fn (FormationRegistration $registration): int => (int) ($registration->formation?->active_modules_count ?? 0));
+        $completedModules = (int) $accessibleRegistrations->sum(fn (FormationRegistration $registration): int => (int) ($registration->formation?->completed_modules_count ?? 0));
+
+        $progressQuery = UserModuleProgress::query()->where('user_id', $user->id)->whereHas('module', fn (Builder $modules): Builder => $modules->whereIn('formation_id', $formationIds)->where('is_active', true));
+        $inProgressModules = (clone $progressQuery)->where('status', 'in_progress')->count();
+        $activityStart = CarbonImmutable::now()->startOfWeek();
+        $activityEnd = CarbonImmutable::now()->endOfWeek();
+        $activity = (clone $progressQuery)
+            ->whereBetween('updated_at', [$activityStart, $activityEnd])
+            ->get(['updated_at'])
+            ->groupBy(fn (UserModuleProgress $progress): string => $progress->updated_at->toDateString());
+        $weekDays = collect(range(0, 6))->map(fn (int $day): CarbonImmutable => $activityStart->addDays($day));
+
+        $gradedAttempts = UserAssessmentAttempt::query()
+            ->with('assessment:id,type')
+            ->where('user_id', $user->id)
+            ->where('status', 'graded')
+            ->get(['id', 'assessment_id', 'score', 'passed']);
+        $scoreByType = $gradedAttempts->filter(fn (UserAssessmentAttempt $attempt): bool => $attempt->assessment !== null)->groupBy(fn (UserAssessmentAttempt $attempt): string => $attempt->assessment->type)->map(fn ($attempts): float => round((float) $attempts->avg('score')));
+
+        $learningModules = FormationModule::query()
+            ->whereIn('formation_id', $formationIds)
+            ->where('is_active', true)
+            ->with(['formation:id,title,slug', 'userProgress' => fn ($query) => $query->where('user_id', $user->id)])
+            ->orderBy('formation_id')
+            ->orderBy('sort_order')
+            ->get();
+
+        $gradedModuleAttempts = UserAssessmentAttempt::query()
+            ->with('assessment:id,formation_module_id')
+            ->where('user_id', $user->id)
+            ->where('status', 'graded')
+            ->whereHas('assessment.module', fn (Builder $modules): Builder => $modules->whereIn('formation_id', $formationIds))
+            ->get(['id', 'assessment_id', 'score', 'passed'])
+            ->groupBy(fn (UserAssessmentAttempt $attempt): string => (string) $attempt->assessment?->formation_module_id);
+
+        $moduleStats = $learningModules->map(function (FormationModule $module) use ($gradedModuleAttempts): array {
+            $attempts = $gradedModuleAttempts->get((string) $module->getKey(), collect());
+            $progress = $module->userProgress->first();
+            $moduleStatus = match ($progress?->status ?? 'not_started') {
+                'completed' => [
+                    'Validé',
+                    'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200',
+                ],
+                'in_progress' => [
+                    'En cours',
+                    'bg-[#eaf5f1] text-emerald-800 dark:bg-[#12251f] dark:text-emerald-300',
+                ],
+                default => ['À démarrer', 'bg-[#eaf5f1] text-[#36524a] dark:bg-[#12251f] dark:text-[#b8c9c2]'],
+            };
+
+            return [
+                'module' => $module,
+                'status' => $progress?->status ?? 'not_started',
+                'statusLabel' => $moduleStatus[0],
+                'statusClasses' => $moduleStatus[1],
+                'attemptCount' => $attempts->count(),
+                'averageScore' => $attempts->isNotEmpty() ? (int) round((float) $attempts->avg('score')) : null,
+                'bestScore' => $attempts->isNotEmpty() ? (int) round((float) $attempts->max('score')) : null,
+                'passedCount' => $attempts->where('passed', true)->count(),
+            ];
+        });
+
+        $lastProgress = (clone $progressQuery)->with('module.formation')->whereNotNull('last_accessed_at')->latest('last_accessed_at')->first();
+        $resumeModules = $lastProgress?->module?->formation_id !== null
+            ? $learningModules->where('formation_id', $lastProgress->module->formation_id)->values()
+            : collect();
+        $resumeCompletedModules = $resumeModules
+            ->filter(fn (FormationModule $module): bool => $module->userProgress->first()?->status === 'completed')
+            ->count();
+        $resumeModuleIndex = $lastProgress?->module
+            ? $resumeModules->search(fn (FormationModule $module): bool => (string) $module->getKey() === (string) $lastProgress->module->getKey())
+            : false;
+        $quizAttemptsCount = UserAssessmentAttempt::query()
+            ->where('user_id', $user->id)
+            ->whereHas('assessment', fn (Builder $assessments): Builder => $assessments->where('type', 'quiz'))
+            ->count();
+
+        return [
+            'dashboardAudience' => 'learner',
+            'hasLearningAccess' => true,
+            'registrations' => $registrations,
+            'accessibleRegistrations' => $accessibleRegistrations,
+            'publishedCertificates' => $publishedCertificates,
+            'certificateDownloadQrCodes' => $certificateDownloadQrCodes,
+            'stats' => [
+                'courses' => $accessibleRegistrations->count(),
+                'publishedCertificates' => $publishedCertificates->count(),
+                'completedCourses' => $accessibleRegistrations->filter(fn (FormationRegistration $registration): bool => (int) ($registration->formation?->active_modules_count ?? 0) > 0 && (int) ($registration->formation?->completed_modules_count ?? 0) >= (int) $registration->formation->active_modules_count)->count(),
+                'pendingRegistrations' => $registrations->whereIn('status', [FormationRegistration::STATUS_PENDING, FormationRegistration::STATUS_WAITLISTED])->count(),
+                'totalModules' => $totalModules,
+                'completedModules' => $completedModules,
+                'inProgressModules' => $inProgressModules,
+                'moduleCompletion' => $totalModules > 0 ? (int) round(($completedModules / $totalModules) * 100) : 0,
+                'assessmentAverage' => $gradedAttempts->isNotEmpty() ? round((float) $gradedAttempts->avg('score')) : 0,
+                'gradedAssessments' => $gradedAttempts->count(),
+                'passedAssessments' => $gradedAttempts->where('passed', true)->count(),
+                'unreadNotifications' => $user->unreadNotifications()->count(),
+                'submittedProjects' => $user->projectSubmissions()->where('status', 'submitted')->whereHas('project.module', fn (Builder $modules): Builder => $modules->whereIn('formation_id', $formationIds))->count(),
+            ],
+            'lastProgress' => $lastProgress,
+            'resumeProgressPercentage' => $resumeModules->isNotEmpty()
+                ? (int) round(($resumeCompletedModules / $resumeModules->count()) * 100)
+                : 0,
+            'resumeCompletedModules' => $resumeCompletedModules,
+            'resumeTotalModules' => $resumeModules->count(),
+            'resumeModuleNumber' => $resumeModuleIndex === false ? null : $resumeModuleIndex + 1,
+            'quizAttemptsCount' => $quizAttemptsCount,
+            'moduleStats' => $moduleStats,
+            'notifications' => $user->unreadNotifications()->latest()->limit(4)->get(),
+            'chartData' => [
+                'activity' => [
+                    'labels' => $weekDays->map(fn (CarbonImmutable $day): string => Str::ucfirst($day->translatedFormat('D')))->all(),
+                    'values' => $weekDays->map(fn (CarbonImmutable $day): int => $activity->get($day->toDateString(), collect())->count())->all(),
+                ],
+                'modules' => [
+                    'values' => [$completedModules, $inProgressModules, max(0, $totalModules - $completedModules - $inProgressModules)],
+                ],
+                'assessments' => [
+                    'labels' => $scoreByType->keys()->map(fn (string $type): string => Str::headline($type))->all(),
+                    'values' => $scoreByType->values()->all(),
+                ],
+            ],
+            'careerGoalOptions' => $this->careerGoalLabels(),
+            'careerPlanSteps' => $this->buildCareerPlanSteps(
+                $gradedAttempts->isNotEmpty() ? (float) $gradedAttempts->avg('score') : 0,
+            ),
+        ];
+    }
+
+    /** @return array<string, string> */
+    private function careerGoalLabels(): array
+    {
+        return [
+            'full_stack' => __('Développement Full-Stack'),
+            'backend' => __('Backend et API'),
+            'frontend' => __('Frontend et interfaces web'),
+            'freelance' => __('Freelance et portfolio'),
+            'devops' => __('DevOps et qualité de livraison'),
+        ];
+    }
+
+    /**
+     * @return list<array{label: string, title: string, detail: string, url: string}>
+     */
+    private function buildCareerPlanSteps(float $assessmentAverage): array
+    {
+        $formation = $this->recommendations['formations'][0] ?? null;
+        $project = $this->recommendations['projects'][0] ?? null;
+        $article = $this->recommendations['articles'][0] ?? null;
+
+        return [
+            [
+                'label' => __('Formation'),
+                'title' => $formation['title'] ?? __('Explorer les formations'),
+                'detail' => $assessmentAverage > 0 && $assessmentAverage < 70
+                    ? __('Consolidez les notions évaluées avant de passer aux nouveaux modules.')
+                    : __('Commencez par une formation en lien avec votre objectif et vos compétences.'),
+                'url' => $formation['url'] ?? route('formations.index'),
+            ],
+            [
+                'label' => __('Projet pratique'),
+                'title' => $project['title'] ?? __('Choisir un projet pratique'),
+                'detail' => __('Construisez un livrable, documentez vos choix et demandez un retour au formateur.'),
+                'url' => $project['url'] ?? route('projects.index'),
+            ],
+            [
+                'label' => __('Ressource'),
+                'title' => $article['title'] ?? __('Parcourir les articles'),
+                'detail' => __('Renforcez une compétence ciblée, puis appliquez-la dans votre projet.'),
+                'url' => $article['url'] ?? route('posts.index'),
+            ],
+        ];
+    }
+};
+?>
+
+<flux:main data-no-global-animations class="min-h-dvh w-full min-w-0 overflow-x-clip bg-[#f4faf8] px-3 py-5 dark:bg-[#050d0b] sm:px-6 sm:py-8 lg:px-8">
+    <div class="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6 sm:gap-8">
+        @if ($dashboardAudience === 'trainer')
+            <header class="relative isolate flex flex-wrap items-start justify-between gap-6 overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white p-5 shadow-sm dark:border-[#1a332c] dark:bg-[#0c1815] sm:items-end sm:p-10">
+                <div class="min-w-0 flex-1">
+                <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+                    <flux:icon.academic-cap class="size-4" /> {{ __('Espace formateur') }}
+                </span>
+                <h1 class="mt-5 break-words text-2xl font-semibold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef] sm:text-3xl">Bonjour {{ auth()->user()->name }}</h1>
+                <p class="mt-3 max-w-2xl text-sm leading-6 text-[#587068] dark:text-[#a6b9b1]">{{ __('Suivez vos formations, les demandes en attente et les retours transmis par vos apprenants.') }}</p>
+                </div>
+                <flux:button as="a" href="{{ route('trainer.portfolio-analytics') }}" wire:navigate variant="primary" icon="chart-bar" class="w-full max-w-full justify-center sm:w-auto">
+                    {{ __('Analyse de vos formations') }}
+                </flux:button>
+            </header>
+
+            <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="{{ __('Indicateurs formateur') }}">
+                @foreach ([['Formations', $trainerStats['formations']], ['Demandes à traiter', $trainerStats['pendingRegistrations']], ['Inscriptions approuvées', $trainerStats['approvedRegistrations']], ['Notifications non lues', $trainerStats['unreadNotifications']]] as [$label, $value])
+                    <article class="min-w-0 rounded-2xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-5"><p class="break-words text-sm text-[#587068] dark:text-[#a6b9b1]">{{ $label }}</p><p class="mt-3 text-3xl font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ $value }}</p></article>
+                @endforeach
+            </section>
+
+            <section class="rounded-3xl border border-[#cfe3dc] bg-white p-6 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8">
+                <div class="flex flex-wrap items-end justify-between gap-4"><div class="min-w-0"><p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ __('Votre activité') }}</p><h2 class="mt-2 text-2xl font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Formations suivies') }}</h2></div><a href="{{ route('notifications') }}" wire:navigate class="text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-emerald-300 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">{{ __('Voir les notifications →') }}</a></div>
+                <div class="mt-6 grid min-w-0 gap-3 md:grid-cols-2">
+                    @forelse ($trainerFormations as $formation)
+                        <article class="min-w-0 rounded-2xl border border-[#dce9e4] bg-[#f7fbf9] p-4 dark:border-[#203a32] dark:bg-[#091410] sm:p-5">
+                            <p class="text-xs font-medium uppercase tracking-wide text-[#587068] dark:text-[#a6b9b1]">{{ $formation->delivery_mode_label }}</p>
+                            <h3 class="mt-2 break-words text-lg font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ $formation->title }}</h3>
+                            <p class="mt-2 text-sm text-[#587068] dark:text-[#a6b9b1]">{{ $formation->pending_registrations_count }} demande(s) en attente de traitement</p>
+                        </article>
+                    @empty
+                        <p class="rounded-2xl bg-[#f7fbf9] p-5 text-sm text-[#587068] dark:bg-[#091410] dark:text-[#a6b9b1]">{{ __('Aucune formation ne vous est encore affectée. L’administrateur peut vous attribuer une formation depuis Filament.') }}</p>
+                    @endforelse
+                </div>
+            </section>
+
+            <section class="rounded-3xl border border-[#cfe3dc] bg-white p-6 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8" aria-labelledby="trainer-notifications-title">
+                <div class="flex flex-wrap items-center justify-between gap-3"><div class="min-w-0"><p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ __('À traiter') }}</p><h2 id="trainer-notifications-title" class="mt-2 text-2xl font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Notifications récentes') }}</h2></div><a href="{{ route('notifications') }}" wire:navigate class="text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-emerald-300 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">{{ __('Centre de notifications →') }}</a></div>
+                <div class="mt-5 divide-y divide-[#dce9e4] dark:divide-[#203a32]">
+                    @forelse ($notifications as $notification)
+                        <a href="{{ route('notifications.show', $notification->id) }}" wire:navigate class="flex min-w-0 flex-col gap-2 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                            <span class="flex min-w-0 items-start gap-3"><span class="mt-1 size-2 shrink-0 rounded-full bg-emerald-600 dark:bg-emerald-400"></span><span class="min-w-0"><span class="block break-words font-medium text-[#0b1a16] dark:text-[#e8f2ef]">{{ $notification->data['title'] ?? 'Nouvelle notification' }}</span><span class="mt-1 block break-words text-sm leading-5 text-[#587068] dark:text-[#a6b9b1]">{{ $notification->data['message'] ?? 'Consultez les détails dans le centre de notifications.' }}</span></span></span>
+                            <span class="text-xs text-[#587068] dark:text-[#a6b9b1] sm:shrink-0">{{ $notification->created_at?->diffForHumans() }}</span>
+                        </a>
+                    @empty
+                        <p class="py-4 text-sm text-[#587068] dark:text-[#a6b9b1]">{{ __('Aucune notification récente.') }}</p>
+                    @endforelse
+                </div>
+            </section>
+        @elseif (! $hasLearningAccess)
+            <section class="relative isolate min-w-0 overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white p-5 shadow-sm dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-10" aria-labelledby="learning-access-title">
+                <div class="pointer-events-none absolute -right-24 -top-24 -z-10 size-72 rounded-full bg-emerald-400/15 blur-3xl" aria-hidden="true"></div>
+                <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+                    <flux:icon.academic-cap class="size-4" /> {{ __('Espace apprenant') }}
+                </span>
+                <h1 id="learning-access-title" class="mt-5 max-w-2xl text-2xl font-semibold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef] sm:text-3xl">
+                    {{ __('Votre espace de formation vous attend') }}
+                </h1>
+                <p class="mt-3 max-w-2xl text-sm leading-6 text-[#587068] dark:text-[#a6b9b1] sm:text-base">
+                    {{ __('Inscrivez-vous à une formation pour débloquer votre tableau de bord, le suivi de vos cours, les évaluations et les notifications liées à votre parcours. Votre profil et vos paramètres de sécurité restent accessibles.') }}
+                </p>
+                @if (session('learning-access-notice'))
+                    <p class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-100" role="status">
+                        {{ session('learning-access-notice') }}
+                    </p>
+                @endif
+                <a href="{{ route('formations.index') }}" wire:navigate class="mt-6 inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#06100d] dark:hover:bg-emerald-400">
+                    {{ __('Découvrir les formations') }} <flux:icon.arrow-right class="size-4" />
+                </a>
+            </section>
+        @else
+        <header
+            class="relative isolate min-w-0 overflow-hidden rounded-2xl border border-[#cfe3dc] bg-white px-4 py-6 dark:border-[#1a332c] dark:bg-[#0c1815] sm:px-9 sm:py-10">
+            <div class="pointer-events-none absolute -right-20 -top-28 -z-10 size-80 rounded-full bg-emerald-400/15 blur-3xl"
+                aria-hidden="true"></div>
+            <div class="flex flex-col gap-7">
+                <div class="max-w-2xl min-w-0">
+                    <span
+                        class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.15em] text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+                        <flux:icon.sparkles class="size-4" /> {{ __('Espace apprenant') }}
+                    </span>
+                    <h1 class="mt-4 break-words text-2xl font-semibold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef] sm:text-3xl">
+                        Bonjour {{ auth()->user()->name }}</h1>
+                    <p class="mt-3 max-w-xl text-sm leading-6 text-[#587068] dark:text-[#8aa39c]">{{ __('Retrouvez votre
+                        progression, vos prochaines étapes et les retours de vos formations au même endroit.') }}</p>
+                </div>
+                <nav aria-label="{{ __('Raccourcis apprenant') }}" class="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+                    <a href="{{ route('formations.index') }}" wire:navigate
+                        class="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl bg-white px-3 py-3 text-center text-sm font-semibold whitespace-normal text-[#20362f] hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-[#0c1815] dark:text-[#d5e1dc] dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400 dark:focus-visible:ring-offset-[#0c1815] sm:px-4">
+                        <flux:icon.magnifying-glass class="size-4" /> {{ __('Explorer les formations') }}
+                    </a>
+                    <a href="{{ route('assessments.index') }}" wire:navigate
+                        class="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl bg-white px-3 py-3 text-center text-sm font-semibold whitespace-normal text-[#20362f] hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-[#0c1815] dark:text-[#d5e1dc] dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400 dark:focus-visible:ring-offset-[#0c1815] sm:px-4">
+                        <flux:icon.clipboard-document-check class="size-4" /> {{ __('Mes évaluations') }}
+                    </a>
+                    <a href="{{ route('formations.suivi') }}" wire:navigate
+                        class="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl bg-emerald-800 px-3 py-3 text-center text-sm font-semibold whitespace-normal text-white hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#050d0b] dark:hover:bg-emerald-400 dark:focus-visible:ring-emerald-400 dark:focus-visible:ring-offset-[#0c1815] sm:px-4">
+                        <flux:icon.academic-cap class="size-4" /> {{ __('Mes formations') }}
+                    </a>
+                    <a href="{{ route('dashboard', ['section' => 'certificates']) }}#mes-certificats" wire:navigate
+                        class="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl border border-[#b7d1c7] bg-white px-3 py-3 text-center text-sm font-semibold whitespace-normal text-[#20362f] hover:border-emerald-700 hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:border-[#1a332c] dark:bg-[#0c1815] dark:text-[#d5e1dc] dark:hover:border-emerald-700 dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400 dark:focus-visible:ring-offset-[#0c1815] sm:px-4">
+                        <flux:icon.trophy class="size-4" /> {{ __('Mes certificats') }}
+                    </a>
+                </nav>
+            </div>
+        </header>
+
+        <section class="grid min-w-0 gap-4 sm:grid-cols-2 2xl:grid-cols-3" aria-label="{{ __('Indicateurs d’apprentissage') }}">
+            @php
+                $metrics = [
+                    [
+                        'label' => 'Formations actives',
+                        'value' => $stats['courses'],
+                        'hint' => $stats['completedCourses'] . ' terminée(s)',
+                        'icon' => 'academic-cap',
+                        'iconClasses' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
+                    ],
+                    [
+                        'label' => 'Progression des modules',
+                        'value' => $stats['moduleCompletion'] . '%',
+                        'hint' => $stats['completedModules'] . ' / ' . $stats['totalModules'] . ' modules',
+                        'icon' => 'chart-bar',
+                        'iconClasses' => 'bg-[#eaf5f1] text-emerald-800 dark:bg-[#12251f] dark:text-emerald-300',
+                    ],
+                    [
+                        'label' => 'Score moyen',
+                        'value' => $stats['assessmentAverage'] . '%',
+                        'hint' => $stats['passedAssessments'] . ' évaluation(s) réussie(s)',
+                        'icon' => 'trophy',
+                        'iconClasses' => 'bg-[#eaf5f1] text-emerald-800 dark:bg-[#12251f] dark:text-emerald-300',
+                    ],
+                    [
+                        'label' => 'Projets à corriger',
+                        'value' => $stats['submittedProjects'],
+                        'hint' => 'Soumis au formateur',
+                        'icon' => 'code-bracket-square',
+                        'iconClasses' => 'bg-[#eaf5f1] text-emerald-800 dark:bg-[#12251f] dark:text-emerald-300',
+                    ],
+                    [
+                        'label' => 'À consulter',
+                        'value' => $stats['unreadNotifications'],
+                        'hint' => $stats['pendingRegistrations'] . ' inscription(s) en attente',
+                        'icon' => 'bell',
+                        'iconClasses' => 'bg-[#eaf5f1] text-emerald-800 dark:bg-[#12251f] dark:text-emerald-300',
+                    ],
+                    [
+                        'label' => 'Mes certificats',
+                        'value' => $stats['publishedCertificates'],
+                        'hint' => 'Certificats publiés',
+                        'icon' => 'trophy',
+                        'iconClasses' => 'bg-[#eaf5f1] text-emerald-800 dark:bg-[#12251f] dark:text-emerald-300',
+                    ],
+                ];
+            @endphp
+            @foreach ($metrics as $metric)
+                <article
+                    class="min-w-0 rounded-xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-5">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="text-sm font-medium text-[#587068] dark:text-[#8aa39c]">{{ $metric['label'] }}</p>
+                            <p class="mt-2 text-2xl font-semibold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef]">
+                                {{ $metric['value'] }}</p>
+                        </div>
+                        <span class="flex size-11 items-center justify-center rounded-xl {{ $metric['iconClasses'] }}">
+                            <flux:icon :name="$metric['icon']" class="size-5" />
+                        </span>
+                    </div>
+                    <p class="mt-3 text-xs text-[#71877f] dark:text-[#8aa39c]">{{ $metric['hint'] }}</p>
+                </article>
+            @endforeach
+        </section>
+
+        @if ($lastProgress?->module?->formation)
+            @php
+                $resumeProgress = $lastProgress->module->formation;
+            @endphp
+            <section
+                class="min-w-0 rounded-2xl border border-emerald-300 bg-gradient-to-r from-[#eaf5f1] to-white p-4 dark:border-emerald-900/70 dark:from-[#0d211a] dark:to-[#0c1815] sm:p-6">
+                <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
+                    <div class="relative grid size-24 shrink-0 place-items-center rounded-full bg-[#d3e9e1] dark:bg-[#17382d]" role="img" aria-label="{{ $resumeProgressPercentage }} % de la formation terminée">
+                        <svg class="absolute inset-0 size-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+                            <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="8" class="text-[#c5ded5] dark:text-[#214237]" />
+                            <circle cx="50" cy="50" r="42" pathLength="100" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="{{ 100 - $resumeProgressPercentage }}" class="text-emerald-700 dark:text-emerald-400" />
+                        </svg>
+                        <span class="text-xl font-bold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef]">{{ $resumeProgressPercentage }}%</span>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800 dark:text-emerald-300">{{ __('Reprendre là où vous en étiez') }}</p>
+                        <h2 class="mt-1 break-words text-lg font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ $lastProgress->module->title }}</h2>
+                        <p class="mt-1 break-words text-sm text-[#405e54] dark:text-[#a6b9b1]">{{ $resumeProgress->title }}@if ($resumeModuleNumber && $resumeTotalModules > 0) · Module {{ $resumeModuleNumber }} sur {{ $resumeTotalModules }}@endif</p>
+                        <div class="mt-4 h-2 overflow-hidden rounded-full bg-[#dcebe5] dark:bg-[#1a332c]" role="progressbar" aria-label="{{ __('Progression de la formation') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $resumeProgressPercentage }}">
+                            <div class="h-full rounded-full bg-emerald-700 dark:bg-emerald-400" style="width: {{ $resumeProgressPercentage }}%"></div>
+                        </div>
+                        <p class="mt-2 text-xs text-[#587068] dark:text-[#8aa39c]">{{ $resumeCompletedModules }} module(s) terminé(s) sur {{ $resumeTotalModules }}</p>
+                    </div>
+                    <a href="{{ route('formations.learn', ['formation' => $resumeProgress->slug, 'module' => $lastProgress->module->slug]) }}" wire:navigate
+                        class="inline-flex min-h-11 max-w-full items-center justify-center gap-2 self-start rounded-xl bg-emerald-800 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#050d0b] dark:hover:bg-emerald-400 dark:focus-visible:ring-emerald-400 dark:focus-visible:ring-offset-[#0c1815] sm:shrink-0 sm:self-center sm:px-5">
+                        <flux:icon.play class="size-4" /> {{ __('Continuer la leçon') }}
+                    </a>
+                </div>
+            </section>
+        @endif
+
+        <section class="min-w-0 space-y-4" aria-labelledby="learning-recommendations-title">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <div class="min-w-0">
+                    <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ __('Pour la suite de votre parcours') }}</p>
+                    <h2 id="learning-recommendations-title" class="mt-1 text-xl font-semibold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef] sm:text-2xl">{{ __('Des ressources qui vous correspondent') }}</h2>
+                </div>
+                <p class="max-w-xl text-sm leading-6 text-[#587068] dark:text-[#a6b9b1]">{{ __('Suggestions basées sur les compétences consultées, vos modules suivis, vos évaluations et les projets que vous étoilez.') }}</p>
+            </div>
+
+            <div class="grid min-w-0 gap-4 lg:grid-cols-3">
+                @foreach ([
+                    ['key' => 'formations', 'title' => __('Formations'), 'icon' => 'academic-cap'],
+                    ['key' => 'projects', 'title' => __('Projets'), 'icon' => 'code-bracket-square'],
+                    ['key' => 'articles', 'title' => __('Articles'), 'icon' => 'document-text'],
+                ] as $recommendationGroup)
+                    <article class="min-w-0 rounded-2xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-5">
+                        <h3 class="flex items-center gap-2 text-base font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">
+                            <flux:icon :name="$recommendationGroup['icon']" class="size-5 text-emerald-700 dark:text-emerald-300" />
+                            {{ $recommendationGroup['title'] }}
+                        </h3>
+                        <div class="mt-3 space-y-2">
+                            @forelse ($recommendations[$recommendationGroup['key']] ?? [] as $recommendation)
+                                <a href="{{ $recommendation['url'] }}" wire:navigate class="group block min-w-0 rounded-xl bg-[#f7fbf9] p-3 transition-colors hover:bg-emerald-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:bg-[#091410] dark:hover:bg-[#10221b] dark:focus-visible:ring-emerald-400">
+                                    <span class="block break-words text-sm font-semibold text-[#20362f] group-hover:text-emerald-800 dark:text-[#d5e1dc] dark:group-hover:text-emerald-300">{{ $recommendation['title'] }}</span>
+                                    <span class="mt-1 block break-words text-xs leading-5 text-[#587068] dark:text-[#8aa39c]">{{ $recommendation['reason'] }}</span>
+                                </a>
+                            @empty
+                                <p class="rounded-xl border border-dashed border-[#cfe3dc] px-3 py-4 text-sm leading-5 text-[#587068] dark:border-[#203a32] dark:text-[#8aa39c]">{{ __('Aucune suggestion disponible pour le moment.') }}</p>
+                            @endforelse
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+        </section>
+
+        <section class="min-w-0 rounded-2xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6" aria-labelledby="career-path-title">
+            <div class="grid min-w-0 gap-6 xl:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.2fr)] xl:gap-8">
+                <div class="min-w-0">
+                    <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ __('Assistant de parcours') }}</p>
+                    <h2 id="career-path-title" class="mt-2 text-xl font-semibold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef] sm:text-2xl">{{ __('Un objectif clair, un parcours utile, un projet concret.') }}</h2>
+                    <p class="mt-3 text-sm leading-6 text-[#587068] dark:text-[#a6b9b1]">{{ __('Le parcours s’appuie sur vos compétences consultées, vos inscriptions et vos évaluations. Ajustez votre objectif pour orienter les prochaines suggestions.') }}</p>
+
+                    <form wire:submit="saveCareerGoal" class="mt-5 space-y-4">
+                        <div>
+                            <label for="career-goal" class="mb-1.5 block text-sm font-semibold text-[#20362f] dark:text-[#d5e1dc]">{{ __('Objectif professionnel') }}</label>
+                            <select id="career-goal" wire:model="careerGoal" aria-describedby="career-goal-error" class="min-h-12 w-full min-w-0 rounded-xl border border-[#b7d1c7] bg-white px-3 py-2.5 text-sm text-[#20362f] focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-[#29463d] dark:bg-[#091410] dark:text-[#e8f2ef] dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20">
+                                @foreach ($careerGoalOptions as $goal => $label)
+                                    <option value="{{ $goal }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            @error('careerGoal')
+                                <p id="career-goal-error" class="mt-1.5 text-sm text-red-700 dark:text-red-300">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label for="career-goal-context" class="mb-1.5 block text-sm font-semibold text-[#20362f] dark:text-[#d5e1dc]">{{ __('Précisez votre objectif (facultatif)') }}</label>
+                            <textarea id="career-goal-context" wire:model="careerGoalContext" rows="3" maxlength="180" aria-describedby="career-goal-context-help career-goal-context-error" placeholder="{{ __('Ex. : créer des applications métier avec Laravel et décrocher mes premiers contrats.') }}" class="w-full min-w-0 resize-y rounded-xl border border-[#b7d1c7] bg-white px-3 py-2.5 text-sm leading-6 text-[#20362f] placeholder:text-[#71877f] focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-[#29463d] dark:bg-[#091410] dark:text-[#e8f2ef] dark:placeholder:text-[#71877f] dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20"></textarea>
+                            <p id="career-goal-context-help" class="mt-1.5 text-xs leading-5 text-[#71877f] dark:text-[#8aa39c]">{{ __('Quelques mots-clés techniques aident à cibler les ressources. 180 caractères maximum.') }}</p>
+                            @error('careerGoalContext')
+                                <p id="career-goal-context-error" class="mt-1.5 text-sm text-red-700 dark:text-red-300">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+                            <button type="submit" wire:loading.attr="disabled" wire:target="saveCareerGoal" class="inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 dark:bg-emerald-500 dark:text-[#050d0b] dark:hover:bg-emerald-400 dark:focus-visible:ring-emerald-400 dark:focus-visible:ring-offset-[#0c1815]">
+                                <span>{{ __('Actualiser mon parcours') }}</span>
+                                <span wire:loading wire:target="saveCareerGoal" role="status" class="sr-only">{{ __('Actualisation…') }}</span>
+                                <flux:icon.arrow-path wire:loading wire:target="saveCareerGoal" class="size-4 animate-spin" />
+                                <flux:icon.arrow-right wire:loading.remove wire:target="saveCareerGoal" class="size-4" />
+                            </button>
+                            <div class="min-h-5" aria-live="polite">
+                                @if ($careerGoalSaved)
+                                    <p role="status" class="text-sm font-medium text-emerald-800 dark:text-emerald-300">{{ __('Votre objectif et vos suggestions sont à jour.') }}</p>
+                                @endif
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ __('Votre plan personnalisé') }}</p>
+                            <p class="mt-1 break-words text-sm font-medium text-[#405e54] dark:text-[#b8c9c2]">{{ $careerGoalOptions[$careerGoal] ?? __('Développement Full-Stack') }}@if (filled($careerGoalContext)) <span class="font-normal">· {{ $careerGoalContext }}</span>@endif</p>
+                        </div>
+                        <p class="text-xs text-[#71877f] dark:text-[#8aa39c]">{{ __('Mis à jour selon votre activité') }}</p>
+                    </div>
+
+                    <ol class="mt-4 grid min-w-0 gap-3 sm:grid-cols-3">
+                        @foreach ($careerPlanSteps as $index => $step)
+                            <li class="min-w-0 rounded-xl border border-[#dce9e4] bg-[#f7fbf9] p-4 dark:border-[#203a32] dark:bg-[#091410]">
+                                <span class="inline-flex size-8 items-center justify-center rounded-lg bg-emerald-100 text-xs font-bold text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200">0{{ $index + 1 }}</span>
+                                <p class="mt-3 text-xs font-semibold uppercase tracking-[0.1em] text-[#71877f] dark:text-[#8aa39c]">{{ $step['label'] }}</p>
+                                <h3 class="mt-1 break-words text-sm font-semibold leading-5 text-[#20362f] dark:text-[#d5e1dc]">{{ $step['title'] }}</h3>
+                                <p class="mt-2 text-xs leading-5 text-[#587068] dark:text-[#8aa39c]">{{ $step['detail'] }}</p>
+                                <a href="{{ $step['url'] }}" wire:navigate class="mt-4 inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-emerald-300 dark:focus-visible:ring-emerald-400">
+                                    {{ __('Explorer') }} <flux:icon.arrow-up-right class="size-4" />
+                                </a>
+                            </li>
+                        @endforeach
+                    </ol>
+
+                    <div class="mt-4 grid grid-cols-2 gap-3">
+                        <div class="rounded-xl bg-[#f1f7f4] px-3 py-3 dark:bg-[#10221b]">
+                            <p class="text-xs text-[#587068] dark:text-[#8aa39c]">{{ __('Modules terminés') }}</p>
+                            <p class="mt-1 text-lg font-semibold text-[#20362f] dark:text-[#e8f2ef]">{{ $stats['completedModules'] }} / {{ $stats['totalModules'] }}</p>
+                        </div>
+                        <div class="rounded-xl bg-[#f1f7f4] px-3 py-3 dark:bg-[#10221b]">
+                            <p class="text-xs text-[#587068] dark:text-[#8aa39c]">{{ __('Moyenne des évaluations') }}</p>
+                            <p class="mt-1 text-lg font-semibold text-[#20362f] dark:text-[#e8f2ef]">{{ $stats['assessmentAverage'] }} % <span class="text-xs font-normal text-[#71877f] dark:text-[#8aa39c]">· {{ __(':count résultat(s)', ['count' => $stats['gradedAssessments']]) }}</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid min-w-0 gap-4 2xl:grid-cols-[1.2fr_1fr]" aria-labelledby="learner-achievements-title">
+            <article class="min-w-0 rounded-2xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ __('Réussite') }}</p>
+                        <h2 id="learner-achievements-title" class="mt-1 text-lg font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Certificats et badges') }}</h2>
+                    </div>
+                    <span class="rounded-full bg-[#eaf5f1] px-3 py-1 text-xs font-semibold text-[#24483b] dark:bg-[#12251f] dark:text-[#b8d6ca]">{{ $publishedCertificates->count() }} certificat(s)</span>
+                </div>
+                @if ($publishedCertificates->isNotEmpty())
+                    <a href="{{ route('formations.certificates.show', $publishedCertificates->first()->certificate->certificate_number) }}" wire:navigate class="mt-5 flex min-w-0 items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-[#0b1a16] hover:border-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:border-emerald-900/70 dark:bg-emerald-950/25 dark:text-[#e8f2ef] dark:focus-visible:ring-emerald-400 dark:focus-visible:ring-offset-[#0c1815] sm:items-center sm:gap-4 sm:p-4">
+                        <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-white text-emerald-800 dark:bg-[#10251d] dark:text-emerald-300"><flux:icon.trophy class="size-6" /></span>
+                        <span class="min-w-0 flex-1"><span class="block break-words text-sm font-semibold">Badge Certifié · {{ $publishedCertificates->first()->formation?->title }}</span><span class="mt-1 block break-words text-xs text-[#587068] dark:text-[#a6b9b1]">{{ __('Votre réussite a été validée et votre certificat est disponible.') }}</span></span>
+                        <flux:icon.arrow-up-right class="size-4 shrink-0 text-emerald-800 dark:text-emerald-300" />
+                    </a>
+                @else
+                    <div class="mt-5 flex min-w-0 items-start gap-3 rounded-xl border border-dashed border-[#b7d1c7] bg-[#f7fbf9] p-3 dark:border-[#1a332c] dark:bg-[#091410] sm:items-center sm:gap-4 sm:p-4">
+                        <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-[#eaf5f1] text-[#648278] dark:bg-[#12251f] dark:text-[#8aa39c]"><flux:icon.trophy class="size-6" /></span>
+                        <div class="min-w-0"><p class="break-words text-sm font-semibold text-[#20362f] dark:text-[#d5e1dc]">{{ __('Badge Certifié à débloquer') }}</p><p class="mt-1 text-xs leading-5 text-[#587068] dark:text-[#8aa39c]">{{ __('Terminez les modules actifs, réussissez l’examen final et faites évaluer les preuves finales demandées.') }}</p></div>
+                    </div>
+                @endif
+            </article>
+            <article class="grid min-w-0 grid-cols-2 gap-3 rounded-2xl border border-[#cfe3dc] bg-white p-3 dark:border-[#1a332c] dark:bg-[#0c1815] sm:grid-cols-3 sm:p-5" aria-label="{{ __('Badges de progression') }}">
+                <div class="flex flex-col items-center justify-center gap-2 rounded-xl bg-[#f7fbf9] px-3 py-4 text-center dark:bg-[#091410]">
+                    <span class="grid size-11 place-items-center rounded-full {{ $quizAttemptsCount > 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-[#eef5f2] text-[#8aa39c] dark:bg-[#12201b] dark:text-[#71877f]' }}"><flux:icon.bolt class="size-5" /></span>
+                    <span class="text-xs font-medium {{ $quizAttemptsCount > 0 ? 'text-[#405e54] dark:text-[#b8c9c2]' : 'text-[#71877f] dark:text-[#71877f]' }}">{{ __('Premier quiz') }}</span>
+                </div>
+                <div class="flex flex-col items-center justify-center gap-2 rounded-xl bg-[#f7fbf9] px-3 py-4 text-center dark:bg-[#091410]">
+                    <span class="grid size-11 place-items-center rounded-full {{ $stats['completedModules'] > 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-[#eef5f2] text-[#8aa39c] dark:bg-[#12201b] dark:text-[#71877f]' }}"><flux:icon.check-badge class="size-5" /></span>
+                    <span class="text-xs font-medium {{ $stats['completedModules'] > 0 ? 'text-[#405e54] dark:text-[#b8c9c2]' : 'text-[#71877f] dark:text-[#71877f]' }}">{{ __('Module validé') }}</span>
+                </div>
+                <div class="col-span-2 flex flex-col items-center justify-center gap-2 rounded-xl bg-[#f7fbf9] px-3 py-4 text-center dark:bg-[#091410] sm:col-span-1">
+                    <span class="grid size-11 place-items-center rounded-full {{ $publishedCertificates->isNotEmpty() ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-[#eef5f2] text-[#8aa39c] dark:bg-[#12201b] dark:text-[#71877f]' }}"><flux:icon.trophy class="size-5" /></span>
+                    <span class="text-xs font-medium {{ $publishedCertificates->isNotEmpty() ? 'text-[#405e54] dark:text-[#b8c9c2]' : 'text-[#71877f] dark:text-[#71877f]' }}">{{ __('Certifié') }}</span>
+                </div>
+            </article>
+        </section>
+
+        <section class="grid min-w-0 gap-5 2xl:grid-cols-2" data-learning-dashboard-charts data-chart-data="{{ json_encode($chartData, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) }}">
+            <article
+                class="min-w-0 rounded-xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6"
+                data-dashboard-chart-card>
+                <div class="flex items-start justify-between gap-4">
+                    <div class="min-w-0">
+                        <h2 class="text-base font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Activité d’apprentissage') }}</h2>
+                        <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Modules consultés cette semaine') }}</p>
+                    </div>
+                    <flux:icon.calendar-days class="size-5 text-emerald-600 dark:text-emerald-300" />
+                </div>
+                <div class="relative mt-5 h-56 w-full min-w-0 sm:h-64"><canvas wire:ignore data-dashboard-chart="activity" class="block h-full w-full" role="img"
+                        aria-label="{{ __('Activité d’apprentissage sur les sept derniers jours') }}"></canvas></div>
+            </article>
+
+            <article
+                class="min-w-0 rounded-xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6"
+                data-dashboard-chart-card>
+                <div class="flex items-start justify-between gap-4">
+                    <div class="min-w-0">
+                        <h2 class="text-base font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('État des modules') }}</h2>
+                        <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Répartition sur vos formations
+                            accessibles') }}</p>
+                    </div>
+                    <flux:icon.chart-pie class="size-5 text-emerald-700 dark:text-emerald-400" />
+                </div>
+                <div class="relative mt-5 h-56 w-full min-w-0 sm:h-64"><canvas wire:ignore data-dashboard-chart="modules" class="block h-full w-full" role="img"
+                        aria-label="{{ __('Répartition des modules terminés, en cours et à démarrer') }}"></canvas></div>
+            </article>
+
+            <article
+                class="min-w-0 rounded-xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6 2xl:col-span-2"
+                data-dashboard-chart-card>
+                <div class="flex items-start justify-between gap-4">
+                    <div class="min-w-0">
+                        <h2 class="text-base font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Résultats des évaluations') }}</h2>
+                        <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">Votre score moyen par type d’évaluation
+                            · {{ $stats['gradedAssessments'] }} évaluation(s) notée(s)</p>
+                    </div>
+                    <flux:icon.presentation-chart-bar class="size-5 text-emerald-700 dark:text-emerald-400" />
+                </div>
+                <div class="relative mt-5 h-56 w-full min-w-0 sm:h-64"><canvas wire:ignore data-dashboard-chart="assessments" class="block h-full w-full" role="img"
+                        aria-label="{{ __('Scores moyens par type d’évaluation') }}"></canvas></div>
+                @if ($stats['gradedAssessments'] === 0)
+                    <p class="mt-3 text-center text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Vos résultats apparaîtront dès
+                        la première évaluation corrigée.') }}</p>
+                @endif
+            </article>
+        </section>
+
+        <section
+            class="min-w-0 rounded-xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6"
+            aria-labelledby="module-statistics-title">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+                <div class="min-w-0">
+                    <h2 id="module-statistics-title" class="text-lg font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Évaluations et résultats
+                        par module') }}</h2>
+                    <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('État d’avancement et résultats de chaque
+                        étape suivie.') }}</p>
+                </div>
+                <a href="{{ route('assessments.index') }}" wire:navigate class="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-900 underline-offset-4 hover:text-emerald-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">{{ __('Toutes les évaluations') }} <flux:icon.arrow-right class="size-4" /></a>
+            </div>
+            <div class="mt-5 divide-y divide-[#e3eee9] dark:divide-[#1a332c]">
+                @forelse ($moduleStats as $moduleStat)
+                    <article wire:key="dashboard-module-stat-{{ $moduleStat['module']->getKey() }}"
+                        class="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="min-w-0">
+                            <p class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">
+                                {{ $moduleStat['module']->formation?->title }}</p>
+                            <h3 class="mt-1 truncate font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ $moduleStat['module']->title }}
+                            </h3>
+                            <p class="mt-1 text-xs text-[#71877f] dark:text-[#8aa39c]">
+                                @if ($moduleStat['attemptCount'] > 0)
+                                    {{ $moduleStat['attemptCount'] }} tentative(s) · {{ $moduleStat['passedCount'] }}
+                                    réussite(s) · moyenne {{ $moduleStat['averageScore'] }} % · meilleur score
+                                    {{ $moduleStat['bestScore'] }} %
+                                @else
+                                    Aucune évaluation notée pour le moment
+                                @endif
+                            </p>
+                        </div>
+                        <div class="flex min-w-0 flex-wrap items-center gap-3 sm:shrink-0">
+                            <span
+                                class="rounded-full px-3 py-1.5 text-xs font-semibold {{ $moduleStat['statusClasses'] }}">{{ $moduleStat['statusLabel'] }}</span>
+                            <a href="{{ route('formations.show', ['formation' => $moduleStat['module']->formation?->slug, 'module' => $moduleStat['module']->slug]) }}"
+                                wire:navigate
+                                class="inline-flex items-center gap-1 text-sm font-semibold text-emerald-900 underline-offset-4 hover:text-emerald-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">
+                                {{ __('Ouvrir') }} <flux:icon.arrow-up-right class="size-4" />
+                            </a>
+                        </div>
+                    </article>
+                @empty
+                    <p class="py-8 text-center text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Les statistiques de vos modules
+                        apparaîtront lorsque vous aurez accès à une formation.') }}</p>
+                @endforelse
+            </div>
+        </section>
+
+        <div class="grid min-w-0 gap-6 2xl:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]">
+            <section
+                class="min-w-0 rounded-xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6"
+                aria-labelledby="active-courses-title">
+                <div class="flex items-start justify-between gap-4">
+                    <div class="min-w-0">
+                        <h2 id="active-courses-title" class="text-lg font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Mes
+                            parcours') }}</h2>
+                        <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Progression et prochaines étapes') }}</p>
+                    </div>
+                    <a href="{{ route('formations.suivi') }}" wire:navigate
+                        class="text-sm font-semibold text-emerald-900 underline-offset-4 hover:text-emerald-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">{{ __('Tout
+                        voir') }} <span aria-hidden="true">→</span></a>
+                </div>
+                <div class="mt-5 space-y-3">
+                    @forelse ($accessibleRegistrations as $registration)
+                        @php
+                            $formation = $registration->formation;
+                            $moduleCount = (int) ($formation->active_modules_count ?? 0);
+                            $doneCount = (int) ($formation->completed_modules_count ?? 0);
+                            $percentage =
+                                $moduleCount > 0 ? min(100, (int) round(($doneCount / $moduleCount) * 100)) : 0;
+                            $onlineUrl = $formation->hasOnlineAccess() ? $formation->safeOnlineUrl() : null;
+                        @endphp
+                        <article wire:key="dashboard-course-{{ $registration->id }}"
+                            class="min-w-0 rounded-xl border border-[#cfe3dc] p-4 dark:border-[#1a332c]">
+                            <div class="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                                <div class="min-w-0">
+                                    <h3 class="break-words font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">
+                                        {{ $formation->title }}</h3>
+                                    <p class="mt-1 text-xs text-[#71877f] dark:text-[#8aa39c]">{{ $doneCount }} /
+                                        {{ $moduleCount }} modules terminés</p>
+                                </div>
+                                <span
+                                    class="shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">{{ $percentage }}%</span>
+                            </div>
+                            <div class="mt-3 h-2 overflow-hidden rounded-full bg-[#eaf5f1] dark:bg-[#12251f]"
+                                role="progressbar" aria-label="Progression de {{ $formation->title }}"
+                                aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $percentage }}">
+                                <div class="h-full rounded-full bg-gradient-to-r from-emerald-600 to-teal-400 "
+                                    style="width: {{ $percentage }}%"></div>
+                            </div>
+                            <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                                <a href="{{ route('formations.show', $formation) }}" wire:navigate
+                                    class="inline-flex items-center gap-1 text-sm font-medium text-emerald-900 underline-offset-4 hover:text-emerald-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">{{ __('Ouvrir
+                                    la formation') }} <flux:icon.arrow-up-right class="size-4" /></a>
+                                @if ($onlineUrl)
+                                    <a href="{{ $onlineUrl }}" target="_blank" rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-1 text-sm font-medium text-sky-800 hover:text-sky-600 dark:text-sky-300"><flux:icon.arrow-top-right-on-square
+                                            class="size-4" /> {{ __('Rejoindre la session') }}</a>
+                                @endif
+                                @if ($registration->certificate?->published_at !== null && $registration->certificate?->revoked_at === null)
+                                    <a href="{{ route('formations.certificates.show', $registration->certificate->certificate_number) }}"
+                                        wire:navigate
+                                        class="inline-flex items-center gap-1 text-sm font-medium text-[#587068] hover:text-[#0b1a16] dark:text-[#b8c9c2] dark:hover:text-white"><flux:icon.document-check
+                                            class="size-4" /> {{ __('Certificat') }}</a>
+                                @endif
+                            </div>
+                        </article>
+                    @empty
+                        <div
+                            class="rounded-xl border border-dashed border-[#b7d1c7] px-5 py-9 text-center dark:border-[#1a332c]">
+                            <flux:icon.academic-cap class="mx-auto size-8 text-[#8aa39c]" />
+                            <p class="mt-3 font-medium text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Aucune formation accessible pour
+                                le moment') }}</p>
+                            <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Explorez le catalogue pour trouver
+                                votre prochain parcours.') }}</p>
+                            <a href="{{ route('formations.index') }}" wire:navigate
+                                class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-900 underline-offset-4 hover:text-emerald-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">{{ __('Explorer
+                                le catalogue') }} <flux:icon.arrow-right class="size-4" /></a>
+                        </div>
+                    @endforelse
+                </div>
+                @if ($stats['pendingRegistrations'] > 0)
+                            <p
+                        class="mt-4 flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                        <flux:icon.clock class="size-4 shrink-0" /> {{ $stats['pendingRegistrations'] }}
+                        inscription(s) en attente de confirmation.
+                    </p>
+                @endif
+            </section>
+
+            <aside
+                class="min-w-0 rounded-xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6"
+                aria-labelledby="dashboard-notifications-title">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <h2 id="dashboard-notifications-title"
+                            class="text-lg font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Notifications') }}</h2>
+                        <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Les dernières nouvelles de vos
+                            parcours') }}</p>
+                    </div>
+                    @if ($stats['unreadNotifications'] > 0)
+                        <span
+                            class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-100">{{ $stats['unreadNotifications'] }}
+                            non lue(s)</span>
+                    @endif
+                </div>
+                <ul class="mt-5 space-y-3">
+                    @forelse ($notifications as $notification)
+                        @php
+                            $notificationData = $notification->data ?? [];
+                        @endphp
+                        <li wire:key="dashboard-notification-{{ $notification->id }}"
+                            class="rounded-xl border border-[#cfe3dc] p-4 dark:border-[#1a332c]">
+                            <div class="flex gap-3">
+                                <span
+                                    class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"><flux:icon.bell-alert
+                                        class="size-4" /></span>
+                                <div class="min-w-0">
+                            <p class="break-words font-medium text-[#0b1a16] dark:text-[#e8f2ef]">
+                                        {{ $notificationData['project_title'] ?? ($notificationData['assessment_title'] ?? ($notificationData['formation_title'] ?? 'Mise à jour de votre parcours')) }}
+                                    </p>
+                                    <p class="mt-1 line-clamp-2 break-words text-sm text-[#587068] dark:text-[#8aa39c]">
+                                        @switch($notificationData['type'] ?? '')
+                                            @case('formation_registration_submitted')
+                                                Ta demande d’inscription a bien été reçue.
+                                            @break
+
+                                            @case('formation_registration_status_changed')
+                                                Le statut de ton inscription a été mis à jour :
+                                                {{ $notificationData['status'] ?? 'mis à jour' }}.
+                                            @break
+
+                                            @case('project_submission_reviewed')
+                                                Ton projet a été corrigé. Consulte le retour du formateur dans ton parcours.
+                                            @break
+
+                                            @case('project_submission_received')
+                                                {{ $notificationData['message'] ?? 'Une nouvelle remise attend votre correction.' }}
+                                            @break
+
+                                            @case('assessment_attempt_reviewed')
+                                                Évaluation corrigée :
+                                                {{ number_format((float) ($notificationData['score'] ?? 0), 0, ',', ' ') }} %.
+                                            @break
+
+                                            @default
+                                                Une mise à jour est disponible pour ton parcours de formation.
+                                        @endswitch
+                                    </p>
+                                    <p class="mt-2 text-xs text-[#71877f] dark:text-[#8aa39c]">
+                                        {{ $notification->created_at?->diffForHumans() }}</p>
+                                    <a href="{{ route('notifications.show', ['notificationId' => $notification->id]) }}" wire:navigate class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-900 underline-offset-4 hover:text-emerald-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">{{ __('Lire le détail') }} <flux:icon.arrow-right class="size-3.5" /></a>
+                                </div>
+                            </div>
+                        </li>
+                        @empty
+                            <li
+                                class="rounded-xl border border-dashed border-[#b7d1c7] px-4 py-8 text-center dark:border-[#1a332c]">
+                                <flux:icon.check-circle class="mx-auto size-7 text-emerald-600 dark:text-emerald-300" />
+                                <p class="mt-3 text-sm font-medium text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Vous êtes à jour') }}</p>
+                                <p class="mt-1 text-xs text-[#71877f] dark:text-[#8aa39c]">{{ __('Les nouvelles validations et
+                                    retours apparaîtront ici.') }}</p>
+                            </li>
+                        @endforelse
+                    </ul>
+                    <a href="{{ route('notifications') }}" wire:navigate
+                        class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-900 underline-offset-4 hover:text-emerald-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">{{ __('Ouvrir
+                        toutes les notifications') }} <flux:icon.arrow-right class="size-4" /></a>
+                </aside>
+            </div>
+            <section id="mes-certificats"
+                class="scroll-mt-24 min-w-0 rounded-2xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-7"
+                aria-labelledby="learner-certificates-title">
+                <div class="flex flex-wrap items-end justify-between gap-4">
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ __('Vos réussites') }}</p>
+                        <h2 id="learner-certificates-title" class="mt-2 text-xl font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Mes certificats') }}</h2>
+                        <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Vos certificats validés et disponibles sont réunis ici.') }}</p>
+                    </div>
+                    <span class="rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">{{ $publishedCertificates->count() }} certificat(s)</span>
+                </div>
+                @if ($publishedCertificates->isNotEmpty())
+                    <div class="mt-5 grid min-w-0 gap-3 md:grid-cols-2">
+                        @foreach ($publishedCertificates as $registration)
+                            @php
+                                $certificate = $registration->certificate;
+                                $certificateDownloadUrl = route('formations.certificates.download', $certificate->certificate_number);
+                                $certificateDarkDownloadUrl = route('formations.certificates.download', ['certificate' => $certificate->certificate_number, 'theme' => 'dark']);
+                                $certificateDownloadQrCode = $certificateDownloadQrCodes[(string) $certificate->getKey()];
+                            @endphp
+                            <article wire:key="learner-certificate-{{ $certificate->getKey() }}"
+                                class="flex min-w-0 flex-col justify-between gap-4 rounded-2xl border border-[#dce9e4] bg-[#f7fbf9] p-4 dark:border-[#203a32] dark:bg-[#091410] sm:flex-row sm:items-start sm:p-5">
+                                <div class="flex min-w-0 items-start gap-3">
+                                    <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"><flux:icon.trophy class="size-5" /></span>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-medium uppercase tracking-wide text-[#71877f] dark:text-[#8aa39c]">{{ __('Certificat de réussite') }}</p>
+                                        <h3 class="mt-1 break-words font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ $registration->formation?->title }}</h3>
+                                        <p class="mt-1 text-xs text-[#71877f] dark:text-[#8aa39c]">N° {{ $certificate->certificate_number }}@if ($certificate->issued_at) · délivré le {{ $certificate->issued_at->translatedFormat('d F Y') }}@endif</p>
+                                    </div>
+                                </div>
+                                <div class="flex shrink-0 flex-col items-center gap-2 self-center sm:self-auto">
+                                    <img src="{{ $certificateDownloadQrCode }}"
+                                        alt="QR code pour télécharger le certificat de {{ $registration->formation?->title }}"
+                                        width="128" height="128" loading="lazy" decoding="async"
+                                        class="size-28 rounded-xl border border-[#dce9e4] bg-white p-1 dark:border-[#203a32]">
+                                    <p class="max-w-36 text-center text-xs leading-5 text-[#587068] dark:text-[#a6b9b1]">{{ __('Scannez avec votre téléphone pour télécharger la version claire.') }}</p>
+                                    <a href="{{ $certificateDownloadUrl }}" download
+                                        class="inline-flex min-h-10 max-w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#050d0b] dark:hover:bg-emerald-400">
+                                        <flux:icon.arrow-down-tray class="size-4" /> {{ __('Version claire') }}
+                                    </a>
+                                    <a href="{{ $certificateDarkDownloadUrl }}" download
+                                        class="inline-flex min-h-9 max-w-full items-center justify-center gap-2 rounded-xl px-4 py-1.5 text-sm font-semibold text-[#24483b] transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:text-[#c8ded5] dark:hover:bg-[#10231c]">
+                                        <flux:icon.moon class="size-4" /> {{ __('Version sombre') }}
+                                    </a>
+                                    <a href="{{ route('formations.certificates.show', $certificate->certificate_number) }}" wire:navigate
+                                        class="inline-flex min-h-8 items-center gap-1 text-xs font-medium text-[#587068] underline-offset-4 hover:text-[#0b1a16] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-[#b8c9c2] dark:hover:text-white dark:focus-visible:ring-emerald-400">
+                                        {{ __('Consulter le certificat') }} <flux:icon.arrow-up-right class="size-3.5" />
+                                    </a>
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="mt-5 flex flex-col items-start gap-4 rounded-2xl border border-dashed border-[#b7d1c7] bg-[#f7fbf9] p-5 dark:border-[#1a332c] dark:bg-[#091410] sm:flex-row sm:items-center">
+                        <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"><flux:icon.document-check class="size-5" /></span>
+                        <div class="min-w-0 flex-1">
+                            <p class="font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Aucun certificat publié pour le moment') }}</p>
+                            <p class="mt-1 text-sm leading-6 text-[#71877f] dark:text-[#8aa39c]">{{ __('Terminez les modules actifs, réussissez l’examen final et faites évaluer les preuves finales demandées. Votre certificat apparaîtra ici dès que les conditions seront remplies.') }}</p>
+                        </div>
+                        <a href="{{ route('formations.suivi') }}" wire:navigate class="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-emerald-800 underline-offset-4 hover:text-emerald-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-emerald-300 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">{{ __('Voir ma progression') }} <flux:icon.arrow-right class="size-4" /></a>
+                    </div>
+                @endif
+            </section>
+        @endif
+        </div>
+    </flux:main>

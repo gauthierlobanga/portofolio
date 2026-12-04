@@ -29,6 +29,9 @@ class AssessmentQuestion extends Model
         'type',
         'points',
         'sort_order',
+        'accepted_answers',
+        'code_test_input',
+        'expected_output',
     ];
 
     public function assessment(): BelongsTo

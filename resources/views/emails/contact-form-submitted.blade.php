@@ -1,27 +1,15 @@
 @extends('emails.layout.modern', ['title' => 'Nouveau message de contact'])
 
 @section('content')
-    <h2>Nouveau message de contact</h2>
-    
-    <p>Vous avez reçu un nouveau message depuis le formulaire de contact de votre portfolio.</p>
-    
-    <div style="background-color: #09090b; border: 1px solid #27272a; border-radius: 8px; padding: 20px; margin-top: 20px; margin-bottom: 25px;">
-        <h3 class="section-title" style="margin-top: 0;">Détails de l'expéditeur</h3>
-        <p style="margin-bottom: 8px;"><span class="text-zinc">Nom :</span> <span class="font-semibold text-emerald">{{ $contact->prenom }} {{ $contact->nom }}</span></p>
-        <p style="margin-bottom: 8px;"><span class="text-zinc">Email :</span> <a href="mailto:{{ $contact->email }}" style="color: #f4f4f5; text-decoration: none;">{{ $contact->email }}</a></p>
-        <p style="margin-bottom: 8px;"><span class="text-zinc">Téléphone :</span> {{ $contact->telephone ?? 'Non renseigné' }}</p>
-        <p style="margin-bottom: 8px;"><span class="text-zinc">Catégorie :</span> <span style="background-color: rgba(255,255,255,0.1); padding: 2px 8px; border-radius: 4px; font-size: 12px;">{{ ucfirst($contact->categorie) }}</span></p>
-        
-        <div style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #27272a;">
-            <p style="margin-bottom: 8px;"><span class="text-zinc">Sujet :</span> <strong>{{ $contact->sujet }}</strong></p>
-            <p class="text-zinc mb-2">Message :</p>
-            <div style="background-color: #18181b; padding: 15px; border-radius: 6px; border-left: 3px solid #10b981; font-style: italic; color: #d4d4d8;">
-                {!! nl2br(e($contact->message)) !!}
-            </div>
-        </div>
-    </div>
-    
-    <div style="text-align: center;">
-        <a href="mailto:{{ $contact->email }}?subject=RE: {{ rawurlencode($contact->sujet) }}" class="btn">Répondre à {{ $contact->prenom }}</a>
-    </div>
+    <p style="margin:0 0 8px;color:#087653;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">{{ __('Message envoyé depuis GauDev') }}</p>
+    <h1 class="email-title" style="margin:0 0 12px;color:#10251d;font-size:28px;line-height:1.25;font-weight:750;letter-spacing:-.025em;">{{ __('Vous avez reçu un message') }}</h1>
+    <p style="margin:0 0 22px;color:#526d60;font-size:16px;line-height:1.7;">{{ __('Une personne vous a écrit depuis le formulaire de contact.') }}</p>
+    <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;background:#f6faf7;border:1px solid #dfe9e3;border-radius:14px;"><tr><td style="padding:20px 22px;">
+        <p style="margin:0 0 5px;color:#71867b;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;">{{ __('Expéditeur') }}</p><p style="margin:0 0 14px;color:#193129;font-size:16px;font-weight:700;">{{ $contact->prenom }} {{ $contact->nom }}</p>
+        <p style="margin:0 0 5px;color:#71867b;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;">{{ __('E-mail') }}</p><p style="margin:0 0 14px;font-size:15px;"><a href="mailto:{{ $contact->email }}" style="color:#087653;text-decoration:none;">{{ $contact->email }}</a></p>
+        <p style="margin:0 0 5px;color:#71867b;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;">{{ __('Téléphone') }}</p><p style="margin:0 0 14px;color:#193129;font-size:15px;">{{ $contact->telephone ?: 'Non renseigné' }}</p>
+        <p style="margin:0 0 5px;color:#71867b;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;">{{ __('Catégorie et sujet') }}</p><p style="margin:0 0 18px;color:#193129;font-size:15px;line-height:1.6;">{{ ucfirst($contact->categorie) }} · {{ $contact->sujet }}</p>
+        <p style="margin:0 0 7px;color:#71867b;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;">{{ __('Message') }}</p><p style="margin:0;color:#435c51;font-size:15px;line-height:1.7;white-space:pre-line;">{{ $contact->message }}</p>
+    </td></tr></table>
+    <p style="margin:24px 0 0;text-align:center;"><a href="mailto:{{ $contact->email }}?subject=RE%3A%20{{ rawurlencode($contact->sujet) }}" style="display:inline-block;padding:13px 20px;border-radius:10px;background:#087653;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">Répondre à {{ $contact->prenom }}&nbsp; →</a></p>
 @endsection

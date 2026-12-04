@@ -1,0 +1,73 @@
+<?php
+
+use App\Models\Certification;
+use App\Models\Project;
+use App\Models\Skill;
+use Livewire\Livewire;
+
+beforeEach(function (): void {
+    $this->withoutVite();
+});
+
+it('normalizes skill search and filter state from the url', function () {
+    Livewire::test('pages::skills.index', [
+        'search' => '   '.str_repeat('Laravel ', 20).'   ',
+        'filter' => 'not-a-category',
+        'sort' => 'invalid-sort',
+    ])
+        ->assertSet('search', mb_substr(trim(str_repeat('Laravel ', 20)), 0, 120))
+        ->assertSet('filter', 'all')
+        ->assertSet('sort', 'level-desc');
+});
+
+it('resets skill pagination when search and filters change', function () {
+    Livewire::test('pages::skills.index')
+        ->call('gotoPage', 2)
+        ->assertSet('paginators.page', 2)
+        ->set('search', '  Laravel  ')
+        ->assertSet('search', 'Laravel')
+        ->assertSet('paginators.page', 1)
+        ->call('gotoPage', 2)
+        ->set('sort', 'invalid-sort')
+        ->assertSet('sort', 'level-desc')
+        ->assertSet('paginators.page', 1);
+});
+
+it('shows only active project and certification evidence for a skill', function () {
+    $skill = Skill::query()->create([
+        'name' => 'Laravel',
+        'level' => 85,
+    ]);
+    $project = Project::factory()->create([
+        'title' => 'Plateforme de formation',
+        'slug' => 'plateforme-formation',
+        'is_active' => true,
+    ]);
+    $inactiveProject = Project::factory()->create([
+        'title' => 'Projet privé',
+        'slug' => 'projet-prive',
+        'is_active' => false,
+    ]);
+    $certification = Certification::query()->create([
+        'name' => 'Laravel Certified',
+        'issuer' => 'Laravel',
+        'credential_url' => 'https://example.com/credential',
+        'is_active' => true,
+        'sort_order' => 1,
+    ]);
+    $inactiveCertification = Certification::query()->create([
+        'name' => 'Certification archivée',
+        'is_active' => false,
+        'sort_order' => 2,
+    ]);
+
+    $skill->projects()->attach([$project->getKey(), $inactiveProject->getKey()]);
+    $skill->certifications()->attach([$certification->getKey(), $inactiveCertification->getKey()]);
+
+    Livewire::test('pages::skills.index')
+        ->assertSee('Plateforme de formation')
+        ->assertSee('Laravel Certified')
+        ->assertSee('https://example.com/credential')
+        ->assertDontSee('Projet privé')
+        ->assertDontSee('Certification archivée');
+});

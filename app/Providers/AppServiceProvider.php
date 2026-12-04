@@ -2,19 +2,46 @@
 
 namespace App\Providers;
 
+use App\Listeners\EmbedApplicationLogoInEmail;
+use App\Models\FormationModulePurchase;
+use App\Models\FormationRegistration;
+use App\Models\Passkey;
+use App\Models\Post;
+use App\Models\Service;
+use App\Models\Skill;
+use App\Models\User;
+use App\Models\UserAssessmentAttempt;
+use App\Models\UserProjectSubmission;
+use App\Observers\FormationRegistrationObserver;
+use App\Observers\UserAssessmentAttemptObserver;
+use App\Observers\UserObserver;
+use App\Observers\UserProjectSubmissionObserver;
 use App\Settings\SettingApp;
+use App\Support\DatabaseReverbApplicationProvider;
+use App\Support\MySqlCompatiblePulseDatabaseStorage;
+use App\Support\RuntimeIntegrationSettings;
 use Carbon\CarbonImmutable;
+use Filament\Forms\Components\Select;
 use Filament\Notifications\Livewire\Notifications;
 use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\VerticalAlignment;
+use Filament\Tables\Columns\SelectColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\Eloquent\Model;
-use Laravel\Passkeys\Passkeys;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Passkeys\Passkeys;
+use Laravel\Pulse\Contracts\Storage as PulseStorage;
+use Laravel\Reverb\ApplicationManager;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -33,14 +60,56 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
+        $this->app->bind(PulseStorage::class, MySqlCompatiblePulseDatabaseStorage::class);
+
+        if (class_exists(ApplicationManager::class)) {
+            $this->app->make(ApplicationManager::class)->extend(
+                'database',
+                fn (Container $container): DatabaseReverbApplicationProvider => $container->make(DatabaseReverbApplicationProvider::class),
+            );
+
+            config(['reverb.apps.provider' => 'database']);
+        }
+
+        app(RuntimeIntegrationSettings::class)->apply();
+        User::observe(UserObserver::class);
+        FormationRegistration::observe(FormationRegistrationObserver::class);
+        FormationModulePurchase::observe(FormationRegistrationObserver::class);
+        UserAssessmentAttempt::observe(UserAssessmentAttemptObserver::class);
+        UserProjectSubmission::observe(UserProjectSubmissionObserver::class);
+        Event::listen(MessageSending::class, EmbedApplicationLogoInEmail::class);
+
+        Gate::define('viewPulse', fn (?User $user): bool => $user instanceof User
+            && $user->is_active
+            && $user->hasRole('super_admin'));
+        Gate::define('viewPortfolioAnalytics', fn (User $user): bool => $user->is_active && $user->canAccessTrainerDashboard());
+
+        Event::listen(Login::class, function (Login $event): void {
+            if ($event->user instanceof User) {
+                $event->user->updateLastLogin();
+            }
+        });
+
         Model::shouldBeStrict();
 
         // Register a custom passkey model that uses UUIDs so inserts match the
         // project's passkeys migration (which defines a uuid primary key).
-        Passkeys::usePasskeyModel(\App\Models\Passkey::class);
+        Passkeys::usePasskeyModel(Passkey::class);
 
         Notifications::alignment(Alignment::Center);
         Notifications::verticalAlignment(VerticalAlignment::Start);
+
+        Select::configureUsing(static function (Select $select): void {
+            $select->native(false);
+        });
+
+        SelectFilter::configureUsing(static function (SelectFilter $filter): void {
+            $filter->native(false);
+        });
+
+        SelectColumn::configureUsing(static function (SelectColumn $column): void {
+            $column->native(false);
+        });
 
         /**
          * Partage des données globales avec toutes les vues
@@ -48,6 +117,23 @@ class AppServiceProvider extends ServiceProvider
         View::composer('*', function ($view) {
             $settings = app(SettingApp::class);
             $view->with('settings', $settings);
+        });
+
+        View::composer('emails.layout.modern', function ($view): void {
+            $view->with([
+                'featuredServices' => Service::active()->ordered()->limit(2)->get(),
+                'featuredPosts' => Post::published()
+                    ->with('categories')
+                    ->orderByDesc('published_at')
+                    ->limit(2)
+                    ->get(),
+                'featuredSkills' => Skill::query()
+                    ->with('categorySkill')
+                    ->orderByDesc('level')
+                    ->orderBy('name')
+                    ->limit(6)
+                    ->get(),
+            ]);
         });
     }
 

@@ -1,5 +1,5 @@
-<x-layouts::main title="Gestion des Cookies">
-    <div class="relative min-h-[50vh] flex flex-col items-center justify-center overflow-hidden bg-white py-24 dark:bg-zinc-950">
+<x-layouts::main title="{{ __('Gestion des Cookies') }}">
+    <div class="relative flex min-h-[22rem] flex-col items-center justify-center overflow-hidden bg-white py-14 dark:bg-zinc-950 sm:py-16">
         {{-- Décoration d'arrière-plan épurée --}}
         <div class="pointer-events-none absolute inset-0 z-0 flex justify-center">
             {{-- Gradient subtil --}}
@@ -28,46 +28,36 @@
 
                 <flux:badge color="amber" class="mb-6 rounded-full px-4 py-1.5 text-sm shadow-sm">{{ $settings->hero_badge ?: 'Confidentialité & Transparence' }}</flux:badge>
 
-                <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-zinc-900 font-serif dark:text-white">
+                <h1 class="text-balance text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-4xl lg:text-5xl">
                     {{ $settings->hero_title ?: 'Gestion des Cookies' }}
                 </h1>
 
-                <p class="mt-6 max-w-2xl text-lg sm:text-xl leading-8 text-zinc-600 dark:text-zinc-400">
+                <p class="mt-4 max-w-2xl text-base leading-7 text-zinc-600 dark:text-zinc-400 sm:text-lg">
                     {{ $settings->hero_subtitle ?: 'Nous valorisons votre vie privée. Découvrez comment nous utilisons les cookies pour améliorer votre expérience de navigation et sécuriser vos données.' }}
                 </p>
             </div>
         </div>
     </div>
 
-    <div class="relative z-0 mx-auto -mt-12 max-w-4xl px-6 pb-24 lg:px-8">
-        <div
-            class="overflow-hidden rounded-3xl border border-zinc-200/60 bg-white/80 p-8 shadow-xl shadow-zinc-200/20 backdrop-blur-xl sm:p-12 dark:border-zinc-800/60 dark:bg-zinc-900/80 dark:shadow-none">
+    <div class="relative z-0 mx-auto max-w-4xl px-6 pb-24 pt-8 lg:px-8">
+        <div class="mx-auto max-w-3xl">
 
             <div
-                class="w-full max-w-none
-                text-zinc-700 dark:text-zinc-300 text-base leading-relaxed
-                [&>p]:mb-5 [&>p]:leading-relaxed
-                [&>h1]:text-4xl [&>h1]:font-extrabold [&>h1]:tracking-tight [&>h1]:text-zinc-900 dark:[&>h1]:text-white [&>h1]:mb-8
-                [&>h2]:text-3xl [&>h2]:font-extrabold [&>h2]:tracking-tight [&>h2]:text-zinc-900 dark:[&>h2]:text-white [&>h2]:mt-12 [&>h2]:mb-6 [&>h2]:border-b [&>h2]:border-emerald-100 dark:[&>h2]:border-emerald-900/30 [&>h2]:pb-4
-                [&>h3]:text-2xl [&>h3]:font-bold [&>h3]:text-zinc-800 dark:[&>h3]:text-zinc-100 [&>h3]:mt-10 [&>h3]:mb-4
-                [&_a]:font-medium [&_a]:text-emerald-600 dark:[&_a]:text-emerald-400 [&_a]:underline [&_a]:underline-offset-4 [&_a]:decoration-emerald-200 dark:[&_a]:decoration-emerald-900 hover:[&_a]:decoration-emerald-600 dark:hover:[&_a]:decoration-emerald-400 [&_a]:transition-colors
-                [&>blockquote]:pl-6 [&>blockquote]:py-4 [&>blockquote]:my-8 [&>blockquote]:border-l-4 [&>blockquote]:border-emerald-500 [&>blockquote]:bg-linear-to-r [&>blockquote]:from-emerald-50 [&>blockquote]:to-transparent dark:[&>blockquote]:from-emerald-900/20 [&>blockquote]:rounded-r-2xl [&>blockquote]:text-xl [&>blockquote]:italic [&>blockquote]:text-emerald-900 dark:[&>blockquote]:text-emerald-100 [&>blockquote]:font-serif
-                [&>ul]:list-disc [&>ul]:pl-6 [&>ul]:mb-6 [&>ul]:space-y-3 [&>ul>li]:pl-2 [&>ul>li::marker]:text-emerald-500
-                [&>ol]:list-decimal [&>ol]:pl-6 [&>ol]:mb-6 [&>ol]:space-y-3 [&>ol>li]:pl-2 [&>ol>li::marker]:text-emerald-500
-                [&_table]:w-full [&_table]:my-8 [&_table]:border-collapse [&_table]:rounded-xl [&_table]:overflow-hidden
-                [&_thead]:bg-emerald-50 dark:[&_thead]:bg-emerald-900/20
-                [&_th]:px-4 [&_th]:py-3 [&_th]:text-left [&_th]:text-sm [&_th]:font-semibold [&_th]:text-emerald-900 dark:[&_th]:text-emerald-200 [&_th]:border-b [&_th]:border-emerald-200 dark:[&_th]:border-emerald-800
-                [&_td]:px-4 [&_td]:py-3 [&_td]:text-sm [&_td]:border-b [&_td]:border-zinc-100 dark:[&_td]:border-zinc-800
-                [&_img]:rounded-3xl [&_img]:shadow-2xl [&_img]:my-10 [&_img]:border [&_img]:border-zinc-100 dark:[&_img]:border-zinc-800 [&_img]:mx-auto
-                [&_strong]:font-semibold [&_strong]:text-zinc-900 dark:[&_strong]:text-white">
+                class="fi-prose max-w-none"
                 @php
                     $content = app(\App\Settings\CookieSettings::class)->content;
                 @endphp
                 @if (!empty($content) && isset($content['type']))
-                    {!! new \Tiptap\Editor()->setContent($content)->getHTML() !!}
+                    {!! str((new \Tiptap\Editor())->setContent($content)->getHTML())->sanitizeHtml() !!}
                 @else
-                    <p>Contenu en cours de rédaction...</p>
+                    <p>{{ __('Contenu en cours de rédaction...') }}</p>
                 @endif
+                <h2>{{ __('Mesure d’audience facultative') }}</h2>
+                <p>{{ __('Si vous acceptez les cookies analytiques, un identifiant aléatoire conservé pendant 30 jours permet de compter les pages consultées, les recherches, les inscriptions aux formations, les modules terminés et les demandes de contact. Les statistiques conservent un identifiant pseudonymisé, sans adresse IP, identité de compte, question posée ni texte recherché. Les événements sont supprimés après 90 jours.') }}</p>
+                <p>{{ __('Vous pouvez modifier ou retirer votre choix à tout moment depuis cette page. Les cookies nécessaires au fonctionnement du site restent actifs.') }}</p>
+                <h2>{{ __('Fonctionnalités d’intelligence artificielle facultatives') }}</h2>
+                <p>La recherche sémantique transmet la requête au fournisseur d’embeddings configuré pour la comparer à l’index de contenus publics. L’assistant transmet au fournisseur la question et de courts extraits publics pertinents. La création de l’index transmet également les textes des contenus publics. Ces transmissions sont indépendantes du consentement aux cookies analytiques; les requêtes ne sont pas enregistrées dans l’historique applicatif.</p>
+                <button type="button" onclick="Livewire.dispatch('open-cookie-preferences')" class="mt-2 inline-flex items-center rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700">{{ __('Gérer mes préférences') }}</button>
             </div>
         </div>
     </div>

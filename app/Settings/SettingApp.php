@@ -14,6 +14,22 @@ class SettingApp extends Settings
 
     public ?string $logo_url = null;
 
+    public ?string $navbar_logo_url = null;
+
+    public ?string $footer_logo_url = null;
+
+    public ?string $navbar_logo_light_url = null;
+
+    public ?string $navbar_logo_dark_url = null;
+
+    public ?string $footer_logo_light_url = null;
+
+    public ?string $footer_logo_dark_url = null;
+
+    public ?string $favicon_ico_url = null;
+
+    public ?string $favicon_svg_url = null;
+
     public ?string $secondary_email = null;
 
     public array $addresses = [];
@@ -38,7 +54,15 @@ class SettingApp extends Settings
 
     public ?string $contact_offices_title = null;
 
+    public bool $contact_auto_reply_enabled = true;
+
+    public ?string $contact_auto_reply_message = null;
+
+    public bool $notify_site_visits = true;
+
     // Réseaux sociaux
+    public ?string $github_url = null;
+
     public ?string $facebook_url = null;
 
     public ?string $instagram_url = null;
@@ -55,7 +79,47 @@ class SettingApp extends Settings
 
     public function logoUrl(): ?string
     {
-        return static::publicLogoUrl($this->logo_url);
+        return $this->navbarLogoUrl();
+    }
+
+    public function navbarLogoUrl(): ?string
+    {
+        return $this->navbarLogoLightUrl();
+    }
+
+    public function navbarLogoLightUrl(): ?string
+    {
+        return static::publicLogoUrl($this->navbar_logo_light_url ?: $this->navbar_logo_url ?: $this->logo_url);
+    }
+
+    public function navbarLogoDarkUrl(): ?string
+    {
+        return static::publicLogoUrl($this->navbar_logo_dark_url ?: $this->navbar_logo_light_url ?: $this->navbar_logo_url ?: $this->logo_url);
+    }
+
+    public function footerLogoUrl(): ?string
+    {
+        return $this->footerLogoLightUrl();
+    }
+
+    public function footerLogoLightUrl(): ?string
+    {
+        return static::publicLogoUrl($this->footer_logo_light_url ?: $this->footer_logo_url ?: $this->logo_url);
+    }
+
+    public function footerLogoDarkUrl(): ?string
+    {
+        return static::publicLogoUrl($this->footer_logo_dark_url ?: $this->footer_logo_light_url ?: $this->footer_logo_url ?: $this->logo_url);
+    }
+
+    public function faviconIcoUrl(): string
+    {
+        return static::publicLogoUrl($this->favicon_ico_url) ?: asset('favicon.ico');
+    }
+
+    public function faviconSvgUrl(): string
+    {
+        return static::publicLogoUrl($this->favicon_svg_url) ?: asset('favicon.svg');
     }
 
     public static function publicLogoUrl(?string $value): ?string

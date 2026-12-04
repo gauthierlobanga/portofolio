@@ -1,4 +1,4 @@
-    <section id="services" class="relative overflow-hidden bg-white py-24 dark:bg-zinc-950">
+    <section id="services" data-home-section="services" class="relative overflow-hidden bg-white py-24 dark:bg-zinc-950">
         <div class="relative mx-auto max-w-7xl px-6 lg:px-8">
             <div class="mb-16 max-w-3xl" x-data="cspState" x-intersect="shown = true">
                 <h2 class="mt-4 text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-zinc-900 dark:text-white transition-all duration-300 delay-100 ease-out"
@@ -45,14 +45,14 @@
                                     {{ $service->title }}
                                 </h3>
                                 <p class="flex-1 text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">
-                                    {!! $service->short_excerpt !!}
+                                    {{ $service->short_excerpt }}
                                 </p>
                             </div>
 
                             <div class="flex h-11 items-stretch text-sm font-medium">
                                 <div
                                     class="inline-flex grow items-center justify-between gap-3 px-4 bg-emerald-50 text-emerald-700 transition-all duration-300 ease-out group-hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-300 dark:group-hover:bg-emerald-900/30">
-                                    <span>En savoir plus</span>
+                                    <span>{{ __('En savoir plus') }}</span>
                                     <span class="transition duration-300 ease-out group-hover:translate-x-1">
                                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 28 22"
                                             fill="none">
@@ -71,7 +71,7 @@
                 <div x-data="buttonAnimation" class="rounded-full bg-emerald-200 dark:bg-emerald-900">
                     <a href="{{ route('services.index') }}" wire:navigate
                         class="group inline-flex w-full items-center justify-between rounded-full font-medium whitespace-nowrap text-stone-900 dark:text-white transition duration-300 ease-out will-change-transform hover:scale-y-102 focus:outline-none focus-visible:ring focus-visible:ring-emerald-500/50 focus-visible:ring-inset h-13 gap-2.5 pr-1.25 pl-5 bg-emerald-200 hover:bg-emerald-100 dark:bg-emerald-900 dark:hover:bg-emerald-800">
-                        <span data-text class="grow">Voir tous nos services</span>
+                        <span data-text class="grow">{{ __('Voir tous nos services') }}</span>
                         <div data-icon
                             class="relative isolate grid shrink-0 place-items-center overflow-hidden rounded-full size-11 bg-white text-stone-900 dark:bg-zinc-800 dark:text-zinc-100">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-3.25" viewBox="0 0 28 22" fill="none">

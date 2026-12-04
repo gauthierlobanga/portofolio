@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class FormationRegistration extends Model
@@ -52,7 +53,11 @@ class FormationRegistration extends Model
         'approved_at',
         'cancelled_at',
         'message',
+        'registration_details',
         'admin_notes',
+        'access_expires_at',
+        'access_expiry_reminded_at',
+        'in_person_session_reminded_at',
     ];
 
     protected $attributes = [
@@ -69,7 +74,23 @@ class FormationRegistration extends Model
             'terms_accepted_at' => 'datetime',
             'approved_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'access_expires_at' => 'datetime',
+            'access_expiry_reminded_at' => 'datetime',
+            'in_person_session_reminded_at' => 'datetime',
+            'registration_details' => 'array',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(function (FormationRegistration $registration): void {
+            if ($registration->status !== self::STATUS_APPROVED
+                && $registration->payment_status !== self::PAYMENT_PAID) {
+                return;
+            }
+
+            $registration->user?->assignRole(Role::findOrCreate('apprenant', 'web'));
+        });
     }
 
     public function formation(): BelongsTo
@@ -80,6 +101,11 @@ class FormationRegistration extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function certificate(): HasOne
+    {
+        return $this->hasOne(FormationCertificate::class);
     }
 
     /**
@@ -105,6 +131,43 @@ class FormationRegistration extends Model
             self::STATUS_APPROVED,
             self::STATUS_WAITLISTED,
         ]);
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeAccessNotExpired(Builder $query): Builder
+    {
+        return $query->where(function (Builder $access): void {
+            $access->whereNull('access_expires_at')
+                ->orWhere('access_expires_at', '>', now());
+        });
+    }
+
+    /**
+     * Limit the query to registrations that currently grant course access.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeWithActiveAccess(Builder $query): Builder
+    {
+        return $query
+            ->where('status', self::STATUS_APPROVED)
+            ->accessNotExpired()
+            ->where(function (Builder $access): void {
+                $access->where(function (Builder $freeCourse): void {
+                    $freeCourse
+                        ->whereHas('formation', fn (Builder $formation): Builder => $formation
+                            ->where(fn (Builder $price): Builder => $price->whereNull('price')->orWhere('price', '<=', 0)))
+                        ->whereIn('payment_status', [self::PAYMENT_FREE, self::PAYMENT_PAID]);
+                })->orWhere(function (Builder $paidCourse): void {
+                    $paidCourse
+                        ->whereHas('formation', fn (Builder $formation): Builder => $formation->where('price', '>', 0))
+                        ->where('payment_status', self::PAYMENT_PAID);
+                });
+            });
     }
 
     public static function statusOptions(): array
@@ -145,5 +208,25 @@ class FormationRegistration extends Model
             self::STATUS_APPROVED,
             self::STATUS_WAITLISTED,
         ], true);
+    }
+
+    public function hasActiveAccess(): bool
+    {
+        return $this->status === self::STATUS_APPROVED
+            && $this->hasEligiblePayment()
+            && ! ($this->access_expires_at && $this->access_expires_at->isPast());
+    }
+
+    public function hasEligiblePayment(): bool
+    {
+        $formation = $this->formation;
+
+        if (! $formation) {
+            return false;
+        }
+
+        return (float) ($formation->price ?? 0) > 0
+            ? $this->payment_status === self::PAYMENT_PAID
+            : in_array($this->payment_status, [self::PAYMENT_FREE, self::PAYMENT_PAID], true);
     }
 }

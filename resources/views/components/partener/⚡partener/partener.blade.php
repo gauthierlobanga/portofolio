@@ -32,8 +32,8 @@
             x-data="cspState" x-intersect="shown = true"
             :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'"
             class="transition-all duration-300 delay-300 ease-out">
-            C’est grâce à leur confiance et à leur engagement à nos côtés que le CADERSA peut concrétiser sa mission
-            de développement rural et de sécurité alimentaire au cœur des communautés.
+            {{ __('C’est grâce à leur confiance et à leur engagement à nos côtés que GauDev peut concrétiser ses projets
+            de développement rural et de sécurité alimentaire au cœur des communautés.') }}
         </p>    </header>
     @foreach ($this->partners as $group)
         <div class="mx-auto mt-14 max-w-7xl">

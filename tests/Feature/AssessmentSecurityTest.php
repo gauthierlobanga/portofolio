@@ -1,0 +1,373 @@
+<?php
+
+use App\Actions\Formations\IssueFormationCertificate;
+use App\Livewire\Assessments\TakeAssessment;
+use App\Models\Assessment;
+use App\Models\AssessmentOption;
+use App\Models\AssessmentQuestion;
+use App\Models\Formation;
+use App\Models\FormationCertificate;
+use App\Models\FormationModule;
+use App\Models\FormationRegistration;
+use App\Models\ModuleProject;
+use App\Models\User;
+use App\Models\UserAssessmentAttempt;
+use App\Models\UserModuleProgress;
+use App\Models\UserProjectSubmission;
+use App\Notifications\CertificatePublished;
+use Illuminate\Support\Facades\Notification;
+use Livewire\Livewire;
+
+use function Pest\Laravel\actingAs;
+
+it('hides inactive or unpublished assessments', function () {
+    $formation = Formation::factory()->create(['published_at' => null]);
+    $assessment = Assessment::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Évaluation brouillon',
+        'type' => 'quiz',
+        'passing_score' => 50,
+        'is_active' => true,
+    ]);
+    $user = User::factory()->create();
+
+    actingAs($user)
+        ->get(route('assessments.take', $assessment))
+        ->assertNotFound();
+
+    expect(UserAssessmentAttempt::query()->count())->toBe(0);
+});
+
+it('requires an approved and paid or free registration before a learner takes a course assessment', function () {
+    $formation = Formation::factory()->create();
+    $assessment = Assessment::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Évaluation réservée',
+        'type' => 'quiz',
+        'passing_score' => 50,
+        'is_active' => true,
+    ]);
+    $user = User::factory()->create();
+
+    FormationRegistration::factory()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $user->getKey(),
+        'status' => FormationRegistration::STATUS_PENDING,
+        'payment_status' => FormationRegistration::PAYMENT_PENDING,
+    ]);
+
+    actingAs($user)
+        ->get(route('assessments.take', $assessment))
+        ->assertForbidden();
+});
+
+it('rejects an answer option belonging to a different question', function () {
+    $formation = Formation::factory()->create();
+    $assessment = Assessment::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'QCM sécurisé',
+        'type' => 'quiz',
+        'passing_score' => 50,
+        'is_active' => true,
+    ]);
+    $question = AssessmentQuestion::query()->create([
+        'assessment_id' => $assessment->getKey(),
+        'question_text' => 'Question 1',
+        'type' => AssessmentQuestion::TYPE_MULTIPLE_CHOICE,
+        'points' => 1,
+    ]);
+    $otherQuestion = AssessmentQuestion::query()->create([
+        'assessment_id' => $assessment->getKey(),
+        'question_text' => 'Question 2',
+        'type' => AssessmentQuestion::TYPE_MULTIPLE_CHOICE,
+        'points' => 1,
+    ]);
+    $foreignOption = AssessmentOption::query()->create([
+        'assessment_question_id' => $otherQuestion->getKey(),
+        'option_text' => 'Option non liée',
+        'is_correct' => true,
+    ]);
+    $user = User::factory()->create();
+
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $user->getKey(),
+        'payment_status' => FormationRegistration::PAYMENT_FREE,
+    ]);
+
+    actingAs($user);
+
+    Livewire::test(TakeAssessment::class, ['assessment' => $assessment])
+        ->set('answers', [$question->getKey() => $foreignOption->getKey()])
+        ->call('submit')
+        ->assertHasErrors(['answers.'.$question->getKey()]);
+
+    expect(UserAssessmentAttempt::query()->firstOrFail()->status)->toBe('started');
+});
+
+it('does not pass an assessment while free-text answers still need review', function () {
+    $formation = Formation::factory()->create();
+    $module = FormationModule::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Module évalué',
+        'sort_order' => 1,
+        'is_active' => true,
+    ]);
+    $assessment = Assessment::query()->create([
+        'formation_id' => $formation->getKey(),
+        'formation_module_id' => $module->getKey(),
+        'title' => 'Évaluation mixte',
+        'type' => 'quiz',
+        'passing_score' => 50,
+        'is_active' => true,
+    ]);
+    $choiceQuestion = AssessmentQuestion::query()->create([
+        'assessment_id' => $assessment->getKey(),
+        'question_text' => 'Question à choix',
+        'type' => AssessmentQuestion::TYPE_MULTIPLE_CHOICE,
+        'points' => 10,
+    ]);
+    $correctOption = AssessmentOption::query()->create([
+        'assessment_question_id' => $choiceQuestion->getKey(),
+        'option_text' => 'Bonne réponse',
+        'is_correct' => true,
+    ]);
+    $textQuestion = AssessmentQuestion::query()->create([
+        'assessment_id' => $assessment->getKey(),
+        'question_text' => 'Expliquez votre démarche',
+        'type' => AssessmentQuestion::TYPE_TEXT,
+        'points' => 1,
+    ]);
+    $user = User::factory()->create();
+
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $user->getKey(),
+        'payment_status' => FormationRegistration::PAYMENT_FREE,
+    ]);
+
+    actingAs($user);
+
+    Livewire::test(TakeAssessment::class, ['assessment' => $assessment])
+        ->set('answers', [
+            $choiceQuestion->getKey() => $correctOption->getKey(),
+            $textQuestion->getKey() => 'Voici ma démarche.',
+        ])
+        ->call('submit');
+
+    $attempt = UserAssessmentAttempt::query()->firstOrFail();
+
+    expect($attempt->passed)->toBeFalse()
+        ->and($attempt->status)->toBe('completed')
+        ->and(UserModuleProgress::query()->count())->toBe(0);
+});
+
+it('marks a module complete after a learner passes its assessment', function () {
+    $formation = Formation::factory()->create();
+    $module = FormationModule::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Module validé',
+        'sort_order' => 1,
+        'is_active' => true,
+    ]);
+    $assessment = Assessment::query()->create([
+        'formation_id' => $formation->getKey(),
+        'formation_module_id' => $module->getKey(),
+        'title' => 'Évaluation réussie',
+        'type' => 'quiz',
+        'passing_score' => 50,
+        'is_active' => true,
+    ]);
+    $question = AssessmentQuestion::query()->create([
+        'assessment_id' => $assessment->getKey(),
+        'question_text' => 'Question à choix',
+        'type' => AssessmentQuestion::TYPE_MULTIPLE_CHOICE,
+        'points' => 10,
+    ]);
+    $correctOption = AssessmentOption::query()->create([
+        'assessment_question_id' => $question->getKey(),
+        'option_text' => 'Bonne réponse',
+        'is_correct' => true,
+    ]);
+    $user = User::factory()->create();
+
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $user->getKey(),
+        'payment_status' => FormationRegistration::PAYMENT_FREE,
+    ]);
+
+    actingAs($user);
+
+    Livewire::test(TakeAssessment::class, ['assessment' => $assessment])
+        ->set('answers', [$question->getKey() => $correctOption->getKey()])
+        ->call('submit');
+
+    $attempt = UserAssessmentAttempt::query()->firstOrFail();
+    $progress = UserModuleProgress::query()->firstOrFail();
+
+    expect($attempt->passed)->toBeTrue()
+        ->and($attempt->status)->toBe('graded')
+        ->and($progress->user_id)->toBe($user->getKey())
+        ->and($progress->formation_module_id)->toBe($module->getKey())
+        ->and($progress->status)->toBe('completed')
+        ->and($progress->completed_at)->not->toBeNull()
+        ->and(FormationCertificate::query()->count())->toBe(0);
+});
+
+it('issues one certificate only after every active module is completed', function () {
+    $formation = Formation::factory()->create();
+    $completedModule = FormationModule::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Module terminé',
+        'sort_order' => 1,
+        'is_active' => true,
+    ]);
+    $remainingModule = FormationModule::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Module à terminer',
+        'sort_order' => 2,
+        'is_active' => true,
+    ]);
+    $inactiveModule = FormationModule::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Module archivé',
+        'sort_order' => 3,
+        'is_active' => false,
+    ]);
+    $user = User::factory()->create();
+    $registration = FormationRegistration::factory()->approved()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $user->getKey(),
+        'payment_status' => FormationRegistration::PAYMENT_PAID,
+    ]);
+    $pendingCertificate = FormationCertificate::query()->create([
+        'formation_registration_id' => $registration->getKey(),
+        'formation_id' => $formation->getKey(),
+        'user_id' => $user->getKey(),
+        'certificate_number' => 'P'.str_repeat('E', 31),
+        'issued_at' => now(),
+    ]);
+    $finalExam = Assessment::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Examen final',
+        'type' => 'exam',
+        'passing_score' => 80,
+        'is_active' => true,
+    ]);
+    $finalExamAttempt = UserAssessmentAttempt::query()->create([
+        'user_id' => $user->getKey(),
+        'assessment_id' => $finalExam->getKey(),
+        'status' => 'graded',
+        'score' => 79,
+        'passed' => false,
+        'completed_at' => now(),
+    ]);
+    $finalProject = ModuleProject::query()->create([
+        'formation_module_id' => $completedModule->getKey(),
+        'title' => 'Projet final',
+        'points' => 10,
+        'is_final_evidence' => true,
+    ]);
+
+    Notification::fake();
+
+    UserModuleProgress::query()->create([
+        'user_id' => $user->getKey(),
+        'formation_module_id' => $completedModule->getKey(),
+        'status' => 'completed',
+        'completed_at' => now(),
+    ]);
+    UserModuleProgress::query()->create([
+        'user_id' => $user->getKey(),
+        'formation_module_id' => $inactiveModule->getKey(),
+        'status' => 'completed',
+        'completed_at' => now(),
+    ]);
+
+    $issueCertificate = app(IssueFormationCertificate::class);
+
+    expect($issueCertificate($registration))->toBeNull()
+        ->and(FormationCertificate::query()->count())->toBe(1)
+        ->and($pendingCertificate->fresh()->published_at)->toBeNull();
+
+    UserModuleProgress::query()->create([
+        'user_id' => $user->getKey(),
+        'formation_module_id' => $remainingModule->getKey(),
+        'status' => 'completed',
+        'completed_at' => now(),
+    ]);
+
+    expect($issueCertificate($registration))->toBeNull();
+
+    $finalProjectSubmission = UserProjectSubmission::query()->create([
+        'user_id' => $user->getKey(),
+        'module_project_id' => $finalProject->getKey(),
+        'status' => UserProjectSubmission::STATUS_SUBMITTED,
+        'submitted_at' => now(),
+    ]);
+    $finalProjectSubmission->update([
+        'status' => UserProjectSubmission::STATUS_GRADED,
+        'grade' => 10,
+        'feedback' => 'Preuve finale évaluée.',
+    ]);
+
+    expect($issueCertificate($registration))->toBeNull();
+
+    $finalExamAttempt->forceFill(['score' => 80, 'passed' => true])->saveQuietly();
+
+    $certificate = $issueCertificate($registration);
+    $sameCertificate = $issueCertificate($registration);
+
+    expect($certificate)->toBeInstanceOf(FormationCertificate::class)
+        ->and($certificate->is($pendingCertificate))->toBeTrue()
+        ->and($certificate->published_at)->not->toBeNull()
+        ->and($sameCertificate?->is($certificate))->toBeTrue()
+        ->and(FormationCertificate::query()->count())->toBe(1);
+
+    Notification::assertSentToTimes($user, CertificatePublished::class, 1);
+});
+
+it('does not mark a learning module complete after passing an admission assessment', function () {
+    $formation = Formation::factory()->create([
+        'status' => 'ongoing',
+        'price' => null,
+        'registration_deadline' => now()->addDay(),
+    ]);
+    $module = FormationModule::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Module de cours',
+        'sort_order' => 1,
+        'is_active' => true,
+    ]);
+    $assessment = Assessment::query()->create([
+        'formation_id' => $formation->getKey(),
+        'formation_module_id' => $module->getKey(),
+        'title' => 'Test d’admission',
+        'type' => 'admission',
+        'passing_score' => 50,
+        'is_active' => true,
+    ]);
+    $question = AssessmentQuestion::query()->create([
+        'assessment_id' => $assessment->getKey(),
+        'question_text' => 'Question préalable',
+        'type' => AssessmentQuestion::TYPE_MULTIPLE_CHOICE,
+        'points' => 10,
+    ]);
+    $correctOption = AssessmentOption::query()->create([
+        'assessment_question_id' => $question->getKey(),
+        'option_text' => 'Bonne réponse',
+        'is_correct' => true,
+    ]);
+    $user = User::factory()->create();
+
+    actingAs($user);
+
+    Livewire::test(TakeAssessment::class, ['assessment' => $assessment])
+        ->set('answers', [$question->getKey() => $correctOption->getKey()])
+        ->call('submit');
+
+    expect(UserAssessmentAttempt::query()->firstOrFail()->passed)->toBeTrue()
+        ->and(UserModuleProgress::query()->count())->toBe(0)
+        ->and(FormationRegistration::query()->where('user_id', $user->getKey())->exists())->toBeTrue();
+});

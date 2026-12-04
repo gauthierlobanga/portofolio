@@ -5,12 +5,25 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Models\Comment;
+use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Foundation\Auth\User as AuthUser;
 
 class CommentPolicy
 {
     use HandlesAuthorization;
+
+    /**
+     * Perform pre-authorization checks.
+     */
+    public function before(User $user, string $ability): ?bool
+    {
+        if ($user->hasRole('super_admin') || $user->hasRole('editeur')) {
+            return true;
+        }
+
+        return null;
+    }
 
     public function viewAny(AuthUser $authUser): bool
     {

@@ -15,6 +15,8 @@ final class RegisterForFormation
         User $user,
         string $message,
         bool $termsAccepted,
+        ?string $paymentReference = null,
+        array $details = [],
     ): FormationRegistration {
         if (! $termsAccepted) {
             throw new FormationRegistrationException('Vous devez accepter les conditions d’inscription.');
@@ -24,13 +26,17 @@ final class RegisterForFormation
             throw new FormationRegistrationException('Votre adresse email doit être vérifiée avant l’inscription.');
         }
 
-        return DB::transaction(function () use ($formation, $user, $message): FormationRegistration {
+        return DB::transaction(function () use ($formation, $user, $message, $paymentReference, $details): FormationRegistration {
             $lockedFormation = Formation::query()
                 ->lockForUpdate()
                 ->findOrFail($formation->getKey());
 
             if (! $lockedFormation->acceptsRegistrations()) {
                 throw new FormationRegistrationException('Les inscriptions pour cette formation sont fermées.');
+            }
+
+            if (! $lockedFormation->hasPassedAdmissionTest($user)) {
+                throw new FormationRegistrationException('Réussissez le test d’admission avant de vous inscrire à cette formation.');
             }
 
             $existing = FormationRegistration::withTrashed()
@@ -47,25 +53,35 @@ final class RegisterForFormation
                 ->activeForCapacity()
                 ->count();
 
-            $status = $lockedFormation->capacity !== null
-                && $occupiedSeats >= $lockedFormation->capacity
+            $isFull = $lockedFormation->capacity !== null
+                && $occupiedSeats >= $lockedFormation->capacity;
+            $requiresPayment = (float) ($lockedFormation->price ?? 0) > 0;
+            $status = $isFull
                 ? FormationRegistration::STATUS_WAITLISTED
-                : FormationRegistration::STATUS_PENDING;
+                : ($requiresPayment || $lockedFormation->requires_registration_approval
+                    ? FormationRegistration::STATUS_PENDING
+                    : FormationRegistration::STATUS_APPROVED);
 
             $registrationData = [
                 'formation_id' => $lockedFormation->getKey(),
                 'user_id' => $user->getKey(),
                 'status' => $status,
-                'payment_status' => $lockedFormation->price !== null && (float) $lockedFormation->price > 0
+                'payment_status' => $requiresPayment
                     ? FormationRegistration::PAYMENT_PENDING
                     : FormationRegistration::PAYMENT_FREE,
                 'amount' => $lockedFormation->price,
                 'currency' => $lockedFormation->currency ?: 'EUR',
                 'attendance_status' => FormationRegistration::ATTENDANCE_REGISTERED,
                 'terms_accepted_at' => now(),
-                'approved_at' => null,
+                'approved_at' => $status === FormationRegistration::STATUS_APPROVED ? now() : null,
                 'cancelled_at' => null,
+                'access_expires_at' => null,
+                'access_expiry_reminded_at' => null,
+                'in_person_session_reminded_at' => null,
                 'message' => trim($message) ?: null,
+                'payment_reference' => trim((string) $paymentReference) ?: null,
+                'registration_details' => $details,
+                'admin_notes' => null,
             ];
 
             if ($existing) {

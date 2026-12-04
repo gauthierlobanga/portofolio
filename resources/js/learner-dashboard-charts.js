@@ -1,0 +1,441 @@
+let chartModulePromise;
+
+function loadChartModule() {
+    chartModulePromise ??= import("chart.js/auto").catch((error) => {
+        chartModulePromise = null;
+        throw error;
+    });
+
+    return chartModulePromise;
+}
+
+document.addEventListener("alpine:init", () => {
+    const Alpine = window.Alpine;
+    if (!Alpine) return;
+
+    Alpine.data("learningDashboardCharts", (data) => ({
+        charts: [],
+        chartObservers: [],
+        renderToken: 0,
+        shouldRevealCharts: false,
+
+        init() {
+            this.shouldRevealCharts = "IntersectionObserver" in window
+                && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+            if (this.shouldRevealCharts) {
+                document.body.classList.add("dashboard-chart-reveal-ready");
+            }
+
+            this.$nextTick(() => this.renderCharts(data));
+        },
+
+        async renderCharts(chartData) {
+            this.destroyCharts();
+            const token = ++this.renderToken;
+
+            await new Promise((resolve) => window.requestAnimationFrame(resolve));
+
+            if (token !== this.renderToken || !this.$el.isConnected) {
+                return;
+            }
+
+            const isDark = document.documentElement.classList.contains("dark");
+            const textColor = isDark ? "#8aa39c" : "#587068";
+            const gridColor = isDark ? "rgba(138, 163, 156, 0.16)" : "rgba(88, 112, 104, 0.14)";
+
+            const registerChart = (canvas, configuration) => {
+                if (!(canvas instanceof HTMLCanvasElement) || !canvas.isConnected) {
+                    return;
+                }
+
+                const card = canvas.closest("[data-dashboard-chart-card]");
+                const mountChart = async (retry = 0) => {
+                    if (token !== this.renderToken || !canvas.isConnected) {
+                        return;
+                    }
+
+                    let Chart;
+
+                    try {
+                        ({ default: Chart } = await loadChartModule());
+                    } catch {
+                        if (retry < 2 && token === this.renderToken && canvas.isConnected) {
+                            window.setTimeout(() => mountChart(retry + 1), 350 * (retry + 1));
+                        } else {
+                            document.body.classList.remove("dashboard-chart-reveal-ready");
+                        }
+
+                        return;
+                    }
+
+                    await new Promise((resolve) => window.requestAnimationFrame(resolve));
+
+                    if (token !== this.renderToken || !canvas.isConnected) {
+                        return;
+                    }
+
+                    Chart.getChart(canvas)?.destroy();
+
+                    if (this.shouldRevealCharts) {
+                        card?.classList.add("is-chart-visible");
+                    }
+
+                    this.charts.push(new Chart(canvas, configuration));
+                };
+
+                if ("IntersectionObserver" in window) {
+                    const observer = new IntersectionObserver((entries) => {
+                        if (!entries.some((entry) => entry.isIntersecting)) {
+                            return;
+                        }
+
+                        observer.disconnect();
+                        mountChart();
+                    }, { rootMargin: "180px 0px", threshold: 0.01 });
+
+                    this.chartObservers.push(observer);
+                    observer.observe(canvas);
+                    return;
+                }
+
+                mountChart();
+            };
+
+            const sharedOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: this.shouldRevealCharts
+                    ? { duration: 900, easing: "easeOutQuart" }
+                    : false,
+                color: textColor,
+                plugins: {
+                    legend: { labels: { color: textColor, usePointStyle: true, boxWidth: 8, padding: 18 } },
+                    tooltip: { backgroundColor: isDark ? "#0c1815" : "#0b1a16", padding: 12, cornerRadius: 10 },
+                },
+            };
+
+            if (this.$refs.activityChart) {
+                registerChart(this.$refs.activityChart, {
+                    type: "line",
+                    data: {
+                        labels: chartData.activity.labels,
+                        datasets: [{
+                            label: "Modules consultés",
+                            data: chartData.activity.values,
+                            borderColor: "#10b981",
+                            backgroundColor: "rgba(16, 185, 129, 0.14)",
+                            fill: true,
+                            tension: 0.38,
+                            borderWidth: 3,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                        }],
+                    },
+                    options: {
+                        ...sharedOptions,
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: textColor } },
+                            y: { beginAtZero: true, ticks: { precision: 0, color: textColor }, grid: { color: gridColor } },
+                        },
+                    },
+                });
+            }
+
+            if (this.$refs.moduleChart) {
+                registerChart(this.$refs.moduleChart, {
+                    type: "doughnut",
+                    data: {
+                        labels: ["Terminés", "En cours", "À démarrer"],
+                        datasets: [{
+                            data: chartData.modules.values,
+                            backgroundColor: ["#059669", "#10b981", isDark ? "#1a332c" : "#cfe3dc"],
+                            borderWidth: 0,
+                            hoverOffset: 0,
+                        }],
+                    },
+                    options: {
+                        ...sharedOptions,
+                        cutout: "72%",
+                        plugins: { ...sharedOptions.plugins, legend: { ...sharedOptions.plugins.legend, position: "bottom" } },
+                    },
+                });
+            }
+
+            if (this.$refs.assessmentChart) {
+                registerChart(this.$refs.assessmentChart, {
+                    type: "bar",
+                    data: {
+                        labels: chartData.assessments.labels,
+                        datasets: [{
+                            label: "Score moyen (%)",
+                            data: chartData.assessments.values,
+                            backgroundColor: "rgba(5, 150, 105, 0.78)",
+                            borderRadius: 8,
+                            maxBarThickness: 56,
+                        }],
+                    },
+                    options: {
+                        ...sharedOptions,
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: textColor } },
+                            y: { beginAtZero: true, max: 100, ticks: { color: textColor, callback: (value) => `${value}%` }, grid: { display: false } },
+                        },
+                    },
+                });
+            }
+
+            if (this.$refs.courseChart) {
+                registerChart(this.$refs.courseChart, {
+                    type: "bar",
+                    data: {
+                        labels: chartData.courses.labels,
+                        datasets: [{
+                            label: "Progression",
+                            data: chartData.courses.values,
+                            backgroundColor: "rgba(16, 185, 129, 0.78)",
+                            borderRadius: 8,
+                            maxBarThickness: 28,
+                        }],
+                    },
+                    options: {
+                        ...sharedOptions,
+                        indexAxis: "y",
+                        scales: {
+                            x: { beginAtZero: true, max: 100, ticks: { color: textColor, callback: (value) => `${value}%` }, grid: { color: gridColor } },
+                            y: { grid: { display: false }, ticks: { color: textColor } },
+                        },
+                        plugins: {
+                            ...sharedOptions.plugins,
+                            legend: { display: false },
+                            tooltip: { ...sharedOptions.plugins.tooltip, callbacks: { label: (context) => `${context.raw}% terminé` } },
+                        },
+                    },
+                });
+            }
+
+            window.requestAnimationFrame(() => {
+                if (token === this.renderToken) {
+                    this.charts.forEach((chart) => chart.resize());
+                }
+            });
+        },
+
+        destroy() {
+            this.renderToken++;
+            this.destroyCharts();
+            document.body.classList.remove("dashboard-chart-reveal-ready");
+        },
+
+        destroyCharts() {
+            this.chartObservers.forEach((observer) => observer.disconnect());
+            this.chartObservers = [];
+            this.charts.forEach((chart) => chart.destroy());
+            this.charts = [];
+            this.$el.querySelectorAll("[data-dashboard-chart-card]").forEach((card) => {
+                card.classList.remove("is-chart-visible");
+            });
+        },
+    }));
+});
+
+const learnerDashboardChartSelector = "[data-learning-dashboard-charts]";
+let learnerDashboardMorphHookRegistered = false;
+let learnerDashboardChartClass = null;
+let learnerDashboardRenderCycle = 0;
+
+function attachLearnerDashboardMorphHook() {
+    const livewire = window.Livewire;
+
+    if (learnerDashboardMorphHookRegistered || typeof livewire?.hook !== "function") {
+        return;
+    }
+
+    learnerDashboardMorphHookRegistered = true;
+    livewire.hook("morphed", ({ el }) => renderLearnerDashboardCharts(el));
+}
+
+function renderLearnerDashboardCharts(root = document) {
+    const renderCycle = ++learnerDashboardRenderCycle;
+    const sections = [];
+
+    if (root instanceof Element && root.matches(learnerDashboardChartSelector)) {
+        sections.push(root);
+    }
+
+    if (typeof root.querySelectorAll === "function") {
+        sections.push(...root.querySelectorAll(learnerDashboardChartSelector));
+    }
+
+    if (sections.length === 0) {
+        return;
+    }
+
+    window.requestAnimationFrame(async () => {
+        let Chart;
+
+        try {
+            ({ default: Chart } = await loadChartModule());
+        } catch (error) {
+            console.error("Impossible de charger les graphiques du tableau de bord.", error);
+            return;
+        }
+
+        if (renderCycle !== learnerDashboardRenderCycle) {
+            return;
+        }
+
+        learnerDashboardChartClass = Chart;
+
+        const isDark = document.documentElement.classList.contains("dark");
+        const textColor = isDark ? "#8aa39c" : "#587068";
+        const gridColor = isDark ? "rgba(138, 163, 156, 0.16)" : "rgba(88, 112, 104, 0.14)";
+        const sharedOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            color: textColor,
+            plugins: {
+                legend: { labels: { color: textColor, usePointStyle: true, boxWidth: 8, padding: 18 } },
+                tooltip: { backgroundColor: isDark ? "#0c1815" : "#0b1a16", padding: 12, cornerRadius: 10 },
+            },
+        };
+
+        document.body.classList.remove("dashboard-chart-reveal-ready");
+
+        sections.forEach((section) => {
+            let chartData;
+
+            try {
+                chartData = JSON.parse(section.dataset.chartData || "{}");
+            } catch (error) {
+                console.error("Les données des graphiques du tableau de bord sont invalides.", error);
+                return;
+            }
+
+            const configs = {
+                activity: {
+                    type: "line",
+                    data: {
+                        labels: chartData.activity?.labels ?? [],
+                        datasets: [{
+                            label: "Modules consultés",
+                            data: chartData.activity?.values ?? [],
+                            borderColor: "#10b981",
+                            backgroundColor: "rgba(16, 185, 129, 0.14)",
+                            fill: true,
+                            tension: 0.38,
+                            borderWidth: 3,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                        }],
+                    },
+                    options: {
+                        ...sharedOptions,
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: textColor } },
+                            y: { beginAtZero: true, ticks: { precision: 0, color: textColor }, grid: { color: gridColor } },
+                        },
+                    },
+                },
+                modules: {
+                    type: "doughnut",
+                    data: {
+                        labels: ["Terminés", "En cours", "À démarrer"],
+                        datasets: [{
+                            data: chartData.modules?.values ?? [],
+                            backgroundColor: ["#059669", "#10b981", isDark ? "#1a332c" : "#cfe3dc"],
+                            borderWidth: 0,
+                            hoverOffset: 0,
+                        }],
+                    },
+                    options: {
+                        ...sharedOptions,
+                        cutout: "72%",
+                        plugins: { ...sharedOptions.plugins, legend: { ...sharedOptions.plugins.legend, position: "bottom" } },
+                    },
+                },
+                assessments: {
+                    type: "bar",
+                    data: {
+                        labels: chartData.assessments?.labels ?? [],
+                        datasets: [{
+                            label: "Score moyen (%)",
+                            data: chartData.assessments?.values ?? [],
+                            backgroundColor: "rgba(5, 150, 105, 0.78)",
+                            borderRadius: 8,
+                            maxBarThickness: 56,
+                        }],
+                    },
+                    options: {
+                        ...sharedOptions,
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: textColor } },
+                            y: { beginAtZero: true, max: 100, ticks: { color: textColor, callback: (value) => `${value}%` }, grid: { display: false } },
+                        },
+                    },
+                },
+                courses: {
+                    type: "bar",
+                    data: {
+                        labels: chartData.courses?.labels ?? [],
+                        datasets: [{
+                            label: "Progression",
+                            data: chartData.courses?.values ?? [],
+                            backgroundColor: "rgba(16, 185, 129, 0.78)",
+                            borderRadius: 8,
+                            maxBarThickness: 28,
+                        }],
+                    },
+                    options: {
+                        ...sharedOptions,
+                        indexAxis: "y",
+                        scales: {
+                            x: { beginAtZero: true, max: 100, ticks: { color: textColor, callback: (value) => `${value}%` }, grid: { color: gridColor } },
+                            y: { grid: { display: false }, ticks: { color: textColor } },
+                        },
+                        plugins: {
+                            ...sharedOptions.plugins,
+                            legend: { display: false },
+                            tooltip: { ...sharedOptions.plugins.tooltip, callbacks: { label: (context) => `${context.raw}% terminé` } },
+                        },
+                    },
+                },
+            };
+
+            Object.entries(configs).forEach(([chartName, config]) => {
+                const canvas = section.querySelector(`[data-dashboard-chart="${chartName}"]`);
+
+                if (!(canvas instanceof HTMLCanvasElement) || !canvas.isConnected) {
+                    return;
+                }
+
+                const chart = Chart.getChart(canvas);
+
+                if (chart) {
+                    chart.data = config.data;
+                    chart.options = config.options;
+                    chart.update("none");
+                } else {
+                    new Chart(canvas, config);
+                }
+
+                canvas.closest("[data-dashboard-chart-card]")?.classList.add("is-chart-visible");
+            });
+        });
+    });
+}
+
+document.addEventListener("DOMContentLoaded", () => renderLearnerDashboardCharts());
+document.addEventListener("livewire:navigated", () => renderLearnerDashboardCharts());
+document.addEventListener("livewire:navigating", () => {
+    document.querySelectorAll(`${learnerDashboardChartSelector} canvas[data-dashboard-chart]`).forEach((canvas) => {
+        learnerDashboardChartClass?.getChart(canvas)?.destroy();
+    });
+});
+document.addEventListener("livewire:init", attachLearnerDashboardMorphHook, { once: true });
+
+if (document.readyState !== "loading") {
+    renderLearnerDashboardCharts();
+}
+
+attachLearnerDashboardMorphHook();

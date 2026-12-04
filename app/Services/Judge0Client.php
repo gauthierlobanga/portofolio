@@ -8,8 +8,8 @@ final class Judge0Client
 {
     public function submit(string $sourceCode, string $language = 'php', array $options = []): array
     {
-        $base = rtrim(env('JUDGE0_URL', 'https://judge0-ce.p.rapidapi.com'), '/');
-        $apiKey = env('JUDGE0_API_KEY');
+        $base = rtrim((string) config('services.judge0.url', 'https://judge0-ce.p.rapidapi.com'), '/');
+        $apiKey = config('services.judge0.api_key');
 
         // Judge0 expects language_id; this project leaves mapping to caller or environment.
         $payload = array_merge([

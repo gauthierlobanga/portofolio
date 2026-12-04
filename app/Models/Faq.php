@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 class Faq extends Model
 {
@@ -58,6 +60,14 @@ class Faq extends Model
      */
     public function getFormattedAnswerAttribute(): string
     {
-        return nl2br(e($this->answer));
+        $answer = (string) $this->answer;
+
+        if (preg_match('/<\s*[a-z][^>]*>/i', $answer) === 1) {
+            $config = (new HtmlSanitizerConfig)->allowSafeElements();
+
+            return (new HtmlSanitizer($config))->sanitize($answer);
+        }
+
+        return nl2br(e($answer));
     }
 }

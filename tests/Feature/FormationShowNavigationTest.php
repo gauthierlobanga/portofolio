@@ -3,10 +3,17 @@
 use App\Models\Assessment;
 use App\Models\Formation;
 use App\Models\FormationModule;
+use App\Models\FormationRegistration;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+
+use function Pest\Laravel\actingAs;
 
 it('changes the displayed formation module when a learner selects it', function () {
     $formation = Formation::factory()->create([
+        'price' => null,
         'is_active' => true,
         'published_at' => now(),
     ]);
@@ -76,4 +83,108 @@ it('renders formation assessments in the right sidebar after key information', f
 
     Livewire::test('pages::formations.show', ['formation' => $formation])
         ->assertSeeInOrder(['Informations clés', 'Évaluations disponibles', 'Test d’admission']);
+});
+
+it('does not expose unpublished formations through their public detail route', function () {
+    $formation = Formation::factory()->create([
+        'is_active' => true,
+        'published_at' => null,
+    ]);
+
+    $this->get(route('formations.show', $formation->slug))
+        ->assertNotFound();
+});
+
+it('lists only published formations in the public catalogue', function () {
+    $publishedFormation = Formation::factory()->create([
+        'title' => 'Formation publiée et visible',
+        'is_active' => true,
+        'published_at' => now(),
+    ]);
+    Formation::factory()->create([
+        'title' => 'Formation brouillon privée',
+        'is_active' => true,
+        'published_at' => null,
+    ]);
+
+    Livewire::withoutLazyLoading()
+        ->test('pages::formations.index')
+        ->assertSee($publishedFormation->title)
+        ->assertDontSee('Formation brouillon privée');
+});
+
+it('hides paid module lessons until registration and payment are approved', function () {
+    $formation = Formation::factory()->create([
+        'price' => 125,
+        'is_active' => true,
+        'published_at' => now()->subMinute(),
+    ]);
+    $module = FormationModule::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Module réservé',
+        'description' => '<p>LECON_CONFIDENTIELLE_X7</p>',
+        'sort_order' => 1,
+        'is_active' => true,
+    ]);
+    $pendingPaymentUser = User::factory()->create();
+    $paidLearner = User::factory()->create();
+
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $pendingPaymentUser->getKey(),
+        'payment_status' => FormationRegistration::PAYMENT_PENDING,
+    ]);
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $paidLearner->getKey(),
+        'payment_status' => FormationRegistration::PAYMENT_PAID,
+    ]);
+
+    Livewire::test('pages::formations.show', ['formation' => $formation])
+        ->call('setModule', $module->getKey())
+        ->assertDontSee('LECON_CONFIDENTIELLE_X7')
+        ->assertSee('Contenu réservé aux apprenants');
+
+    actingAs($pendingPaymentUser);
+
+    Livewire::test('pages::formations.show', ['formation' => $formation])
+        ->call('setModule', $module->getKey())
+        ->assertDontSee('LECON_CONFIDENTIELLE_X7')
+        ->assertSee('paiement sera confirmé');
+
+    actingAs($paidLearner);
+
+    Livewire::test('pages::formations.show', ['formation' => $formation])
+        ->call('setModule', $module->getKey())
+        ->assertSee('LECON_CONFIDENTIELLE_X7');
+});
+
+it('serves paid formation videos only through the authorized media route', function () {
+    Storage::fake('local');
+
+    $formation = Formation::factory()->create([
+        'price' => 125,
+        'is_active' => true,
+        'published_at' => now()->subMinute(),
+    ]);
+    $mp4Signature = pack('N', 24).'ftypisom'.pack('N', 512).'isomiso2';
+    $video = $formation
+        ->addMedia(UploadedFile::fake()->createWithContent('lesson.mp4', $mp4Signature))
+        ->toMediaCollection('videos');
+    $paidLearner = User::factory()->create();
+
+    $this->get(route('formations.media', [$formation->slug, $video->getKey()]))
+        ->assertForbidden();
+
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $paidLearner->getKey(),
+        'payment_status' => FormationRegistration::PAYMENT_PAID,
+    ]);
+
+    actingAs($paidLearner)
+        ->get(route('formations.media', [$formation->slug, $video->getKey()]))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'video/mp4')
+        ->assertHeader('X-Content-Type-Options', 'nosniff');
 });

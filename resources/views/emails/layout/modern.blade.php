@@ -1,105 +1,128 @@
+@php
+    $brandSettings = app(\App\Settings\SettingApp::class);
+    $brandName = filled($brandSettings->name) ? $brandSettings->name : config('app.name', 'GauDev');
+@endphp
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $title ?? 'Notification' }}</title>
+    <meta name="color-scheme" content="light">
+    <meta name="supported-color-schemes" content="light">
+    <title>{{ $title ?? 'Message de '.$brandName }}</title>
     <style>
-        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #09090b; color: #f4f4f5; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
-        .wrapper { width: 100%; table-layout: fixed; background-color: #09090b; padding: 40px 0; }
-        .main { margin: 0 auto; width: 100%; max-width: 600px; background-color: #18181b; border: 1px solid #27272a; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); }
-        .header { background-color: #18181b; padding: 30px; text-align: center; border-bottom: 1px solid #27272a; }
-        .header h1 { margin: 0; color: #f4f4f5; font-size: 24px; font-weight: 700; letter-spacing: -0.025em; }
-        .header h1 span { color: #10b981; }
-        .content { padding: 40px 30px; line-height: 1.6; color: #d4d4d8; font-size: 16px; }
-        
-        .footer-portfolio { padding: 30px; background-color: #121214; border-top: 1px solid #27272a; }
-        .section-title { font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; color: #10b981; margin-top: 0; margin-bottom: 12px; }
-        .about-text { color: #a1a1aa; font-size: 14px; line-height: 1.6; margin-top: 0; margin-bottom: 24px; }
-        
-        .badge-container { margin-bottom: 24px; }
-        .service-badge { display: inline-block; background-color: rgba(16, 185, 129, 0.1); color: #34d399; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; margin: 0 6px 8px 0; border: 1px solid rgba(16, 185, 129, 0.2); }
-        .skill-badge { display: inline-block; background-color: #27272a; color: #e4e4e7; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; margin: 0 6px 8px 0; border: 1px solid #3f3f46; }
-        
-        .footer-bottom { padding: 20px 30px; background-color: #09090b; text-align: center; border-top: 1px solid #27272a; color: #71717a; font-size: 13px; }
-        
-        .btn { display: inline-block; background-color: #10b981; color: #09090b; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: 600; margin-top: 20px; transition: background-color 0.2s; }
-        .btn:hover { background-color: #059669; }
-        
-        h2 { color: #f4f4f5; font-size: 20px; font-weight: 600; margin-top: 0; margin-bottom: 16px; }
-        p { margin-top: 0; margin-bottom: 16px; }
-        
-        /* Utility classes */
-        .text-emerald { color: #10b981; }
-        .text-zinc { color: #a1a1aa; }
-        .font-semibold { font-weight: 600; }
-        .mt-4 { margin-top: 16px; }
-        .mb-2 { margin-bottom: 8px; }
+        body { width: 100% !important; margin: 0; padding: 0; background-color: #f1f7f4; color: #193129; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+        table { border-collapse: collapse; }
+        img { border: 0; outline: none; text-decoration: none; }
+        .email-card-column { width: 50%; }
+        @media only screen and (max-width: 620px) {
+            .email-gutter { padding: 16px 8px !important; }
+            .email-shell { width: 100% !important; max-width: 100% !important; border-radius: 16px !important; }
+            .email-header { padding: 23px 18px !important; }
+            .email-content { padding: 28px 20px !important; }
+            .email-footer { padding: 24px 20px !important; }
+            .email-card-column { display: block !important; width: 100% !important; max-width: 100% !important; padding: 0 0 12px !important; }
+            .email-title { font-size: 25px !important; line-height: 1.25 !important; }
+        }
     </style>
 </head>
 <body>
-    <table class="wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
+    <table class="email-gutter" width="100%" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;background:#f1f7f4;padding:34px 16px;">
         <tr>
             <td align="center">
-                <table class="main" width="100%" cellpadding="0" cellspacing="0" role="presentation">
-                    <!-- Header -->
+                <table class="email-shell" width="640" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;max-width:640px;background:#ffffff;border:1px solid #dce8e1;border-radius:20px;overflow:hidden;">
                     <tr>
-                        <td class="header">
-                            <h1>{{ app(\App\Settings\SettingApp::class)->name ?? 'GauDev' }}<span>.</span></h1>
+                        <td class="email-header" align="center" style="padding:27px 30px;background:#f8fbf9;border-bottom:1px solid #e4ece7;">
+                            <a href="{{ url('/') }}" style="display:inline-block;color:#10251d;text-decoration:none;">
+                                @include('emails.partials.brand-logo', ['brandName' => $brandName])
+                            </a>
                         </td>
                     </tr>
-                    
-                    <!-- Content -->
                     <tr>
-                        <td class="content">
+                        <td class="email-content" style="padding:38px 40px 34px;line-height:1.7;color:#435c51;font-size:16px;">
                             @yield('content')
                         </td>
                     </tr>
-                    
-                    <!-- Portfolio Footer Info -->
-                    <tr>
-                        <td class="footer-portfolio">
-                            
-                            @php
-                                $aboutText = app(\App\Settings\AboutSettings::class)->about_text ?? 'Développeur passionné, créant des expériences web modernes, performantes et intuitives.';
-                                $services = \App\Models\Service::take(4)->get();
-                                $skills = \App\Models\Skill::take(6)->get();
-                            @endphp
+                    @if ($featuredServices->isNotEmpty() || $featuredPosts->isNotEmpty() || $featuredSkills->isNotEmpty())
+                        <tr>
+                            <td class="email-footer" style="padding:30px 40px;background:#f7faf8;border-top:1px solid #e4ece7;">
+                                <p style="margin:0 0 6px;color:#087653;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;">{{ __('À découvrir') }}</p>
+                                <h2 style="margin:0 0 20px;color:#10251d;font-size:20px;line-height:1.35;font-weight:700;">{{ __('Un aperçu de mon travail') }}</h2>
 
-                            @if($aboutText)
-                            <h3 class="section-title">À propos de moi</h3>
-                            <p class="about-text">{{ \Illuminate\Support\Str::limit(strip_tags($aboutText), 200) }}</p>
-                            @endif
-
-                            @if($services->isNotEmpty())
-                            <h3 class="section-title">Mes Services</h3>
-                            <div class="badge-container">
-                                @foreach($services as $service)
-                                    <span class="service-badge">{{ $service->title }}</span>
-                                @endforeach
-                            </div>
-                            @endif
-
-                            @if($skills->isNotEmpty())
-                            <h3 class="section-title">Mes Compétences</h3>
-                            <div class="badge-container">
-                                @foreach($skills as $skill)
-                                    <span class="skill-badge">{{ $skill->name }}</span>
-                                @endforeach
-                            </div>
-                            @endif
-                        </td>
-                    </tr>
-                    
-                    <!-- Real Footer -->
-                    <tr>
-                        <td class="footer-bottom">
-                            &copy; {{ date('Y') }} {{ app(\App\Settings\SettingApp::class)->name ?? 'GauDev' }}. Tous droits réservés.<br>
-                            <span style="display:inline-block; margin-top: 8px;">
-                                @if(app(\App\Settings\SettingApp::class)->email)
-                                    <a href="mailto:{{ app(\App\Settings\SettingApp::class)->email }}" style="color: #71717a; text-decoration: underline;">{{ app(\App\Settings\SettingApp::class)->email }}</a>
+                                @if ($featuredServices->isNotEmpty())
+                                    <p style="margin:0 0 10px;color:#526d60;font-size:13px;font-weight:700;">{{ __('Services') }}</p>
+                                    <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;margin-bottom:20px;">
+                                        <tr>
+                                            @foreach ($featuredServices as $service)
+                                                <td class="email-card-column" width="50%" valign="top" style="width:50%;padding:0 6px 10px 0;">
+                                                    <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;height:100%;background:#ffffff;border:1px solid #dfe9e3;border-radius:12px;">
+                                                        <tr>
+                                                            <td style="padding:15px 16px;">
+                                                                <p style="margin:0 0 6px;color:#142c22;font-size:15px;line-height:1.4;font-weight:700;">{{ $service->title }}</p>
+                                                                <p style="margin:0 0 10px;color:#60766b;font-size:13px;line-height:1.55;">{{ \Illuminate\Support\Str::limit($service->short_excerpt, 105) }}</p>
+                                                                <a href="{{ route('services.show', $service->slug) }}" style="color:#087653;font-size:13px;font-weight:700;text-decoration:none;">Découvrir le service&nbsp;→</a>
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            @endforeach
+                                            @if ($featuredServices->count() === 1)
+                                                <td class="email-card-column" width="50%" style="width:50%;padding:0 0 10px 6px;"></td>
+                                            @endif
+                                        </tr>
+                                    </table>
                                 @endif
-                            </span>
+
+                                @if ($featuredPosts->isNotEmpty())
+                                    <p style="margin:0 0 10px;color:#526d60;font-size:13px;font-weight:700;">{{ __('Derniers articles') }}</p>
+                                    <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;margin-bottom:20px;">
+                                        <tr>
+                                            @foreach ($featuredPosts as $post)
+                                                <td class="email-card-column" width="50%" valign="top" style="width:50%;padding:0 6px 10px 0;">
+                                                    <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;height:100%;background:#ffffff;border:1px solid #dfe9e3;border-radius:12px;">
+                                                        <tr>
+                                                            <td style="padding:15px 16px;">
+                                                                @if ($post->categories->isNotEmpty())
+                                                                    <p style="margin:0 0 7px;color:#087653;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;">{{ $post->categories->first()->nom }}</p>
+                                                                @endif
+                                                                <p style="margin:0 0 7px;color:#142c22;font-size:15px;line-height:1.4;font-weight:700;">{{ $post->title }}</p>
+                                                                <p style="margin:0 0 10px;color:#60766b;font-size:13px;line-height:1.55;">{{ \Illuminate\Support\Str::limit($post->getPlainTextContent(115), 105) }}</p>
+                                                                <a href="{{ route('posts.show', $post->slug) }}" style="color:#087653;font-size:13px;font-weight:700;text-decoration:none;">Lire l’article&nbsp;→</a>
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            @endforeach
+                                            @if ($featuredPosts->count() === 1)
+                                                <td class="email-card-column" width="50%" style="width:50%;padding:0 0 10px 6px;"></td>
+                                            @endif
+                                        </tr>
+                                    </table>
+                                @endif
+
+                                @if ($featuredSkills->isNotEmpty())
+                                    <p style="margin:0 0 10px;color:#526d60;font-size:13px;font-weight:700;">{{ __('Compétences') }}</p>
+                                    <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;">
+                                        <tr>
+                                            <td style="padding:2px 0 0;">
+                                                @foreach ($featuredSkills as $skill)
+                                                    <span style="display:inline-block;margin:0 5px 7px 0;padding:6px 10px;background:#eaf3ee;border:1px solid #d7e5dc;border-radius:999px;color:#456256;font-size:12px;line-height:1.3;">
+                                                        {{ $skill->name }}@if ($skill->categorySkill?->name)<span style="color:#81958b;"> · {{ $skill->categorySkill->name }}</span>@endif
+                                                    </span>
+                                                @endforeach
+                                            </td>
+                                        </tr>
+                                    </table>
+                                @endif
+                            </td>
+                        </tr>
+                    @endif
+                    <tr>
+                        <td align="center" style="padding:19px 28px;background:#edf5f0;border-top:1px solid #e0e9e3;color:#708479;font-size:12px;line-height:1.7;">
+                            &copy; {{ date('Y') }} {{ $brandName }}. Tous droits réservés.
+                            @if (filled($brandSettings->email))
+                                <br><a href="mailto:{{ $brandSettings->email }}" style="color:#087653;text-decoration:underline;">{{ $brandSettings->email }}</a>
+                            @endif
                         </td>
                     </tr>
                 </table>

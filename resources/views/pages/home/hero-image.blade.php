@@ -30,7 +30,7 @@ new class extends Component {
             @endphp
             <img src="{{ $heroImage }}"
                  class="w-full h-auto object-contain"
-                 alt="Portrait de Gauthier Lobanga"
+                 alt="{{ __('Portrait de Gauthier Lobanga') }}"
                  loading="eager"
                  fetchpriority="high" />
         </div>

@@ -10,6 +10,12 @@ use Livewire\Component;
 
 new class extends Component
 {
+    public string $badge = 'Centre d’aide';
+
+    public string $heading = 'Questions fréquentes';
+
+    public string $description = 'Une réponse est peut-être déjà disponible. Recherchez un mot-clé ou ouvrez une question pour en savoir plus.';
+
     #[Url(as: 'q')]
     public string $search = '';
 
