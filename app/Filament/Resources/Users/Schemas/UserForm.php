@@ -68,7 +68,7 @@ class UserForm
                                     ]),
                             ]),
 
-                        Section::make('Avatar')
+                        Section::make('Avatar & Profil professionnel')
                             ->icon('heroicon-o-photo')
                             ->components([
                                 SpatieMediaLibraryFileUpload::make('avatar')
@@ -83,6 +83,25 @@ class UserForm
                                     ->visibility('public')
                                     ->maxSize(2048)
                                     ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                                    ->columnSpanFull(),
+
+                                TextInput::make('professional_title')
+                                    ->label('Titre / Rôle professionnel')
+                                    ->placeholder('Ex : Software Engineer & Formateur Laravel')
+                                    ->maxLength(120)
+                                    ->columnSpanFull(),
+
+                                Textarea::make('bio')
+                                    ->label('Courte biographie')
+                                    ->rows(3)
+                                    ->maxLength(600)
+                                    ->columnSpanFull(),
+
+                                KeyValue::make('social_links')
+                                    ->label('Réseaux sociaux')
+                                    ->keyLabel('Plateforme (github, linkedin, x, youtube, website)')
+                                    ->valueLabel('URL')
+                                    ->addActionLabel('Ajouter un lien')
                                     ->columnSpanFull(),
                             ]),
                     ]),

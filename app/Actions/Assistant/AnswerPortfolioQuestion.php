@@ -49,7 +49,7 @@ class AnswerPortfolioQuestion
                 'message' => Str::limit($exception->getMessage(), 300),
             ]);
 
-            return 'Le serveur ne parvient pas à joindre le fournisseur IA configuré. Vérifie sa connexion réseau sortante, puis réessaie. Les sources publiques restent disponibles.';
+            return 'Le service de réponse intelligente est momentanément indisponible. Vous pouvez consulter directement les ressources publiques sélectionnées ci-dessous.';
         } catch (Throwable $exception) {
             Log::warning('Portfolio assistant generation failed.', [
                 'provider' => $provider,

@@ -5,6 +5,8 @@ namespace App\Filament\Resources\Announcements;
 use App\Filament\Resources\Announcements\Pages\CreateAnnouncement;
 use App\Filament\Resources\Announcements\Pages\EditAnnouncement;
 use App\Filament\Resources\Announcements\Pages\ListAnnouncements;
+use App\Filament\Resources\Announcements\RelationManagers\RegistrationLinksRelationManager;
+use App\Filament\Resources\Announcements\RelationManagers\RegistrationsRelationManager;
 use App\Filament\Resources\Announcements\Schemas\AnnouncementForm;
 use App\Filament\Resources\Announcements\Tables\AnnouncementsTable;
 use App\Models\Announcement;
@@ -37,7 +39,8 @@ class AnnouncementResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            RegistrationsRelationManager::class,
+            RegistrationLinksRelationManager::class,
         ];
     }
 

@@ -13,6 +13,7 @@
         <flux:sidebar.toggle variant="ghost" class="lg:hidden mr-4 hover:bg-emerald-50! dark:hover:bg-emerald-900/20!"
             icon="bars-3" inset="left" />
         <a href="{{ route('home') }}" wire:navigate
+            @if (request()->routeIs('home')) aria-current="page" @endif
             class="hidden lg:inline-flex group items-center gap-3  py-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50
           focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900">
             <x-app-logo :animated="true" intro="none" />
@@ -27,7 +28,7 @@
                 class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
                 {{ __('Projets') }}
             </flux:navbar.item>
-            <flux:navbar.item :href="route('skill')" :current="request()->routeIs('skill')" icon="sparkles" wire:navigate
+            <flux:navbar.item :href="route('skill')" :current="request()->routeIs('skill')" icon="cpu-chip" wire:navigate
                 class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
                 {{ __('Compétences') }}
             </flux:navbar.item>
@@ -35,6 +36,11 @@
                 icon="academic-cap" wire:navigate
                 class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
                 {{ __('Formations') }}
+            </flux:navbar.item>
+            <flux:navbar.item :href="route('premium.index')" :current="request()->routeIs('premium.*')"
+                icon="sparkles" wire:navigate
+                class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
+                {{ __('Premium') }}
             </flux:navbar.item>
             <flux:navbar.item :href="route('posts.index')" :current="request()->routeIs('posts.index')" icon="newspaper" wire:navigate
                 class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
@@ -48,19 +54,21 @@
 
         <flux:spacer />
 
-        <flux:navbar class="me-0 gap-3">
-            <div class="flex items-center gap-2 sm:gap-4">
+        <flux:navbar class="me-0 gap-2 sm:gap-3">
+            <div class="flex items-center gap-1.5 sm:gap-3">
                 <a href="{{ route('search') }}" wire:navigate aria-label="{{ __('Rechercher sur le site') }}"
                     class="inline-flex size-10 items-center justify-center rounded-xl text-zinc-500 transition hover:bg-emerald-50 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-zinc-400 dark:hover:bg-emerald-950/50 dark:hover:text-emerald-300">
                     <flux:icon.magnifying-glass class="size-5" />
                 </a>
-                <x-language-switcher />
+                <div class="hidden lg:inline-flex">
+                    <x-language-switcher />
+                </div>
                 <button x-cloak x-data aria-label="{{ __('Changer le thème') }}" x-on:click="$flux.dark = !$flux.dark"
                     class="relative flex h-9 w-9 items-center justify-center rounded-xl text-zinc-400 transition-none hover:bg-emerald-50 hover:text-emerald-600 dark:text-zinc-500 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-400">
                     <flux:icon.sun x-show="!$flux.dark" variant="mini" class="h-5 w-5" />
                     <flux:icon.moon x-show="$flux.dark" variant="mini" class="h-5 w-5" />
                 </button>
-                <div class="relative group/github" x-ref="header_introducing">
+                <div class="relative hidden lg:block group/github" x-ref="header_introducing">
                     <a href="https://github.com/gauthierlobanga" target="_blank" rel="noopener noreferrer"
                         class="transition duration-300 delay-75 peer text-gray-600 dark:text-gray-400 opacity-80 group-hover/github:opacity-100 group-hover/github:text-gray-900 dark:group-hover/github:text-white motion-reduce:transition-none">
                         <div class="gsap-fadein">
@@ -72,10 +80,14 @@
                     </a>
                 </div>
             </div>
-            <flux:separator vertical variant="subtle" class="my-4" />
+            <flux:separator vertical variant="subtle" class="my-4 hidden lg:block" />
             @auth
                 <x-desktop-user-menu />
             @else
+                <a href="{{ route('login') }}" wire:navigate aria-label="{{ __('Se connecter') }}"
+                    class="inline-flex lg:hidden size-10 items-center justify-center rounded-xl text-zinc-500 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-zinc-400 dark:hover:bg-emerald-950/50 dark:hover:text-emerald-300">
+                    <flux:icon.user-circle class="size-5" />
+                </a>
                 <a href="{{ route('login') }}" wire:navigate
                     class="group hidden lg:inline-flex items-center gap-2 rounded border border-emerald-600 px-4 py-2 text-sm font-semibold text-emerald-600 transition-all duration-300
           hover:bg-emerald-50 hover:shadow
@@ -110,6 +122,7 @@
                         ['route' => 'projects.index', 'pattern' => 'projects.*', 'label' => __('Projets')],
                         ['route' => 'skill', 'pattern' => 'skill', 'label' => __('Compétences')],
                         ['route' => 'formations.index', 'pattern' => 'formations.*', 'label' => __('Formations')],
+                        ['route' => 'premium.index', 'pattern' => 'premium.*', 'label' => __('Premium')],
                         ['route' => 'posts.index', 'pattern' => 'posts.*', 'label' => __('Articles')],
                         ['route' => 'assistant', 'pattern' => 'assistant', 'label' => __('Assistant')],
                         ['route' => 'gallery', 'pattern' => 'gallery', 'label' => __('Galerie')],
@@ -118,6 +131,7 @@
                         ['route' => 'faq', 'pattern' => 'faq', 'label' => __('Questions fréquentes')],
                         ['route' => 'support', 'pattern' => 'support', 'label' => __('Support')],
                         ['route' => 'community', 'pattern' => 'community', 'label' => __('Communauté')],
+                        ['route' => 'work-with-us', 'pattern' => 'work-with-us', 'label' => __('Travaillons ensemble')],
                         ['route' => 'contact', 'pattern' => 'contact', 'label' => __('Contact')],
                     ];
                 @endphp
@@ -158,6 +172,10 @@
 
         <flux:sidebar.nav>
             <flux:sidebar.group class="grid">
+                <div class="flex items-center justify-between gap-3 rounded-lg border border-zinc-200/70 bg-white/70 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950/50 mb-2">
+                    <span class="text-xs font-medium text-zinc-600 dark:text-zinc-400">{{ __('Langue') }}</span>
+                    <x-language-switcher />
+                </div>
                 @auth
                     <x-desktop-user-menu />
                 @else
@@ -192,6 +210,9 @@
     <livewire:footer.footer />
 
     <livewire:cookie-consent />
+    @auth
+        <livewire:assistant.floating-coach />
+    @endauth
     <livewire:scroll-to-top />
 
     @persist('toast')

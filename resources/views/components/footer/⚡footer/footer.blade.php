@@ -105,7 +105,7 @@
                     <h3 class="text-sm font-bold uppercase tracking-widest text-zinc-900 dark:text-white">{{ __('Navigation') }}
                     </h3>
                     <nav class="flex flex-col items-start space-y-2.5" aria-label="{{ __('Liens principaux') }}">
-                        @foreach ([['route' => 'home', 'label' => 'Accueil'], ['route' => 'assistant', 'label' => 'Assistant'], ['route' => 'about', 'label' => 'À propos'], ['route' => 'contact', 'label' => 'Contact'], ['route' => 'help.center', 'label' => 'Centre d’aide'], ['route' => 'faq', 'label' => 'FAQ'], ['route' => 'support', 'label' => 'Support'], ['route' => 'community', 'label' => 'Communauté']] as $link)
+                        @foreach ([['route' => 'home', 'label' => 'Accueil'], ['route' => 'gallery', 'label' => 'Galerie'], ['route' => 'assistant', 'label' => 'Assistant'], ['route' => 'about', 'label' => 'À propos'], ['route' => 'work-with-us', 'label' => 'Travaillons ensemble'], ['route' => 'contact', 'label' => 'Contact'], ['route' => 'help.center', 'label' => 'Centre d’aide'], ['route' => 'faq', 'label' => 'FAQ'], ['route' => 'support', 'label' => 'Support'], ['route' => 'community', 'label' => 'Communauté']] as $link)
                             <a href="{{ route($link['route']) }}" wire:navigate
                                 class="group relative flex items-center py-1 text-base text-zinc-600 transition-colors duration-300 hover:text-emerald-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:text-zinc-400 dark:hover:text-emerald-400 rounded-sm">
                                 <span
@@ -126,7 +126,7 @@
                     <h3 class="text-sm font-bold uppercase tracking-widest text-zinc-900 dark:text-white">{{ __('Nos Actions') }}
                     </h3>
                     <nav class="flex flex-col items-start space-y-2.5" aria-label="{{ __('Liens d\'activités') }}">
-                        @foreach ([['route' => 'services.index', 'label' => 'Services'], ['route' => 'projects.index', 'label' => 'Projets'], ['route' => 'formations.index', 'label' => 'Formations'], ['route' => 'skill', 'label' => 'Skills'], ['route' => 'posts.index', 'label' => 'Actualités']] as $link)
+                        @foreach ([['route' => 'services.index', 'label' => 'Services'], ['route' => 'projects.index', 'label' => 'Projets'], ['route' => 'formations.index', 'label' => 'Formations'], ['route' => 'premium.index', 'label' => 'Premium'], ['route' => 'skill', 'label' => 'Compétences'], ['route' => 'posts.index', 'label' => 'Actualités']] as $link)
                             <a href="{{ route($link['route']) }}" wire:navigate
                                 class="group relative flex items-center py-1 text-base text-zinc-600 transition-colors duration-300 hover:text-emerald-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:text-zinc-400 dark:hover:text-emerald-400 rounded-sm">
                                 <span
@@ -160,6 +160,18 @@
                                     class="transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:translate-x-3">{{ $link['label'] }}</span>
                             </a>
                         @endforeach
+                        <button type="button" x-data
+                            x-on:click="window.Livewire?.dispatch('open-cookie-preferences')"
+                            class="group relative flex items-center py-1 text-left text-base text-zinc-600 transition-colors duration-300 hover:text-emerald-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:text-zinc-400 dark:hover:text-emerald-400 rounded-sm">
+                            <span
+                                class="absolute -left-4 opacity-0 scale-50 -rotate-90 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:opacity-100 group-hover:scale-100 group-hover:rotate-0 group-hover:left-0 text-emerald-500">
+                                <svg aria-hidden="true" class="size-2" viewBox="0 0 8 8" fill="none">
+                                    <path d="M4 0L8 4L4 8L0 4L4 0Z" class="fill-current" />
+                                </svg>
+                            </span>
+                            <span
+                                class="transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:translate-x-3">{{ __('Préférences cookies') }}</span>
+                        </button>
                     </nav>
                 </div>
             </div>

@@ -32,6 +32,8 @@ document.addEventListener("alpine:init", () => {
         chartObserver: null,
         themeObserver: null,
         resizeObserver: null,
+        scrollHandler: null,
+        tooltipElement: null,
         lastHeight: null,
 
         init() {
@@ -45,6 +47,9 @@ document.addEventListener("alpine:init", () => {
 
             this.resizeObserver = new ResizeObserver(() => this.resizeChart());
             this.resizeObserver.observe(this.$el);
+
+            this.scrollHandler = () => this.hideTooltip();
+            window.addEventListener("scroll", this.scrollHandler, { passive: true, capture: true });
         },
 
         async render(retry = 0, isVisible = false) {
@@ -117,6 +122,17 @@ document.addEventListener("alpine:init", () => {
                     animations: { enabled: false },
                     redrawOnParentResize: true,
                     redrawOnWindowResize: true,
+                    events: {
+                        dataPointMouseEnter(event, _chartContext, config) {
+                            component.showTooltip(event, config.seriesIndex, config.dataPointIndex);
+                        },
+                        dataPointMouseLeave() {
+                            component.hideTooltip();
+                        },
+                        mouseLeave() {
+                            component.hideTooltip();
+                        },
+                    },
                 },
                 theme: { mode: theme.mode },
                 dataLabels: { enabled: false },
@@ -165,64 +181,111 @@ document.addEventListener("alpine:init", () => {
                 },
                 legend: { show: false },
                 tooltip: {
-                    enabled: true,
-                    followCursor: false,
-                    fixed: {
-                        enabled: true,
-                        position: "topRight",
-                        offsetX: -8,
-                        offsetY: 8,
-                    },
-                    custom({ seriesIndex, dataPointIndex }) {
-                        const activity = component.chartData.series[seriesIndex]?.data[dataPointIndex]?.activity;
-
-                        if (!activity) return "";
-
-                        const tooltipTheme = component.theme();
-                        const title = escapeHtml(activity.dateLabel);
-
-                        if (!activity.inYear) {
-                            return `<div style="width:228px;max-width:calc(100vw - 24px);padding:10px 11px;border:1px solid ${tooltipTheme.border};border-radius:12px;background:${tooltipTheme.background};color:${tooltipTheme.text};font:500 11px/1.45 system-ui,sans-serif"><strong>${title}</strong><div style="margin-top:4px;color:${tooltipTheme.text}">En dehors de l’année sélectionnée</div></div>`;
-                        }
-
-                        const checkIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.5 2.2 2.2 4.8-5"></path></svg>';
-                        const retryIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"></path><path d="M4.9 16a8 8 0 0 0 13.2 1.5L20 12M4 12l1.9-5.5A8 8 0 0 1 18.6 8"></path></svg>';
-                        const totalIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 4.5V3h6v1.5M9 13l2 2 4-4"></path></svg>';
-                        const rows = [
-                            {
-                                label: "Notes publiées",
-                                count: activity.gradedCount,
-                                icon: checkIcon,
-                                color: component.isDarkTheme() ? "#34d399" : "#047857",
-                            },
-                            {
-                                label: "Reprises demandées",
-                                count: activity.reworkCount,
-                                icon: retryIcon,
-                                color: component.isDarkTheme() ? "#fbbf24" : "#b45309",
-                            },
-                            {
-                                label: "Total des corrections",
-                                count: activity.count,
-                                icon: totalIcon,
-                                color: component.isDarkTheme() ? "#a4b8b0" : "#587068",
-                            },
-                        ];
-                        const rowsMarkup = rows.map((row) => {
-                            const count = new Intl.NumberFormat("fr-FR").format(row.count);
-                            const background = row.color + "18";
-
-                            return `<div style="display:flex;min-width:0;flex-direction:column;align-items:center;gap:5px;border:1px solid ${tooltipTheme.border};border-radius:9px;padding:7px 4px;text-align:center"><span style="display:flex;align-items:center;gap:5px"><span style="display:grid;width:22px;height:22px;place-items:center;border-radius:7px;background:${background};color:${row.color}">${row.icon}</span><strong style="color:${row.color};font-size:12px">${count}</strong></span><span style="color:${tooltipTheme.text};font-size:9px;font-weight:600;line-height:1.25">${row.label}</span></div>`;
-                        }).join("");
-
-                        return `<div style="box-sizing:border-box;width:228px;max-width:calc(100vw - 24px);white-space:normal;padding:10px;border:1px solid ${tooltipTheme.border};border-radius:12px;background:${tooltipTheme.background};box-shadow:0 8px 22px rgba(0,0,0,.15);color:${tooltipTheme.text};font:500 11px/1.45 system-ui,sans-serif"><strong style="display:block;padding:0 2px 7px;border-bottom:1px solid ${tooltipTheme.border};font-size:12px;font-weight:700">${title}</strong><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding-top:8px">${rowsMarkup}</div></div>`;
-                    },
+                    enabled: false,
                 },
                 states: {
-                    hover: { filter: { type: "none" } },
+                    hover: { filter: { type: "darken", value: 0.14 } },
                     active: { filter: { type: "none" } },
                 },
             };
+        },
+
+        ensureTooltipElement() {
+            if (this.tooltipElement && document.body.contains(this.tooltipElement)) {
+                return this.tooltipElement;
+            }
+
+            const el = document.createElement("div");
+            el.setAttribute("role", "tooltip");
+            el.style.cssText = "position:fixed;top:0;left:0;z-index:9999;pointer-events:none;opacity:0;visibility:hidden;transition:opacity 90ms ease-out;transform:translate3d(0,0,0);will-change:transform,opacity;";
+            document.body.appendChild(el);
+            this.tooltipElement = el;
+
+            return el;
+        },
+
+        buildTooltipMarkup(activity) {
+            const tooltipTheme = this.theme();
+            const title = escapeHtml(activity.dateLabel);
+
+            if (!activity.inYear) {
+                return `<div style="position:relative;width:220px;max-width:calc(100vw - 24px);padding:9px 11px;border:1px solid ${tooltipTheme.border};border-radius:10px;background:${tooltipTheme.background};box-shadow:0 10px 26px rgba(0,0,0,.22);color:${tooltipTheme.text};font:500 11px/1.45 system-ui,sans-serif"><strong style="display:block;font-size:11.5px;color:${this.isDarkTheme() ? "#ecfdf5" : "#064e3b"}">${title}</strong><div style="margin-top:3px;color:${tooltipTheme.text}">En dehors de l’année sélectionnée</div></div>`;
+            }
+
+            const checkIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.5 2.2 2.2 4.8-5"></path></svg>';
+            const retryIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"></path><path d="M4.9 16a8 8 0 0 0 13.2 1.5L20 12M4 12l1.9-5.5A8 8 0 0 1 18.6 8"></path></svg>';
+            const totalIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 4.5V3h6v1.5M9 13l2 2 4-4"></path></svg>';
+            const rows = [
+                {
+                    label: "Notes publiées",
+                    count: activity.gradedCount,
+                    icon: checkIcon,
+                    color: this.isDarkTheme() ? "#34d399" : "#047857",
+                },
+                {
+                    label: "Reprises",
+                    count: activity.reworkCount,
+                    icon: retryIcon,
+                    color: this.isDarkTheme() ? "#fbbf24" : "#b45309",
+                },
+                {
+                    label: "Total",
+                    count: activity.count,
+                    icon: totalIcon,
+                    color: this.isDarkTheme() ? "#a4b8b0" : "#587068",
+                },
+            ];
+            const rowsMarkup = rows.map((row) => {
+                const count = new Intl.NumberFormat("fr-FR").format(row.count);
+                const background = row.color + "18";
+
+                return `<div style="display:flex;min-width:0;flex-direction:column;align-items:center;gap:4px;border:1px solid ${tooltipTheme.border};border-radius:8px;padding:6px 4px;text-align:center"><span style="display:flex;align-items:center;gap:4px"><span style="display:grid;width:20px;height:20px;place-items:center;border-radius:6px;background:${background};color:${row.color}">${row.icon}</span><strong style="color:${row.color};font-size:12px">${count}</strong></span><span style="color:${tooltipTheme.text};font-size:9px;font-weight:600;line-height:1.2">${row.label}</span></div>`;
+            }).join("");
+
+            return `<div style="box-sizing:border-box;width:236px;max-width:calc(100vw - 24px);white-space:normal;padding:9px 10px;border:1px solid ${tooltipTheme.border};border-radius:10px;background:${tooltipTheme.background};box-shadow:0 12px 28px rgba(0,0,0,.22);color:${tooltipTheme.text};font:500 11px/1.45 system-ui,sans-serif"><strong style="display:block;padding:0 2px 6px;border-bottom:1px solid ${tooltipTheme.border};font-size:11.5px;font-weight:700;color:${this.isDarkTheme() ? "#ecfdf5" : "#064e3b"}">${title}</strong><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding-top:7px">${rowsMarkup}</div></div>`;
+        },
+
+        showTooltip(event, seriesIndex, dataPointIndex) {
+            const activity = this.chartData.series[seriesIndex]?.data[dataPointIndex]?.activity;
+            if (!activity) {
+                this.hideTooltip();
+
+                return;
+            }
+
+            const tooltip = this.ensureTooltipElement();
+            tooltip.innerHTML = this.buildTooltipMarkup(activity);
+            tooltip.style.visibility = "hidden";
+            tooltip.style.opacity = "0";
+
+            const targetRect = event?.target?.getBoundingClientRect
+                ? event.target.getBoundingClientRect()
+                : { left: event?.clientX ?? 0, right: event?.clientX ?? 0, top: event?.clientY ?? 0, bottom: event?.clientY ?? 0, width: 12, height: 12 };
+            const tipRect = tooltip.getBoundingClientRect();
+
+            const margin = 12;
+            const gap = 10;
+            const centerX = targetRect.left + (targetRect.width / 2);
+            const clampedLeft = Math.max(
+                margin,
+                Math.min(window.innerWidth - tipRect.width - margin, centerX - (tipRect.width / 2)),
+            );
+
+            let top = targetRect.top - tipRect.height - gap;
+            if (top < margin) {
+                top = Math.min(window.innerHeight - tipRect.height - margin, targetRect.bottom + gap);
+            }
+
+            tooltip.style.transform = `translate3d(${Math.round(clampedLeft)}px, ${Math.round(top)}px, 0)`;
+            tooltip.style.visibility = "visible";
+            tooltip.style.opacity = "1";
+        },
+
+        hideTooltip() {
+            if (!this.tooltipElement) return;
+
+            this.tooltipElement.style.opacity = "0";
+            this.tooltipElement.style.visibility = "hidden";
         },
 
         theme() {
@@ -285,6 +348,12 @@ document.addEventListener("alpine:init", () => {
             this.chartObserver?.disconnect();
             this.themeObserver?.disconnect();
             this.resizeObserver?.disconnect();
+            if (this.scrollHandler) {
+                window.removeEventListener("scroll", this.scrollHandler, { capture: true });
+                this.scrollHandler = null;
+            }
+            this.tooltipElement?.remove();
+            this.tooltipElement = null;
             this.chart?.destroy();
             this.chart = null;
         },

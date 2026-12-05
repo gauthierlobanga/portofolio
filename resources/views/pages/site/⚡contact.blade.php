@@ -73,9 +73,12 @@ new #[Layout('layouts::main')] class extends Component
 
     public bool $ticketLookupSucceeded = false;
 
-    public function mount(): void
+    /** @var array{reference: string, status: string, status_label: string, step: int, created_at: string, answered_at: ?string}|null */
+    public ?array $ticketLookupDetails = null;
+
+    public function mount(bool $support = false): void
     {
-        $this->supportMode = request()->routeIs('support');
+        $this->supportMode = $support || request()->routeIs('support');
 
         if ($this->supportMode) {
             $this->sujet = 'Support technique';
@@ -296,7 +299,9 @@ new #[Layout('layouts::main')] class extends Component
 
         if (! $contact instanceof Contact || $contact->status === Contact::STATUS_SPAM) {
             $this->ticketLookupSucceeded = false;
+            $this->ticketLookupDetails = null;
             $this->ticketLookupMessage = 'Aucune demande correspondante. Vérifiez la référence et l’adresse e-mail.';
+            $this->reset(['ticketNumber', 'ticketEmail']);
 
             return;
         }
@@ -308,6 +313,25 @@ new #[Layout('layouts::main')] class extends Component
             Contact::STATUS_ARCHIVE => 'Cette demande est clôturée.',
             default => 'Votre demande a été enregistrée. L’équipe vous recontactera par e-mail.',
         };
+        $this->ticketLookupDetails = [
+            'reference' => strtoupper(substr((string) $contact->getKey(), 0, 8)),
+            'status' => (string) $contact->status,
+            'status_label' => match ($contact->status) {
+                Contact::STATUS_LU => __('En cours d’examen'),
+                Contact::STATUS_REPONDU => __('Réponse envoyée'),
+                Contact::STATUS_ARCHIVE => __('Clôturée'),
+                default => __('Enregistrée'),
+            },
+            'step' => match ($contact->status) {
+                Contact::STATUS_LU => 2,
+                Contact::STATUS_REPONDU, Contact::STATUS_ARCHIVE => 3,
+                default => 1,
+            },
+            'created_at' => $contact->created_at?->translatedFormat('d M Y · H:i') ?? '',
+            'answered_at' => $contact->repondu_at?->translatedFormat('d M Y · H:i'),
+        ];
+
+        $this->reset(['ticketNumber', 'ticketEmail']);
     }
 
     private function categoryForSubject(string $subject, bool $supportMode = false): string
@@ -481,7 +505,36 @@ new #[Layout('layouts::main')] class extends Component
                     <button type="submit" wire:loading.attr="disabled" wire:target="lookupTicket" class="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60">{{ __('Suivre') }}</button>
                 </form>
                 @if ($ticketLookupMessage !== '')
-                    <p role="status" class="mt-4 rounded-xl px-4 py-3 text-sm leading-6 {{ $ticketLookupSucceeded ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200' : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200' }}">{{ $ticketLookupMessage }}</p>
+                    <div role="status" class="mt-4 rounded-2xl border p-4 text-sm leading-6 {{ $ticketLookupSucceeded ? 'border-emerald-200/80 bg-emerald-50/70 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-100' : 'border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-200' }}">
+                        @if ($ticketLookupSucceeded && is_array($ticketLookupDetails))
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="font-mono text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                                    #{{ $ticketLookupDetails['reference'] }}
+                                </span>
+                                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200">
+                                    {{ $ticketLookupDetails['status_label'] }}
+                                </span>
+                            </div>
+
+                            <div class="mt-3 grid grid-cols-3 gap-1.5" aria-hidden="true">
+                                <div class="h-1.5 rounded-full {{ $ticketLookupDetails['step'] >= 1 ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-zinc-200 dark:bg-zinc-700' }}"></div>
+                                <div class="h-1.5 rounded-full {{ $ticketLookupDetails['step'] >= 2 ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-zinc-200 dark:bg-zinc-700' }}"></div>
+                                <div class="h-1.5 rounded-full {{ $ticketLookupDetails['step'] >= 3 ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-zinc-200 dark:bg-zinc-700' }}"></div>
+                            </div>
+
+                            <p class="mt-3">{{ $ticketLookupMessage }}</p>
+                            @if ($ticketLookupDetails['created_at'] !== '')
+                                <p class="mt-2 text-xs text-emerald-800/75 dark:text-emerald-300/75">
+                                    {{ __('Créé le') }} {{ $ticketLookupDetails['created_at'] }}
+                                    @if ($ticketLookupDetails['answered_at'])
+                                        · {{ __('Répondu le') }} {{ $ticketLookupDetails['answered_at'] }}
+                                    @endif
+                                </p>
+                            @endif
+                        @else
+                            <p>{{ $ticketLookupMessage }}</p>
+                        @endif
+                    </div>
                 @endif
             </div>
         @endif

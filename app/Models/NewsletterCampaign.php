@@ -268,27 +268,57 @@ class NewsletterCampaign extends Model
     }
 
     /**
+     * Build the subscriber query matching this campaign's target segments.
+     *
+     * @return Builder<Newsletter>
+     */
+    public function targetSubscribersQuery(): Builder
+    {
+        $query = Newsletter::actifs();
+
+        $segments = is_array($this->segments_cibles) ? $this->segments_cibles : [];
+        $categories = array_values(array_filter(
+            is_array($segments['categories'] ?? null) ? $segments['categories'] : [],
+            fn ($value): bool => is_string($value) && $value !== ''
+        ));
+
+        if ($categories !== []) {
+            $query->where(function (Builder $categoryQuery) use ($categories): void {
+                foreach ($categories as $category) {
+                    $categoryQuery->orWhereJsonContains('preferences->categories', $category);
+                }
+            });
+        }
+
+        $frequence = $segments['frequence'] ?? null;
+        if (is_string($frequence) && $frequence !== '' && $frequence !== 'toutes') {
+            $query->where('preferences->frequence', $frequence);
+        }
+
+        if (! empty($segments['date_inscription_min'])) {
+            $query->whereDate('created_at', '>=', $segments['date_inscription_min']);
+        }
+
+        if (! empty($segments['date_inscription_max'])) {
+            $query->whereDate('created_at', '<=', $segments['date_inscription_max']);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Estimate matching active confirmed recipients for this campaign.
+     */
+    public function estimatedRecipientsCount(): int
+    {
+        return $this->targetSubscribersQuery()->count();
+    }
+
+    /**
      * getAbonnesCibles.
      */
     public function getAbonnesCibles(): Collection
     {
-        $query = Newsletter::actifs();
-
-        $segments = $this->segments_cibles ?? [];
-
-        if (! empty($segments['categories'])) {
-            // Filtrer par catégories d'intérêt
-            $query->whereJsonContains('preferences->categories', $segments['categories']);
-        }
-
-        if (! empty($segments['date_inscription_min'])) {
-            $query->where('created_at', '>=', $segments['date_inscription_min']);
-        }
-
-        if (! empty($segments['date_inscription_max'])) {
-            $query->where('created_at', '<=', $segments['date_inscription_max']);
-        }
-
-        return $query->get();
+        return $this->targetSubscribersQuery()->get();
     }
 }

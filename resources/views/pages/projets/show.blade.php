@@ -177,8 +177,8 @@ new #[Layout('layouts::main')] class extends Component
     </div>
 
     {{-- Hero éditorial du projet --}}
-    <section wire:cloak x-data="projectShowHeroReveal()" class="relative isolate min-h-[27rem] overflow-hidden border-b border-emerald-950/10 bg-[#f4faf7] sm:min-h-[29rem] lg:min-h-[30rem] dark:border-zinc-800 dark:bg-[#06100d]">
-        <div x-ref="bg" aria-hidden="true" class="absolute inset-0 overflow-hidden bg-gradient-to-br from-emerald-50 via-[#f4faf7] to-emerald-100/70 dark:from-zinc-950 dark:via-slate-950 dark:to-emerald-950/80">
+    <section class="relative isolate min-h-[27rem] overflow-hidden border-b border-emerald-950/10 bg-[#f4faf7] sm:min-h-[29rem] lg:min-h-[30rem] dark:border-zinc-800 dark:bg-[#06100d]">
+        <div aria-hidden="true" class="absolute inset-0 overflow-hidden bg-gradient-to-br from-emerald-50 via-[#f4faf7] to-emerald-100/70 dark:from-zinc-950 dark:via-slate-950 dark:to-emerald-950/80">
             @if ($project->getFirstMediaUrl('cover'))
                 <img src="{{ $project->getFirstMediaUrl('cover') }}" alt="" class="absolute inset-y-0 right-0 h-full w-full object-contain object-right opacity-60 brightness-110 saturate-90 dark:opacity-35 dark:brightness-100 dark:saturate-100 sm:w-[82%] sm:opacity-70 dark:sm:opacity-55 lg:w-[68%]" loading="eager" fetchpriority="high">
             @else
@@ -196,7 +196,7 @@ new #[Layout('layouts::main')] class extends Component
                 {{-- Contenu (Gauche) --}}
                 <div class="flex max-w-3xl flex-col items-start text-left lg:col-span-7">
                     {{-- Badges --}}
-                    <div x-ref="badges" class="mb-4 flex flex-wrap items-center gap-2">
+                    <div class="mb-4 flex flex-wrap items-center gap-2">
                         <span class="inline-flex items-center gap-2 rounded-full border border-emerald-800/15 bg-white/75 px-3 py-1.5 text-xs font-semibold text-emerald-900 shadow-sm backdrop-blur-sm dark:border-emerald-300/25 dark:bg-emerald-300/10 dark:text-emerald-100">
                             <span class="size-1.5 rounded-full bg-emerald-700 dark:bg-emerald-300"></span>
                             {{ $project->status === 'completed' ? 'Terminé' : ($project->status === 'ongoing' ? 'En cours' : 'Planifié') }}
@@ -225,12 +225,12 @@ new #[Layout('layouts::main')] class extends Component
                     </div>
 
                     {{-- Titre --}}
-                    <h1 x-ref="title" class="max-w-3xl text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-zinc-950 sm:text-5xl lg:text-[3.5rem] dark:text-white">
+                    <h1 class="max-w-3xl text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-zinc-950 sm:text-5xl lg:text-[3.5rem] dark:text-white">
                         {{ $project->title }}
                     </h1>
 
                     {{-- Sous-titre --}}
-                    <div x-ref="subtitle" class="mt-4 max-w-2xl">
+                    <div class="mt-4 max-w-2xl">
                         @if ($project->excerpt)
                             <div class="fi-prose text-zinc-700 dark:text-zinc-300">{!! $project->renderRichContent('excerpt') !!}</div>
                         @else

@@ -541,9 +541,13 @@ new #[Title('Mes favoris')] #[Layout('layouts::app.sidebar')] class extends Comp
                 @endif
             </div>
         @else
-            <div class="grid gap-4 {{ $viewMode === 'grid' ? 'sm:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1' }}">
+            <div wire:key="favorites-collection-{{ $viewMode }}"
+                x-init="window.autoAnimate && window.autoAnimate($el, { duration: 220, easing: 'ease-out' })"
+                wire:loading.class="opacity-70 transition-opacity duration-200"
+                wire:target="viewMode,contentType,collectionFilter,sortOrder"
+                class="grid gap-4 transition-all duration-200 {{ $viewMode === 'grid' ? 'sm:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1' }}">
                 @foreach ($favorites as $favorite)
-                    <article wire:key="favorite-{{ $favorite['type'] }}-{{ $favorite['id'] }}" class="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#cfe3dc] bg-white shadow-sm shadow-emerald-950/[0.025] dark:border-[#1a332c] dark:bg-[#0c1815] {{ $viewMode === 'list' ? 'sm:flex-row' : '' }}">
+                    <article wire:key="favorite-{{ $favorite['type'] }}-{{ $favorite['id'] }}" class="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#cfe3dc]/80 bg-white transition-all duration-200 dark:border-[#1a332c]/80 dark:bg-[#0c1815] {{ $viewMode === 'list' ? 'sm:flex-row' : '' }}">
                         <a href="{{ $favorite['url'] }}" wire:navigate class="relative block aspect-[16/9] shrink-0 overflow-hidden bg-[#eaf5f1] dark:bg-[#12251f] {{ $viewMode === 'list' ? 'sm:aspect-auto sm:w-64' : '' }}">
                             @if ($favorite['image'])
                                 <img src="{{ $favorite['image'] }}" alt="" loading="lazy" decoding="async" class="size-full object-cover" />

@@ -1882,6 +1882,191 @@ document.addEventListener("alpine:init", () => {
                 );
         },
     }));
+
+    Alpine.data("googleAgendaBoard", () => ({
+        events: [],
+        view: "month",
+        weekStartsOn: 1,
+        dayStartHour: 8,
+        dayEndHour: 20,
+        activeType: "all",
+        cursorIso: "",
+        selectedIso: "",
+        selectedEvent: null,
+        categories: [
+            { key: "mentorat", label: "Mentorat", dot: "bg-violet-500" },
+            { key: "atelier", label: "Atelier", dot: "bg-amber-500" },
+            { key: "visioconference", label: "Visio", dot: "bg-sky-500" },
+            { key: "presentation", label: "Présentation", dot: "bg-rose-500" },
+            { key: "formation", label: "Formation", dot: "bg-emerald-500" },
+        ],
+
+        init() {
+            const raw = this.$el?.dataset?.calendarConfig;
+            if (raw) {
+                try {
+                    const cfg = JSON.parse(raw);
+                    this.events = Array.isArray(cfg.events) ? cfg.events : [];
+                    this.view = cfg.initialView || "month";
+                    this.weekStartsOn = Number(cfg.weekStartsOn ?? 1);
+                    this.dayStartHour = Number(cfg.dayStartHour ?? 8);
+                    this.dayEndHour = Number(cfg.dayEndHour ?? 20);
+                } catch {}
+            }
+
+            const today = this.toIso(new Date());
+            this.cursorIso = today;
+            this.selectedIso = today;
+        },
+
+        toIso(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, "0");
+            const d = String(date.getDate()).padStart(2, "0");
+            return `${y}-${m}-${d}`;
+        },
+
+        fromIso(iso) {
+            const parts = String(iso || "").split("-").map(Number);
+            if (parts.length !== 3 || parts.some(Number.isNaN)) {
+                return new Date();
+            }
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        },
+
+        goToday() {
+            const today = this.toIso(new Date());
+            this.cursorIso = today;
+            this.selectedIso = today;
+        },
+
+        navigate(delta) {
+            const d = this.fromIso(this.cursorIso);
+            if (this.view === "week") {
+                d.setDate(d.getDate() + delta * 7);
+            } else {
+                d.setMonth(d.getMonth() + delta);
+            }
+            this.cursorIso = this.toIso(d);
+        },
+
+        selectDate(iso) {
+            this.selectedIso = iso;
+            this.selectedEvent = null;
+        },
+
+        openEvent(ev) {
+            this.selectedEvent = ev;
+            if (ev?.dateIso) {
+                this.selectedIso = ev.dateIso;
+            }
+        },
+
+        get filteredEvents() {
+            if (this.activeType === "all") return this.events;
+            return this.events.filter((e) => e.type === this.activeType);
+        },
+
+        eventsForDate(iso) {
+            return this.filteredEvents.filter((e) => e.dateIso === iso);
+        },
+
+        eventsForDateAndHour(iso, hour) {
+            return this.filteredEvents.filter(
+                (e) => e.dateIso === iso && Number(e.hour) === Number(hour),
+            );
+        },
+
+        get periodTitle() {
+            const d = this.fromIso(this.cursorIso);
+            return new Intl.DateTimeFormat("fr-FR", {
+                month: "long",
+                year: "numeric",
+            }).format(d);
+        },
+
+        get selectedDateFormatted() {
+            const d = this.fromIso(this.selectedIso);
+            return new Intl.DateTimeFormat("fr-FR", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+            }).format(d);
+        },
+
+        get weekdayHeaders() {
+            return this.weekStartsOn === 0
+                ? ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"]
+                : ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+        },
+
+        get hourSlots() {
+            const hours = [];
+            for (let h = this.dayStartHour; h <= this.dayEndHour; h++) {
+                hours.push(h);
+            }
+            return hours;
+        },
+
+        get weekDays() {
+            const base = this.fromIso(this.cursorIso);
+            const day = base.getDay();
+            const diff =
+                this.weekStartsOn === 0
+                    ? -day
+                    : day === 0
+                      ? -6
+                      : 1 - day;
+            const start = new Date(base);
+            start.setDate(base.getDate() + diff);
+            const todayIso = this.toIso(new Date());
+            const days = [];
+            for (let i = 0; i < 7; i++) {
+                const cur = new Date(start);
+                cur.setDate(start.getDate() + i);
+                const iso = this.toIso(cur);
+                days.push({
+                    iso,
+                    day: cur.getDate(),
+                    shortName: new Intl.DateTimeFormat("fr-FR", {
+                        weekday: "short",
+                    }).format(cur),
+                    isToday: iso === todayIso,
+                });
+            }
+            return days;
+        },
+
+        get monthCells() {
+            const current = this.fromIso(this.cursorIso);
+            const year = current.getFullYear();
+            const month = current.getMonth();
+            const firstOfMonth = new Date(year, month, 1);
+            const startDay = firstOfMonth.getDay();
+            const offset =
+                this.weekStartsOn === 0
+                    ? startDay
+                    : startDay === 0
+                      ? 6
+                      : startDay - 1;
+            const gridStart = new Date(year, month, 1 - offset);
+            const todayIso = this.toIso(new Date());
+            const cells = [];
+
+            for (let i = 0; i < 42; i++) {
+                const cellDate = new Date(gridStart);
+                cellDate.setDate(gridStart.getDate() + i);
+                const iso = this.toIso(cellDate);
+                cells.push({
+                    iso,
+                    day: cellDate.getDate(),
+                    inMonth: cellDate.getMonth() === month,
+                    isToday: iso === todayIso,
+                });
+            }
+            return cells;
+        },
+    }));
 });
 
 // ---------- Cookie Consent (Alpine data global) ----------
@@ -2021,7 +2206,7 @@ const registerCookieConsentAlpineData = () => {
 
 registerCookieConsentAlpineData();
 
-// ---------- Global Pro Animations (Filament style) ----------
+// ---------- Scoped Hero Animations (opt-in only, no global card hijacking) ----------
 const initGlobalAnimations = () => {
     if (document.querySelector("[data-no-global-animations]")) return;
 
@@ -2032,106 +2217,34 @@ const initGlobalAnimations = () => {
     if (
         typeof window.gsap === "undefined" ||
         typeof window.ScrollTrigger === "undefined"
-    )
+    ) {
         return;
+    }
 
-    window.ScrollTrigger.refresh();
+    const heroBlocks = window.gsap.utils
+        .toArray(".gsap-hero-reveal")
+        .filter((block) => !block.dataset.gsapAnimated && !block.closest(".no-animate"));
 
-    // 1. Titres avec SplitText
-    const headings = window.gsap.utils.toArray(
-        "main h1, main h2, main h3, .prose h1, .prose h2, .prose h3",
-    );
-    headings.forEach((heading) => {
-        if (heading.dataset.gsapAnimated || heading.closest(".no-animate"))
-            return;
-        heading.dataset.gsapAnimated = "true";
+    if (!heroBlocks.length) {
+        return;
+    }
 
-        try {
-            const split = new window.SplitText(heading, {
-                type: "words,lines",
-            });
-            const splitWords =
-                split && split.words
-                    ? window.gsap.utils.toArray(split.words)
-                    : [];
-            if (!splitWords.length) {
-                if (typeof split.revert === "function") split.revert();
-                return;
-            }
-            safeGsapFromTo(
-                splitWords,
-                { opacity: 0, y: 20, rotateX: -20 },
-                {
-                    opacity: 1,
-                    y: 0,
-                    rotateX: 0,
-                    duration: 0.8,
-                    stagger: 0.03,
-                    ease: "power3.out",
-                    scrollTrigger: {
-                        trigger: heading,
-                        start: "top 92%",
-                        once: true,
-                    },
-                },
-            );
-        } catch (e) {
-            console.warn("SplitText animation failed on heading", e);
-        }
-    });
-
-    // 2. Content blocks batch fade-up
-    const contentBlocks = window.gsap.utils.toArray(
-        "main p, main img, main ul, .flux-card, .prose > div, article, .rounded-3xl, .gsap-reveal",
-    );
-    const blocksToAnimate = contentBlocks.filter((block) => {
-        if (
-            block.dataset.gsapAnimated ||
-            block.closest(".no-animate") ||
-            block.closest('[x-data="cookieConsent()"]') ||
-            block.closest("header") ||
-            block.closest("nav")
-        ) {
-            return false;
-        }
-        return true;
-    });
-    blocksToAnimate.forEach((block) => {
+    heroBlocks.forEach((block) => {
         block.dataset.gsapAnimated = "true";
     });
 
-    window.ScrollTrigger.batch(blocksToAnimate, {
-        start: "top 92%",
-        once: true,
-        onEnter: (batch) => {
-            const items = window.gsap.utils.toArray(batch);
-            if (!items.length) return;
-            safeGsapFromTo(
-                items,
-                { opacity: 0, y: 30, scale: 0.98 },
-                {
-                    opacity: 1,
-                    y: 0,
-                    scale: 1,
-                    stagger: 0.08,
-                    duration: 0.8,
-                    ease: "power3.out",
-                    overwrite: true,
-                },
-            );
+    safeGsapFromTo(
+        heroBlocks,
+        { opacity: 0, y: 14 },
+        {
+            opacity: 1,
+            y: 0,
+            duration: 0.45,
+            stagger: 0.06,
+            ease: "power2.out",
+            overwrite: true,
         },
-    });
-
-    // 3. Page load fade-in
-    const mainContainer = document.querySelector(".flex-1");
-    if (mainContainer && !mainContainer.dataset.pageAnimated) {
-        mainContainer.dataset.pageAnimated = "true";
-        window.gsap.fromTo(
-            mainContainer,
-            { opacity: 0, y: 15 },
-            { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", delay: 0.1 },
-        );
-    }
+    );
 };
 
 const initAnchorSmoothScroll = () => {
@@ -2191,3 +2304,9 @@ if (
  */
 
 import './echo';
+
+if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+}

@@ -2,6 +2,9 @@
 
 namespace App\Filament\Resources\NewsletterCampaigns\Tables;
 
+use App\Jobs\DispatchNewsletterCampaignJob;
+use App\Mail\NewsletterCampaignMail;
+use App\Models\Newsletter;
 use App\Models\NewsletterCampaign;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -11,6 +14,9 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Support\Enums\IconSize;
 use Filament\Support\Enums\Size;
 use Filament\Tables\Columns\TextColumn;
@@ -18,6 +24,7 @@ use Filament\Tables\Enums\PaginationMode;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Mail;
 
 class NewsletterCampaignsTable
 {
@@ -141,6 +148,103 @@ class NewsletterCampaignsTable
                     EditAction::make()
                         ->iconSize(IconSize::Medium)
                         ->color('gray'),
+
+                    Action::make('send_test')
+                        ->label('Envoyer un test')
+                        ->icon('heroicon-m-beaker')
+                        ->color('info')
+                        ->schema([
+                            TextInput::make('test_email')
+                                ->label('Adresse email de test')
+                                ->email()
+                                ->required()
+                                ->default(fn () => auth()->user()?->email),
+                        ])
+                        ->action(function (array $data, NewsletterCampaign $record): void {
+                            $previewSubscriber = new Newsletter([
+                                'email' => $data['test_email'],
+                                'prenom' => auth()->user()?->first_name ?? 'Aperçu',
+                                'token_confirmation' => 'preview-test-token',
+                            ]);
+
+                            Mail::to($data['test_email'])->send(new NewsletterCampaignMail($record, $previewSubscriber));
+
+                            Notification::make()
+                                ->title('Email de test envoyé')
+                                ->body("Un aperçu a été envoyé à {$data['test_email']}.")
+                                ->success()
+                                ->send();
+                        }),
+
+                    Action::make('send_now')
+                        ->label('Envoyer maintenant')
+                        ->icon('heroicon-m-paper-airplane')
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->modalHeading('Diffuser la campagne maintenant ?')
+                        ->modalDescription(fn (NewsletterCampaign $record): string => 'Cette campagne sera envoyée à '.$record->estimatedRecipientsCount().' abonné(s) actif(s) correspondant aux segments.')
+                        ->visible(fn (NewsletterCampaign $record): bool => in_array($record->status, [
+                            NewsletterCampaign::STATUS_BROUILLON,
+                            NewsletterCampaign::STATUS_PROGRAMME,
+                        ], true))
+                        ->action(function (NewsletterCampaign $record): void {
+                            DispatchNewsletterCampaignJob::dispatch((string) $record->getKey());
+
+                            Notification::make()
+                                ->title('Campagne mise en file d’envoi')
+                                ->success()
+                                ->send();
+                        }),
+
+                    Action::make('schedule')
+                        ->label('Programmer')
+                        ->icon('heroicon-m-clock')
+                        ->color('warning')
+                        ->schema([
+                            DateTimePicker::make('scheduled_at')
+                                ->label('Date et heure d’envoi')
+                                ->required()
+                                ->minDate(now())
+                                ->native(false),
+                        ])
+                        ->visible(fn (NewsletterCampaign $record): bool => in_array($record->status, [
+                            NewsletterCampaign::STATUS_BROUILLON,
+                            NewsletterCampaign::STATUS_PROGRAMME,
+                        ], true))
+                        ->action(function (array $data, NewsletterCampaign $record): void {
+                            $record->programmer(new \DateTime((string) $data['scheduled_at']));
+
+                            Notification::make()
+                                ->title('Campagne programmée')
+                                ->success()
+                                ->send();
+                        }),
+
+                    Action::make('duplicate')
+                        ->label('Dupliquer')
+                        ->icon('heroicon-m-document-duplicate')
+                        ->color('gray')
+                        ->action(function (NewsletterCampaign $record): void {
+                            $copy = $record->replicate([
+                                'status',
+                                'scheduled_at',
+                                'sent_at',
+                                'total_envoyes',
+                                'total_ouverts',
+                                'total_clics',
+                                'total_desabonnements',
+                                'statistiques',
+                            ]);
+                            $copy->titre = $record->titre.' (copie)';
+                            $copy->status = NewsletterCampaign::STATUS_BROUILLON;
+                            $copy->cree_par = auth()->id() ?? $record->cree_par;
+                            $copy->save();
+
+                            Notification::make()
+                                ->title('Campagne dupliquée en brouillon')
+                                ->success()
+                                ->send();
+                        }),
 
                     Action::make('cancel')
                         ->label('Annuler')

@@ -393,6 +393,10 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
             return false;
         }
 
+        if ($user->hasActivePremiumSubscription()) {
+            return $this->hasPassedAdmissionTest($user);
+        }
+
         return $this->hasPassedAdmissionTest($user)
             && $this->registrations()
                 ->whereBelongsTo($user, 'user')
@@ -408,6 +412,10 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
 
         if (! $this->canAccessLearningContent($user)) {
             return false;
+        }
+
+        if ($user?->hasActivePremiumSubscription()) {
+            return true;
         }
 
         if ((float) ($this->price ?? 0) > 0 || ! $module->is_paid) {

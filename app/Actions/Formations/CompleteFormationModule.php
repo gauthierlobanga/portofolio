@@ -5,10 +5,12 @@ namespace App\Actions\Formations;
 use App\Actions\Analytics\TrackPortfolioEvent;
 use App\Models\FormationModule;
 use App\Models\FormationRegistration;
+use App\Models\RewardTransaction;
 use App\Models\User;
 use App\Models\UserAssessmentAttempt;
 use App\Models\UserModuleProgress;
 use App\Models\UserProjectSubmission;
+use App\Services\RewardService;
 use DateTimeInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -177,6 +179,19 @@ class CompleteFormationModule
             app(TrackPortfolioEvent::class)('module_completed', $result['module'], [
                 'module_number' => $result['module']->sort_order,
             ]);
+
+            $rewardUser = User::query()->find($user->getKey());
+            if ($rewardUser instanceof User) {
+                app(RewardService::class)->awardPoints(
+                    user: $rewardUser,
+                    points: RewardService::POINTS_MODULE_COMPLETED,
+                    actionType: RewardTransaction::ACTION_MODULE_COMPLETED,
+                    description: __('Module terminé : :title', ['title' => $result['module']->title]),
+                    source: $result['module'],
+                    idempotencyKey: 'module_completed:'.$rewardUser->getKey().':'.$result['module']->getKey(),
+                    recordDailyStreak: true,
+                );
+            }
         }
 
         if ($result['progress']->status === 'completed' && $result['registration']) {

@@ -311,9 +311,13 @@ new #[Title('Notifications')] #[Layout('layouts::app.sidebar')] class extends Co
                     <div class="flex items-center justify-between gap-3 text-sm text-[#587068] dark:text-[#8aa39c]"><span>Résultats pour « {{ $search }} »</span><button type="button" wire:click="clearFilters" class="font-semibold text-emerald-800 dark:text-emerald-300">{{ __('Effacer') }}</button></div>
                 @endif
 
-                <div class="space-y-3">
+                <div wire:key="notifications-feed-{{ $filter }}"
+                    x-init="window.autoAnimate && window.autoAnimate($el, { duration: 200, easing: 'ease-out' })"
+                    wire:loading.class="opacity-65 transition-opacity duration-150"
+                    wire:target="setFilter,markAllAsRead,markAsRead,markAsUnread,loadOlder"
+                    class="space-y-3 transition-opacity duration-200">
                     @forelse ($notificationGroups as $groupLabel => $groupNotifications)
-                        <section aria-label="{{ $groupLabel }}" class="space-y-3">
+                        <section wire:key="notification-group-{{ Str::slug($groupLabel) }}" aria-label="{{ $groupLabel }}" class="space-y-3">
                             <h2 class="pt-2 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#71877f] dark:text-[#8aa39c]">{{ $groupLabel }}</h2>
                             @foreach ($groupNotifications as $notification)
                                 @php
@@ -330,7 +334,7 @@ new #[Title('Notifications')] #[Layout('layouts::app.sidebar')] class extends Co
                                         default => 'bell',
                                     };
                                 @endphp
-                                <article wire:key="notification-{{ $notification->id }}" class="flex gap-4 rounded-2xl border p-4 sm:p-5 {{ $notification->read_at ? 'border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]' : 'border-emerald-700/60 bg-emerald-50/50 dark:border-emerald-700/70 dark:bg-[#0d211a]' }}">
+                                <article wire:key="notification-{{ $notification->id }}" class="flex gap-4 rounded-2xl border p-4 transition-all duration-200 sm:p-5 {{ $notification->read_at ? 'border-[#cfe3dc]/80 bg-white dark:border-[#1a332c]/80 dark:bg-[#0c1815]' : 'border-emerald-700/60 bg-emerald-50/50 dark:border-emerald-700/70 dark:bg-[#0d211a]' }}">
                                     <span class="relative grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"><flux:icon :name="$icon" class="size-5" />@if (! $notification->read_at)<span class="absolute -right-1 -top-1 size-2.5 rounded-full bg-emerald-500" aria-label="{{ __('Non lue') }}"></span>@endif</span>
                                     <div class="min-w-0 flex-1">
                                         <div class="flex flex-wrap items-start justify-between gap-2"><h3 class="font-semibold leading-6">{{ $title }}</h3>@if (! $notification->read_at)<span class="size-2.5 rounded-full bg-emerald-500" aria-hidden="true"></span>@endif</div>

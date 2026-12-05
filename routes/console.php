@@ -20,12 +20,19 @@ Schedule::command('app:send-project-deadline-reminders')->dailyAt('08:00')->with
 
 Schedule::command('app:send-learning-lifecycle-reminders')->dailyAt('08:00')->withoutOverlapping();
 
+Schedule::command('app:send-weekly-learning-digest')
+    ->weeklyOn(1, '08:00')
+    ->timezone('Africa/Kinshasa')
+    ->withoutOverlapping();
+
 Schedule::command('app:send-announcement-event-reminders')
     ->dailyAt('08:00')
     ->timezone('Africa/Kinshasa')
     ->withoutOverlapping();
 
 Schedule::command('app:send-active-announcement-notifications')->hourlyAt(15)->withoutOverlapping();
+
+Schedule::command('app:process-newsletter-campaigns')->everyMinute()->withoutOverlapping();
 
 Artisan::command('portfolio:search-index', function (): int {
     try {

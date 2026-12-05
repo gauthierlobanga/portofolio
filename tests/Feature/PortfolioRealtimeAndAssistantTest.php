@@ -191,7 +191,7 @@ it('restricts portfolio analytics to active super administrators', function (): 
     $regularUser = User::factory()->create();
 
     $this->actingAs($regularUser)
-        ->get(route('portfolio-analytics'))
+        ->get(route('trainer.portfolio-analytics'))
         ->assertForbidden();
 
     $admin = User::factory()->create();
@@ -199,14 +199,14 @@ it('restricts portfolio analytics to active super administrators', function (): 
     PortfolioAnalyticsEvent::factory()->create(['event' => 'page_view']);
 
     $this->actingAs($admin)
-        ->get(route('portfolio-analytics'))
+        ->get(route('trainer.portfolio-analytics'))
         ->assertOk()
-        ->assertSee('Analytique du portfolio')
+        ->assertSee('Analytique des formations')
         ->assertSee('Visiteurs pseudonymisés');
 
     $admin->forceFill(['is_active' => false])->save();
 
-    $this->get(route('portfolio-analytics'))->assertForbidden();
+    $this->get(route('trainer.portfolio-analytics'))->assertForbidden();
 });
 
 it('shows visitor-level conversion from formation views to registrations and module completions', function (): void {
@@ -239,7 +239,7 @@ it('shows visitor-level conversion from formation views to registrations and mod
     ]);
 
     $this->actingAs($admin)
-        ->get(route('portfolio-analytics'))
+        ->get(route('trainer.portfolio-analytics'))
         ->assertOk()
         ->assertSee('Parcours formation')
         ->assertSee('Visiteurs des pages de formation')
@@ -285,7 +285,7 @@ it('lets users mark only their own notifications as read', function (): void {
 
     Livewire::actingAs($user)
         ->test('pages::notifications')
-        ->assertSee('Votre boîte de réception')
+        ->assertSee('Votre boîte de notifications')
         ->assertSee('Laravel')
         ->assertDontSee('Confidentiel')
         ->set('filter', 'unread')

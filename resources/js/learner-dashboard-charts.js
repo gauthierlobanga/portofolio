@@ -149,9 +149,9 @@ document.addEventListener("alpine:init", () => {
                         labels: ["Terminés", "En cours", "À démarrer"],
                         datasets: [{
                             data: chartData.modules.values,
-                            backgroundColor: ["#059669", "#10b981", isDark ? "#1a332c" : "#cfe3dc"],
+                            backgroundColor: ["#10b981", "#f59e0b", isDark ? "#475569" : "#94a3b8"],
                             borderWidth: 0,
-                            hoverOffset: 0,
+                            hoverOffset: 4,
                         }],
                     },
                     options: {
@@ -163,6 +163,7 @@ document.addEventListener("alpine:init", () => {
             }
 
             if (this.$refs.assessmentChart) {
+                const assessmentPalette = ["#10b981", "#3b82f6", "#8b5cf6", "#f59e0b", "#06b6d4"];
                 registerChart(this.$refs.assessmentChart, {
                     type: "bar",
                     data: {
@@ -170,7 +171,7 @@ document.addEventListener("alpine:init", () => {
                         datasets: [{
                             label: "Score moyen (%)",
                             data: chartData.assessments.values,
-                            backgroundColor: "rgba(5, 150, 105, 0.78)",
+                            backgroundColor: (chartData.assessments.labels || []).map((_, index) => assessmentPalette[index % assessmentPalette.length]),
                             borderRadius: 8,
                             maxBarThickness: 56,
                         }],
@@ -258,6 +259,8 @@ function attachLearnerDashboardMorphHook() {
 function renderLearnerDashboardCharts(root = document) {
     const renderCycle = ++learnerDashboardRenderCycle;
     const sections = [];
+    const hasTrainerSections = (root instanceof Element && root.matches("[data-trainer-dashboard-charts]"))
+        || (typeof root.querySelectorAll === "function" && root.querySelectorAll("[data-trainer-dashboard-charts]").length > 0);
 
     if (root instanceof Element && root.matches(learnerDashboardChartSelector)) {
         sections.push(root);
@@ -267,7 +270,7 @@ function renderLearnerDashboardCharts(root = document) {
         sections.push(...root.querySelectorAll(learnerDashboardChartSelector));
     }
 
-    if (sections.length === 0) {
+    if (sections.length === 0 && !hasTrainerSections) {
         return;
     }
 
@@ -343,9 +346,9 @@ function renderLearnerDashboardCharts(root = document) {
                         labels: ["Terminés", "En cours", "À démarrer"],
                         datasets: [{
                             data: chartData.modules?.values ?? [],
-                            backgroundColor: ["#059669", "#10b981", isDark ? "#1a332c" : "#cfe3dc"],
+                            backgroundColor: ["#10b981", "#f59e0b", isDark ? "#475569" : "#94a3b8"],
                             borderWidth: 0,
-                            hoverOffset: 0,
+                            hoverOffset: 4,
                         }],
                     },
                     options: {
@@ -361,7 +364,7 @@ function renderLearnerDashboardCharts(root = document) {
                         datasets: [{
                             label: "Score moyen (%)",
                             data: chartData.assessments?.values ?? [],
-                            backgroundColor: "rgba(5, 150, 105, 0.78)",
+                            backgroundColor: (chartData.assessments?.labels ?? []).map((_, index) => ["#10b981", "#3b82f6", "#8b5cf6", "#f59e0b", "#06b6d4"][index % 5]),
                             borderRadius: 8,
                             maxBarThickness: 56,
                         }],
@@ -422,13 +425,102 @@ function renderLearnerDashboardCharts(root = document) {
                 canvas.closest("[data-dashboard-chart-card]")?.classList.add("is-chart-visible");
             });
         });
+
+        const trainerSections = [];
+        if (root instanceof Element && root.matches("[data-trainer-dashboard-charts]")) {
+            trainerSections.push(root);
+        }
+        if (typeof root.querySelectorAll === "function") {
+            trainerSections.push(...root.querySelectorAll("[data-trainer-dashboard-charts]"));
+        }
+
+        trainerSections.forEach((section) => {
+            let trainerData;
+            try {
+                trainerData = JSON.parse(section.dataset.chartData || "{}");
+            } catch {
+                return;
+            }
+
+            const trainerConfigs = {
+                registrationsByFormation: {
+                    type: "bar",
+                    data: {
+                        labels: trainerData.registrationsByFormation?.labels ?? [],
+                        datasets: [
+                            {
+                                label: "Approuvées",
+                                data: trainerData.registrationsByFormation?.approved ?? [],
+                                backgroundColor: "#10b981",
+                                borderRadius: 6,
+                                maxBarThickness: 28,
+                            },
+                            {
+                                label: "En attente",
+                                data: trainerData.registrationsByFormation?.pending ?? [],
+                                backgroundColor: "#f59e0b",
+                                borderRadius: 6,
+                                maxBarThickness: 28,
+                            },
+                        ],
+                    },
+                    options: {
+                        ...sharedOptions,
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: textColor } },
+                            y: { beginAtZero: true, ticks: { precision: 0, color: textColor }, grid: { color: gridColor } },
+                        },
+                    },
+                },
+                activityTrend: {
+                    type: "line",
+                    data: {
+                        labels: trainerData.activityTrend?.labels ?? [],
+                        datasets: [
+                            {
+                                label: "Nouvelles inscriptions",
+                                data: trainerData.activityTrend?.values ?? [],
+                                borderColor: "#059669",
+                                backgroundColor: "rgba(5, 150, 105, 0.14)",
+                                fill: true,
+                                tension: 0.36,
+                                borderWidth: 2.5,
+                                pointRadius: 3.5,
+                            },
+                        ],
+                    },
+                    options: {
+                        ...sharedOptions,
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: textColor } },
+                            y: { beginAtZero: true, ticks: { precision: 0, color: textColor }, grid: { color: gridColor } },
+                        },
+                    },
+                },
+            };
+
+            Object.entries(trainerConfigs).forEach(([chartName, config]) => {
+                const canvas = section.querySelector(`[data-trainer-chart="${chartName}"]`);
+                if (!(canvas instanceof HTMLCanvasElement) || !canvas.isConnected) {
+                    return;
+                }
+                const existing = Chart.getChart(canvas);
+                if (existing) {
+                    existing.data = config.data;
+                    existing.options = config.options;
+                    existing.update("none");
+                } else {
+                    new Chart(canvas, config);
+                }
+            });
+        });
     });
 }
 
 document.addEventListener("DOMContentLoaded", () => renderLearnerDashboardCharts());
 document.addEventListener("livewire:navigated", () => renderLearnerDashboardCharts());
 document.addEventListener("livewire:navigating", () => {
-    document.querySelectorAll(`${learnerDashboardChartSelector} canvas[data-dashboard-chart]`).forEach((canvas) => {
+    document.querySelectorAll(`${learnerDashboardChartSelector} canvas[data-dashboard-chart], [data-trainer-dashboard-charts] canvas[data-trainer-chart]`).forEach((canvas) => {
         learnerDashboardChartClass?.getChart(canvas)?.destroy();
     });
 });

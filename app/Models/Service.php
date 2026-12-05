@@ -60,6 +60,7 @@ class Service extends Model implements HasMedia, HasRichContent, Sitemapable
         'excerpt',
         'content',
         'icon',
+        'expertises',
         'is_active',
         'sort_order',
     ];
@@ -79,6 +80,7 @@ class Service extends Model implements HasMedia, HasRichContent, Sitemapable
             'deleted_at' => 'datetime',
             'excerpt' => 'array',
             'content' => 'array',
+            'expertises' => 'array',
         ];
     }
 

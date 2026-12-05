@@ -30,6 +30,35 @@
             <div class="mt-6 h-1 w-20 rounded-full bg-linear-to-r from-emerald-500 to-teal-500 mx-auto"></div>
         </div>
 
+        {{-- Résultats chiffrés & Logos clients --}}
+        <div class="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+            @foreach ($this->impactMetrics as $metric)
+                <div class="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 px-4 py-4 text-center dark:border-zinc-800 dark:bg-zinc-900/50">
+                    <p class="text-2xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400 sm:text-3xl">{{ $metric['value'] }}</p>
+                    <p class="mt-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">{{ $metric['label'] }}</p>
+                </div>
+            @endforeach
+        </div>
+
+        @php
+            $partnerLogos = $this->testimonials->filter(fn ($item): bool => filled($item->company) || filled($item->companyLogoUrl()));
+        @endphp
+        @if ($partnerLogos->isNotEmpty())
+            <div class="mt-6 flex flex-wrap items-center justify-center gap-4 rounded-2xl border border-zinc-200/70 bg-white/80 px-5 py-3.5 dark:border-zinc-800 dark:bg-zinc-900/40">
+                <span class="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">{{ __('Ils nous ont fait confiance') }}</span>
+                @foreach ($partnerLogos->take(6) as $partner)
+                    <div class="inline-flex items-center gap-2 rounded-lg border border-zinc-200/70 bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
+                        @if ($partner->companyLogoUrl())
+                            <img src="{{ $partner->companyLogoUrl() }}" alt="{{ $partner->company ?? $partner->name }}" class="h-4 w-auto object-contain" loading="lazy" />
+                        @endif
+                        @if (filled($partner->company))
+                            <span>{{ $partner->company }}</span>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
         {{-- Grille des Témoignages --}}
         <div class="relative mt-10 sm:mt-12">
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
@@ -78,6 +107,29 @@
                             class="text-pretty text-zinc-600 transition duration-500 ease-out will-change-transform group-hover:translate-x-0.5 mt-3 sm:mt-5 sm:text-lg dark:text-zinc-300">
                             {!! str($testimonial->content)->sanitizeHtml() !!}
                         </blockquote>
+
+                        @if (filled($testimonial->impact_metric) || $testimonial->safeVideoUrl() || $testimonial->rating)
+                            <footer class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3.5 text-xs dark:border-zinc-800">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    @if (filled($testimonial->impact_metric))
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                            {{ $testimonial->impact_metric }}
+                                        </span>
+                                    @endif
+                                    @if ($testimonial->rating)
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                                            ★ {{ $testimonial->rating }}/5
+                                        </span>
+                                    @endif
+                                </div>
+                                @if ($videoUrl = $testimonial->safeVideoUrl())
+                                    <a href="{{ $videoUrl }}" target="_blank" rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
+                                        <flux:icon.play-circle class="size-4" /> {{ __('Voir le témoignage vidéo') }}
+                                    </a>
+                                @endif
+                            </footer>
+                        @endif
                     </article>
                 @empty
                     <div class="col-span-full flex flex-col items-center justify-center py-16 lg:py-24">

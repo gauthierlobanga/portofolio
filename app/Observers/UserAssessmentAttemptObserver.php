@@ -6,8 +6,10 @@ use App\Actions\Formations\CompleteFormationModule;
 use App\Actions\Formations\IssueFormationCertificate;
 use App\Actions\Formations\NotifyFormationTeamOfAssessmentSubmission;
 use App\Models\FormationRegistration;
+use App\Models\RewardTransaction;
 use App\Models\UserAssessmentAttempt;
 use App\Notifications\AssessmentAttemptReviewed;
+use App\Services\RewardService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -48,6 +50,22 @@ class UserAssessmentAttemptObserver
                     ]);
                 }
             });
+        }
+
+        if ($attempt->status === 'graded' && $attempt->passed && $attempt->user) {
+            $points = $attempt->assessment?->type === 'exam'
+                ? RewardService::POINTS_FINAL_EXAM_PASSED
+                : RewardService::POINTS_ASSESSMENT_PASSED;
+
+            app(RewardService::class)->awardPoints(
+                user: $attempt->user,
+                points: $points,
+                actionType: RewardTransaction::ACTION_ASSESSMENT_PASSED,
+                description: __('Évaluation réussie : :title', ['title' => $attempt->assessment?->title ?? __('Évaluation')]),
+                source: $attempt->assessment,
+                idempotencyKey: 'assessment_passed:'.$attempt->user_id.':'.$attempt->assessment_id,
+                recordDailyStreak: true,
+            );
         }
 
         if ($attempt->assessment->module && $attempt->assessment->type !== 'admission') {

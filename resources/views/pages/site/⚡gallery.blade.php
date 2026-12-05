@@ -111,10 +111,18 @@ new #[Layout('layouts::main')] class extends Component
                 <a href="{{ route('contact') }}" wire:navigate class="inline-flex min-h-12 items-center justify-center rounded-xl border border-[#cbdcd2] bg-white/80 px-6 font-semibold text-[#14251d] transition hover:border-emerald-600 dark:border-emerald-950 dark:bg-[#0a1510] dark:text-zinc-100 dark:hover:border-emerald-700">{{ __('Me contacter') }}</a>
             </div>
         </div>
-        <span class="absolute left-[8%] top-[28%] hidden -rotate-6 rounded-2xl border border-[#d6e5dd] bg-white/90 px-5 py-3 font-semibold shadow-lg shadow-emerald-950/5 dark:border-emerald-950 dark:bg-[#0b1711] lg:block">◇ &nbsp; Projets</span>
-        <span class="absolute right-[8%] top-[26%] hidden rotate-6 rounded-2xl border border-[#d6e5dd] bg-white/90 px-5 py-3 font-semibold shadow-lg shadow-emerald-950/5 dark:border-emerald-950 dark:bg-[#0b1711] lg:block">▤ &nbsp; Articles</span>
-        <span class="absolute bottom-[20%] left-[12%] hidden rotate-3 rounded-2xl border border-[#d6e5dd] bg-white/90 px-5 py-3 font-semibold shadow-lg shadow-emerald-950/5 dark:border-emerald-950 dark:bg-[#0b1711] lg:block">♧ &nbsp; Formations</span>
-        <span class="absolute bottom-[22%] right-[11%] hidden -rotate-3 rounded-2xl border border-[#d6e5dd] bg-white/90 px-5 py-3 font-semibold shadow-lg shadow-emerald-950/5 dark:border-emerald-950 dark:bg-[#0b1711] lg:block">&lt;/&gt; &nbsp; Services</span>
+        <span class="absolute left-[8%] top-[28%] hidden -rotate-6 items-center gap-2 rounded-2xl border border-[#cfe3dc] bg-white/90 px-4 py-2.5 text-sm font-semibold dark:border-emerald-950 dark:bg-[#0b1711] lg:inline-flex">
+            <flux:icon.rectangle-stack class="size-4 text-emerald-600 dark:text-emerald-400" /> {{ __('Projets') }}
+        </span>
+        <span class="absolute right-[8%] top-[26%] hidden rotate-6 items-center gap-2 rounded-2xl border border-[#cfe3dc] bg-white/90 px-4 py-2.5 text-sm font-semibold dark:border-emerald-950 dark:bg-[#0b1711] lg:inline-flex">
+            <flux:icon.newspaper class="size-4 text-sky-600 dark:text-sky-400" /> {{ __('Articles') }}
+        </span>
+        <span class="absolute bottom-[20%] left-[12%] hidden rotate-3 items-center gap-2 rounded-2xl border border-[#cfe3dc] bg-white/90 px-4 py-2.5 text-sm font-semibold dark:border-emerald-950 dark:bg-[#0b1711] lg:inline-flex">
+            <flux:icon.academic-cap class="size-4 text-rose-600 dark:text-rose-400" /> {{ __('Formations') }}
+        </span>
+        <span class="absolute bottom-[22%] right-[11%] hidden -rotate-3 items-center gap-2 rounded-2xl border border-[#cfe3dc] bg-white/90 px-4 py-2.5 text-sm font-semibold dark:border-emerald-950 dark:bg-[#0b1711] lg:inline-flex">
+            <flux:icon.briefcase class="size-4 text-amber-600 dark:text-amber-400" /> {{ __('Services') }}
+        </span>
     </section>
 
     <section id="contenus" class="mx-auto max-w-7xl scroll-mt-24 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
@@ -146,7 +154,7 @@ new #[Layout('layouts::main')] class extends Component
             @php($featuredItem = $items->firstWhere('type', 'project') ?? $items->first())
             @php($remainingItems = $items->reject(fn (array $item): bool => $item['key'] === $featuredItem['key']))
             <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                <article class="group overflow-hidden rounded-3xl border border-[#dce8e1] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-950/5 dark:border-[#13251d] dark:bg-[#0b1711] dark:hover:shadow-black/20 sm:col-span-2 sm:grid sm:grid-cols-2">
+                <article class="group overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white transition hover:border-emerald-500/40 dark:border-[#1a332c] dark:bg-[#0b1711] sm:col-span-2 sm:grid sm:grid-cols-2">
                     <a href="{{ $featuredItem['url'] }}" wire:navigate aria-label="Découvrir {{ $featuredItem['title'] }}" class="relative flex min-h-64 items-center justify-center overflow-hidden bg-[#edf5f0] dark:bg-[#0d2018] sm:min-h-[24rem]">
                         @if ($featuredItem['image'])
                             <img src="{{ $featuredItem['image'] }}" alt="" loading="lazy" decoding="async" class="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-105">
@@ -175,7 +183,7 @@ new #[Layout('layouts::main')] class extends Component
                         'formation' => ['icon' => 'border-rose-600 text-rose-700 dark:border-rose-500 dark:text-rose-400', 'badge' => 'border-rose-600 text-rose-700 dark:border-rose-500 dark:text-rose-400', 'link' => 'text-rose-700 dark:text-rose-400'],
                         default => ['icon' => 'border-emerald-600 text-emerald-700 dark:border-emerald-500 dark:text-emerald-400', 'badge' => 'border-emerald-600 text-emerald-700 dark:border-emerald-500 dark:text-emerald-400', 'link' => 'text-emerald-700 dark:text-emerald-400'],
                     })
-                    <article wire:key="gallery-{{ $item['key'] }}" class="group flex min-h-[25rem] flex-col overflow-hidden rounded-3xl border border-[#dce8e1] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-950/5 dark:border-[#13251d] dark:bg-[#0b1711] dark:hover:shadow-black/20">
+                    <article wire:key="gallery-{{ $item['key'] }}" class="group flex min-h-[25rem] flex-col overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white transition hover:border-emerald-500/40 dark:border-[#1a332c] dark:bg-[#0b1711]">
                         <a href="{{ $item['url'] }}" wire:navigate aria-label="Voir {{ $item['title'] }}" class="relative flex h-44 items-center justify-center overflow-hidden bg-[#edf5f0] dark:bg-[#0d2018]">
                             @if ($item['image'])
                                 <img src="{{ $item['image'] }}" alt="" loading="lazy" decoding="async" class="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-105">
@@ -220,7 +228,7 @@ new #[Layout('layouts::main')] class extends Component
                 <p class="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400">{{ __('Un projet en tête ?') }}</p>
                 <h2 class="mt-3 text-2xl font-bold sm:text-3xl">{{ __('Parlons de ce que nous pouvons construire ensemble.') }}</h2>
             </div>
-            <a href="{{ route('contact') }}" wire:navigate class="mt-6 inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl bg-emerald-500 px-6 font-semibold text-[#03130d] transition hover:bg-emerald-400 sm:mt-0">{{ __('Me contacter') }} <span class="ml-2" aria-hidden="true">→</span></a>
+            <a href="{{ route('work-with-us') }}" wire:navigate class="mt-6 inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl bg-emerald-500 px-6 font-semibold text-[#03130d] transition hover:bg-emerald-400 sm:mt-0">{{ __('Travaillons ensemble') }} <span class="ml-2" aria-hidden="true">→</span></a>
         </section>
     </section>
 </main>

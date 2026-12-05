@@ -41,6 +41,16 @@ class TestimonialForm
                                     ->maxLength(255)
                                     ->label('Lien vers le profil (LinkedIn, etc.)'),
 
+                                TextInput::make('video_url')
+                                    ->url()
+                                    ->maxLength(255)
+                                    ->label('Lien vidéo témoignage (YouTube / Vimeo / Loom)'),
+
+                                TextInput::make('impact_metric')
+                                    ->maxLength(120)
+                                    ->placeholder('+140 % conversions · -40 % latence')
+                                    ->label('Résultat chiffré obtenu'),
+
                                 TextInput::make('platform')
                                     ->maxLength(255)
                                     ->label('Plateforme (ex: Malt, Upwork)'),

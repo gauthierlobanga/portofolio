@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ExternalUrl;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -29,7 +30,7 @@ class Testimonial extends Model implements HasMedia
 
     protected $fillable = [
         'name', 'role', 'company', 'content', 'is_active',
-        'profile_url', 'rating', 'platform',
+        'profile_url', 'video_url', 'impact_metric', 'rating', 'platform',
     ];
 
     protected $casts = [
@@ -135,6 +136,21 @@ class Testimonial extends Model implements HasMedia
     public function getFullNameAttribute(): string
     {
         return $this->name.($this->role ? ' ('.$this->role.')' : '');
+    }
+
+    public function safeVideoUrl(): ?string
+    {
+        return ExternalUrl::forHttp($this->video_url);
+    }
+
+    public function safeProfileUrl(): ?string
+    {
+        return ExternalUrl::forHttp($this->profile_url);
+    }
+
+    public function companyLogoUrl(): ?string
+    {
+        return $this->getFirstMediaUrl('company_logo') ?: null;
     }
 
     /**

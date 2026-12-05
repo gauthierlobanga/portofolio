@@ -268,9 +268,18 @@ class BuildPortfolioAnalyticsDashboard
     {
         $isHourly = $period === '24h';
         $format = $isHourly ? '%Y-%m-%d %H:00:00' : '%Y-%m-%d';
+        $driver = $events->getConnection()->getDriverName();
+        $bucketExpression = match ($driver) {
+            'sqlite' => "strftime('{$format}', created_at)",
+            'pgsql' => $isHourly
+                ? "TO_CHAR(created_at, 'YYYY-MM-DD HH24:00:00')"
+                : "TO_CHAR(created_at, 'YYYY-MM-DD')",
+            default => "DATE_FORMAT(created_at, '{$format}')",
+        };
+
         $counts = $events
             ->whereIn('event', ['page_view', 'user_action'])
-            ->selectRaw("DATE_FORMAT(created_at, '{$format}') as activity_bucket")
+            ->selectRaw("{$bucketExpression} as activity_bucket")
             ->selectRaw("SUM(CASE WHEN event = 'page_view' THEN 1 ELSE 0 END) as page_views")
             ->selectRaw("SUM(CASE WHEN event = 'user_action' THEN 1 ELSE 0 END) as user_actions")
             ->groupBy('activity_bucket')

@@ -57,7 +57,12 @@ class UserAssessmentAttempt extends Model
 
     public function recalculateScore(): void
     {
+        $dirtyAttributes = $this->getDirty();
         $this->refresh();
+
+        if ($dirtyAttributes !== []) {
+            $this->forceFill($dirtyAttributes);
+        }
 
         if (! in_array($this->status, ['completed', 'graded'], true)) {
             return;

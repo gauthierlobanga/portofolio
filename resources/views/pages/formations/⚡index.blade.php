@@ -98,7 +98,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
     private function applyFormationFilters(Builder $query): Builder
     {
         return $query
-            ->with(['category', 'media', 'user'])
+            ->with(['category', 'media', 'user.media'])
             ->withCount(['modules as active_modules_count' => fn(Builder $query): Builder => $query->where('is_active', true)])
             ->withExists(['modules as has_paid_modules' => fn(Builder $query): Builder => $query->where('is_active', true)->where('is_paid', true)])
             ->published()
@@ -667,20 +667,22 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                                 @endif --}}
                             </div>
 
-                            {{-- <div class="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 text-xs dark:border-zinc-800">
-                                <span class="font-semibold text-zinc-800 dark:text-zinc-200">
-                                    @if ((float) ($formation->price ?? 0) > 0)
-                                        {{ number_format((float) $formation->price, 2, ',', ' ') }} {{ $formation->currency ?: 'EUR' }}
-                                    @elseif ($formation->has_paid_modules)
-                                        Accès gratuit · modules premium
-                                    @else
-                                        Accès gratuit
-                                    @endif
-                                </span>
-                                @if ($formation->user)
-                                    <span class="text-zinc-500 dark:text-zinc-400">Par {{ $formation->user->name }}</span>
-                                @endif
-                            </div> --}}
+                            @if ($formation->user)
+                                <div class="mt-1 flex items-center justify-between gap-2 border-t border-zinc-100 pt-3 text-xs dark:border-zinc-800">
+                                    <div class="flex min-w-0 items-center gap-2">
+                                        <x-user-avatar :user="$formation->user" size="size-7" />
+                                        <div class="min-w-0">
+                                            <p class="truncate font-semibold text-zinc-800 dark:text-zinc-200">{{ $formation->user->name }}</p>
+                                            @if (filled($formation->user->professional_title))
+                                                <p class="truncate text-[11px] text-zinc-500 dark:text-zinc-400">{{ $formation->user->professional_title }}</p>
+                                            @endif
+                                        </div>
+                                    </div>
+                                    <span class="shrink-0 rounded-full border border-emerald-500/25 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                        {{ __('Formateur') }}
+                                    </span>
+                                </div>
+                            @endif
                         </div>
 
                         {{-- Barre inférieure (statut + bouton) --}}

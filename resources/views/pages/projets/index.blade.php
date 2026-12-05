@@ -383,16 +383,16 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component
                     @endphp
                     <article class="relative mb-8">
                     <a wire:navigate href="{{ route('projects.show', $featuredProject) }}"
-                        class="group grid overflow-hidden rounded-[1.75rem] border border-slate-200/90 bg-white shadow-[0_24px_70px_-42px_rgba(15,23,42,.32)] transition duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-[0_28px_80px_-42px_rgba(16,185,129,.28)] lg:grid-cols-2 dark:border-slate-700/80 dark:bg-[#0b1713] dark:hover:border-emerald-800"
+                        class="group grid overflow-hidden rounded-[1.5rem] border border-slate-200/70 bg-white transition-colors duration-300 hover:border-emerald-300/80 lg:grid-cols-2 dark:border-slate-800/70 dark:bg-[#0b1713] dark:hover:border-emerald-800/80"
                         aria-label="Projet sélectionné : {{ $featuredProject->title }}">
-                        <div class="relative min-h-64 overflow-hidden border-b border-slate-200 bg-slate-100 p-5 sm:p-7 lg:min-h-96 lg:border-b-0 lg:border-r dark:border-slate-700 dark:bg-[#0e211a]">
+                        <div class="relative min-h-64 overflow-hidden border-b border-slate-200/60 bg-slate-50/70 p-5 sm:p-7 lg:min-h-96 lg:border-b-0 lg:border-r dark:border-slate-800/70 dark:bg-[#0e211a]">
                             <div class="mb-4 flex items-center gap-1.5" aria-hidden="true">
                                 <span class="size-2.5 rounded-full bg-slate-300 dark:bg-slate-600"></span>
                                 <span class="size-2.5 rounded-full bg-slate-300 dark:bg-slate-600"></span>
                                 <span class="size-2.5 rounded-full bg-emerald-700 dark:bg-emerald-400"></span>
                             </div>
                             @if ($featuredProject->hasMedia('cover'))
-                                <img loading="eager" decoding="async" src="{{ $featuredProject->getFirstMediaUrl('cover', 'card') }}" alt="Aperçu de {{ $featuredProject->title }}" class="h-52 w-full rounded-2xl border border-slate-200 object-cover transition duration-700 group-hover:scale-[1.02] sm:h-64 lg:h-80 dark:border-slate-700" />
+                                <img loading="eager" decoding="async" src="{{ $featuredProject->getFirstMediaUrl('cover', 'card') }}" alt="Aperçu de {{ $featuredProject->title }}" class="h-52 w-full rounded-2xl border border-slate-200/60 object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02] sm:h-64 lg:h-80 dark:border-slate-800/60" />
                             @else
                                 <div class="grid h-52 place-items-center rounded-xl border border-emerald-900/10 bg-white text-emerald-800 sm:h-64 lg:h-80 dark:border-emerald-200/10 dark:bg-[#09140f] dark:text-emerald-400" aria-hidden="true">
                                     <flux:icon.rectangle-stack class="size-14" />
@@ -420,14 +420,13 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component
                     </article>
                 @endif
 
-                <div wire:transition="cards-grid"
-                    class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 auto-rows-fr items-start gap-7">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 auto-rows-fr items-start gap-7">
 
                     @forelse($projects as $project)
                         @if (!$loop->first)
                         <article wire:key="project-{{ $project->id }}" class="relative h-full">
                         <a wire:navigate href="{{ route('projects.show', $project) }}"
-                            class="group relative flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-zinc-200/90 bg-white shadow-sm shadow-zinc-950/[0.04] transition duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-xl hover:shadow-emerald-950/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-emerald-700 dark:hover:shadow-emerald-950/30 dark:focus-visible:ring-offset-zinc-950"
+                            class="group relative flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-zinc-200/70 bg-white transition-colors duration-300 hover:border-emerald-300/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:border-zinc-800/70 dark:bg-zinc-900/90 dark:hover:border-emerald-700/80 dark:focus-visible:ring-offset-zinc-950"
                             aria-label="{{ $project->title }}">
 
                             {{-- Image + badge statut --}}
@@ -437,7 +436,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component
                                     <img loading="eager" decoding="async"
                                         src="{{ $project->getFirstMediaUrl('cover', 'card') }}"
                                         alt="{{ $project->title }}"
-                                    class="aspect-video w-full object-cover transition duration-700 group-hover:scale-105" />
+                                    class="aspect-video w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]" />
                                 @else
                                     <div
                                         class="flex aspect-video w-full items-center justify-center bg-gradient-to-br from-emerald-50 to-zinc-100 text-emerald-800/50 dark:from-emerald-950/50 dark:to-zinc-800 dark:text-emerald-300/50">

@@ -2,11 +2,13 @@
 
 use App\Http\Controllers\Announcements\StartAnnouncementRegistrationController;
 use App\Http\Controllers\Auth\SocialiteController;
+use App\Http\Controllers\EventCalendarController;
 use App\Http\Controllers\FormationCertificateController;
 use App\Http\Controllers\FormationMediaController;
 use App\Http\Controllers\FormationModuleMediaController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NewsletterController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PostPreviewController;
 use App\Http\Controllers\site\SitemapController;
 use App\Http\Controllers\UserProjectEvidenceController;
@@ -34,11 +36,16 @@ Route::get('/auth/{provider}/callback', [SocialiteController::class, 'callback']
 Route::livewire('/', 'pages::site.home')->name('home');
 Route::livewire('/about', 'pages::site.about')->name('about');
 Route::livewire('/contact', 'pages::site.contact')->name('contact');
+Route::livewire('/travaillons-ensemble', 'pages::site.work-with-us')->name('work-with-us');
 Route::livewire('/support', 'pages::site.contact')->name('support');
 Route::livewire('/gallery', 'pages::site.gallery')->name('gallery');
 Route::livewire('/aide', 'pages::aide')->name('help.center');
 Route::livewire('/faq', 'pages::faq.index')->name('faq');
 Route::livewire('/communaute', 'pages::community')->name('community');
+Route::livewire('/premium', 'pages::premium')->name('premium.index');
+Route::get('/events/{announcement}/ics', EventCalendarController::class)
+    ->middleware('throttle:30,1')
+    ->name('events.ics');
 Route::get('/announcements/{announcement}/registration', StartAnnouncementRegistrationController::class)
     ->middleware('throttle:5,1')
     ->name('announcements.registration.start');
@@ -70,6 +77,10 @@ Route::livewire('/posts/{post:slug}', 'pages::posts.show')->name('posts.show');
 
 Route::post('/newsletter/subscribe', [NewsletterController::class, 'subscribe'])->middleware('throttle:3,1')->name('newsletter.subscribe');
 Route::get('/newsletter/confirm/{token}', [NewsletterController::class, 'confirm'])->middleware('throttle:10,1')->name('newsletter.confirm');
+Route::get('/newsletter/preferences/{token}', [NewsletterController::class, 'showPreferences'])->middleware('throttle:15,1')->name('newsletter.preferences');
+Route::post('/newsletter/preferences/{token}', [NewsletterController::class, 'updatePreferences'])->middleware('throttle:10,1')->name('newsletter.preferences.update');
+Route::get('/newsletter/track/open/{send}', [NewsletterController::class, 'trackOpen'])->middleware(['signed', 'throttle:60,1'])->name('newsletter.track.open');
+Route::get('/newsletter/track/click/{send}', [NewsletterController::class, 'trackClick'])->middleware(['signed', 'throttle:60,1'])->name('newsletter.track.click');
 Route::get('/newsletter/unsubscribe/{token}', [NewsletterController::class, 'showUnsubscribe'])->middleware('throttle:10,1')->name('newsletter.unsubscribe');
 Route::post('/newsletter/unsubscribe/{token}', [NewsletterController::class, 'unsubscribe'])->middleware('throttle:3,1')->name('newsletter.unsubscribe.confirm');
 
@@ -85,19 +96,25 @@ Route::view('/cookies', 'pages.cookies')->name('cookies');
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 
 Route::livewire('/search', 'pages::site.search')->name('search');
+Route::view('/offline', 'pages.offline')->name('pwa.offline');
 Route::livewire('/assistant', 'pages::assistant')->middleware('throttle:30,1')->name('assistant');
 
 // Tableau de bord
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('/dashboard/favoris', 'pages::wishlist')->name('dashboard.favorites');
     Route::livewire('/dashboard/evenements', 'pages::my-events')->name('dashboard.events');
+    Route::livewire('/dashboard/recompenses', 'pages::rewards')->name('dashboard.rewards');
+    Route::livewire('/dashboard/paiements', 'pages::billing')->name('dashboard.billing');
+    Route::get('/dashboard/factures/{type}/{id}', [PaymentController::class, 'invoice'])->name('payments.invoice');
+    Route::get('/paiements/stripe/success', [PaymentController::class, 'stripeSuccess'])
+        ->name('payments.stripe.success');
+    Route::get('/assessments/{assessment}/take', TakeAssessment::class)->name('assessments.take');
 
     Route::middleware('formation.registered')->group(function (): void {
         Route::livewire('/notifications', 'pages::notifications')->name('notifications');
         Route::livewire('/notifications/{notificationId}', 'pages::notification-show')->name('notifications.show');
         Route::livewire('/assessments', 'pages::assessments')->name('assessments.index');
         Route::livewire('/assessments/{assessment}/exam', 'pages::assessments.exam')->name('assessments.exams.show');
-        Route::get('/assessments/{assessment}/take', TakeAssessment::class)->name('assessments.take');
         Route::livewire('/formations/suivi', 'pages::formations.suivi')->name('formations.suivi');
     });
     Route::livewire('/questions-reponses', 'pages::questions')->name('questions.index');
@@ -106,6 +123,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('can:viewPortfolioAnalytics')
         ->name('trainer.portfolio-analytics');
     Route::livewire('/trainer/learners', 'pages::trainer-learners')->name('trainer.learners');
+    Route::livewire('/trainer/exams', 'pages::trainer-exams')->name('trainer.exams');
+    Route::livewire('/trainer/exams/{attempt}/review', 'pages::trainer-exam-review')->name('trainer.exams.review');
+    Route::livewire('/trainer/events', 'pages::trainer-events')->name('trainer.events');
     Route::livewire('/trainer/submissions/reviewed', 'pages::trainer-reviewed-submissions')
         ->name('trainer.submissions.reviewed');
     Route::livewire('/trainer/submissions/{submission}/review', 'pages::trainer-submission-review')->name('trainer.submissions.review');

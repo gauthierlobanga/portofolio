@@ -76,17 +76,22 @@ new #[Layout('layouts::main')] class extends Component
     <section class="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10 lg:py-20" aria-label="{{ __('Services proposés') }}">
         <div class="space-y-5">
             @forelse ($this->services as $service)
-                <article wire:key="service-{{ $service->getKey() }}" class="grid overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 lg:grid-cols-2 lg:items-center lg:gap-8 lg:p-9 dark:border-slate-700 dark:bg-[#0b1713]">
+                @php
+                    $serviceVisualUrl = $service->getFirstMediaUrl('image') ?: $service->getFirstMediaUrl('service_icon');
+                    $expertisesList = collect(is_array($service->expertises) ? $service->expertises : [])
+                        ->filter(fn (mixed $item): bool => is_array($item) && filled($item['label'] ?? null))
+                        ->values();
+                @endphp
+                <article wire:key="service-{{ $service->getKey() }}" class="grid overflow-hidden rounded-2xl border border-slate-200/60 bg-white p-5 transition-colors hover:border-emerald-300/70 sm:p-7 lg:grid-cols-2 lg:items-center lg:gap-8 lg:p-9 dark:border-slate-800/70 dark:bg-[#0b1713] dark:hover:border-emerald-800/70">
                     <div class="min-w-0">
-                        <div class="mb-5 flex items-center gap-4">
-                            <span class="grid size-12 shrink-0 place-items-center rounded-xl border border-emerald-800/15 bg-emerald-800/10 text-emerald-800 dark:border-emerald-300/15 dark:bg-emerald-300/10 dark:text-emerald-300">
-                                @if ($service->hasMedia('service_icon'))
-                                    <img loading="lazy" decoding="async" src="{{ $service->getFirstMediaUrl('service_icon') }}" alt="" class="size-8 object-contain" />
-                                @else
-                                    <flux:icon.code-bracket class="size-6" />
-                                @endif
-                            </span>
-                            <span class="font-mono text-sm text-slate-500 dark:text-slate-400">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
+                        <div class="mb-5 flex items-center">
+                            @if ($serviceVisualUrl !== '')
+                                <img loading="lazy" decoding="async" src="{{ $serviceVisualUrl }}" alt="{{ $service->title }}" class="h-16 w-auto max-w-28 object-contain sm:h-20" />
+                            @else
+                                <span class="inline-flex items-center text-emerald-800 dark:text-emerald-300">
+                                    <flux:icon.code-bracket class="size-10" />
+                                </span>
+                            @endif
                         </div>
                         <h2 class="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl dark:text-white">{{ $service->title }}</h2>
                         <p class="mt-4 max-w-2xl text-base leading-7 text-slate-600 dark:text-slate-300">{{ $service->short_excerpt }}</p>
@@ -94,9 +99,45 @@ new #[Layout('layouts::main')] class extends Component
                             {{ __('En savoir plus') }} <flux:icon.arrow-right class="size-4" />
                         </a>
                     </div>
-                    <div class="mt-7 rounded-xl border border-slate-200 bg-[#edf5f1] p-5 sm:p-6 lg:mt-0 dark:border-slate-700 dark:bg-[#0e211a]">
-                        <p class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">{{ __('Expertises mobilisées') }}</p>
-                        @if ($service->tags->isNotEmpty())
+                    <div class="mt-7 rounded-xl border border-slate-200/60 bg-[#edf5f1] p-5 sm:p-6 lg:mt-0 dark:border-slate-800/70 dark:bg-[#0e211a]">
+                        <div class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                            <flux:icon.cpu-chip class="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                            <p class="font-mono text-xs font-semibold uppercase tracking-[0.14em]">{{ __('Expertises mobilisées') }}</p>
+                        </div>
+                        @if ($expertisesList->isNotEmpty())
+                            <div class="mt-4 flex flex-wrap gap-2">
+                                @foreach ($expertisesList as $expertise)
+                                    <span class="site-tech-chip inline-flex items-center gap-1.5">
+                                        @switch($expertise['icon'] ?? 'code-bracket')
+                                            @case('cpu-chip')
+                                                <flux:icon.cpu-chip class="size-3.5 text-emerald-700 dark:text-emerald-400" />
+                                                @break
+                                            @case('shield-check')
+                                                <flux:icon.shield-check class="size-3.5 text-emerald-700 dark:text-emerald-400" />
+                                                @break
+                                            @case('server-stack')
+                                                <flux:icon.server-stack class="size-3.5 text-emerald-700 dark:text-emerald-400" />
+                                                @break
+                                            @case('sparkles')
+                                                <flux:icon.sparkles class="size-3.5 text-emerald-700 dark:text-emerald-400" />
+                                                @break
+                                            @case('device-phone-mobile')
+                                                <flux:icon.device-phone-mobile class="size-3.5 text-emerald-700 dark:text-emerald-400" />
+                                                @break
+                                            @case('rocket-launch')
+                                                <flux:icon.rocket-launch class="size-3.5 text-emerald-700 dark:text-emerald-400" />
+                                                @break
+                                            @case('wrench-screwdriver')
+                                                <flux:icon.wrench-screwdriver class="size-3.5 text-emerald-700 dark:text-emerald-400" />
+                                                @break
+                                            @default
+                                                <flux:icon.code-bracket class="size-3.5 text-emerald-700 dark:text-emerald-400" />
+                                        @endswitch
+                                        <span>{{ $expertise['label'] }}</span>
+                                    </span>
+                                @endforeach
+                            </div>
+                        @elseif ($service->tags->isNotEmpty())
                             <div class="mt-4 flex flex-wrap gap-2">
                                 @foreach ($service->tags->take(6) as $tag)
                                     <span class="site-tech-chip">{{ $tag->name }}</span>

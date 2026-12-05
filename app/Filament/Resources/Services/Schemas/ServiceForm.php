@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Services\Schemas;
 
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TextColor;
 use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
@@ -210,11 +211,44 @@ class ServiceForm
                             ]),
                     ]),
 
-                Section::make('Tags')
+                Section::make('Expertises mobilisées & Tags')
                     ->icon('heroicon-o-tag')
+                    ->description('Définissez dynamiquement les expertises mobilisées affichées sur la carte du service.')
                     ->schema([
+                        Repeater::make('expertises')
+                            ->label('Expertises mobilisées')
+                            ->schema([
+                                Grid::make(2)
+                                    ->schema([
+                                        TextInput::make('label')
+                                            ->label('Intitulé de l’expertise')
+                                            ->required()
+                                            ->maxLength(80)
+                                            ->placeholder('Ex. : Architecture Laravel, API REST, Livewire 4'),
+                                        Select::make('icon')
+                                            ->label('Icône')
+                                            ->options([
+                                                'code-bracket' => 'Code / Architecture',
+                                                'cpu-chip' => 'Système / Performance',
+                                                'shield-check' => 'Sécurité',
+                                                'server-stack' => 'Base de données / Serveur',
+                                                'sparkles' => 'UI / Expérience',
+                                                'device-phone-mobile' => 'Mobile / Responsive',
+                                                'rocket-launch' => 'Déploiement',
+                                                'wrench-screwdriver' => 'Maintenance',
+                                            ])
+                                            ->default('code-bracket')
+                                            ->native(false),
+                                    ]),
+                            ])
+                            ->defaultItems(0)
+                            ->addActionLabel('Ajouter une expertise')
+                            ->reorderableWithButtons()
+                            ->collapsible()
+                            ->columnSpanFull(),
+
                         SpatieTagsInput::make('tags')
-                            ->label('Tags')
+                            ->label('Tags complémentaires')
                             ->type('services')
                             ->splitKeys(['Tab', ' ', ','])
                             ->columnSpanFull(),

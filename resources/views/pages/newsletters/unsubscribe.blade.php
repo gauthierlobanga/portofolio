@@ -20,9 +20,14 @@
                 </button>
             </form>
 
-            <a href="{{ route('home') }}" class="mt-5 inline-flex text-sm font-medium text-zinc-400 underline decoration-zinc-600 underline-offset-4 transition hover:text-white">
-                {{ __('Retour à l’accueil') }}
-            </a>
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-4 text-sm">
+                <a href="{{ route('newsletter.preferences', $token) }}" class="inline-flex font-medium text-emerald-300 underline decoration-emerald-400/50 underline-offset-4 transition hover:text-emerald-200">
+                    {{ __('Ajuster mes préférences plutôt que me désabonner') }}
+                </a>
+                <a href="{{ route('home') }}" class="inline-flex font-medium text-zinc-400 underline decoration-zinc-600 underline-offset-4 transition hover:text-white">
+                    {{ __('Retour à l’accueil') }}
+                </a>
+            </div>
         </div>
     </section>
 </x-layouts::main>

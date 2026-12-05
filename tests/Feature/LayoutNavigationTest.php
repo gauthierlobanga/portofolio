@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Formation;
+use App\Models\FormationRegistration;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -16,6 +18,13 @@ it('exposes the public portfolio, search, gallery, and help pages in the shared 
 
 it('provides account, security, and training navigation in the learner workspace', function () {
     $user = User::factory()->create();
+    $formation = Formation::factory()->create(['price' => 0]);
+
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $user->getKey(),
+        'payment_status' => FormationRegistration::PAYMENT_FREE,
+    ]);
 
     $this->actingAs($user)
         ->withoutVite()
@@ -24,12 +33,12 @@ it('provides account, security, and training navigation in the learner workspace
         ->assertSee(route('formations.suivi', absolute: false), false)
         ->assertSee(route('profile.edit', absolute: false), false)
         ->assertSee(route('security.edit', absolute: false), false)
-        ->assertSee('Tableau de bord');
+        ->assertSee('Espace Apprenant');
 });
 
 it('renders an accessible empty state in the project gallery', function () {
     Livewire::withoutLazyLoading()
         ->test('pages::site.gallery')
-        ->assertSee('La galerie se prépare')
-        ->assertSee(route('projects.index', absolute: false), false);
+        ->assertSee('Aucun contenu trouvé')
+        ->assertSee(route('contact', absolute: false), false);
 });

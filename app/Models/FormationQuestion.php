@@ -12,11 +12,26 @@ class FormationQuestion extends Model
 {
     use HasFactory, HasUuids;
 
-    protected $fillable = ['formation_module_id', 'user_id', 'title', 'body', 'is_resolved', 'is_hidden'];
+    protected $fillable = ['formation_module_id', 'user_id', 'title', 'body', 'ai_answer', 'ai_answered_at', 'is_resolved', 'is_hidden'];
 
     protected function casts(): array
     {
-        return ['is_resolved' => 'boolean', 'is_hidden' => 'boolean'];
+        return [
+            'ai_answered_at' => 'datetime',
+            'is_resolved' => 'boolean',
+            'is_hidden' => 'boolean',
+        ];
+    }
+
+    public function hasTrainerReply(): bool
+    {
+        $this->loadMissing(['module.formation', 'replies.user']);
+        $trainerId = (string) ($this->module?->formation?->user_id ?? '');
+
+        return $this->replies->contains(
+            fn (FormationQuestionReply $reply): bool => ((string) $reply->user_id === $trainerId && $trainerId !== '')
+                || (bool) $reply->user?->canAccessTrainerDashboard(),
+        );
     }
 
     public function module(): BelongsTo

@@ -68,4 +68,18 @@ return [
         'url' => env('JUDGE0_URL', 'https://judge0-ce.p.rapidapi.com'),
     ],
 
+    'stripe' => [
+        'key' => env('STRIPE_KEY'),
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+    ],
+
+    'mobile_money' => [
+        'account_name' => env('MOBILE_MONEY_ACCOUNT_NAME', 'GauDev Academy'),
+        'mpesa_number' => env('MOBILE_MONEY_MPESA_NUMBER', '+243 81 000 0000'),
+        'airtel_number' => env('MOBILE_MONEY_AIRTEL_NUMBER', '+243 99 000 0000'),
+        'orange_number' => env('MOBILE_MONEY_ORANGE_NUMBER', '+243 89 000 0000'),
+        'africell_number' => env('MOBILE_MONEY_AFRICELL_NUMBER', '+243 90 000 0000'),
+    ],
+
 ];

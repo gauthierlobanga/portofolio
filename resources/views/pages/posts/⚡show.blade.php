@@ -241,11 +241,10 @@ new #[Layout('layouts::main')] class extends Component
         </div>
 
         <div class="relative z-10 mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-12 lg:gap-12 lg:px-10 lg:py-20">
-            <div class="lg:col-span-7" x-data="cspState" x-intersect="shown = true">
+            <div class="lg:col-span-7">
                 @if ($post->categories->isNotEmpty())
                     <span
-                        class="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-900/10 bg-white/80 px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-emerald-900 shadow-sm backdrop-blur-sm transition-all duration-300 dark:border-emerald-300/15 dark:bg-emerald-400/10 dark:text-emerald-300"
-                        :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'">
+                        class="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-900/10 bg-white/80 px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-emerald-900 dark:border-emerald-300/15 dark:bg-emerald-400/10 dark:text-emerald-300">
                         <svg class="size-4 text-emerald-700 dark:text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
                         </svg>
@@ -253,13 +252,16 @@ new #[Layout('layouts::main')] class extends Component
                     </span>
                 @endif
 
-                <h1 class="max-w-4xl text-balance text-3xl font-semibold leading-[1.08] tracking-tight text-zinc-950 transition-all duration-300 sm:text-5xl lg:text-6xl xl:text-7xl dark:text-white"
-                    :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'">
+                <h1 class="max-w-4xl text-balance text-3xl font-semibold leading-[1.08] tracking-tight text-zinc-950 sm:text-5xl lg:text-6xl xl:text-7xl dark:text-white">
                     {{ $post->title }}
                 </h1>
 
-                <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-zinc-600 transition-all duration-300 delay-200 sm:text-base dark:text-zinc-300"
-                    :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'">
+                @php
+                    $wordCount = str_word_count(strip_tags((string) $post->getPlainTextContent(10000)));
+                    $readingMinutes = max(1, (int) ceil($wordCount / 200));
+                @endphp
+
+                <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-zinc-600 sm:text-base dark:text-zinc-300">
                     <time datetime="{{ $post->published_at?->format('Y-m-d') ?? $post->created_at->format('Y-m-d') }}" class="flex items-center gap-2.5">
                         <svg class="size-5 text-emerald-700 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -278,6 +280,9 @@ new #[Layout('layouts::main')] class extends Component
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
                         {{ \Illuminate\Support\Number::format($post->views_count, locale: 'fr') }} vues
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/15 bg-white/75 px-3 py-1 text-xs font-medium text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-950/40 dark:text-emerald-300">
+                        <flux:icon.clock class="size-3.5" /> {{ $readingMinutes }} min de lecture
                     </span>
                 </div>
             </div>
@@ -307,9 +312,7 @@ new #[Layout('layouts::main')] class extends Component
         <div class="grid gap-8 sm:gap-12 lg:grid-cols-12 lg:gap-16">
 
             {{-- Colonne principale --}}
-            <div class="lg:col-span-8" x-cloak x-data="cspState" x-intersect.once="shown = true"
-                :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'"
-                class="transition-all duration-500 ease-out">
+            <div class="lg:col-span-8">
 
                 {{-- Barre d'actions flottante --}}
                 <div class="sticky top-16 sm:top-20 z-20 mb-6 sm:mb-12 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 bg-white/90 px-2 sm:px-4 py-1.5 sm:py-2 dark:border-zinc-800/80 dark:bg-zinc-900/90"

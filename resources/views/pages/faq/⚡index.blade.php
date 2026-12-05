@@ -182,11 +182,22 @@ new #[Title('Questions fréquentes')] #[Layout('layouts::main')] class extends C
                 @endforeach
             </div>
 
-            <div class="mt-5 rounded-xl border border-emerald-800/20 bg-emerald-50 p-4 dark:border-emerald-500/20 dark:bg-[#0c1913]">
-                <span class="grid size-9 place-items-center rounded-lg bg-emerald-100 text-lg text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" aria-hidden="true">✉</span>
-                <h3 class="mt-3 font-semibold">Vous avez encore une question&nbsp;?</h3>
-                <p class="mt-1 text-sm leading-6 text-zinc-600 dark:text-[#91a69d]">Décrivez-nous votre besoin&nbsp;: notre équipe vous orientera vers la bonne réponse.</p>
-                <a href="{{ route('support') }}" wire:navigate class="mt-3 inline-flex text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400">{{ __('Poser une question →') }}</a>
+            <div class="relative isolate mt-5 overflow-hidden rounded-2xl border border-emerald-800/15 bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 p-4 dark:border-emerald-500/20 dark:from-[#0c1913] dark:via-[#0a1510] dark:to-[#0f241b]">
+                <div aria-hidden="true" class="pointer-events-none absolute -right-8 -top-8 size-28 rounded-full border border-emerald-600/15 bg-emerald-400/10 blur-xl dark:border-emerald-400/15 dark:bg-emerald-500/10"></div>
+                <div aria-hidden="true" class="pointer-events-none absolute -bottom-10 -right-10 size-32 rounded-full border border-emerald-700/10 dark:border-emerald-300/10"></div>
+                <div aria-hidden="true" class="pointer-events-none absolute inset-0 opacity-35 [background-image:radial-gradient(rgba(16,185,129,0.22)_1px,transparent_1px)] [background-size:14px_14px] [mask-image:radial-gradient(circle_at_top_right,black,transparent_75%)]"></div>
+
+                <div class="relative z-10">
+                    <span class="grid size-9 place-items-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300" aria-hidden="true">
+                        <flux:icon.chat-bubble-left-right class="size-5" />
+                    </span>
+                    <h3 class="mt-3 font-semibold text-zinc-950 dark:text-white">{{ __('Vous avez encore une question ?') }}</h3>
+                    <p class="mt-1 text-sm leading-6 text-zinc-600 dark:text-[#91a69d]">{{ __('Décrivez-nous votre besoin : notre équipe vous orientera vers la bonne réponse.') }}</p>
+                    <a href="{{ route('support') }}" wire:navigate class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
+                        <span>{{ __('Poser une question') }}</span>
+                        <flux:icon.arrow-right class="size-3.5" />
+                    </a>
+                </div>
             </div>
         </aside>
 

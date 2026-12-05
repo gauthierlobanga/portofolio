@@ -136,10 +136,10 @@
 
                     <div
                         class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-zinc-600 dark:text-zinc-400">
-                        <span class="inline-flex items-center gap-2"><span
-                                class="grid size-8 place-items-center rounded-lg bg-emerald-800 text-sm font-bold text-white dark:bg-emerald-500 dark:text-zinc-950">{{ mb_substr($createdBy, 0, 1) }}</span>{{ __('Créée
-                            par') }} <strong
-                                class="text-emerald-800 dark:text-emerald-300">{{ $createdBy }}</strong></span>
+                        <span class="inline-flex items-center gap-2">
+                            <x-user-avatar :user="$formation->user" size="size-8" shape="rounded-lg" />
+                            <span>{{ __('Créée par') }} <strong class="text-emerald-800 dark:text-emerald-300">{{ $createdBy }}</strong></span>
+                        </span>
                         <span class="inline-flex items-center gap-2"><flux:icon.globe-alt
                                 class="size-4" />{{ data_get($metadata, 'language', 'Français') }}</span>
                         <span class="inline-flex items-center gap-2">
@@ -588,21 +588,11 @@
                     {{ __('Formateur') }}</p>
                 <h2 id="instructor-title" class="mt-2 text-2xl font-bold text-zinc-950 dark:text-white">{{ __('Votre
                     formateur') }}</h2>
-                <article
-                    class="mt-5 flex max-w-3xl flex-col gap-5 rounded-2xl border border-zinc-200 bg-zinc-50 p-5 dark:border-zinc-800 dark:bg-zinc-900 sm:flex-row sm:p-7">
-                    <span
-                        class="grid size-20 shrink-0 place-items-center rounded-2xl bg-zinc-950 text-3xl font-bold text-white dark:bg-emerald-500 dark:text-zinc-950">{{ mb_substr($createdBy, 0, 1) }}</span>
-                    <div>
-                        <h3 class="text-lg font-bold text-zinc-950 dark:text-white">{{ $createdBy }}</h3>
-                        <p class="mt-1 text-sm font-semibold text-emerald-800 dark:text-emerald-300">{{ __('Formateur de la
-                            formation') }}</p>
-                        <p class="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ __('Découvrez le parcours
-                            proposé et échangez avec le formateur via la page de contact.') }}</p><a
-                            href="{{ route('contact') }}" wire:navigate
-                            class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-800 hover:underline dark:text-emerald-300">{{ __('Poser
-                            une question') }} <flux:icon.arrow-right class="size-4" /></a>
-                    </div>
-                </article>
+                <x-trainer-card :user="$formation->user" class="mt-5 max-w-3xl" />
+                <a href="{{ route('contact') }}" wire:navigate
+                    class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-800 hover:underline dark:text-emerald-300">{{ __('Contacter le formateur') }}
+                    <flux:icon.arrow-right class="size-4" />
+                </a>
             </div>
         </section>
     @endif

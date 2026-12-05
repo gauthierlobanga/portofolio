@@ -20,7 +20,7 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
         $registrations = $user->formationRegistrations()
             ->with([
                 'certificate',
-                'formation' => fn (BelongsTo $query): BelongsTo => $query->withCount([
+                'formation' => fn (BelongsTo $query): BelongsTo => $query->with(['user.media'])->withCount([
                     'modules as active_modules_count' => fn (Builder $modules): Builder => $modules->where('is_active', true),
                     'modules as completed_modules_count' => fn (Builder $modules): Builder => $modules
                         ->where('is_active', true)
@@ -214,7 +214,18 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
                 <div class="relative mt-5 h-64"><canvas wire:ignore data-dashboard-chart="activity" class="block h-full w-full" role="img" aria-label="{{ __('Activité d’apprentissage sur les sept derniers jours') }}"></canvas></div>
             </article>
             <article class="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6" data-dashboard-chart-card>
-                <div class="flex items-start justify-between gap-4"><div><h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('État des modules') }}</h2><p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ __('Répartition de votre charge de formation') }}</p></div><flux:icon.chart-pie class="size-5 text-blue-600 dark:text-blue-300" /></div>
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('État des modules') }}</h2>
+                        <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ __('Répartition de votre charge de formation') }}</p>
+                        <div class="mt-2 flex flex-wrap items-center gap-3 text-xs text-zinc-600 dark:text-zinc-400">
+                            <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-emerald-500"></span>{{ __('Terminés') }}</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-amber-500"></span>{{ __('En cours') }}</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-slate-400"></span>{{ __('À démarrer') }}</span>
+                        </div>
+                    </div>
+                    <flux:icon.chart-pie class="size-5 text-blue-600 dark:text-blue-300" />
+                </div>
                 <div class="relative mt-5 h-64"><canvas wire:ignore data-dashboard-chart="modules" class="block h-full w-full" role="img" aria-label="{{ __('Répartition des modules terminés, en cours et à démarrer') }}"></canvas></div>
             </article>
             <article class="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6" data-dashboard-chart-card>
@@ -266,7 +277,7 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
                             $completedModuleCount = (int) ($formation?->completed_modules_count ?? 0);
                             $inProgressModuleCount = (int) ($formation?->in_progress_modules_count ?? 0);
                             $progress = $moduleCount > 0 ? min(100, (int) round(($completedModuleCount / $moduleCount) * 100)) : 0;
-                            $moduleProgressLabel = $completedModuleCount.'/'.$moduleCount.' modules terminés';
+                            $moduleProgressLabel = $completedModuleCount.' sur '.$moduleCount.' modules terminés';
                             if ($inProgressModuleCount > 0) {
                                 $moduleProgressLabel .= ' · '.$inProgressModuleCount.' en cours';
                             }
@@ -291,8 +302,14 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
                                     <div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-2"><p class="text-xs text-zinc-500 dark:text-zinc-400">Inscrit·e le {{ $registration->created_at?->translatedFormat('j F Y') }}</p><span class="rounded-md border px-2 py-1 text-xs font-semibold {{ $statusConfig['classes'] }}">{{ $statusConfig['label'] }}</span></div>@if ($registration->certificate?->published_at !== null && $registration->certificate?->revoked_at === null)<span class="inline-flex items-center gap-1 rounded-md bg-violet-50 px-2 py-1 text-xs font-semibold text-violet-800 dark:bg-violet-950/50 dark:text-violet-200"><flux:icon.document-check class="size-3.5" /> {{ __('Certificat') }}</span>@endif</div>
                                     <h3 class="mt-2.5 text-lg font-semibold leading-6 text-zinc-950 dark:text-white">{{ $formation?->title ?? 'Formation indisponible' }}</h3>
                                     <p class="mt-1 line-clamp-2 text-sm leading-5 text-zinc-600 dark:text-zinc-400">{{ $formation?->getPlainTextContent(130) ?: 'Retrouvez les ressources et les étapes de cette formation.' }}</p>
-                                    @if ($formation && (filled($formation->niveau) || filled($formation->duration) || filled($formation->delivery_mode)))
-                                        <div class="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
+                                    @if ($formation && (filled($formation->niveau) || filled($formation->duration) || filled($formation->delivery_mode) || $formation->user))
+                                        <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                                            @if ($formation->user)
+                                                <span class="inline-flex items-center gap-1.5 font-medium text-zinc-700 dark:text-zinc-200">
+                                                    <x-user-avatar :user="$formation->user" size="size-5" />
+                                                    {{ $formation->user->name }}
+                                                </span>
+                                            @endif
                                             @if (filled($formation->niveau))<span class="inline-flex items-center gap-1"><flux:icon.signal class="size-3.5" /> {{ $formation->niveau }}</span>@endif
                                             @if (filled($formation->duration))<span class="inline-flex items-center gap-1"><flux:icon.clock class="size-3.5" /> {{ $formation->duration }}</span>@endif
                                             @if (filled($formation->delivery_mode))<span class="inline-flex items-center gap-1"><flux:icon.computer-desktop class="size-3.5" /> {{ ucfirst($formation->delivery_mode) }}</span>@endif
@@ -328,7 +345,9 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
                 <div class="flex items-start justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-[0.14em] text-violet-700 dark:text-violet-300">{{ __('À ne pas manquer') }}</p><h2 id="tracking-notifications-title" class="mt-1 text-lg font-semibold text-zinc-950 dark:text-white">{{ __('Notifications récentes') }}</h2><p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ __('Suivez les validations et retours') }}</p></div>@if ($stats['unreadNotifications'] > 0)<span class="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-900 dark:bg-violet-900/60 dark:text-violet-100">{{ $stats['unreadNotifications'] }} non lue(s)</span>@endif</div>
                 <ul class="mt-5 space-y-3">
                     @forelse ($notifications as $notification)
-                        @php($notificationData = $notification->data ?? [])
+                        @php
+                            $notificationData = $notification->data ?? [];
+                        @endphp
                         <li wire:key="tracking-notification-{{ $notification->id }}" class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"><div class="flex gap-3"><span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300"><flux:icon.bell-alert class="size-4" /></span><div class="min-w-0"><p class="font-medium text-zinc-900 dark:text-white">{{ $notificationData['project_title'] ?? $notificationData['assessment_title'] ?? $notificationData['formation_title'] ?? 'Mise à jour de votre parcours' }}</p><p class="mt-1 line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400">@switch($notificationData['type'] ?? '') @case('formation_registration_submitted') Votre demande d’inscription a bien été reçue. @break @case('formation_registration_status_changed') Le statut de votre inscription a été mis à jour : {{ $notificationData['status'] ?? 'mis à jour' }}. @break @case('project_submission_reviewed') Votre projet a reçu un retour du formateur. @break @case('assessment_attempt_reviewed') Évaluation corrigée : {{ number_format((float) ($notificationData['score'] ?? 0), 0, ',', ' ') }} %. @break @default Une mise à jour est disponible pour votre parcours. @endswitch</p><time class="mt-2 block text-xs text-zinc-500 dark:text-zinc-400" datetime="{{ $notification->created_at?->toIso8601String() }}">{{ $notification->created_at?->diffForHumans() }}</time></div></div></li>
                     @empty
                         <li class="rounded-xl border border-dashed border-zinc-300 px-4 py-8 text-center dark:border-zinc-700"><flux:icon.check-circle class="mx-auto size-7 text-emerald-600 dark:text-emerald-300" /><p class="mt-3 text-sm font-medium text-zinc-900 dark:text-white">{{ __('Vous êtes à jour') }}</p><p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ __('Les validations et retours apparaîtront ici.') }}</p></li>
@@ -337,5 +356,72 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
                 <a href="{{ route('notifications') }}" wire:navigate class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-violet-800 hover:text-violet-600 dark:text-violet-300">{{ __('Ouvrir toutes les notifications') }} <flux:icon.arrow-right class="size-4" /></a>
             </aside>
         </div>
+
+        @php
+            $completedFormations = $accessibleRegistrations->filter(function (\App\Models\FormationRegistration $registration): bool {
+                $total = (int) ($registration->formation?->active_modules_count ?? 0);
+                $done = (int) ($registration->formation?->completed_modules_count ?? 0);
+
+                return ($total > 0 && $done >= $total)
+                    || ($registration->certificate?->published_at !== null && $registration->certificate?->revoked_at === null);
+            })->values();
+        @endphp
+
+        @if ($completedFormations->isNotEmpty())
+            <section class="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6" aria-labelledby="completed-certificates-title">
+                <div class="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-100 pb-4 dark:border-zinc-800">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">{{ __('Réussites & attestations') }}</p>
+                        <h2 id="completed-certificates-title" class="mt-1 text-xl font-semibold text-zinc-950 dark:text-white">{{ __('Formations terminées & Certificats obtenus') }}</h2>
+                    </div>
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        <flux:icon.trophy class="size-4" /> {{ $completedFormations->count() }} {{ __('accomplissement(s)') }}
+                    </span>
+                </div>
+
+                <div class="mt-5 grid gap-4 md:grid-cols-2">
+                    @foreach ($completedFormations as $completedRegistration)
+                        @php
+                            $cert = $completedRegistration->certificate;
+                        @endphp
+                        <article wire:key="suivi-completed-{{ $completedRegistration->getKey() }}" class="flex flex-col justify-between gap-4 rounded-xl border border-emerald-500/20 bg-emerald-50/30 p-4 dark:bg-emerald-950/15">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                                        <flux:icon.check-circle class="size-3.5" /> {{ __('Parcours terminé') }}
+                                    </span>
+                                    <h3 class="mt-2 truncate font-semibold text-zinc-950 dark:text-white">{{ $completedRegistration->formation?->title }}</h3>
+                                    @if ($cert?->published_at !== null && $cert?->revoked_at === null)
+                                        <p class="mt-1 text-xs text-zinc-600 dark:text-zinc-400">Certificat N° {{ $cert->certificate_number }}@if ($cert->issued_at) · {{ $cert->issued_at->translatedFormat('d M Y') }}@endif</p>
+                                    @else
+                                        <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ __('Modules complétés — certificat en attente de publication ou examen final.') }}</p>
+                                    @endif
+                                </div>
+                                @if ($completedRegistration->formation?->user)
+                                    <x-user-avatar :user="$completedRegistration->formation->user" size="size-9" />
+                                @endif
+                            </div>
+
+                            @if ($cert?->published_at !== null && $cert?->revoked_at === null)
+                                <div class="flex flex-wrap items-center gap-2 border-t border-emerald-500/15 pt-3" x-data="{ copied: false }">
+                                    <a href="{{ route('formations.certificates.show', $cert->certificate_number) }}" wire:navigate class="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-zinc-950">
+                                        <flux:icon.document-check class="size-4" /> {{ __('Voir') }}
+                                    </a>
+                                    <a href="{{ route('formations.certificates.download', $cert->certificate_number) }}" download class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-800 hover:border-emerald-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
+                                        <flux:icon.arrow-down-tray class="size-4" /> {{ __('PDF') }}
+                                    </a>
+                                    <button type="button"
+                                        @click="navigator.clipboard?.writeText('{{ route('formations.certificates.show', $cert->certificate_number) }}'); copied = true; setTimeout(() => copied = false, 2000)"
+                                        class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 hover:border-emerald-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                                        <flux:icon.link class="size-3.5" />
+                                        <span x-text="copied ? '{{ __('Lien copié !') }}' : '{{ __('Copier le lien vérifiable') }}'"></span>
+                                    </button>
+                                </div>
+                            @endif
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+        @endif
     </div>
 </flux:main>

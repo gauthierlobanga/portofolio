@@ -267,6 +267,11 @@ new #[Layout('layouts::main')] class extends Component {
                 <p class="mt-4 max-w-3xl text-base leading-7 text-zinc-600 dark:text-zinc-300 sm:text-lg sm:leading-8">{{ __('Laravel reste le socle commun. Selon le besoin, j\'associe un front-end piloté par le serveur ou une application monopage.') }}</p>
             </div>
 
+            @php
+                $skillLogos = $this->skills
+                    ->mapWithKeys(fn (Skill $item): array => [mb_strtolower(trim($item->name)) => $item->icon])
+                    ->filter();
+            @endphp
             <div class="mt-10 grid gap-6 lg:grid-cols-2 lg:gap-8">
                 @foreach ([
                     [
@@ -274,10 +279,10 @@ new #[Layout('layouts::main')] class extends Component {
                         'badge' => 'Piloté par le serveur',
                         'description' => "Des interfaces dynamiques en restant dans l'écosystème PHP, avec très peu de JavaScript à écrire.",
                         'skills' => [
-                            ['name' => 'Tailwind CSS', 'description' => "Le style de l'interface", 'mark' => 'T'],
-                            ['name' => 'Alpine.js', 'description' => 'Les petites interactions côté navigateur', 'mark' => 'A'],
-                            ['name' => 'Livewire', 'description' => 'Les composants dynamiques en PHP', 'mark' => 'L'],
-                            ['name' => 'Laravel', 'description' => 'Le socle : routes, données, logique métier', 'mark' => 'L', 'featured' => true],
+                            ['name' => 'Tailwind CSS', 'description' => "Le style de l'interface", 'si' => 'tailwindcss', 'color' => '#06B6D4'],
+                            ['name' => 'Alpine.js', 'description' => 'Les petites interactions côté navigateur', 'si' => 'alpinedotjs', 'color' => '#8BC0D0'],
+                            ['name' => 'Livewire', 'description' => 'Les composants dynamiques en PHP', 'si' => 'livewire', 'color' => '#FB70A9'],
+                            ['name' => 'Laravel', 'description' => 'Le socle : routes, données, logique métier', 'si' => 'laravel', 'color' => '#FF2D20', 'featured' => true],
                         ],
                     ],
                     [
@@ -285,13 +290,13 @@ new #[Layout('layouts::main')] class extends Component {
                         'badge' => 'Application monopage',
                         'description' => 'Une expérience fluide façon application, avec Laravel qui continue de piloter les données et les routes.',
                         'skills' => [
-                            ['name' => 'React', 'description' => "Les composants de l'interface", 'mark' => 'UI'],
-                            ['name' => 'Inertia.js', 'description' => 'Le lien entre le front-end et Laravel, sans API à écrire', 'mark' => '↕'],
-                            ['name' => 'Laravel', 'description' => 'Le socle : routes, données, logique métier', 'mark' => 'L', 'featured' => true],
+                            ['name' => 'React', 'description' => "Les composants de l'interface", 'si' => 'react', 'color' => '#61DAFB'],
+                            ['name' => 'Inertia.js', 'description' => 'Le lien entre le front-end et Laravel, sans API à écrire', 'si' => 'inertia', 'color' => '#9553E9'],
+                            ['name' => 'Laravel', 'description' => 'Le socle : routes, données, logique métier', 'si' => 'laravel', 'color' => '#FF2D20', 'featured' => true],
                         ],
                     ],
                 ] as $architecture)
-                    <article class="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm shadow-zinc-950/[0.03] dark:border-zinc-800 dark:bg-[#0b1713] sm:p-7 lg:p-8">
+                    <article class="rounded-3xl border border-zinc-200/70 bg-white p-6 dark:border-zinc-800/70 dark:bg-[#0b1713] sm:p-7 lg:p-8">
                         <div class="flex flex-wrap items-center justify-between gap-4">
                             <h3 class="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $architecture['title'] }}</h3>
                             <span class="rounded-full border border-emerald-900/10 bg-[#edf6f1] px-3 py-1.5 font-mono text-xs font-semibold text-zinc-600 dark:border-emerald-300/10 dark:bg-emerald-950/40 dark:text-zinc-300">{{ $architecture['badge'] }}</span>
@@ -299,16 +304,25 @@ new #[Layout('layouts::main')] class extends Component {
                         <p class="mt-4 min-h-14 text-sm leading-6 text-zinc-600 dark:text-zinc-300 sm:text-base">{{ $architecture['description'] }}</p>
                         <ul class="mt-6 space-y-3">
                             @foreach ($architecture['skills'] as $skill)
+                                @php
+                                    $configuredLogo = $skillLogos->get(mb_strtolower($skill['name']));
+                                @endphp
                                 <li @class([
-                                    'flex min-h-16 items-center justify-between gap-4 rounded-2xl border px-4 py-3 transition',
+                                    'flex min-h-16 items-center gap-4 rounded-2xl border px-4 py-3 transition',
                                     'border-emerald-700/30 bg-[#d4e8df] text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-950/60 dark:text-emerald-300' => $skill['featured'] ?? false,
                                     'border-[#d7e3dd] bg-[#edf6f1] text-zinc-900 dark:border-zinc-800 dark:bg-[#10231c] dark:text-zinc-100' => ! ($skill['featured'] ?? false),
                                 ])>
-                                    <div class="min-w-0">
+                                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-white/85 p-1.5 ring-1 ring-zinc-900/5 dark:bg-zinc-900/80 dark:ring-white/10">
+                                        @if ($configuredLogo)
+                                            <img src="{{ $configuredLogo }}" alt="{{ $skill['name'] }}" loading="lazy" decoding="async" class="size-6 object-contain" />
+                                        @else
+                                            <x-dynamic-component :component="'si-' . $skill['si']" class="size-5" style="color: {{ $skill['color'] }}" />
+                                        @endif
+                                    </span>
+                                    <div class="min-w-0 flex-1">
                                         <h4 class="font-semibold">{{ $skill['name'] }}</h4>
                                         <p class="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-400">{{ $skill['description'] }}</p>
                                     </div>
-                                    <span class="shrink-0 font-mono text-xs text-current/75">{{ $skill['mark'] }}</span>
                                 </li>
                             @endforeach
                         </ul>
@@ -402,6 +416,45 @@ new #[Layout('layouts::main')] class extends Component {
                                     <span class="inline-flex min-h-8 items-center rounded-full border border-emerald-800/15 bg-emerald-50 px-3 font-mono text-xs font-medium text-emerald-800 dark:border-emerald-300/15 dark:bg-emerald-950/50 dark:text-emerald-300">+{{ $category->count - 4 }}</span>
                                 @endif
                             </div>
+
+                            @php
+                                $categoryProjects = $category->skills->flatMap->projects->unique('id')->take(2);
+                                $categoryCertifications = $category->skills->flatMap->certifications->unique('id')->take(2);
+                            @endphp
+                            @if ($categoryProjects->isNotEmpty() || $categoryCertifications->isNotEmpty())
+                                <div class="mt-5 space-y-2 border-t border-zinc-200/70 pt-4 text-xs dark:border-zinc-800/80">
+                                    @foreach ($categoryProjects as $project)
+                                        <a href="{{ route('projects.show', $project) }}" wire:navigate
+                                            class="flex items-center justify-between gap-2 rounded-lg border border-zinc-200/70 bg-zinc-50/70 px-2.5 py-1.5 text-zinc-700 transition hover:border-emerald-400 hover:text-emerald-800 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-300 dark:hover:border-emerald-700 dark:hover:text-emerald-300">
+                                            <span class="inline-flex min-w-0 items-center gap-1.5 truncate">
+                                                <flux:icon.rectangle-stack class="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                                <span class="truncate">{{ $project->title }}</span>
+                                            </span>
+                                            <flux:icon.arrow-up-right class="size-3.5 shrink-0 opacity-60" />
+                                        </a>
+                                    @endforeach
+                                    @foreach ($categoryCertifications as $certification)
+                                        @php
+                                            $safeCredentialUrl = is_string($certification->credential_url)
+                                                && in_array(strtolower((string) parse_url($certification->credential_url, PHP_URL_SCHEME)), ['http', 'https'], true)
+                                                ? $certification->credential_url
+                                                : null;
+                                        @endphp
+                                        <div class="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/20 bg-emerald-50/50 px-2.5 py-1.5 text-emerald-900 dark:border-emerald-500/20 dark:bg-emerald-950/30 dark:text-emerald-200">
+                                            <span class="inline-flex min-w-0 items-center gap-1.5 truncate">
+                                                <flux:icon.check-badge class="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                                <span class="truncate font-medium">{{ $certification->name }}</span>
+                                            </span>
+                                            @if ($safeCredentialUrl)
+                                                <a href="{{ $safeCredentialUrl }}" target="_blank" rel="noopener noreferrer"
+                                                    class="shrink-0 font-mono text-[11px] underline decoration-emerald-500/50 underline-offset-2 hover:text-emerald-700 dark:hover:text-emerald-100">
+                                                    {{ __('Vérifier') }}
+                                                </a>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
                         </article>
                     @endforeach
                 </div>

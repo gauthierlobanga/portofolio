@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Filament\Resources\PaymentCoupons\Tables;
+
+use App\Models\PaymentCoupon;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+
+class PaymentCouponsTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('code')
+                    ->label(__('Code'))
+                    ->searchable()
+                    ->copyable(),
+
+                TextColumn::make('name')
+                    ->label(__('Nom'))
+                    ->searchable(),
+
+                TextColumn::make('discount_value')
+                    ->label(__('Remise'))
+                    ->formatStateUsing(fn (mixed $state, PaymentCoupon $record): string => $record->discount_type === PaymentCoupon::TYPE_PERCENT
+                        ? number_format((float) $state, 0).' %'
+                        : number_format((float) $state, 2, ',', ' ').' '.($record->currency ?: 'USD')),
+
+                TextColumn::make('applies_to')
+                    ->label(__('Cible'))
+                    ->formatStateUsing(fn (string $state): string => PaymentCoupon::targetOptions()[$state] ?? $state),
+
+                TextColumn::make('used_count')
+                    ->label(__('Utilisations'))
+                    ->formatStateUsing(fn (int $state, PaymentCoupon $record): string => $record->max_uses !== null
+                        ? $state.' / '.$record->max_uses
+                        : (string) $state),
+
+                IconColumn::make('is_active')
+                    ->label(__('Actif'))
+                    ->boolean(),
+
+                TextColumn::make('expires_at')
+                    ->label(__('Expire le'))
+                    ->dateTime('d/m/Y H:i')
+                    ->placeholder(__('Sans limite')),
+            ])
+            ->recordActions([
+                EditAction::make(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+}

@@ -1,5 +1,7 @@
 <?php
 
+use App\Actions\Community\ModerateReportedContent;
+use App\Actions\Questions\GenerateQuestionAssistantAnswer;
 use App\Models\CommentReport;
 use App\Models\Formation;
 use App\Models\FormationModule;
@@ -7,12 +9,15 @@ use App\Models\FormationQuestion;
 use App\Models\FormationQuestionReply;
 use App\Models\FormationRegistration;
 use App\Models\User;
+use App\Notifications\ContentReportSubmitted;
 use App\Notifications\FormationQuestionAnswered;
 use App\Notifications\FormationQuestionAsked;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
@@ -50,6 +55,14 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
     public string $reportReason = 'spam';
 
     public string $reportDetails = '';
+
+    public bool $showModerationPanel = false;
+
+    public bool $showMyReportsModal = false;
+
+    public bool $showAssistantSheet = false;
+
+    public string $moderationNote = '';
 
     public function updatedModuleId(): void
     {
@@ -119,7 +132,49 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
             $trainer->notify(new FormationQuestionAsked($question));
         }
 
-        Flux::toast(heading: __('Question publiée'), text: __('Votre question est visible dans la communauté de la formation.'), variant: 'success');
+        app(GenerateQuestionAssistantAnswer::class)->execute($question);
+
+        Flux::toast(heading: __('Question publiée'), text: __('Votre question est visible et l’Assistant GauDev a préparé une première piste en attendant le formateur.'), variant: 'success');
+    }
+
+    public function openAssistantSheet(): void
+    {
+        $question = $this->currentQuestion();
+        abort_unless($question !== null, 404);
+
+        if (blank($question->ai_answer) && ! $question->hasTrainerReply() && ! $question->is_resolved) {
+            app(GenerateQuestionAssistantAnswer::class)->execute($question);
+            unset($this->selectedQuestion);
+        }
+
+        $this->showAssistantSheet = true;
+    }
+
+    public function askAssistantFallback(): void
+    {
+        $question = $this->currentQuestion();
+        abort_unless($question !== null, 404);
+
+        if ($question->hasTrainerReply()) {
+            Flux::toast(text: __('Un formateur a déjà apporté une réponse officielle à cette question.'), variant: 'info');
+
+            return;
+        }
+
+        $rateLimitKey = 'question-assistant:'.(string) auth()->id();
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, 12)) {
+            Flux::toast(heading: __('Patientez un instant'), text: __('Trop de sollicitations de l’assistant. Réessayez dans une minute.'), variant: 'warning');
+
+            return;
+        }
+
+        RateLimiter::hit($rateLimitKey, 60);
+        app(GenerateQuestionAssistantAnswer::class)->execute($question, true);
+        unset($this->selectedQuestion);
+        $this->showAssistantSheet = true;
+
+        Flux::toast(heading: __('Assistant GauDev'), text: __('Une suggestion contextualisée vient d’être générée.'), variant: 'success');
     }
 
     public function postReply(): void
@@ -201,6 +256,14 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
         $user = auth()->user();
         abort_unless($question !== null && $user instanceof User, 404);
 
+        $rateKey = 'report-content:'.$user->getKey();
+        if (RateLimiter::tooManyAttempts($rateKey, 10)) {
+            $seconds = RateLimiter::availableIn($rateKey);
+            $this->addError('reportReason', __('Trop de signalements récents. Réessayez dans :minutes minute(s).', ['minutes' => max(1, (int) ceil($seconds / 60))]));
+
+            return;
+        }
+
         $target = match ($this->reportTargetType) {
             'question' => $question->getKey() === $this->reportTargetId ? $question : null,
             'reply' => $question->replies()->whereKey($this->reportTargetId)->first(),
@@ -209,20 +272,89 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
 
         abort_unless($target !== null && (string) $target->user_id !== (string) $user->getKey(), 404);
 
-        DB::transaction(function () use ($target, $user, $validated): void {
+        RateLimiter::hit($rateKey, 3600);
+
+        $autoHidden = false;
+        $report = DB::transaction(function () use ($target, $user, $validated, &$autoHidden): CommentReport {
             User::query()->lockForUpdate()->findOrFail($user->getKey());
-            $target->reports()->firstOrCreate(
+            $report = $target->reports()->firstOrCreate(
                 ['user_id' => $user->getKey()],
                 [
                     'reason' => $validated['reportReason'],
                     'details' => filled($validated['reportDetails'] ?? null) ? trim($validated['reportDetails']) : null,
+                    'status' => CommentReport::STATUS_PENDING,
                 ],
             );
+
+            $pendingCount = $target->reports()->where('status', CommentReport::STATUS_PENDING)->count();
+            if ($pendingCount >= 3 && ! $target->is_hidden) {
+                $target->update(['is_hidden' => true]);
+                if ($target instanceof FormationQuestionReply && $target->is_best_answer) {
+                    $target->update(['is_best_answer' => false]);
+                    $target->question()->update(['is_resolved' => false]);
+                }
+                $autoHidden = true;
+            }
+
+            return $report;
         });
+
+        if ($report->wasRecentlyCreated) {
+            $question->loadMissing('module.formation.user');
+            $trainer = $question->module?->formation?->user;
+            $admins = User::query()
+                ->whereHas('roles', fn (Builder $query): Builder => $query->whereIn('name', ['super_admin', 'admin', 'Manager']))
+                ->get();
+
+            $recipients = $admins
+                ->when($trainer instanceof User, fn ($collection) => $collection->push($trainer))
+                ->unique('id')
+                ->reject(fn (User $recipient): bool => (string) $recipient->getKey() === (string) $user->getKey())
+                ->values();
+
+            if ($recipients->isNotEmpty()) {
+                Notification::send($recipients, new ContentReportSubmitted($report));
+            }
+        }
 
         $this->cancelReport();
         unset($this->selectedQuestion);
-        Flux::toast(heading: __('Signalement transmis'), text: __('L’équipe de modération examinera ce contenu.'), variant: 'success');
+        Flux::toast(
+            heading: __('Signalement transmis'),
+            text: $autoHidden
+                ? __('Plusieurs signalements ont déclenché un masquage préventif en attendant la modération.')
+                : __('L’équipe de modération examinera ce contenu.'),
+            variant: 'success',
+        );
+    }
+
+    public function moderateReport(string $reportId, string $decision): void
+    {
+        $user = auth()->user();
+        abort_unless($user instanceof User && $this->canManageAnyQuestion(), 403);
+
+        $moduleIds = $this->accessibleModules()->modelKeys();
+        $report = CommentReport::query()
+            ->where(function (Builder $query) use ($moduleIds): void {
+                $query->whereHas('question', fn (Builder $q): Builder => $q->whereIn('formation_module_id', $moduleIds))
+                    ->orWhereHas('reply.question', fn (Builder $r): Builder => $r->whereIn('formation_module_id', $moduleIds));
+            })
+            ->findOrFail($reportId);
+
+        $moderatorAction = app(ModerateReportedContent::class);
+        $note = trim($this->moderationNote) !== '' ? trim($this->moderationNote) : null;
+
+        match ($decision) {
+            'resolve' => $moderatorAction->resolve($report, $user, $note),
+            'dismiss' => $moderatorAction->dismiss($report, $user, $note),
+            'hide' => $moderatorAction->hideContent($report, $user, $note),
+            'restore' => $moderatorAction->restoreContent($report, $user, $note),
+            default => abort(422),
+        };
+
+        $this->moderationNote = '';
+        unset($this->selectedQuestion);
+        Flux::toast(heading: __('Modération enregistrée'), text: __('Le statut du signalement a été mis à jour.'), variant: 'success');
     }
 
     public function toggleResolved(): void
@@ -347,6 +479,27 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
             $this->selectedQuestionId = '';
         }
 
+        $isTrainer = $this->canManageAnyQuestion();
+        $pendingReports = $isTrainer
+            ? CommentReport::query()
+                ->with(['user.media', 'question.module.formation', 'reply.question.module.formation'])
+                ->where(function (Builder $query) use ($moduleIds): void {
+                    $query->whereHas('question', fn (Builder $q): Builder => $q->whereIn('formation_module_id', $moduleIds))
+                        ->orWhereHas('reply.question', fn (Builder $r): Builder => $r->whereIn('formation_module_id', $moduleIds));
+                })
+                ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
+                ->latest()
+                ->limit(25)
+                ->get()
+            : collect();
+
+        $myReports = CommentReport::query()
+            ->where('user_id', auth()->id())
+            ->with(['question:id,title', 'reply.question:id,title'])
+            ->latest()
+            ->limit(20)
+            ->get();
+
         return [
             'modules' => $modules,
             'questions' => $questions,
@@ -357,7 +510,10 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                 'unanswered' => (clone $baseQuery)->whereDoesntHave('replies')->count(),
                 'resolved' => (clone $baseQuery)->where('is_resolved', true)->count(),
             ],
-            'isTrainer' => $this->canManageAnyQuestion(),
+            'isTrainer' => $isTrainer,
+            'pendingReports' => $pendingReports,
+            'pendingReportsCount' => $pendingReports->where('status', CommentReport::STATUS_PENDING)->count(),
+            'myReports' => $myReports,
             'userId' => (string) auth()->id(),
         ];
     }
@@ -452,9 +608,66 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                     {{ __('Posez vos questions au formateur et à la communauté, puis retrouvez les réponses par module.') }}
                 </p>
             </div>
-            <flux:button type="button" variant="primary" icon="chat-bubble-left-right"
-                wire:click="$toggle('showQuestionForm')">{{ __('Poser une question') }}</flux:button>
+            <div class="flex flex-wrap items-center gap-2">
+                @if ($myReports->isNotEmpty())
+                    <flux:button type="button" variant="outline" icon="flag" wire:click="$set('showMyReportsModal', true)">
+                        {{ __('Mes signalements') }} ({{ $myReports->count() }})
+                    </flux:button>
+                @endif
+                @if ($isTrainer)
+                    <flux:button type="button" variant="{{ $pendingReportsCount > 0 ? 'danger' : 'outline' }}" icon="shield-exclamation" wire:click="$toggle('showModerationPanel')">
+                        {{ __('Modération') }} @if ($pendingReportsCount > 0) ({{ $pendingReportsCount }}) @endif
+                    </flux:button>
+                @endif
+                <flux:button type="button" variant="primary" icon="chat-bubble-left-right"
+                    wire:click="$toggle('showQuestionForm')">{{ __('Poser une question') }}</flux:button>
+            </div>
         </header>
+
+        @if ($isTrainer && $showModerationPanel)
+            <section class="rounded-2xl border border-rose-300/70 bg-white p-5 dark:border-rose-900/50 dark:bg-[#0c1815] sm:p-6" aria-label="{{ __('File de modération Q&R') }}">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/70 pb-4 dark:border-zinc-800">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-[0.16em] text-rose-700 dark:text-rose-300">{{ __('Centre de modération') }}</p>
+                        <h2 class="mt-1 text-lg font-semibold">{{ __('Signalements sur vos formations') }}</h2>
+                    </div>
+                    <flux:input wire:model="moderationNote" class="w-full sm:w-72" :placeholder="__('Note de décision (optionnelle)…')" />
+                </div>
+
+                <div class="mt-4 space-y-3">
+                    @forelse ($pendingReports as $modReport)
+                        <div wire:key="mod-report-{{ $modReport->getKey() }}" class="flex flex-col justify-between gap-4 rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-900/50 lg:flex-row lg:items-center">
+                            <div class="min-w-0 space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <flux:badge size="sm" color="{{ $modReport->status === 'pending' ? 'amber' : ($modReport->status === 'resolved' ? 'emerald' : 'zinc') }}">
+                                        {{ match ($modReport->status) { 'pending' => __('En attente'), 'resolved' => __('Résolu'), 'dismissed' => __('Classé sans suite'), default => $modReport->status } }}
+                                    </flux:badge>
+                                    <flux:badge size="sm" color="rose">{{ $modReport->reason }}</flux:badge>
+                                    <span class="text-xs text-zinc-500 dark:text-zinc-400">{{ $modReport->reported_content_type }} · {{ __('Par :name', ['name' => $modReport->user?->name ?? __('Membre')]) }}</span>
+                                </div>
+                                <p class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ Str::limit($modReport->reported_content, 160) }}</p>
+                                @if (filled($modReport->details))
+                                    <p class="text-xs text-zinc-600 dark:text-zinc-400">{{ $modReport->details }}</p>
+                                @endif
+                            </div>
+                            <div class="flex flex-wrap gap-2 shrink-0">
+                                @if ($modReport->status === 'pending')
+                                    <flux:button size="sm" variant="primary" wire:click="moderateReport('{{ $modReport->getKey() }}', 'resolve')">{{ __('Valider') }}</flux:button>
+                                    <flux:button size="sm" variant="outline" wire:click="moderateReport('{{ $modReport->getKey() }}', 'dismiss')">{{ __('Classer') }}</flux:button>
+                                @endif
+                                @if (! $modReport->hasHiddenContent())
+                                    <flux:button size="sm" variant="danger" wire:click="moderateReport('{{ $modReport->getKey() }}', 'hide')">{{ __('Masquer') }}</flux:button>
+                                @else
+                                    <flux:button size="sm" variant="outline" wire:click="moderateReport('{{ $modReport->getKey() }}', 'restore')">{{ __('Rétablir') }}</flux:button>
+                                @endif
+                            </div>
+                        </div>
+                    @empty
+                        <p class="py-4 text-sm text-zinc-500 dark:text-zinc-400">{{ __('Aucun signalement dans vos modules pour le moment.') }}</p>
+                    @endforelse
+                </div>
+            </section>
+        @endif
 
         @if ($showQuestionForm)
             <form wire:submit="createQuestion"
@@ -544,8 +757,15 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                                         </p>
                                         <h2 class="mt-2 font-semibold leading-6">{{ $question->title }}</h2>
                                     </div>
-                                    <span
-                                        class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $question->is_resolved ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300' }}">{{ $question->is_resolved ? __('Résolue') : ($question->replies_count ? __('Réponses') : __('Sans réponse')) }}</span>
+                                    <div class="flex shrink-0 flex-col items-end gap-1">
+                                        <span
+                                            class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $question->is_resolved ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300' }}">{{ $question->is_resolved ? __('Résolue') : ($question->replies_count ? __('Réponses') : __('Sans réponse')) }}</span>
+                                        @if (filled($question->ai_answer) && ! $question->is_resolved)
+                                            <span class="inline-flex items-center gap-1 rounded-full bg-teal-100/80 px-2 py-0.5 text-[10px] font-semibold text-teal-900 dark:bg-teal-950/60 dark:text-teal-200">
+                                                <flux:icon.sparkles class="size-3" /> {{ __('Piste IA') }}
+                                            </span>
+                                        @endif
+                                    </div>
                                 </div>
                                 <p class="mt-2 line-clamp-2 text-sm leading-6 text-[#587068] dark:text-[#8aa39c]">
                                     {{ $question->body }}</p>
@@ -577,8 +797,11 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                                 <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
                                     <p class="flex items-center gap-2 text-sm text-[#71877f] dark:text-[#8aa39c]">
                                         <x-user-avatar :user="$selectedQuestion->user" size="size-8" />
-                                        <span>{{ $selectedQuestion->user->name }} ·
-                                            {{ $selectedQuestion->created_at?->diffForHumans() }}</span>
+                                        <span class="font-medium text-[#0b1a16] dark:text-[#e8f2ef]">{{ $selectedQuestion->user->name }}</span>
+                                        @if ((string) $selectedQuestion->module?->formation?->user_id === (string) $selectedQuestion->user_id || $selectedQuestion->user->canAccessTrainerDashboard())
+                                            <flux:badge size="sm" color="emerald">{{ __('Formateur') }}</flux:badge>
+                                        @endif
+                                        <span>· {{ $selectedQuestion->created_at?->diffForHumans() }}</span>
                                     </p>
                                     @if ((string) $selectedQuestion->user_id !== $userId)
                                         @if ($selectedQuestion->has_user_reported)
@@ -637,6 +860,41 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                             <p class="whitespace-pre-line text-sm leading-7 text-[#30443d] dark:text-[#c5d5ce]">
                                 {{ $selectedQuestion->body }}</p>
 
+                            @php $questionHasTrainerReply = $selectedQuestion->hasTrainerReply(); @endphp
+
+                            @if (filled($selectedQuestion->ai_answer))
+                                <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-500/25 bg-gradient-to-r from-teal-50/80 via-emerald-50/45 to-white px-4 py-3.5 dark:border-teal-400/20 dark:from-teal-950/35 dark:via-[#0b1713] dark:to-[#0c1815]">
+                                    <div class="flex min-w-0 items-center gap-3">
+                                        <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-teal-600 text-white dark:bg-teal-400 dark:text-zinc-950">
+                                            <flux:icon.sparkles class="size-4" />
+                                        </span>
+                                        <div class="min-w-0">
+                                            <p class="text-sm font-semibold text-[#0b1a16] dark:text-white">{{ __('Assistant GauDev · Aide instantanée') }}</p>
+                                            <p class="truncate text-xs text-[#587068] dark:text-[#8aa39c]">
+                                                {{ $questionHasTrainerReply
+                                                    ? __('Piste IA générée avant la réponse officielle du formateur.')
+                                                    : __('Réponse intelligente prête en l’absence temporaire d’un formateur.') }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <flux:button type="button" size="sm" variant="primary" icon="sparkles"
+                                        wire:click="openAssistantSheet" wire:loading.attr="disabled" wire:target="openAssistantSheet">
+                                        {{ __('Ouvrir la réponse IA') }}
+                                    </flux:button>
+                                </div>
+                            @elseif (! $questionHasTrainerReply && ! $selectedQuestion->is_resolved)
+                                <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-teal-500/35 bg-teal-50/45 px-4 py-3.5 text-xs dark:border-teal-400/25 dark:bg-teal-950/20">
+                                    <div class="flex items-center gap-2 text-[#30443d] dark:text-[#c5d5ce]">
+                                        <flux:icon.sparkles class="size-4 shrink-0 text-teal-700 dark:text-teal-300" />
+                                        <span>{{ __('Aucun formateur n’a encore répondu. Obtenez une première analyse de l’Assistant GauDev.') }}</span>
+                                    </div>
+                                    <flux:button type="button" size="sm" variant="outline" icon="sparkles"
+                                        wire:click="openAssistantSheet" wire:loading.attr="disabled" wire:target="openAssistantSheet">
+                                        {{ __('Demander à l’Assistant GauDev') }}
+                                    </flux:button>
+                                </div>
+                            @endif
+
                             @if ($selectedQuestion->replies->isNotEmpty())
                                 <section class="space-y-3 border-t border-[#e3eee9] pt-5 dark:border-[#1a332c]"
                                     aria-labelledby="replies-heading">
@@ -650,7 +908,12 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                                                 <div class="flex items-center gap-2">
                                                     <x-user-avatar :user="$reply->user" size="size-8" />
                                                     <div>
-                                                        <h4 class="font-semibold">{{ $reply->user->name }}</h4>
+                                                        <div class="flex flex-wrap items-center gap-2">
+                                                            <h4 class="font-semibold">{{ $reply->user->name }}</h4>
+                                                            @if ((string) $selectedQuestion->module?->formation?->user_id === (string) $reply->user_id || $reply->user->canAccessTrainerDashboard())
+                                                                <flux:badge size="sm" color="emerald">{{ __('Formateur') }}</flux:badge>
+                                                            @endif
+                                                        </div>
                                                         <p class="text-xs text-[#71877f] dark:text-[#8aa39c]">
                                                             {{ $reply->created_at?->diffForHumans() }}</p>
                                                     </div>
@@ -755,4 +1018,75 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
             </div>
         @endif
     </div>
+
+    <flux:modal flyout variant="floating" wire:model="showAssistantSheet" class="w-full max-w-xl">
+        @if ($selectedQuestion)
+            @php $sheetHasTrainerReply = $selectedQuestion->hasTrainerReply(); @endphp
+            <div class="flex h-full flex-col gap-5">
+                <div class="space-y-2 border-b border-zinc-200/80 pb-4 dark:border-zinc-800">
+                    <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-teal-700 dark:text-teal-300">
+                        <flux:icon.sparkles class="size-4" />
+                        <span>{{ __('Assistant GauDev · Q&R Intelligent') }}</span>
+                    </div>
+                    <flux:heading size="lg">{{ $selectedQuestion->title }}</flux:heading>
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                        {{ $selectedQuestion->module?->formation?->title }} · {{ $selectedQuestion->module?->title }}
+                    </p>
+                </div>
+
+                <div class="flex-1 space-y-4 overflow-y-auto pr-1">
+                    <div class="rounded-2xl border border-teal-500/25 bg-gradient-to-br from-teal-50/80 via-emerald-50/45 to-white p-4 dark:border-teal-400/20 dark:from-teal-950/35 dark:via-[#0b1713] dark:to-[#0c1815]">
+                        <div class="mb-2 flex items-center justify-between gap-2">
+                            <flux:badge size="sm" :color="$sheetHasTrainerReply ? 'zinc' : 'emerald'">
+                                {{ $sheetHasTrainerReply ? __('Complété par un formateur') : __('Réponse provisoire IA') }}
+                            </flux:badge>
+                            @if ($selectedQuestion->ai_answered_at)
+                                <span class="text-[11px] text-zinc-500 dark:text-zinc-400">
+                                    {{ $selectedQuestion->ai_answered_at->diffForHumans() }}
+                                </span>
+                            @endif
+                        </div>
+                        <p class="whitespace-pre-line text-sm leading-6 text-[#233730] dark:text-[#c5d5ce]">
+                            {{ $selectedQuestion->ai_answer ?: __('Analyse en cours de génération…') }}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/80 pt-4 dark:border-zinc-800">
+                    @if (! $sheetHasTrainerReply && ! $selectedQuestion->is_resolved)
+                        <flux:button type="button" variant="outline" icon="arrow-path"
+                            wire:click="askAssistantFallback" wire:loading.attr="disabled" wire:target="askAssistantFallback">
+                            {{ __('Régénérer l’analyse') }}
+                        </flux:button>
+                    @else
+                        <span></span>
+                    @endif
+                    <flux:modal.close>
+                        <flux:button type="button" variant="primary">{{ __('Fermer') }}</flux:button>
+                    </flux:modal.close>
+                </div>
+            </div>
+        @endif
+    </flux:modal>
+
+    <flux:modal wire:model="showMyReportsModal" variant="floating" class="w-full max-w-2xl">
+        <div class="space-y-4">
+            <flux:heading size="lg">{{ __('Suivi de mes signalements') }}</flux:heading>
+            <div class="space-y-3">
+                @foreach ($myReports as $myReport)
+                    <div wire:key="my-report-{{ $myReport->getKey() }}" class="rounded-xl border border-zinc-200 p-3.5 text-sm dark:border-zinc-800">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-medium">{{ $myReport->question?->title ?? $myReport->reply?->question?->title ?? __('Contenu Q&R') }}</span>
+                            <flux:badge size="sm" color="{{ $myReport->status === 'pending' ? 'amber' : ($myReport->status === 'resolved' ? 'emerald' : 'zinc') }}">
+                                {{ match ($myReport->status) { 'pending' => __('En examen'), 'resolved' => __('Traité'), 'dismissed' => __('Classé sans suite'), default => $myReport->status } }}
+                            </flux:badge>
+                        </div>
+                        @if (filled($myReport->resolution_note))
+                            <p class="mt-2 text-xs text-zinc-600 dark:text-zinc-400">{{ __('Note de modération :') }} {{ $myReport->resolution_note }}</p>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </flux:modal>
 </flux:main>

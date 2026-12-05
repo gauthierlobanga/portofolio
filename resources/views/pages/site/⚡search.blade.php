@@ -68,7 +68,7 @@ new #[Layout('layouts::main')] class extends Component {
         $search = app(SearchPortfolioSemantically::class);
 
         if (!$search->isAvailable()) {
-            $this->semanticSearchError = 'La recherche sémantique sera disponible après configuration du fournisseur et création de son index.';
+            $this->semanticSearchError = 'La recherche avancée par le sens est temporairement indisponible. Vous pouvez continuer à utiliser la recherche par mots-clés ci-dessus.';
 
             return;
         }
@@ -106,17 +106,18 @@ new #[Layout('layouts::main')] class extends Component {
 
         return [
             'results' => [
-                'posts' => $this->applySearchTerms(Post::published(), $termGroups, ['title', 'content', 'excerpt', 'meta_keywords'])
+                'posts' => $this->applySearchTerms(Post::published()->with('media'), $termGroups, ['title', 'content', 'excerpt', 'meta_keywords'])
                     ->latest('published_at')
                     ->limit(5)
-                    ->get(['id', 'title', 'slug'])
+                    ->get(['id', 'title', 'slug', 'featured_image'])
                     ->map(
                         fn(Post $post): object => (object) [
                             'title' => $post->title,
                             'url' => route('posts.show', $post->slug),
+                            'image' => $post->getFirstMediaUrl('featured_image', 'thumb') ?: ($post->getFirstMediaUrl('cover', 'thumb') ?: null),
                         ],
                     ),
-                'projects' => $this->applySearchTerms(Project::active(), $termGroups, ['title', 'content', 'excerpt', 'problematic', 'solution', 'results'])
+                'projects' => $this->applySearchTerms(Project::active()->with('media'), $termGroups, ['title', 'content', 'excerpt', 'problematic', 'solution', 'results'])
                     ->latest('start_date')
                     ->limit(5)
                     ->get(['id', 'title', 'slug'])
@@ -124,9 +125,10 @@ new #[Layout('layouts::main')] class extends Component {
                         fn(Project $project): object => (object) [
                             'title' => $project->title,
                             'url' => route('projects.show', $project),
+                            'image' => $project->getFirstMediaUrl('cover', 'card') ?: null,
                         ],
                     ),
-                'services' => $this->applySearchTerms(Service::active(), $termGroups, ['title', 'content', 'excerpt'])
+                'services' => $this->applySearchTerms(Service::active()->with('media'), $termGroups, ['title', 'content', 'excerpt'])
                     ->orderBy('sort_order')
                     ->limit(5)
                     ->get(['id', 'title', 'slug'])
@@ -134,9 +136,10 @@ new #[Layout('layouts::main')] class extends Component {
                         fn(Service $service): object => (object) [
                             'title' => $service->title,
                             'url' => route('services.show', $service),
+                            'image' => $service->getFirstMediaUrl('service_icon') ?: ($service->getFirstMediaUrl('image') ?: null),
                         ],
                     ),
-                'formations' => $this->applySearchTerms(Formation::published(), $termGroups, ['title', 'subtitle', 'excerpt', 'content', 'location', 'niveau'])
+                'formations' => $this->applySearchTerms(Formation::published()->with('media'), $termGroups, ['title', 'subtitle', 'excerpt', 'content', 'location', 'niveau'])
                     ->latest('published_at')
                     ->limit(5)
                     ->get(['id', 'title', 'slug'])
@@ -144,6 +147,7 @@ new #[Layout('layouts::main')] class extends Component {
                         fn(Formation $formation): object => (object) [
                             'title' => $formation->title,
                             'url' => route('formations.show', $formation),
+                            'image' => $formation->getFirstMediaUrl('cover', 'thumb') ?: ($formation->getFirstMediaUrl('image') ?: null),
                         ],
                     ),
                 'skills' => $this->searchSkills($termGroups),
@@ -187,7 +191,7 @@ new #[Layout('layouts::main')] class extends Component {
      */
     private function searchSkills(array $termGroups): \Illuminate\Support\Collection
     {
-        $query = Skill::query()->with('categorySkill');
+        $query = Skill::query()->with(['categorySkill', 'media']);
 
         foreach ($termGroups as $variants) {
             $query->where(fn(Builder $termQuery): Builder => $this->whereTermVariants($termQuery, $variants, ['name', 'category'])->orWhereHas('categorySkill', fn(Builder $categoryQuery): Builder => $this->whereTermVariants($categoryQuery, $variants, ['name'])));
@@ -196,11 +200,12 @@ new #[Layout('layouts::main')] class extends Component {
         return $query
             ->orderByDesc('level')
             ->limit(5)
-            ->get(['id', 'name', 'skill_category_id'])
+            ->get(['id', 'name', 'skill_category_id', 'logo_url'])
             ->map(
                 fn(Skill $skill): object => (object) [
                     'title' => $skill->name,
                     'url' => route('skill', ['q' => $skill->name]),
+                    'image' => $skill->icon,
                 ],
             );
     }
@@ -292,7 +297,7 @@ new #[Layout('layouts::main')] class extends Component {
 
             <div
                 class="relative mt-8 grid items-center gap-10 lg:mt-16 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)]">
-                <div class="max-w-3xl">
+                <div class="gsap-hero-reveal max-w-3xl">
                     <p
                         class="inline-flex items-center gap-3 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">
                         <span class="h-px w-8 bg-emerald-600 dark:bg-emerald-400"></span>
@@ -477,8 +482,30 @@ new #[Layout('layouts::main')] class extends Component {
                                             <a href="{{ $item->url }}"
                                                 class="group flex min-h-14 items-center gap-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 px-3 py-3 transition hover:border-emerald-300 hover:bg-emerald-50/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-zinc-800 dark:bg-zinc-950/60 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/30"
                                                 aria-label="Découvrir {{ $item->title }}">
-                                                <span
-                                                    class="grid size-7 shrink-0 place-items-center rounded-lg bg-white font-mono text-[10px] font-medium text-zinc-400 dark:bg-zinc-900 dark:text-zinc-500">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
+                                                @if (!empty($item->image))
+                                                    <img src="{{ $item->image }}" alt="" loading="lazy" decoding="async"
+                                                        class="size-8 shrink-0 rounded-lg border border-zinc-200/70 bg-white object-cover dark:border-zinc-800 dark:bg-zinc-900" />
+                                                @else
+                                                    <span
+                                                        class="grid size-8 shrink-0 place-items-center rounded-lg border border-zinc-200/70 bg-white text-emerald-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-emerald-300">
+                                                        @switch($group)
+                                                            @case('posts')
+                                                                <flux:icon.newspaper class="size-4" />
+                                                                @break
+                                                            @case('projects')
+                                                                <flux:icon.rectangle-stack class="size-4" />
+                                                                @break
+                                                            @case('services')
+                                                                <flux:icon.briefcase class="size-4" />
+                                                                @break
+                                                            @case('formations')
+                                                                <flux:icon.academic-cap class="size-4" />
+                                                                @break
+                                                            @default
+                                                                <flux:icon.cpu-chip class="size-4" />
+                                                        @endswitch
+                                                    </span>
+                                                @endif
                                                 <span
                                                     class="min-w-0 flex-1 text-sm font-medium leading-5 text-zinc-800 dark:text-zinc-100">{{ $item->title }}</span>
                                                 <svg class="size-4 shrink-0 text-zinc-400 transition group-hover:translate-x-0.5 group-hover:text-emerald-700 dark:group-hover:text-emerald-300"
@@ -525,9 +552,7 @@ new #[Layout('layouts::main')] class extends Component {
                             {{ __('Recherche avancée') }}</p>
                         <h3 id="semantic-search-title" class="mt-2 text-xl font-semibold tracking-tight">{{ __('Chercher par
                             intention et par sens') }}</h3>
-                        <p class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">{{ __('Cette recherche compare
-                            votre question aux contenus publics indexés. Si vous la lancez, la question est transmise au
-                            fournisseur d’embeddings configuré.') }}</p>
+                        <p class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">{{ __('Explorez nos articles, projets et formations par thématique ou formulation naturelle pour trouver plus vite le contenu adapté à votre besoin.') }}</p>
                     </div>
                     <button type="button" wire:click="runSemanticSearch" wire:loading.attr="disabled"
                         wire:target="runSemanticSearch"
@@ -581,11 +606,19 @@ new #[Layout('layouts::main')] class extends Component {
                 </div>
 
                 <div class="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-                    @foreach ([['label' => 'Articles', 'description' => 'Analyses, conseils et actualités', 'symbol' => 'Aa'], ['label' => 'Projets', 'description' => 'Réalisations et études de cas', 'symbol' => '{ }'], ['label' => 'Formations', 'description' => 'Parcours et apprentissage', 'symbol' => '01'], ['label' => 'Compétences', 'description' => 'Technologies et expertises', 'symbol' => '</>'], ['label' => 'Services', 'description' => 'Accompagnement et expertise', 'symbol' => '↗']] as $area)
+                    @foreach ([
+                        ['label' => 'Articles', 'description' => 'Analyses, conseils et actualités', 'icon' => 'newspaper'],
+                        ['label' => 'Projets', 'description' => 'Réalisations et études de cas', 'icon' => 'rectangle-stack'],
+                        ['label' => 'Formations', 'description' => 'Parcours et apprentissage', 'icon' => 'academic-cap'],
+                        ['label' => 'Compétences', 'description' => 'Technologies et expertises', 'icon' => 'cpu-chip'],
+                        ['label' => 'Services', 'description' => 'Accompagnement et expertise', 'icon' => 'briefcase'],
+                    ] as $area)
                         <article
-                            class="group rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-4 transition hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50/70 dark:border-zinc-800 dark:bg-zinc-950/50 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/20 sm:p-5">
+                            class="group rounded-2xl border border-zinc-200/70 bg-zinc-50/80 p-4 transition-colors hover:border-emerald-300 hover:bg-emerald-50/70 dark:border-zinc-800/70 dark:bg-zinc-950/50 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/20 sm:p-5">
                             <span
-                                class="grid size-10 place-items-center rounded-xl border border-emerald-900/10 bg-white font-mono text-xs font-semibold text-emerald-800 dark:border-emerald-300/15 dark:bg-zinc-900 dark:text-emerald-300">{{ $area['symbol'] }}</span>
+                                class="grid size-10 place-items-center rounded-xl border border-emerald-900/10 bg-white text-emerald-800 dark:border-emerald-300/15 dark:bg-zinc-900 dark:text-emerald-300">
+                                <flux:icon :name="$area['icon']" class="size-5" />
+                            </span>
                             <h3 class="mt-4 font-semibold text-zinc-900 dark:text-white">{{ $area['label'] }}</h3>
                             <p class="mt-1.5 text-sm leading-5 text-zinc-600 dark:text-zinc-400">
                                 {{ $area['description'] }}</p>

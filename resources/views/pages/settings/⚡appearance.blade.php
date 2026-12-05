@@ -41,7 +41,7 @@ new #[Title('Préférences d’apparence')] class extends Component {
 }; ?>
 
 <x-pages::settings.layout :heading="__('Apparence')" :subheading="__('Choisissez le thème qui vous convient. Votre préférence est conservée sur cet appareil.')">
-    <section class="rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-950/60 sm:p-5">
+    <section class="rounded-xl bg-zinc-50/50 p-4 dark:bg-zinc-900/40 sm:p-5">
         <h2 class="text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Thème de l’interface') }}</h2>
         <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ __('Le mode système suit automatiquement les préférences de votre appareil.') }}</p>
 
@@ -52,7 +52,7 @@ new #[Title('Préférences d’apparence')] class extends Component {
         </flux:radio.group>
     </section>
 
-    <form wire:submit="saveLanguage" class="mt-4 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-950/60 sm:p-5">
+    <form wire:submit="saveLanguage" class="mt-4 rounded-xl bg-zinc-50/50 p-4 dark:bg-zinc-900/40 sm:p-5">
         <h2 class="text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Langue de l’interface') }}</h2>
         <p class="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ __('Cette préférence s’applique aux libellés traduits et aux notifications. Le contenu des formations reste dans la langue publiée par le formateur.') }}</p>
 

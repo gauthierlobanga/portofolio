@@ -2,6 +2,7 @@
 
 namespace App\Actions\Comments;
 
+use App\Models\CommunityPost;
 use App\Models\Formation;
 use App\Models\Post;
 use App\Models\Project;
@@ -17,6 +18,7 @@ class FindPublicCommentTarget
             Project::class => Project::active()->find($modelId),
             Service::class => Service::active()->find($modelId),
             Formation::class => Formation::published()->find($modelId),
+            CommunityPost::class => CommunityPost::query()->find($modelId),
             default => null,
         };
     }

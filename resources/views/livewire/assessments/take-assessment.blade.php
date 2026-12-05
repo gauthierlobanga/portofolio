@@ -89,6 +89,50 @@
                     </dl>
                 </section>
 
+                @if ($isAdmissionAssessment)
+                    <section class="rounded-2xl border p-5 sm:p-6 {{ $resultIsGraded && $attempt->passed ? 'border-emerald-500/35 bg-emerald-50/85 dark:border-emerald-400/25 dark:bg-emerald-950/35' : ($resultIsGraded ? 'border-amber-500/35 bg-amber-50/85 dark:border-amber-400/25 dark:bg-amber-950/30' : 'border-emerald-950/10 bg-white/90 dark:border-emerald-50/10 dark:bg-[#12221e]') }}" aria-labelledby="admission-verdict-title">
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="flex items-start gap-3.5">
+                                <span class="grid size-11 shrink-0 place-items-center rounded-xl {{ $resultIsGraded && $attempt->passed ? 'bg-emerald-600 text-white dark:bg-emerald-400 dark:text-zinc-950' : 'bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-300' }}">
+                                    <flux:icon :name="$resultIsGraded && $attempt->passed ? 'academic-cap' : ($resultIsGraded ? 'exclamation-triangle' : 'clock')" class="size-5" />
+                                </span>
+                                <div>
+                                    <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5a6e67] dark:text-[#8da79f]">{{ __('Décision d’admission') }}</p>
+                                    <h2 id="admission-verdict-title" class="mt-0.5 text-base font-semibold text-[#0e1f1b] dark:text-white">
+                                        @if (! $resultIsGraded)
+                                            {{ __('Candidature en cours d’évaluation') }}
+                                        @elseif ($attempt->passed)
+                                            {{ __('Admission validée ! Votre inscription à la formation est débloquée.') }}
+                                        @elseif ($attemptsRemaining > 0)
+                                            {{ __('Seuil d’admission non atteint — :count tentative restante', ['count' => $attemptsRemaining]) }}
+                                        @else
+                                            {{ __('Seuil d’admission non atteint et tentatives épuisées') }}
+                                        @endif
+                                    </h2>
+                                    <p class="mt-1 text-xs leading-5 text-[#5a6e67] dark:text-[#b1c2bb]">
+                                        @if (! $resultIsGraded)
+                                            {{ __('Certaines réponses nécessitent la validation d’un formateur. Vous serez notifié dès la publication de votre score.') }}
+                                        @elseif ($attempt->passed)
+                                            {{ __('Score requis : :passing % · Votre résultat : :score %.', ['passing' => number_format($passingScore, 0), 'score' => number_format($score, 1, ',', ' ')]) }}
+                                        @else
+                                            {{ __('Seuil exigé : :passing %. Analysez vos réponses ci-dessous avant une nouvelle tentative.', ['passing' => number_format($passingScore, 0)]) }}
+                                        @endif
+                                    </p>
+                                </div>
+                            </div>
+                            @if ($formation && $resultIsGraded && $attempt->passed)
+                                <a href="{{ route('formations.show', $formation->slug) }}" wire:navigate class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-400 dark:text-[#06100e] dark:hover:bg-emerald-300">
+                                    {{ __('M’inscrire à la formation') }} <flux:icon.arrow-right class="size-4" />
+                                </a>
+                            @elseif ($resultIsGraded && ! $attempt->passed && $attemptsRemaining > 0)
+                                <button type="button" wire:click="retry" wire:loading.attr="disabled" class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950">
+                                    <flux:icon.arrow-path class="size-4" /> {{ __('Réessayer (:count)', ['count' => $attemptsRemaining]) }}
+                                </button>
+                            @endif
+                        </div>
+                    </section>
+                @endif
+
                 <div class="grid items-stretch gap-4 lg:grid-cols-[1.25fr_1fr]">
                     @if ($assessment->module)
                         <section class="rounded-2xl border border-emerald-950/10 bg-white/90 p-5 dark:border-emerald-50/10 dark:bg-[#12221e] sm:p-6" aria-labelledby="assessment-module-progress-title">
@@ -191,8 +235,8 @@
                     @if ($formation)
                         <a href="{{ route('formations.show', $formation->slug) }}" wire:navigate class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-700 to-emerald-500 px-4 py-2.5 text-sm font-semibold text-white dark:from-emerald-400 dark:to-teal-300 dark:text-[#06100e]"><flux:icon.arrow-left class="size-4" />{{ $assessment->type === 'admission' && $formation->requires_admission_test && $formation->admission_assessment_id === $assessment->getKey() && $attempt->passed ? 'Poursuivre vers l’inscription' : 'Retour à la formation' }}</a>
                     @endif
-                    @if ($attempt->status === 'graded' && ! $attempt->passed)
-                        <button type="button" wire:click="retry" wire:loading.attr="disabled" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-emerald-950/10 bg-white px-4 py-2.5 text-sm font-semibold text-[#0e1f1b] hover:border-emerald-600/40 disabled:opacity-60 dark:border-emerald-50/10 dark:bg-[#12221e] dark:text-white dark:hover:border-emerald-300/40"><flux:icon.arrow-path class="size-4" /> {{ __('Recommencer l’évaluation') }}</button>
+                    @if ($attempt->status === 'graded' && ! $attempt->passed && $attemptsRemaining > 0)
+                        <button type="button" wire:click="retry" wire:loading.attr="disabled" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-emerald-950/10 bg-white px-4 py-2.5 text-sm font-semibold text-[#0e1f1b] hover:border-emerald-600/40 disabled:opacity-60 dark:border-emerald-50/10 dark:bg-[#12221e] dark:text-white dark:hover:border-emerald-300/40"><flux:icon.arrow-path class="size-4" /> {{ __('Recommencer (:count restante)', ['count' => $attemptsRemaining]) }}</button>
                     @endif
                     <a href="{{ route('dashboard') }}" wire:navigate class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-emerald-950/10 bg-white px-4 py-2.5 text-sm font-semibold text-[#0e1f1b] hover:bg-white dark:border-emerald-50/10 dark:bg-[#12221e] dark:text-white dark:hover:bg-[#12221e]"><flux:icon.squares-2x2 class="size-4" /> {{ __('Tableau de bord') }}</a>
                     <button type="button" x-data x-on:click="window.print()" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-emerald-950/10 bg-white px-4 py-2.5 text-sm font-semibold text-[#0e1f1b] hover:bg-white dark:border-emerald-50/10 dark:bg-[#12221e] dark:text-white dark:hover:bg-[#12221e]"><flux:icon.printer class="size-4" /> {{ __('Imprimer / PDF') }}</button>
@@ -228,11 +272,30 @@
                         <flux:icon.clock class="size-4" /> <span x-text="formatTime()"></span>
                     </span>
                 @endif
-                <a href="{{ $formation ? route('formations.learn', $formation) : route('dashboard') }}" wire:navigate class="inline-flex items-center gap-2 font-medium text-zinc-600 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white">
-                    <flux:icon.arrow-left class="size-4" /> {{ __('Quitter l’évaluation') }}
+                <a href="{{ $isAdmissionAssessment && $formation ? route('formations.show', $formation->slug) : ($formation ? route('formations.learn', $formation) : route('dashboard')) }}" wire:navigate class="inline-flex items-center gap-2 font-medium text-zinc-600 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white">
+                    <flux:icon.arrow-left class="size-4" /> {{ $isAdmissionAssessment ? __('Retour à la formation') : __('Quitter l’évaluation') }}
                 </a>
             </div>
         </nav>
+
+        @if ($isAdmissionAssessment)
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-700/20 bg-emerald-50/85 px-5 py-3.5 text-xs text-emerald-950 dark:border-emerald-400/20 dark:bg-emerald-950/35 dark:text-emerald-100">
+                <div class="flex items-center gap-2.5">
+                    <flux:icon.academic-cap class="size-5 shrink-0 text-emerald-700 dark:text-emerald-300" />
+                    <p class="leading-5">
+                        <strong class="font-semibold">{{ __('Test d’admission préalable :') }}</strong>
+                        {{ __('Atteignez au moins :score % sur :limit tentative(s) pour débloquer votre inscription à « :formation ».', [
+                            'score' => number_format((float) $assessment->passing_score, 0),
+                            'limit' => $attemptsLimit,
+                            'formation' => $formation?->title ?? $assessment->title,
+                        ]) }}
+                    </p>
+                </div>
+                <span class="rounded-full bg-white/85 px-3 py-1 font-mono text-[11px] font-semibold text-emerald-800 dark:bg-zinc-900/80 dark:text-emerald-300">
+                    {{ __('Seuil :') }} {{ number_format((float) $assessment->passing_score, 0) }} %
+                </span>
+            </div>
+        @endif
 
         <header class="relative isolate overflow-hidden rounded-2xl border border-[#dce9e1] bg-gradient-to-br from-white via-[#f1f8f3] to-[#eaf4ee] dark:border-emerald-950 dark:from-[#0d1a13] dark:via-[#0c2017] dark:to-[#08130e]">
             <div class="pointer-events-none absolute -right-24 -top-36 -z-10 size-[28rem] rounded-full border-[4rem] border-emerald-600/[0.06] dark:border-emerald-300/[0.05]" aria-hidden="true"></div>

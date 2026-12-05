@@ -112,6 +112,7 @@ new #[Layout('layouts::main')] class extends Component
         abort_unless($formation->is_active && $formation->published_at?->isPast(), 404);
 
         $this->formation = $formation;
+        $this->formation->loadMissing('user.media');
         $this->loadFormationRelations();
         $this->formation->loadCount([
             'comments as approved_reviews_count' => fn (Builder $query): Builder => $query->approved(),
@@ -1200,13 +1201,33 @@ new #[Layout('layouts::main')] class extends Component
 <div class="min-h-screen bg-white dark:bg-zinc-950">
     @if ($formation->requires_admission_test)
         <section class="mx-auto max-w-7xl px-4 pt-5 sm:px-6 sm:pt-7 lg:px-8" aria-labelledby="admission-test-heading">
-            <div class="flex flex-col gap-5 rounded-2xl border border-emerald-700/20 bg-emerald-50/70 p-5 dark:border-emerald-400/20 dark:bg-emerald-950/20 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div class="flex flex-col gap-5 rounded-2xl border border-emerald-700/20 bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/70 p-5 shadow-xs dark:border-emerald-400/20 dark:from-emerald-950/35 dark:via-zinc-900/90 dark:to-teal-950/25 sm:flex-row sm:items-center sm:justify-between sm:p-6">
                 <div class="flex min-w-0 items-start gap-4">
-                    <span class="grid size-11 shrink-0 place-items-center rounded-xl border border-emerald-700/20 bg-white text-emerald-800 dark:border-emerald-400/20 dark:bg-zinc-900 dark:text-emerald-300"><flux:icon.academic-cap class="size-5" /></span>
+                    <span class="grid size-12 shrink-0 place-items-center rounded-2xl border border-emerald-700/20 bg-white text-emerald-800 shadow-xs dark:border-emerald-400/20 dark:bg-zinc-900 dark:text-emerald-300"><flux:icon.academic-cap class="size-6" /></span>
                     <div class="min-w-0">
                         <p class="text-xs font-bold uppercase tracking-[0.15em] text-emerald-800 dark:text-emerald-300">{{ __('Étape préalable · admission') }}</p>
                         <h2 id="admission-test-heading" class="mt-1 text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">{{ __('Validez votre niveau avant l’inscription') }}</h2>
-                        <p class="mt-1 max-w-3xl text-sm leading-6 text-zinc-700 dark:text-zinc-300">{{ __('Cette formation demande la réussite d’une évaluation avant l’inscription et l’ouverture des cours. Niveau attendu :') }} <strong>{{ $formation->niveau ? __($formation->niveau) : __('Tous niveaux') }}</strong>@if ($this->admissionAssessment) · {{ __('Seuil :') }} <strong>{{ number_format((float) $this->admissionAssessment->passing_score, 0) }} %</strong>@endif</p>
+                        <p class="mt-1 max-w-3xl text-sm leading-6 text-zinc-700 dark:text-zinc-300">{{ __('Cette formation demande la réussite d’une évaluation d’admission avant l’ouverture des inscriptions et des cours.') }}</p>
+                        <div class="mt-3 flex flex-wrap gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                            <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/15 bg-white/85 px-3 py-1 dark:border-zinc-700 dark:bg-zinc-900/70">
+                                <flux:icon.sparkles class="size-3.5 text-emerald-700 dark:text-emerald-300" /> {{ __('Niveau :') }} {{ $formation->niveau ? __($formation->niveau) : __('Tous niveaux') }}
+                            </span>
+                            @if ($this->admissionAssessment)
+                                <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/15 bg-white/85 px-3 py-1 dark:border-zinc-700 dark:bg-zinc-900/70">
+                                    <flux:icon.check-badge class="size-3.5 text-emerald-700 dark:text-emerald-300" /> {{ __('Seuil requis :') }} {{ number_format((float) $this->admissionAssessment->passing_score, 0) }} %
+                                </span>
+                                @if ($this->admissionAssessment->duration_minutes)
+                                    <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/15 bg-white/85 px-3 py-1 dark:border-zinc-700 dark:bg-zinc-900/70">
+                                        <flux:icon.clock class="size-3.5 text-emerald-700 dark:text-emerald-300" /> {{ $this->admissionAssessment->duration_minutes }} min
+                                    </span>
+                                @endif
+                                @if ($this->latestAdmissionAttempt?->score !== null)
+                                    <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/15 bg-white/85 px-3 py-1 font-semibold dark:border-zinc-700 dark:bg-zinc-900/70">
+                                        {{ __('Dernier score :') }} {{ number_format((float) $this->latestAdmissionAttempt->score, 1, ',', ' ') }} %
+                                    </span>
+                                @endif
+                            @endif
+                        </div>
                     </div>
                 </div>
 

@@ -1,0 +1,263 @@
+<?php
+
+use App\Actions\Formations\AutoGradeAssessmentAttempt;
+use App\Models\Formation;
+use App\Models\User;
+use App\Models\UserAssessmentAttempt;
+use Flux\Flux;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+new #[Title('Examens finaux & auto-correction')] #[Layout('layouts::app.sidebar')] class extends Component
+{
+    use WithPagination;
+
+    #[Url(as: 'q', except: '')]
+    public string $search = '';
+
+    #[Url(as: 'statut', except: 'all')]
+    public string $statusFilter = 'all';
+
+    #[Url(as: 'formation', except: 'all')]
+    public string $formationFilter = 'all';
+
+    public function mount(): void
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof User && $user->canAccessTrainerDashboard(), 403);
+
+        if ($this->formationFilter !== 'all') {
+            abort_unless($this->availableFormationsQuery()->whereKey($this->formationFilter)->exists(), 404);
+        }
+    }
+
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function setStatusFilter(string $status): void
+    {
+        $this->statusFilter = in_array($status, ['all', 'completed', 'graded', 'passed'], true) ? $status : 'all';
+        $this->resetPage();
+    }
+
+    public function updatedFormationFilter(): void
+    {
+        if ($this->formationFilter !== 'all') {
+            abort_unless($this->availableFormationsQuery()->whereKey($this->formationFilter)->exists(), 404);
+        }
+
+        $this->resetPage();
+    }
+
+    public function autoGrade(string $attemptId): void
+    {
+        $attempt = $this->scopedAttemptsQuery()->findOrFail($attemptId);
+
+        app(AutoGradeAssessmentAttempt::class)->execute($attempt);
+
+        Flux::toast(
+            heading: __('Auto-correction exécutée'),
+            text: __('Les réponses QCM, textuelles attendues et de code ont été recalculées.'),
+            variant: 'success',
+        );
+    }
+
+    /** @return array<string, mixed> */
+    public function with(): array
+    {
+        $baseQuery = $this->scopedAttemptsQuery()->whereIn('status', ['completed', 'graded']);
+
+        $stats = [
+            'total' => (clone $baseQuery)->count(),
+            'pending_review' => (clone $baseQuery)->where('status', 'completed')->count(),
+            'passed' => (clone $baseQuery)->where('status', 'graded')->where('passed', true)->count(),
+            'average_score' => round((float) ((clone $baseQuery)->whereNotNull('score')->avg('score') ?? 0), 1),
+        ];
+
+        $attemptsQuery = (clone $baseQuery)
+            ->with([
+                'user.media',
+                'assessment.formation:id,title,slug',
+                'answers:id,user_assessment_attempt_id,assessment_question_id,is_correct,points_awarded',
+            ]);
+
+        if ($this->statusFilter === 'completed') {
+            $attemptsQuery->where('status', 'completed');
+        } elseif ($this->statusFilter === 'graded') {
+            $attemptsQuery->where('status', 'graded');
+        } elseif ($this->statusFilter === 'passed') {
+            $attemptsQuery->where('status', 'graded')->where('passed', true);
+        }
+
+        $search = trim($this->search);
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $attemptsQuery->where(function (Builder $query) use ($like): void {
+                $query->whereHas('user', fn (Builder $u): Builder => $u->where('name', 'like', $like)->orWhere('email', 'like', $like))
+                    ->orWhereHas('assessment', fn (Builder $a): Builder => $a->where('title', 'like', $like));
+            });
+        }
+
+        return [
+            'stats' => $stats,
+            'attempts' => $attemptsQuery->latest('completed_at')->latest('updated_at')->paginate(12),
+            'formations' => $this->availableFormationsQuery()->orderBy('title')->get(['id', 'title']),
+        ];
+    }
+
+    private function availableFormationsQuery(): Builder
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof User, 403);
+
+        $isAdmin = $user->hasAnyRole(['super_admin', 'admin', 'Manager']);
+
+        return Formation::query()
+            ->when(! $isAdmin, fn (Builder $query): Builder => $query->where('user_id', $user->getKey()));
+    }
+
+    private function scopedAttemptsQuery(): Builder
+    {
+        $formationIds = $this->availableFormationsQuery()->pluck('id');
+
+        return UserAssessmentAttempt::query()
+            ->whereHas('assessment', function (Builder $query) use ($formationIds): void {
+                $query->where('type', 'exam')
+                    ->whereIn('formation_id', $formationIds);
+
+                if ($this->formationFilter !== 'all') {
+                    $query->where('formation_id', $this->formationFilter);
+                }
+            });
+    }
+};
+?>
+
+<flux:main data-no-global-animations class="min-h-dvh bg-[#f4faf8] px-4 py-7 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-10">
+    <div class="mx-auto w-full max-w-[90rem] space-y-6">
+        <nav class="flex flex-wrap items-center gap-2 text-sm text-[#71877f] dark:text-[#8aa39c]" aria-label="{{ __('Fil d’Ariane') }}">
+            <a href="{{ route('dashboard') }}" wire:navigate class="hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Espace formateur') }}</a>
+            <flux:icon.chevron-right class="size-4" />
+            <span aria-current="page" class="text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Examens finaux') }}</span>
+        </nav>
+
+        <header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-800 dark:text-emerald-300">{{ __('Correction automatique & validation') }}</p>
+                <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{{ __('Examens finaux des apprenants') }}</h1>
+                <p class="mt-2 max-w-2xl text-sm leading-6 text-[#587068] dark:text-[#a6b9b1]">{{ __('Consultez les scores auto-corrigés, finalisez les réponses ouvertes et déclenchez la délivrance des certificats.') }}</p>
+            </div>
+            <a href="{{ route('trainer.learners') }}" wire:navigate class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#cfe3dc] bg-white px-4 text-sm font-semibold hover:border-emerald-500 dark:border-[#1a332c] dark:bg-[#0c1815]">
+                <flux:icon.user-group class="size-4" /> {{ __('Suivi des apprenants') }}
+            </a>
+        </header>
+
+        <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="{{ __('Statistiques des examens finaux') }}">
+            @foreach ([
+                ['label' => __('Copies soumises'), 'value' => $stats['total'], 'icon' => 'document-check', 'tone' => 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 dark:text-emerald-300'],
+                ['label' => __('À finaliser'), 'value' => $stats['pending_review'], 'icon' => 'clock', 'tone' => 'text-amber-700 bg-amber-50 dark:bg-amber-950/50 dark:text-amber-300'],
+                ['label' => __('Examens réussis'), 'value' => $stats['passed'], 'icon' => 'trophy', 'tone' => 'text-sky-700 bg-sky-50 dark:bg-sky-950/50 dark:text-sky-300'],
+                ['label' => __('Moyenne des scores'), 'value' => number_format($stats['average_score'], 1, ',', ' ').' %', 'icon' => 'chart-bar', 'tone' => 'text-violet-700 bg-violet-50 dark:bg-violet-950/50 dark:text-violet-300'],
+            ] as $kpi)
+                <article class="flex items-center justify-between gap-4 rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815]">
+                    <div>
+                        <p class="text-sm font-medium text-[#587068] dark:text-[#a6b9b1]">{{ $kpi['label'] }}</p>
+                        <p class="mt-1.5 text-2xl font-semibold tabular-nums">{{ $kpi['value'] }}</p>
+                    </div>
+                    <span class="grid size-11 shrink-0 place-items-center rounded-xl {{ $kpi['tone'] }}">
+                        <flux:icon :name="$kpi['icon']" class="size-5" />
+                    </span>
+                </article>
+            @endforeach
+        </section>
+
+        <section class="rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6">
+            <div class="flex flex-col gap-4 border-b border-[#e3eee9] pb-5 dark:border-[#1a332c] lg:flex-row lg:items-center lg:justify-between">
+                <div class="flex flex-wrap gap-2">
+                    @foreach ([
+                        'all' => __('Tous'),
+                        'completed' => __('À finaliser'),
+                        'graded' => __('Corrigés'),
+                        'passed' => __('Réussis'),
+                    ] as $key => $label)
+                        <button type="button" wire:click="setStatusFilter('{{ $key }}')"
+                            class="rounded-full border px-3.5 py-1.5 text-xs font-semibold transition {{ $statusFilter === $key ? 'border-emerald-600 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/50 dark:text-emerald-300' : 'border-[#cfe3dc] text-[#587068] hover:border-emerald-400 dark:border-[#1a332c] dark:text-[#a6b9b1]' }}">
+                            {{ $label }}
+                        </button>
+                    @endforeach
+                </div>
+
+                <div class="flex flex-col gap-3 sm:flex-row">
+                    <select wire:model.live="formationFilter" class="min-h-10 rounded-xl border border-[#cfe3dc] bg-white px-3 text-sm dark:border-[#1a332c] dark:bg-[#09120f]">
+                        <option value="all">{{ __('Toutes mes formations') }}</option>
+                        @foreach ($formations as $formation)
+                            <option value="{{ $formation->getKey() }}">{{ $formation->title }}</option>
+                        @endforeach
+                    </select>
+                    <flux:input wire:model.live.debounce.250ms="search" icon="magnifying-glass" :placeholder="__('Apprenant ou examen…')" />
+                </div>
+            </div>
+
+            <div class="mt-5 space-y-3">
+                @forelse ($attempts as $attempt)
+                    @php
+                        $autoCount = $attempt->answers->whereNotNull('is_correct')->count();
+                        $totalAnswers = $attempt->answers->count();
+                    @endphp
+                    <article wire:key="trainer-exam-{{ $attempt->getKey() }}" class="flex flex-col justify-between gap-4 rounded-xl border border-[#cfe3dc] bg-[#f8fbf9] p-4 dark:border-[#1a332c] dark:bg-[#09120f] lg:flex-row lg:items-center">
+                        <div class="flex min-w-0 items-center gap-3.5">
+                            <x-user-avatar :user="$attempt->user" size="size-11" />
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h2 class="truncate font-semibold">{{ $attempt->user?->name ?? __('Apprenant') }}</h2>
+                                    <flux:badge size="sm" color="{{ $attempt->status === 'graded' ? ($attempt->passed ? 'emerald' : 'rose') : 'amber' }}">
+                                        {{ $attempt->status === 'graded' ? ($attempt->passed ? __('Réussi') : __('Non validé')) : __('En attente de finalisation') }}
+                                    </flux:badge>
+                                </div>
+                                <p class="mt-1 truncate text-sm text-[#587068] dark:text-[#a6b9b1]">
+                                    {{ $attempt->assessment?->formation?->title }} · <span class="font-medium text-[#0b1a16] dark:text-[#e8f2ef]">{{ $attempt->assessment?->title }}</span>
+                                </p>
+                                <p class="mt-1 text-xs text-[#71877f] dark:text-[#8aa39c]">
+                                    {{ __('Auto-corrigé :') }} {{ $autoCount }}/{{ $totalAnswers }} réponse(s)
+                                    @if ($attempt->completed_at)
+                                        · {{ __('Soumis') }} {{ $attempt->completed_at->diffForHumans() }}
+                                    @endif
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3 shrink-0">
+                            <span class="rounded-xl border border-[#cfe3dc] bg-white px-3.5 py-2 text-sm font-bold tabular-nums dark:border-[#1a332c] dark:bg-[#0c1815]">
+                                {{ $attempt->score !== null ? number_format((float) $attempt->score, 1, ',', ' ').' %' : '—' }}
+                            </span>
+                            <flux:button type="button" size="sm" variant="outline" icon="sparkles" wire:click="autoGrade('{{ $attempt->getKey() }}')">
+                                {{ __('Auto-corriger') }}
+                            </flux:button>
+                            <a href="{{ route('trainer.exams.review', $attempt) }}" wire:navigate
+                                class="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-zinc-950">
+                                {{ __('Détail & correction') }} <flux:icon.arrow-right class="size-4" />
+                            </a>
+                        </div>
+                    </article>
+                @empty
+                    <div class="rounded-xl border border-dashed border-[#b7d1c7] px-6 py-12 text-center text-sm text-[#587068] dark:border-[#1a332c] dark:text-[#8aa39c]">
+                        {{ __('Aucun examen final soumis pour ces critères.') }}
+                    </div>
+                @endforelse
+            </div>
+
+            @if ($attempts->hasPages())
+                <div class="mt-6">
+                    {{ $attempts->links() }}
+                </div>
+            @endif
+        </section>
+    </div>
+</flux:main>

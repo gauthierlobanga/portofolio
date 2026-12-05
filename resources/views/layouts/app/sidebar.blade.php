@@ -13,6 +13,8 @@
             'dashboard',
             'dashboard.favorites',
             'dashboard.events',
+            'dashboard.rewards',
+            'dashboard.billing',
             'notifications',
             'notifications.show',
             'assessments.index',
@@ -20,6 +22,9 @@
             'formations.suivi',
             'trainer.portfolio-analytics',
             'trainer.learners',
+            'trainer.exams',
+            'trainer.exams.review',
+            'trainer.events',
             'trainer.submissions.reviewed',
             'trainer.submissions.review',
             'questions.index',
@@ -45,6 +50,10 @@
 
         <flux:sidebar.nav class="mb-3 min-h-0 overflow-y-auto">
             <flux:sidebar.group :heading="__('Mon espace')" class="grid">
+                <flux:sidebar.item icon="user-circle" :href="route('profile.edit')"
+                    :current="request()->routeIs('profile.edit', 'security.edit', 'appearance.edit')" wire:navigate>
+                    {{ __('Mon profil') }}
+                </flux:sidebar.item>
 
                 @if (auth()->user()->canAccessTrainerDashboard())
                     <flux:sidebar.item icon="squares-2x2" :href="route('dashboard')"
@@ -65,6 +74,14 @@
                         :current="request()->routeIs('trainer.submissions.reviewed')" wire:navigate>
                         {{ __('Projets corrigés') }}
                     </flux:sidebar.item>
+                    <flux:sidebar.item icon="document-check" :href="route('trainer.exams')"
+                        :current="request()->routeIs('trainer.exams*')" wire:navigate>
+                        {{ __('Examens finaux') }}
+                    </flux:sidebar.item>
+                    <flux:sidebar.item icon="calendar-days" :href="route('trainer.events')"
+                        :current="request()->routeIs('trainer.events')" wire:navigate>
+                        {{ __('Calendrier & événements') }}
+                    </flux:sidebar.item>
                     <flux:sidebar.item icon="chat-bubble-left-right" :href="route('questions.index')"
                         :current="request()->routeIs('questions.index')" wire:navigate>
                         {{ __('Questions-réponses') }}
@@ -73,7 +90,7 @@
                     <flux:sidebar.item icon="squares-2x2" :href="route('dashboard')"
                         :current="request()->routeIs('dashboard') && request()->query('section') !== 'certificates'"
                         wire:navigate>
-                        {{ __('Tableau de bord') }}
+                        {{ __('Espace Apprenant') }}
                     </flux:sidebar.item>
 
                     <flux:sidebar.item icon="academic-cap" :href="route('formations.suivi')"
@@ -114,9 +131,21 @@
                     {{ __('Mes événements') }}
                 </flux:sidebar.item>
 
-                <flux:sidebar.item icon="user-circle" :href="route('profile.edit')"
-                    :current="request()->routeIs('profile.edit')" wire:navigate>
-                    {{ __('Mon profil') }}
+                <flux:sidebar.item icon="trophy" :href="route('dashboard.rewards')"
+                    :current="request()->routeIs('dashboard.rewards')"
+                    :badge="(string) ((int) (auth()->user()->getAttributes()['reward_points_balance'] ?? 0))"
+                    badge:color="amber" wire:navigate>
+                    {{ __('Récompenses') }}
+                </flux:sidebar.item>
+
+                <flux:sidebar.item icon="credit-card" :href="route('dashboard.billing')"
+                    :current="request()->routeIs('dashboard.billing')" wire:navigate>
+                    {{ __('Paiements & Factures') }}
+                </flux:sidebar.item>
+
+                <flux:sidebar.item icon="sparkles" :href="route('premium.index')"
+                    :current="request()->routeIs('premium.*')" wire:navigate>
+                    {{ __('Abonnement Premium') }}
                 </flux:sidebar.item>
 
                 <flux:sidebar.item icon="shield-check" :href="route('security.edit')"
@@ -148,9 +177,19 @@
         class="sticky top-0 z-10 border-b border-[#cfe3dc] bg-white/95 backdrop-blur lg:hidden dark:border-[#1a332c] dark:bg-[#0c1815]/95">
         <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
 
-        <x-language-switcher />
-
         <flux:spacer />
+
+        <div class="flex items-center gap-1.5">
+            <a href="{{ route('search') }}" wire:navigate aria-label="{{ __('Rechercher sur le site') }}"
+                class="inline-flex size-9 items-center justify-center rounded-xl text-zinc-500 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-zinc-400 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-300">
+                <flux:icon.magnifying-glass class="size-5" />
+            </a>
+            <button x-cloak x-data aria-label="{{ __('Changer le thème') }}" x-on:click="$flux.dark = !$flux.dark"
+                class="relative flex h-9 w-9 items-center justify-center rounded-xl text-zinc-500 hover:bg-emerald-50 hover:text-emerald-600 dark:text-zinc-400 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-400">
+                <flux:icon.sun x-show="!$flux.dark" variant="mini" class="size-5" />
+                <flux:icon.moon x-show="$flux.dark" variant="mini" class="size-5" />
+            </button>
+        </div>
 
         <flux:dropdown position="top" align="end">
             <flux:profile circle
@@ -213,6 +252,11 @@
     @endif
 
     {{ $slot }}
+
+    @auth
+        <livewire:assistant.floating-coach />
+    @endauth
+    <livewire:scroll-to-top />
 
     @persist('toast')
         <flux:toast.group>

@@ -18,7 +18,7 @@ class Skill extends Model implements HasMedia
     use InteractsWithMedia;
     use Searchable;
 
-    protected $fillable = ['name', 'level', 'category', 'skill_category_id'];
+    protected $fillable = ['name', 'level', 'category', 'skill_category_id', 'logo_url'];
 
     protected $casts = [
         'level' => 'integer',
@@ -53,8 +53,28 @@ class Skill extends Model implements HasMedia
     public function icon(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->getFirstMediaUrl('icon') ?: null,
+            get: function (): ?string {
+                $localIcon = $this->getFirstMediaUrl('icon');
+
+                if ($localIcon !== '') {
+                    return $localIcon;
+                }
+
+                return $this->sanitizedLogoUrl();
+            },
         );
+    }
+
+    public function sanitizedLogoUrl(): ?string
+    {
+        if (! is_string($this->logo_url) || trim($this->logo_url) === '') {
+            return null;
+        }
+
+        $url = trim($this->logo_url);
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+
+        return in_array($scheme, ['https', 'http'], true) ? $url : null;
     }
 
     public function imageUrl(): Attribute

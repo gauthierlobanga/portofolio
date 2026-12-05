@@ -51,7 +51,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'first_name', 'last_name', 'telephone', 'email_verified_at', 'email', 'password', 'is_active', 'public_learning_profile', 'preferences'])]
+#[Fillable(['name', 'first_name', 'last_name', 'professional_title', 'bio', 'social_links', 'telephone', 'email_verified_at', 'email', 'password', 'is_active', 'public_learning_profile', 'preferences', 'trainer_calendar_settings'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocalePreference, HasMedia, HasName, PasskeyUser
 {
@@ -102,6 +102,13 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             'last_login_at' => 'datetime',
             'inactive_learning_reminded_at' => 'datetime',
             'preferences' => 'array',
+            'social_links' => 'array',
+            'trainer_calendar_settings' => 'array',
+            'reward_points_balance' => 'integer',
+            'reward_points_lifetime' => 'integer',
+            'learning_streak_days' => 'integer',
+            'longest_streak_days' => 'integer',
+            'last_learning_activity_date' => 'date',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
@@ -216,7 +223,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
     public function canAccessLearningWorkspace(): bool
     {
         return $this->canAccessTrainerDashboard()
-            || $this->hasActiveFormationRegistration();
+            || $this->hasActiveFormationRegistration()
+            || $this->hasActivePremiumSubscription();
     }
 
     public function canAccessTrainerDashboard(): bool
@@ -227,8 +235,68 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
 
     public function canAccessLearnerDashboard(): bool
     {
-        return $this->hasActiveFormationRegistration()
+        return ($this->hasActiveFormationRegistration() || $this->hasActivePremiumSubscription())
             && ($this->can('view_learner_dashboard') || ! $this->canAccessTrainerDashboard());
+    }
+
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(UserSubscription::class);
+    }
+
+    public function rewardTransactions(): HasMany
+    {
+        return $this->hasMany(RewardTransaction::class);
+    }
+
+    public function rewardRedemptions(): HasMany
+    {
+        return $this->hasMany(RewardRedemption::class);
+    }
+
+    public function personalCoupons(): HasMany
+    {
+        return $this->hasMany(PaymentCoupon::class);
+    }
+
+    public function activeSubscription(): ?UserSubscription
+    {
+        if ($this->relationLoaded('subscriptions')) {
+            return $this->getRelation('subscriptions')
+                ->first(fn (UserSubscription $subscription): bool => $subscription->isCurrentlyActive());
+        }
+
+        return $this->subscriptions()
+            ->with('plan')
+            ->currentlyActive()
+            ->latest('ends_at')
+            ->first();
+    }
+
+    public function hasActivePremiumSubscription(): bool
+    {
+        if (! $this->hasVerifiedEmail() || ! $this->is_active) {
+            return false;
+        }
+
+        if ($this->relationLoaded('subscriptions')) {
+            return $this->getRelation('subscriptions')
+                ->contains(fn (UserSubscription $subscription): bool => $subscription->isCurrentlyActive());
+        }
+
+        return $this->subscriptions()
+            ->currentlyActive()
+            ->exists();
+    }
+
+    public function rewardTierLabel(): string
+    {
+        return match ($this->getAttributes()['reward_tier'] ?? 'bronze') {
+            'platinum' => __('Platine'),
+            'gold' => __('Or'),
+            'silver' => __('Argent'),
+            default => __('Bronze'),
+        };
     }
 
     public function formationCertificates(): HasMany
@@ -284,6 +352,76 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
     public function newsletterCampaigns(): HasMany
     {
         return $this->hasMany(NewsletterCampaign::class, 'cree_par');
+    }
+
+    public function communityPosts(): HasMany
+    {
+        return $this->hasMany(CommunityPost::class);
+    }
+
+    /**
+     * Return validated http/https social links keyed by platform.
+     *
+     * @return array<string, string>
+     */
+    public function safeSocialLinks(): array
+    {
+        $raw = is_array($this->social_links) ? $this->social_links : [];
+        $allowed = ['github', 'linkedin', 'x', 'twitter', 'youtube', 'website'];
+        $safe = [];
+
+        foreach ($allowed as $platform) {
+            $url = $raw[$platform] ?? null;
+
+            if (! is_string($url) || trim($url) === '') {
+                continue;
+            }
+
+            $url = trim($url);
+            $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+
+            if (in_array($scheme, ['http', 'https'], true) && filter_var($url, FILTER_VALIDATE_URL)) {
+                $safe[$platform] = $url;
+            }
+        }
+
+        return $safe;
+    }
+
+    /**
+     * Return trainer calendar customization preferences merged with sensible defaults.
+     *
+     * @return array{default_view: string, week_starts_on: int, day_start_hour: int, day_end_hour: int, accent_color: string, show_formation_milestones: bool, default_meeting_url: ?string}
+     */
+    public function resolvedCalendarSettings(): array
+    {
+        $saved = is_array($this->trainer_calendar_settings) ? $this->trainer_calendar_settings : [];
+
+        $view = in_array($saved['default_view'] ?? null, ['month', 'week', 'agenda'], true)
+            ? $saved['default_view']
+            : 'month';
+        $weekStart = in_array((int) ($saved['week_starts_on'] ?? 1), [0, 1], true)
+            ? (int) ($saved['week_starts_on'] ?? 1)
+            : 1;
+        $startHour = max(6, min(12, (int) ($saved['day_start_hour'] ?? 8)));
+        $endHour = max($startHour + 4, min(23, (int) ($saved['day_end_hour'] ?? 20)));
+        $accent = in_array($saved['accent_color'] ?? null, ['emerald', 'sky', 'amber', 'violet'], true)
+            ? $saved['accent_color']
+            : 'emerald';
+        $meetingUrl = is_string($saved['default_meeting_url'] ?? null)
+            && in_array(strtolower((string) parse_url($saved['default_meeting_url'], PHP_URL_SCHEME)), ['http', 'https'], true)
+            ? trim($saved['default_meeting_url'])
+            : null;
+
+        return [
+            'default_view' => $view,
+            'week_starts_on' => $weekStart,
+            'day_start_hour' => $startHour,
+            'day_end_hour' => $endHour,
+            'accent_color' => $accent,
+            'show_formation_milestones' => (bool) ($saved['show_formation_milestones'] ?? true),
+            'default_meeting_url' => $meetingUrl,
+        ];
     }
 
     public function cookieConsents(): HasMany

@@ -184,6 +184,16 @@ body.site-theme.dashboard-search-layout:has(>[data-flux-sidebar]+[data-flux-head
 }
 
 @media (max-width: 63.999rem) {
+    body.site-theme.dashboard-search-layout:has(>[data-flux-sidebar]+[data-flux-header]) {
+        grid-template-columns: 0 minmax(0, 1fr) 0;
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "header header header"
+            "sidebar search search"
+            "sidebar main aside"
+            "sidebar footer aside";
+    }
+
     body.site-theme:has(>[data-flux-sidebar]+[data-flux-header]):has(>.announcement-banner) {
         grid-template-columns: 0 minmax(0, 1fr) 0;
         grid-template-rows: auto auto minmax(0, 1fr) auto;

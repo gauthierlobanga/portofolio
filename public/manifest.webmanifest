@@ -1,0 +1,23 @@
+{
+  "name": "GauDev Academy & Portfolio",
+  "short_name": "GauDev",
+  "description": "Formations techniques certifiantes, projets web full-stack, espace apprenant et récompenses.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#050d0b",
+  "theme_color": "#0b1712",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

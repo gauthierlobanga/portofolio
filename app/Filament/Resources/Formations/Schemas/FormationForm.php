@@ -13,9 +13,11 @@ use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\SpatieTagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
@@ -313,6 +315,36 @@ class FormationForm
                                 return array_merge($categoryNames, $extraTags);
                             })
                             ->columnSpanFull(),
+                    ]),
+
+                Section::make('Test d’admission préalable')
+                    ->description('Conditionnez l’inscription à la réussite d’une évaluation de niveau.')
+                    ->icon('heroicon-o-academic-cap')
+                    ->schema([
+                        Grid::make(2)
+                            ->schema([
+                                Toggle::make('requires_admission_test')
+                                    ->label('Exiger un test d’admission avant l’inscription')
+                                    ->helperText('Lorsque cette option est active, les apprenants doivent réussir le test sélectionné pour s’inscrire.')
+                                    ->live()
+                                    ->default(false),
+
+                                Select::make('admission_assessment_id')
+                                    ->label('Test d’admission associé')
+                                    ->relationship(
+                                        name: 'admissionAssessment',
+                                        titleAttribute: 'title',
+                                        modifyQueryUsing: fn ($query, ?Formation $record) => $query
+                                            ->where('type', 'admission')
+                                            ->when($record?->getKey(), fn ($q, $id) => $q->where('formation_id', $id)),
+                                    )
+                                    ->searchable()
+                                    ->preload()
+                                    ->nullable()
+                                    ->visible(fn (Get $get): bool => (bool) $get('requires_admission_test'))
+                                    ->required(fn (Get $get): bool => (bool) $get('requires_admission_test'))
+                                    ->helperText('Sélectionnez une évaluation active de type « Test d’admission » liée à cette formation.'),
+                            ]),
                     ]),
 
                 Section::make('Paramètres')

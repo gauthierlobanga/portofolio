@@ -132,10 +132,14 @@ new #[Layout('layouts::main')] class extends Component
                     @endif
                 </div>
                 <div class="mt-6 flex flex-wrap items-center gap-3">
+                    <a href="{{ route('work-with-us') }}" wire:navigate
+                        class="group inline-flex min-h-12 items-center gap-2 rounded-lg bg-emerald-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:bg-emerald-400 dark:text-zinc-950 dark:hover:bg-emerald-300 dark:focus-visible:ring-offset-zinc-950">
+                        {{ __('Configurer un projet') }}
+                        <flux:icon.arrow-right class="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                    </a>
                     <a href="{{ route('contact') }}" wire:navigate
-                        class="group inline-flex min-h-12 items-center gap-2 rounded-lg bg-emerald-700 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:bg-emerald-400 dark:text-zinc-950 dark:hover:bg-emerald-300 dark:focus-visible:ring-offset-zinc-950">
+                        class="inline-flex min-h-12 items-center gap-2 rounded-lg border border-zinc-300 bg-white/80 px-5 py-3 text-sm font-semibold text-zinc-800 transition hover:border-emerald-400 hover:bg-white dark:border-white/20 dark:bg-white/5 dark:text-white dark:hover:border-white/40 dark:hover:bg-white/10">
                         {{ __('Parlons de votre besoin') }}
-                        <flux:icon.arrow-right class="size-4" />
                     </a>
                     <a href="#service-details" class="inline-flex min-h-12 items-center gap-2 rounded-lg border border-zinc-300 bg-white/70 px-5 py-3 text-sm font-semibold text-zinc-800 hover:border-emerald-400 hover:bg-white dark:border-white/20 dark:bg-white/5 dark:text-white dark:hover:border-white/40 dark:hover:bg-white/10">
                         {{ __('Découvrir l’approche') }}
@@ -156,9 +160,7 @@ new #[Layout('layouts::main')] class extends Component
             </div>
 
             @if ($this->galleryImages->isNotEmpty())
-                <div x-cloak x-data="cspState()" x-intersect.once="shown = true"
-                    :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'"
-                    class="mt-24 transition-all duration-500 delay-200 ease-out">
+                <div class="mt-16">
                     <div
                         class="mb-10 flex items-center justify-between border-b border-zinc-200 pb-4 dark:border-zinc-800">
                         <h3 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">{{ __('Galerie') }}</h3>
@@ -290,13 +292,31 @@ new #[Layout('layouts::main')] class extends Component
                             </div>
                         @endif
                     </dl>
-                    @if ($service->tags->isNotEmpty())
+                    @php
+                        $detailExpertises = collect($service->expertises ?? [])
+                            ->filter(fn ($item): bool => is_array($item) && filled($item['label'] ?? null))
+                            ->values();
+                    @endphp
+                    @if ($detailExpertises->isNotEmpty() || $service->tags->isNotEmpty())
                         <div class="border-t border-zinc-100 px-5 py-4 dark:border-zinc-800">
-                            <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">{{ __('Expertises associées') }}</h3>
+                            <h3 class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                                <flux:icon.cpu-chip class="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                                {{ __('Expertises associées') }}
+                            </h3>
                             <div class="mt-3 flex flex-wrap gap-2">
-                                @foreach ($service->tags as $tag)
-                                    <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">{{ $tag->name }}</span>
-                                @endforeach
+                                @if ($detailExpertises->isNotEmpty())
+                                    @foreach ($detailExpertises as $expertise)
+                                        @php($expertiseIcon = is_string($expertise['icon'] ?? null) && preg_match('/^[a-z0-9-]+$/', $expertise['icon']) ? $expertise['icon'] : 'sparkles')
+                                        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
+                                            <flux:icon :name="$expertiseIcon" class="size-3.5 shrink-0" />
+                                            {{ $expertise['label'] }}
+                                        </span>
+                                    @endforeach
+                                @else
+                                    @foreach ($service->tags as $tag)
+                                        <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">{{ $tag->name }}</span>
+                                    @endforeach
+                                @endif
                             </div>
                         </div>
                     @endif

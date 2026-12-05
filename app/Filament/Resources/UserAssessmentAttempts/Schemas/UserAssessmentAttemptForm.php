@@ -28,8 +28,8 @@ class UserAssessmentAttemptForm
                             ->disabled(),
                         Select::make('status')
                             ->options([
-                                'pending' => 'En cours',
-                                'completed' => 'Terminé',
+                                'started' => 'En cours',
+                                'completed' => 'Soumis',
                                 'graded' => 'Corrigé',
                             ])
                             ->required(),
@@ -38,6 +38,10 @@ class UserAssessmentAttemptForm
                             ->disabled(),
                         Toggle::make('passed')
                             ->disabled(),
+                        Textarea::make('feedback')
+                            ->label('Commentaire global du formateur')
+                            ->rows(3)
+                            ->columnSpanFull(),
                     ]),
                 Section::make('Correction des réponses')
                     ->schema([

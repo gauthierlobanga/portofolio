@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Announcements\Schemas;
 
+use App\Models\Announcement;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -10,6 +12,7 @@ use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class AnnouncementForm
@@ -127,6 +130,87 @@ class AnnouncementForm
                                             ->helperText('Lien vers une page, un produit ou une offre.')
                                             ->suffixIcon('heroicon-o-link'),
                                     ])->columnSpanFull(),
+                            ]),
+                    ]),
+
+                Section::make('Événement, Formation & Inscription')
+                    ->icon('heroicon-o-calendar-days')
+                    ->description('Transformez cette annonce en événement planifié avec calendrier et inscriptions.')
+                    ->schema([
+                        Grid::make(2)
+                            ->schema([
+                                Select::make('target_audience')
+                                    ->label('Audience cible')
+                                    ->options([
+                                        'all' => 'Tous les utilisateurs',
+                                        'buyers' => 'Apprenants',
+                                        'vendors' => 'Formateurs',
+                                    ])
+                                    ->default('all')
+                                    ->native(false),
+
+                                Select::make('formation_id')
+                                    ->label('Formation associée (optionnel)')
+                                    ->relationship('formation', 'title')
+                                    ->searchable()
+                                    ->preload()
+                                    ->nullable(),
+
+                                Select::make('event_type')
+                                    ->label('Type d’événement')
+                                    ->options(Announcement::eventTypes())
+                                    ->native(false)
+                                    ->nullable()
+                                    ->live(),
+
+                                Select::make('event_format')
+                                    ->label('Format')
+                                    ->options(Announcement::eventFormats())
+                                    ->native(false)
+                                    ->visible(fn (Get $get): bool => filled($get('event_type'))),
+
+                                TextInput::make('event_location')
+                                    ->label('Lieu ou lien visio')
+                                    ->maxLength(255)
+                                    ->columnSpanFull()
+                                    ->visible(fn (Get $get): bool => filled($get('event_type'))),
+
+                                DateTimePicker::make('event_starts_at')
+                                    ->label('Début de l’événement')
+                                    ->native(false)
+                                    ->seconds(false)
+                                    ->visible(fn (Get $get): bool => filled($get('event_type'))),
+
+                                DateTimePicker::make('event_ends_at')
+                                    ->label('Fin de l’événement')
+                                    ->native(false)
+                                    ->seconds(false)
+                                    ->after('event_starts_at')
+                                    ->visible(fn (Get $get): bool => filled($get('event_type'))),
+                            ]),
+
+                        Toggle::make('requires_paid_registration')
+                            ->label('Inscription payante requise')
+                            ->live()
+                            ->visible(fn (Get $get): bool => filled($get('event_type'))),
+
+                        Grid::make(2)
+                            ->visible(fn (Get $get): bool => filled($get('event_type')) && (bool) $get('requires_paid_registration'))
+                            ->schema([
+                                TextInput::make('price')
+                                    ->label('Montant')
+                                    ->numeric()
+                                    ->minValue(0),
+
+                                TextInput::make('currency')
+                                    ->label('Devise (ISO 3 lettres)')
+                                    ->default('USD')
+                                    ->maxLength(3),
+
+                                Textarea::make('payment_instructions')
+                                    ->label('Instructions de paiement')
+                                    ->rows(3)
+                                    ->columnSpanFull(),
                             ]),
                     ]),
             ]);

@@ -5,10 +5,12 @@ namespace App\Actions\Formations;
 use App\Models\FormationCertificate;
 use App\Models\FormationRegistration;
 use App\Models\ModuleProject;
+use App\Models\RewardTransaction;
 use App\Models\UserAssessmentAttempt;
 use App\Models\UserModuleProgress;
 use App\Models\UserProjectSubmission;
 use App\Notifications\CertificatePublished;
+use App\Services\RewardService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -125,6 +127,16 @@ class IssueFormationCertificate
 
         $certificate->loadMissing(['formation', 'user']);
         $certificate->user->notify(new CertificatePublished($certificate));
+
+        app(RewardService::class)->awardPoints(
+            user: $certificate->user,
+            points: RewardService::POINTS_CERTIFICATE_EARNED,
+            actionType: RewardTransaction::ACTION_CERTIFICATE_EARNED,
+            description: __('Certificat obtenu : :title', ['title' => $certificate->formation?->title ?? __('Formation')]),
+            source: $certificate,
+            idempotencyKey: 'certificate_earned:'.$certificate->getKey(),
+            recordDailyStreak: true,
+        );
 
         return $certificate;
     }

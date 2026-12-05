@@ -429,9 +429,9 @@ new #[Layout('layouts::main')] class extends Component {
             class="mx-auto flex max-w-8xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-5 py-5 text-sm font-semibold text-slate-600 sm:justify-between sm:px-8 lg:px-14 dark:text-slate-300">
             <span
                 class="font-mono text-2xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">{{ __('Ma
-                stack') }}</span>
+                                stack') }}</span>
             <span>{{ __('Laravel') }}</span><span>{{ __('Livewire') }}</span><span>{{ __('Alpine.js') }}</span><span>{{ __('Tailwind
-                CSS') }}</span><span>{{ __('React') }}</span><span>{{ __('Inertia.js') }}</span>
+                            CSS') }}</span><span>{{ __('React') }}</span><span>{{ __('Inertia.js') }}</span>
         </div>
     </div>
 
@@ -443,12 +443,6 @@ new #[Layout('layouts::main')] class extends Component {
     {{-- ========== PROJECTS ========== --}}
     @if ($this->stats['projects'] > 0)
         <livewire:projects.projects />
-    @endif
-
-    {{-- ========== Compétences ========== --}}
-    @php $skillCount = \App\Models\Skill::count(); @endphp
-    @if ($skillCount > 0)
-        <livewire:skill.skill />
     @endif
 
     {{-- ========== FORMATIONS ========== --}}
@@ -485,12 +479,12 @@ new #[Layout('layouts::main')] class extends Component {
             <p class="mt-4 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8 dark:text-slate-300">
                 {{ __('Décrivez votre besoin, nous trouverons ensemble la meilleure approche pour le réaliser.') }}</p>
             <div class="mt-7 flex flex-wrap gap-3">
+                <a href="{{ route('work-with-us') }}" wire:navigate
+                    class="inline-flex min-h-12 items-center justify-center rounded-xl bg-emerald-700 px-5 font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400">{{ __('Travaillons ensemble') }}</a>
                 <a href="{{ route('contact') }}" wire:navigate
-                    class="inline-flex min-h-12 items-center justify-center rounded-xl bg-emerald-700 px-5 font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400">{{ __('Me
-                    contacter') }}</a>
+                    class="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 px-5 font-semibold text-slate-800 transition-colors hover:border-emerald-600 hover:bg-emerald-50 dark:border-white/15 dark:text-white dark:hover:border-emerald-400 dark:hover:bg-white/5">{{ __('Me contacter') }}</a>
                 <a href="{{ route('projects.index') }}" wire:navigate
-                    class="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 px-5 font-semibold text-slate-800 transition-colors hover:border-emerald-600 hover:bg-emerald-50 dark:border-white/15 dark:text-white dark:hover:border-emerald-400 dark:hover:bg-white/5">{{ __('Découvrir
-                    mes projets') }}</a>
+                    class="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 px-5 font-semibold text-slate-800 transition-colors hover:border-emerald-600 hover:bg-emerald-50 dark:border-white/15 dark:text-white dark:hover:border-emerald-400 dark:hover:bg-white/5">{{ __('Découvrir mes projets') }}</a>
             </div>
         </div>
     </section>

@@ -5,8 +5,10 @@ namespace App\Observers;
 use App\Actions\Formations\CompleteFormationModule;
 use App\Actions\Formations\NotifyFormationTeamOfProjectSubmission;
 use App\Actions\Formations\SyncProjectSubmissionNotificationStatus;
+use App\Models\RewardTransaction;
 use App\Models\UserProjectSubmission;
 use App\Notifications\ProjectSubmissionReviewed;
+use App\Services\RewardService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -99,6 +101,18 @@ class UserProjectSubmissionObserver
 
         if ($submission->status === UserProjectSubmission::STATUS_GRADED) {
             $submission->loadMissing(['user', 'project.module']);
+
+            if ($submission->user && $submission->project) {
+                app(RewardService::class)->awardPoints(
+                    user: $submission->user,
+                    points: RewardService::POINTS_PROJECT_APPROVED,
+                    actionType: RewardTransaction::ACTION_PROJECT_APPROVED,
+                    description: __('Projet validé : :title', ['title' => $submission->project->title]),
+                    source: $submission->project,
+                    idempotencyKey: 'project_approved:'.$submission->user_id.':'.$submission->module_project_id,
+                    recordDailyStreak: true,
+                );
+            }
 
             if ($submission->user && $submission->project?->module) {
                 app(CompleteFormationModule::class)->sync($submission->user, $submission->project->module);

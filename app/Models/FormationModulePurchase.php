@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 class FormationModulePurchase extends Model
 {
@@ -27,7 +28,12 @@ class FormationModulePurchase extends Model
         'status',
         'amount',
         'currency',
+        'coupon_id',
+        'discount_amount',
         'payment_reference',
+        'payment_method',
+        'payment_provider',
+        'invoice_number',
         'terms_accepted_at',
         'approved_at',
         'admin_notes',
@@ -37,6 +43,7 @@ class FormationModulePurchase extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'discount_amount' => 'decimal:2',
             'terms_accepted_at' => 'datetime',
             'approved_at' => 'datetime',
         ];
@@ -44,6 +51,12 @@ class FormationModulePurchase extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (FormationModulePurchase $purchase): void {
+            if (blank($purchase->invoice_number)) {
+                $purchase->invoice_number = 'INV-MOD-'.now()->format('Ymd').'-'.strtoupper(Str::random(6));
+            }
+        });
+
         static::saving(function (FormationModulePurchase $purchase): void {
             $purchase->approved_at = $purchase->status === self::STATUS_PAID
                 ? ($purchase->approved_at ?? now())
@@ -69,5 +82,10 @@ class FormationModulePurchase extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(PaymentCoupon::class, 'coupon_id');
     }
 }

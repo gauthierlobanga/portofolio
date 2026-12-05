@@ -22,17 +22,17 @@
             aria-label="{{ __('Liste des projets') }}">
             @forelse($this->projects as $project)
                 <a wire:navigate href="{{ route('projects.show', $project) }}"
-                    class="group relative flex h-full flex-col border border-zinc-200/50 bg-white transition-all duration-500 ease-out
-                          hover:-translate-y-1 hover:border-emerald-300 hover:shadow hover:shadow-emerald-100/30
-                          dark:border-zinc-700/60 dark:bg-zinc-900 dark:hover:border-emerald-700 dark:hover:shadow-emerald-900/20"
+                    class="group relative flex h-full flex-col border border-zinc-200/60 bg-white transition-colors duration-300 ease-out
+                          hover:border-emerald-300/80
+                          dark:border-zinc-800/70 dark:bg-zinc-900 dark:hover:border-emerald-700/80"
                     wire:key="project-{{ $project->id }}" aria-label="{{ $project->title }}">
 
                     <div
-                        class="relative overflow-hidden ring-1 ring-zinc-200 transition duration-500 ease-out group-hover:ring-emerald-300 dark:ring-zinc-700 dark:group-hover:ring-emerald-700">
+                        class="relative overflow-hidden border-b border-zinc-200/50 dark:border-zinc-800/60">
                         @if ($project->hasMedia('cover'))
                             <img loading="eager" decoding="async" src="{{ $project->getFirstMediaUrl('cover', 'card') }}"
                                 alt="{{ $project->title }}"
-                                class="aspect-video w-full object-cover transition duration-300 ease-out group-hover:scale-105"
+                                class="aspect-video w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
                                 loading="eager" />
                         @else
                             <div

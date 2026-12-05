@@ -2,16 +2,21 @@
 
 namespace App\Filament\Resources\NewsletterCampaigns\Schemas;
 
+use App\Models\Newsletter;
 use App\Models\NewsletterCampaign;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class NewsletterCampaignForm
@@ -82,13 +87,63 @@ class NewsletterCampaignForm
                         Tab::make('Audience')
                             ->icon('heroicon-o-user-group')
                             ->schema([
-                                Section::make('Segmentation')
-                                    ->description('Définissez les critères de ciblage pour cette campagne.')
+                                Section::make('Segmentation intelligente')
+                                    ->description('Ciblez automatiquement vos abonnés actifs selon leurs centres d’intérêt, fréquence et date d’inscription.')
                                     ->schema([
-                                        TextInput::make('segments_cibles')
-                                            ->label('Segments cibles (JSON)')
-                                            ->columnSpanFull()
-                                            ->helperText('Format JSON : {"categories": [...], "date_inscription_min": "..."}'),
+                                        CheckboxList::make('segments_cibles.categories')
+                                            ->label('Thématiques ciblées (vide = tous les abonnés)')
+                                            ->options([
+                                                'formations' => 'Nouvelles formations',
+                                                'projets' => 'Études de cas & projets',
+                                                'articles' => 'Articles techniques',
+                                                'evenements' => 'Webinaires & ateliers',
+                                            ])
+                                            ->columns(2)
+                                            ->live()
+                                            ->columnSpanFull(),
+
+                                        Grid::make(3)
+                                            ->schema([
+                                                Select::make('segments_cibles.frequence')
+                                                    ->label('Fréquence souhaitée')
+                                                    ->options([
+                                                        'toutes' => 'Toutes les fréquences',
+                                                        'hebdomadaire' => 'Hebdomadaire uniquement',
+                                                        'mensuel' => 'Mensuel uniquement',
+                                                    ])
+                                                    ->default('toutes')
+                                                    ->native(false)
+                                                    ->live(),
+
+                                                DatePicker::make('segments_cibles.date_inscription_min')
+                                                    ->label('Inscrits depuis le')
+                                                    ->native(false)
+                                                    ->live(),
+
+                                                DatePicker::make('segments_cibles.date_inscription_max')
+                                                    ->label('Inscrits jusqu’au')
+                                                    ->native(false)
+                                                    ->live(),
+                                            ]),
+
+                                        Placeholder::make('estimated_audience')
+                                            ->label('Audience estimée (abonnés confirmés)')
+                                            ->content(function (Get $get): string {
+                                                $campaign = new NewsletterCampaign([
+                                                    'segments_cibles' => [
+                                                        'categories' => $get('segments_cibles.categories') ?? [],
+                                                        'frequence' => $get('segments_cibles.frequence') ?? 'toutes',
+                                                        'date_inscription_min' => $get('segments_cibles.date_inscription_min'),
+                                                        'date_inscription_max' => $get('segments_cibles.date_inscription_max'),
+                                                    ],
+                                                ]);
+
+                                                $count = $campaign->estimatedRecipientsCount();
+                                                $total = Newsletter::actifs()->count();
+
+                                                return "{$count} destinataire(s) ciblé(s) sur {$total} abonné(s) actif(s)";
+                                            })
+                                            ->columnSpanFull(),
                                     ]),
                             ]),
 

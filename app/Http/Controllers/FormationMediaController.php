@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Formation;
 use App\Models\Media;
+use App\Models\User;
+use App\Services\RewardService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -24,7 +26,13 @@ class FormationMediaController extends Controller
             ->exists();
 
         abort_unless($isFormationMedia, 404);
-        abort_unless($formation->canAccessLearningContent(Auth::user()), 403);
+        $user = Auth::user();
+        $hasPdfRewardAccess = $media->collection_name === 'documents'
+            && $user instanceof User
+            && $user->hasVerifiedEmail()
+            && app(RewardService::class)->userHasPdfRewardAccess($user, $formation, (int) $media->getKey());
+
+        abort_unless($formation->canAccessLearningContent($user) || $hasPdfRewardAccess, 403);
 
         $isAllowedMimeType = match ($media->collection_name) {
             'videos' => Str::startsWith($media->mime_type, 'video/'),

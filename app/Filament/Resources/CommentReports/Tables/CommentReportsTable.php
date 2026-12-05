@@ -2,11 +2,15 @@
 
 namespace App\Filament\Resources\CommentReports\Tables;
 
+use App\Actions\Community\ModerateReportedContent;
+use App\Models\CommentReport;
+use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Tables\Columns\BadgeColumn;
+use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -16,12 +20,19 @@ class CommentReportsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn ($query) => $query->with(['comment', 'question', 'reply', 'user', 'moderator']))
             ->columns([
-                TextColumn::make('comment.content')
-                    ->label('Commentaire signalé')
-                    ->limit(50)
-                    ->searchable()
-                    ->tooltip(fn ($record) => $record->comment?->content),
+                TextColumn::make('reported_content_type')
+                    ->label('Type')
+                    ->badge()
+                    ->color('info')
+                    ->state(fn (CommentReport $record): string => $record->reported_content_type),
+
+                TextColumn::make('reported_content')
+                    ->label('Contenu signalé')
+                    ->state(fn (CommentReport $record): string => $record->reported_content)
+                    ->limit(55)
+                    ->tooltip(fn (CommentReport $record): string => $record->reported_content),
 
                 TextColumn::make('user.name')
                     ->label('Signalé par')
@@ -33,33 +44,44 @@ class CommentReportsTable
                     ->label('Raison')
                     ->searchable()
                     ->badge()
-                    ->color(fn ($state) => match ($state) {
+                    ->color(fn (string $state): string => match ($state) {
                         'spam' => 'warning',
-                        'harassment' => 'danger',
-                        'inappropriate' => 'danger',
-                        'violence' => 'danger',
+                        'harassment', 'inappropriate', 'violence', 'hate_speech', 'personal_data' => 'danger',
                         default => 'gray',
                     }),
 
-                TextColumn::make('details')
-                    ->label('Détails')
-                    ->limit(30)
-                    ->toggleable()
-                    ->tooltip(fn ($record) => $record->details),
-
-                BadgeColumn::make('status')
+                TextColumn::make('status')
                     ->label('Statut')
-                    ->colors([
-                        'warning' => 'pending',
-                        'success' => 'resolved',
-                        'danger' => 'rejected',
-                    ])
-                    ->icons([
-                        'heroicon-o-clock' => 'pending',
-                        'heroicon-o-check-circle' => 'resolved',
-                        'heroicon-o-x-circle' => 'rejected',
-                    ])
-                    ->formatStateUsing(fn ($state) => ucfirst($state)),
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        CommentReport::STATUS_PENDING => 'warning',
+                        CommentReport::STATUS_RESOLVED => 'success',
+                        CommentReport::STATUS_DISMISSED => 'gray',
+                        default => 'gray',
+                    })
+                    ->icon(fn (string $state): string => match ($state) {
+                        CommentReport::STATUS_PENDING => 'heroicon-o-clock',
+                        CommentReport::STATUS_RESOLVED => 'heroicon-o-check-circle',
+                        CommentReport::STATUS_DISMISSED => 'heroicon-o-x-circle',
+                        default => 'heroicon-o-question-mark-circle',
+                    })
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        CommentReport::STATUS_PENDING => 'En attente',
+                        CommentReport::STATUS_RESOLVED => 'Résolu',
+                        CommentReport::STATUS_DISMISSED => 'Classé sans suite',
+                        default => ucfirst($state),
+                    }),
+
+                TextColumn::make('moderator.name')
+                    ->label('Modérateur')
+                    ->placeholder('—')
+                    ->toggleable(),
+
+                TextColumn::make('resolution_note')
+                    ->label('Décision')
+                    ->limit(35)
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('created_at')
                     ->label('Signalé le')
@@ -71,9 +93,9 @@ class CommentReportsTable
                 SelectFilter::make('status')
                     ->label('Statut')
                     ->options([
-                        'pending' => 'En attente',
-                        'resolved' => 'Résolu',
-                        'rejected' => 'Rejeté',
+                        CommentReport::STATUS_PENDING => 'En attente',
+                        CommentReport::STATUS_RESOLVED => 'Résolu',
+                        CommentReport::STATUS_DISMISSED => 'Classé sans suite',
                     ]),
 
                 SelectFilter::make('reason')
@@ -83,6 +105,8 @@ class CommentReportsTable
                         'harassment' => 'Harcèlement',
                         'inappropriate' => 'Contenu inapproprié',
                         'violence' => 'Violence',
+                        'hate_speech' => 'Discours haineux',
+                        'personal_data' => 'Données personnelles',
                         'other' => 'Autre',
                     ]),
             ])
@@ -91,33 +115,76 @@ class CommentReportsTable
                     ->icon('heroicon-o-pencil'),
 
                 Action::make('resolve')
-                    ->label('Marquer comme résolu')
+                    ->label('Résoudre')
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
-                    ->action(fn ($record) => $record->update(['status' => 'resolved']))
-                    ->visible(fn ($record) => $record->status === 'pending')
-                    ->requiresConfirmation(),
+                    ->schema([
+                        Textarea::make('resolution_note')
+                            ->label('Note interne / motif')
+                            ->rows(2)
+                            ->maxLength(1000),
+                    ])
+                    ->visible(fn (CommentReport $record): bool => $record->status === CommentReport::STATUS_PENDING)
+                    ->action(function (array $data, CommentReport $record): void {
+                        $moderator = auth()->user();
+                        if ($moderator instanceof User) {
+                            app(ModerateReportedContent::class)->resolve($record, $moderator, $data['resolution_note'] ?? null);
+                            Notification::make()->title('Signalement résolu')->success()->send();
+                        }
+                    }),
 
-                Action::make('reject')
-                    ->label('Rejeter le signalement')
+                Action::make('dismiss')
+                    ->label('Classer sans suite')
                     ->icon('heroicon-o-x-circle')
-                    ->color('danger')
-                    ->action(fn ($record) => $record->update(['status' => 'rejected']))
-                    ->visible(fn ($record) => $record->status === 'pending')
-                    ->requiresConfirmation(),
+                    ->color('gray')
+                    ->schema([
+                        Textarea::make('resolution_note')
+                            ->label('Justification')
+                            ->rows(2)
+                            ->maxLength(1000),
+                    ])
+                    ->visible(fn (CommentReport $record): bool => $record->status === CommentReport::STATUS_PENDING)
+                    ->action(function (array $data, CommentReport $record): void {
+                        $moderator = auth()->user();
+                        if ($moderator instanceof User) {
+                            app(ModerateReportedContent::class)->dismiss($record, $moderator, $data['resolution_note'] ?? null);
+                            Notification::make()->title('Signalement classé sans suite')->success()->send();
+                        }
+                    }),
 
-                Action::make('delete_comment')
-                    ->label('Supprimer le commentaire')
-                    ->icon('heroicon-o-trash')
+                Action::make('hide_content')
+                    ->label('Masquer / Supprimer le contenu')
+                    ->icon('heroicon-o-eye-slash')
                     ->color('danger')
-                    ->action(function ($record) {
-                        $record->comment?->delete();
-                        $record->update(['status' => 'resolved']);
-                    })
+                    ->schema([
+                        Textarea::make('resolution_note')
+                            ->label('Motif de modération')
+                            ->rows(2)
+                            ->maxLength(1000),
+                    ])
+                    ->visible(fn (CommentReport $record): bool => ! $record->hasHiddenContent())
                     ->requiresConfirmation()
-                    ->modalHeading('Supprimer le commentaire')
-                    ->modalDescription('Êtes-vous sûr de vouloir supprimer ce commentaire ? Cette action est irréversible.')
-                    ->modalSubmitActionLabel('Oui, supprimer'),
+                    ->action(function (array $data, CommentReport $record): void {
+                        $moderator = auth()->user();
+                        if ($moderator instanceof User) {
+                            app(ModerateReportedContent::class)->hideContent($record, $moderator, $data['resolution_note'] ?? null);
+                            Notification::make()->title('Contenu masqué et signalement résolu')->success()->send();
+                        }
+                    }),
+
+                Action::make('restore_content')
+                    ->label('Rétablir le contenu')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('warning')
+                    ->visible(fn (CommentReport $record): bool => $record->hasHiddenContent())
+                    ->requiresConfirmation()
+                    ->action(function (CommentReport $record): void {
+                        $moderator = auth()->user();
+                        if ($moderator instanceof User) {
+                            app(ModerateReportedContent::class)->restoreContent($record, $moderator, 'Contenu rétabli après réexamen.');
+                            Notification::make()->title('Contenu rétabli')->success()->send();
+                        }
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

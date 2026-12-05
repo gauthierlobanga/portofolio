@@ -1,6 +1,7 @@
 <?php
 
 use App\Concerns\ProfileValidationRules;
+use App\ValueObjects\UserPreferences;
 use Flux\Flux;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Auth;
@@ -8,26 +9,68 @@ use Illuminate\Support\Facades\Session;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
-new #[Title('Paramètres du profil')] class extends Component
-{
+new #[Title('Paramètres du profil')] class extends Component {
     use ProfileValidationRules;
+    use WithFileUploads;
 
     public string $name = '';
 
-    public string $email = '';
+    public string $firstName = '';
+
+    public string $lastName = '';
+
+    public string $telephone = '';
+
+    public string $professionalTitle = '';
+
+    public string $bio = '';
+
+    public string $githubUrl = '';
+
+    public string $linkedinUrl = '';
+
+    public string $xUrl = '';
+
+    public string $websiteUrl = '';
+
+    public string $careerGoal = '';
+
+    public string $emailFrequency = 'daily';
 
     public bool $publicLearningProfile = false;
+
+    public $avatarUpload = null;
 
     /**
      * Mount the component.
      */
     public function mount(): void
     {
-        $this->name = Auth::user()->name;
-        $this->email = Auth::user()->email;
-        $this->publicLearningProfile = (bool) Auth::user()->public_learning_profile;
+        $user = Auth::user();
+        $user->loadMissing('media');
+
+        $this->name = (string) $user->name;
+        $this->firstName = (string) ($user->getAttributes()['first_name'] ?? '');
+        $this->lastName = (string) ($user->getAttributes()['last_name'] ?? '');
+        $this->telephone = (string) ($user->getAttributes()['telephone'] ?? '');
+        $this->email = (string) $user->email;
+        $this->professionalTitle = (string) ($user->getAttributes()['professional_title'] ?? '');
+        $this->bio = (string) ($user->getAttributes()['bio'] ?? '');
+
+        $links = is_array($user->social_links) ? $user->social_links : [];
+        $this->githubUrl = (string) ($links['github'] ?? '');
+        $this->linkedinUrl = (string) ($links['linkedin'] ?? '');
+        $this->xUrl = (string) ($links['x'] ?? ($links['twitter'] ?? ''));
+        $this->websiteUrl = (string) ($links['website'] ?? '');
+
+        $this->careerGoal = (string) $user->getPreference(UserPreferences::KEY_LEARNING_CAREER_GOAL, UserPreferences::DEFAULT_LEARNING_CAREER_GOAL);
+        $this->emailFrequency = (string) $user->getPreference(UserPreferences::KEY_EMAIL_FREQUENCY, 'daily');
+        $this->publicLearningProfile = (bool) $user->public_learning_profile;
     }
+
+    public string $email = '';
 
     /**
      * Update the profile information for the currently authenticated user.
@@ -36,15 +79,61 @@ new #[Title('Paramètres du profil')] class extends Component
     {
         $user = Auth::user();
 
-        $validated = $this->validate([
-            ...$this->profileRules($user->id),
-            'publicLearningProfile' => ['required', 'boolean'],
+        $validated = $this->validate(
+            [...$this->profileRules($user->id), 'firstName' => ['nullable', 'string', 'max:100'], 'lastName' => ['nullable', 'string', 'max:100'], 'telephone' => ['nullable', 'string', 'max:30'], 'professionalTitle' => ['nullable', 'string', 'max:120'], 'bio' => ['nullable', 'string', 'max:600'], 'githubUrl' => ['nullable', 'url:http,https', 'max:255'], 'linkedinUrl' => ['nullable', 'url:http,https', 'max:255'], 'xUrl' => ['nullable', 'url:http,https', 'max:255'], 'websiteUrl' => ['nullable', 'url:http,https', 'max:255'], 'careerGoal' => ['nullable', 'string', 'max:200'], 'emailFrequency' => ['required', 'in:immediate,daily,weekly,never'], 'publicLearningProfile' => ['required', 'boolean'], 'avatarUpload' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']],
+            [],
+            [
+                'professionalTitle' => __('titre professionnel'),
+                'githubUrl' => 'GitHub',
+                'linkedinUrl' => 'LinkedIn',
+                'xUrl' => 'X / Twitter',
+                'websiteUrl' => __('site web'),
+                'avatarUpload' => __('photo de profil'),
+            ],
+        );
+
+        $user->fill([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
         ]);
 
-        $publicLearningProfile = $validated['publicLearningProfile'];
-        unset($validated['publicLearningProfile']);
-        $user->fill($validated);
-        $user->public_learning_profile = $publicLearningProfile;
+        $firstName = trim((string) ($validated['firstName'] ?? ''));
+        $lastName = trim((string) ($validated['lastName'] ?? ''));
+
+        if ($firstName !== '' || $lastName !== '' || filled($user->first_name) || filled($user->last_name)) {
+            $user->first_name = $firstName !== '' ? $firstName : null;
+            $user->last_name = $lastName !== '' ? $lastName : null;
+        }
+
+        $user->telephone = trim((string) ($validated['telephone'] ?? '')) ?: null;
+
+        if ($user->canAccessTrainerDashboard()) {
+            $user->professional_title = trim((string) ($validated['professionalTitle'] ?? '')) ?: null;
+            $user->bio = trim((string) ($validated['bio'] ?? '')) ?: null;
+
+            $socialLinks = array_filter(
+                [
+                    'github' => trim((string) ($validated['githubUrl'] ?? '')),
+                    'linkedin' => trim((string) ($validated['linkedinUrl'] ?? '')),
+                    'x' => trim((string) ($validated['xUrl'] ?? '')),
+                    'website' => trim((string) ($validated['websiteUrl'] ?? '')),
+                ],
+                fn(string $url): bool => $url !== '',
+            );
+            $user->social_links = $socialLinks !== [] ? $socialLinks : null;
+        } else {
+            $user->public_learning_profile = (bool) $validated['publicLearningProfile'];
+        }
+
+        $preferences = is_array($user->getAttributes()['preferences'] ?? null)
+            ? $user->getAttributes()['preferences']
+            : (is_string($user->getAttributes()['preferences'] ?? null) ? (json_decode($user->getAttributes()['preferences'], true) ?: []) : []);
+        $preferences[UserPreferences::KEY_EMAIL_FREQUENCY] = $validated['emailFrequency'];
+        $careerGoal = trim((string) ($validated['careerGoal'] ?? ''));
+        if ($careerGoal !== '') {
+            $preferences[UserPreferences::KEY_LEARNING_CAREER_GOAL] = $careerGoal;
+        }
+        $user->preferences = $preferences;
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
@@ -52,7 +141,25 @@ new #[Title('Paramètres du profil')] class extends Component
 
         $user->save();
 
+        if ($this->avatarUpload) {
+            $user
+                ->addMedia($this->avatarUpload->getRealPath())
+                ->usingFileName($this->avatarUpload->getClientOriginalName() ?: 'avatar.webp')
+                ->toMediaCollection('avatar');
+            $this->avatarUpload = null;
+            $user->refresh();
+        }
+
         Flux::toast(variant: 'success', text: __('Profil mis à jour.'));
+    }
+
+    public function removeAvatar(): void
+    {
+        $user = Auth::user();
+        $user->clearMediaCollection('avatar');
+        $this->avatarUpload = null;
+
+        Flux::toast(variant: 'success', text: __('Photo de profil supprimée.'));
     }
 
     /**
@@ -76,28 +183,138 @@ new #[Title('Paramètres du profil')] class extends Component
     #[Computed]
     public function hasUnverifiedEmail(): bool
     {
-        return Auth::user() instanceof MustVerifyEmail && ! Auth::user()->hasVerifiedEmail();
+        return Auth::user() instanceof MustVerifyEmail && !Auth::user()->hasVerifiedEmail();
+    }
+
+    #[Computed]
+    public function isTrainer(): bool
+    {
+        return (bool) Auth::user()?->canAccessTrainerDashboard();
     }
 
     #[Computed]
     public function showDeleteUser(): bool
     {
-        return ! Auth::user() instanceof MustVerifyEmail
-            || (Auth::user() instanceof MustVerifyEmail && Auth::user()->hasVerifiedEmail());
+        return !Auth::user() instanceof MustVerifyEmail || (Auth::user() instanceof MustVerifyEmail && Auth::user()->hasVerifiedEmail());
     }
 }; ?>
 
-<x-pages::settings.layout :heading="__('Profil')" :subheading="__('Modifiez votre compte et choisissez si votre parcours apparaît dans la communauté.')">
+<x-pages::settings.layout :heading="__('Profil')" :subheading="$this->isTrainer
+    ? __('Gérez votre fiche formateur, votre biographie, vos réseaux sociaux et vos préférences.')
+    : __('Gérez votre identité d’apprenant, votre photo et vos objectifs d’apprentissage.')">
     <form wire:submit="updateProfileInformation" class="w-full space-y-6" data-no-global-animations>
-        <flux:input wire:model="name" :label="__('Nom complet')" type="text" required autofocus autocomplete="name" />
+        {{-- Photo de profil --}}
+        <div
+            class="flex flex-col gap-4 rounded-xl border border-zinc-200/45 bg-zinc-50/40 p-4 dark:border-zinc-800/45 dark:bg-zinc-900/30 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-center gap-4">
+                <x-user-avatar :user="auth()->user()" size="size-16" shape="rounded-2xl" class="ring-1 ring-emerald-500/20" />
+                <div>
+                    <p class="text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Photo de profil') }}</p>
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                        {{ __('Affichée sur vos formations, questions-réponses, commentaires et certificat.') }}</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <label
+                    class="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-800 transition hover:border-emerald-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+                    <flux:icon.camera class="size-4" />
+                    <span>{{ __('Changer la photo') }}</span>
+                    <input type="file" wire:model="avatarUpload" accept="image/png,image/jpeg,image/webp"
+                        class="sr-only">
+                </label>
+                @if (auth()->user()->hasMedia('avatar'))
+                    <flux:button type="button" size="sm" variant="ghost" wire:click="removeAvatar">
+                        {{ __('Retirer') }}</flux:button>
+                @endif
+            </div>
+        </div>
+        <flux:error name="avatarUpload" />
+        @if ($avatarUpload)
+            <p class="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                {{ __('Nouvelle photo prête à être enregistrée :') }} {{ $avatarUpload->getClientOriginalName() }}</p>
+        @endif
 
-        <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
-            <flux:checkbox wire:model="publicLearningProfile" :label="__('Afficher mon profil d’apprentissage dans la communauté')" />
-            <p class="mt-2 pl-7 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ __('Si vous activez cette option, votre nom, votre avatar, les formations approuvées que vous suivez, les compétences associées et les projets épinglés seront visibles. Votre adresse e-mail et votre téléphone resteront privés.') }}</p>
+        {{-- Identité --}}
+        <div class="grid gap-4 sm:grid-cols-2">
+            <flux:input wire:model="name" :label="__('Nom affiché')" type="text" required autofocus
+                autocomplete="name" class="sm:col-span-2" />
+            <flux:input wire:model="firstName" :label="__('Prénom')" type="text" autocomplete="given-name" />
+            <flux:input wire:model="lastName" :label="__('Nom de famille')" type="text" autocomplete="family-name" />
+            <flux:input wire:model="telephone" :label="__('Téléphone / WhatsApp')" type="tel" autocomplete="tel"
+                placeholder="+243..." />
+        </div>
+        @if ($this->isTrainer)
+            {{-- Fiche formateur : titre, bio et réseaux sociaux --}}
+            <div class="space-y-4 rounded-xl border border-zinc-200/45 bg-zinc-50/40 p-4 dark:border-zinc-800/45 dark:bg-zinc-900/30">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-semibold text-zinc-900 dark:text-white">
+                            {{ __('Profil Formateur & Réseaux professionnels') }}</h3>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                            {{ __('Affichés sur votre fiche formateur et vos cours.') }}</p>
+                    </div>
+                    <flux:badge color="emerald" size="sm">{{ __('Formateur') }}</flux:badge>
+                </div>
+
+                <flux:input wire:model="professionalTitle" :label="__('Titre ou rôle professionnel')" type="text"
+                    :placeholder="__('Ex : Software Engineer, Formateur Laravel…')" />
+
+                <flux:field>
+                    <flux:label>{{ __('Courte biographie') }}</flux:label>
+                    <flux:textarea wire:model="bio" rows="3" maxlength="600"
+                        :placeholder="__('Présentez votre parcours, vos spécialités et votre approche pédagogique…')" />
+                    <flux:error name="bio" />
+                </flux:field>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <flux:input wire:model="githubUrl" label="GitHub" type="url" placeholder="https://github.com/..." />
+                    <flux:input wire:model="linkedinUrl" label="LinkedIn" type="url"
+                        placeholder="https://linkedin.com/in/..." />
+                    <flux:input wire:model="xUrl" label="X / Twitter" type="url" placeholder="https://x.com/..." />
+                    <flux:input wire:model="websiteUrl" :label="__('Portfolio / Site web')" type="url"
+                        placeholder="https://..." />
+                </div>
+            </div>
+        @endif
+
+        {{-- Préférences pédagogiques --}}
+        <div
+            class="space-y-4 rounded-xl border border-zinc-200/45 bg-zinc-50/40 p-4 dark:border-zinc-800/45 dark:bg-zinc-900/30">
+            <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-semibold text-zinc-900 dark:text-white">
+                    {{ $this->isTrainer ? __('Préférences de suivi & notifications') : __('Espace Apprenant & Notifications') }}</h3>
+                @if (! $this->isTrainer)
+                    <flux:badge color="sky" size="sm">{{ __('Apprenant') }}</flux:badge>
+                @endif
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+                @if (! $this->isTrainer)
+                    <flux:input wire:model="careerGoal" :label="__('Objectif principal d’apprentissage')" type="text"
+                        :placeholder="__('Ex : Devenir développeur Full-Stack Laravel')" />
+                @endif
+                <flux:field class="{{ $this->isTrainer ? 'sm:col-span-2' : '' }}">
+                    <flux:label>{{ __('Fréquence des e-mails de suivi') }}</flux:label>
+                    <select wire:model="emailFrequency"
+                        class="min-h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
+                        <option value="immediate">{{ __('En temps réel') }}</option>
+                        <option value="daily">{{ __('Résumé quotidien') }}</option>
+                        <option value="weekly">{{ __('Résumé hebdomadaire') }}</option>
+                        <option value="never">{{ __('Désactivé') }}</option>
+                    </select>
+                </flux:field>
+            </div>
+            @if (! $this->isTrainer)
+                <flux:checkbox wire:model="publicLearningProfile"
+                    :label="__('Afficher mon profil d’apprentissage dans la communauté')" />
+                <p class="pl-7 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                    {{ __('Si vous activez cette option, votre nom, votre avatar, votre objectif, vos formations, certificats et projets épinglés seront visibles. Votre e-mail et votre téléphone resteront privés.') }}
+                </p>
+            @endif
         </div>
 
         <div>
-            <flux:input wire:model="email" :label="__('Adresse e-mail')" type="email" required autocomplete="email" />
+            <flux:input wire:model="email" :label="__('Adresse e-mail')" type="email" required
+                autocomplete="email" />
 
             @if ($this->hasUnverifiedEmail)
                 <div>
@@ -120,7 +337,8 @@ new #[Title('Paramètres du profil')] class extends Component
 
         <div class="flex items-center gap-4 pt-2">
             <div class="flex w-full items-center justify-end sm:w-auto">
-                <flux:button variant="primary" type="submit" class="w-full sm:w-auto" data-test="update-profile-button">
+                <flux:button variant="primary" type="submit" class="w-full sm:w-auto"
+                    data-test="update-profile-button">
                     {{ __('Enregistrer les modifications') }}
                 </flux:button>
             </div>
@@ -128,7 +346,7 @@ new #[Title('Paramètres du profil')] class extends Component
     </form>
 
     @if ($this->showDeleteUser)
-        <div class="mt-12 pt-8 border-t border-zinc-200/80 dark:border-zinc-800/80">
+        <div class="mt-12 pt-8 border-t border-zinc-200/40 dark:border-zinc-800/40">
             <livewire:pages::settings.delete-user-form />
         </div>
     @endif

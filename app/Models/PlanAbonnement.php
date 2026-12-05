@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class PlanAbonnement extends Model
+{
+    use HasFactory, HasUuids, SoftDeletes;
+
+    public const CYCLE_MONTHLY = 'monthly';
+
+    public const CYCLE_YEARLY = 'yearly';
+
+    protected $fillable = [
+        'name',
+        'slug',
+        'tagline',
+        'description',
+        'billing_cycle',
+        'price',
+        'currency',
+        'discount_percent',
+        'badge_label',
+        'features',
+        'is_featured',
+        'is_active',
+        'sort_order',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'price' => 'decimal:2',
+            'discount_percent' => 'integer',
+            'features' => 'array',
+            'is_featured' => 'boolean',
+            'is_active' => 'boolean',
+            'sort_order' => 'integer',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function billingCycleOptions(): array
+    {
+        return [
+            self::CYCLE_MONTHLY => __('Mensuel (30 jours)'),
+            self::CYCLE_YEARLY => __('Annuel (365 jours)'),
+        ];
+    }
+
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(UserSubscription::class, 'plan_abonnement_id');
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true)->orderBy('sort_order');
+    }
+
+    public function durationDays(): int
+    {
+        return $this->billing_cycle === self::CYCLE_YEARLY ? 365 : 30;
+    }
+
+    public function cycleLabel(): string
+    {
+        return $this->billing_cycle === self::CYCLE_YEARLY ? __('an') : __('mois');
+    }
+}

@@ -399,8 +399,20 @@ class TakeAssessment extends Component
                 ->count('assessment_id') !== $requiredAssessmentIds->count();
     }
 
-    public function updatedAnswers(mixed $value, string $questionId): void
+    public function updatedAnswers(mixed $value, ?string $questionId = null): void
     {
+        if ($questionId === null) {
+            if (is_array($value)) {
+                foreach ($value as $id => $answerValue) {
+                    if (is_string($id)) {
+                        $this->updatedAnswers($answerValue, $id);
+                    }
+                }
+            }
+
+            return;
+        }
+
         $this->skipTransition();
         $this->resetValidation('answers.'.$questionId);
 
@@ -593,7 +605,7 @@ class TakeAssessment extends Component
         }
 
         abort_unless(
-            $formation->is_active && $formation->published_at?->isPast(),
+            $formation->is_active && $formation->published_at !== null && $formation->published_at->lte(now()),
             404,
         );
 
@@ -695,6 +707,10 @@ class TakeAssessment extends Component
 
         $attemptNumber = 1;
         $attemptsLimit = max(1, (int) $this->assessment->attempts_limit);
+        $totalUserAttempts = UserAssessmentAttempt::query()
+            ->where('user_id', $this->attempt->user_id)
+            ->where('assessment_id', $this->assessment->getKey())
+            ->count();
 
         if ($this->attempt->started_at) {
             $attemptNumber = UserAssessmentAttempt::query()
@@ -704,6 +720,7 @@ class TakeAssessment extends Component
                 ->count();
         }
 
+        $attemptsRemaining = max(0, $attemptsLimit - $totalUserAttempts);
         $remainingSeconds = null;
 
         if (! $this->showResults && $this->assessment->duration_minutes && $this->attempt->started_at) {
@@ -719,6 +736,8 @@ class TakeAssessment extends Component
             'formation' => $this->assessment->module?->formation ?? $this->assessment->formation,
             'attemptNumber' => $attemptNumber,
             'attemptsLimit' => $attemptsLimit,
+            'attemptsRemaining' => $attemptsRemaining,
+            'isAdmissionAssessment' => $this->assessment->type === 'admission',
             'remainingSeconds' => $remainingSeconds,
         ])
             ->layout('layouts.app', ['title' => $this->assessment->title]);

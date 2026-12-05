@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class FormationRegistration extends Model
 {
@@ -47,7 +48,12 @@ class FormationRegistration extends Model
         'payment_status',
         'amount',
         'currency',
+        'coupon_id',
+        'discount_amount',
         'payment_reference',
+        'payment_method',
+        'payment_provider',
+        'invoice_number',
         'attendance_status',
         'terms_accepted_at',
         'approved_at',
@@ -71,6 +77,7 @@ class FormationRegistration extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'discount_amount' => 'decimal:2',
             'terms_accepted_at' => 'datetime',
             'approved_at' => 'datetime',
             'cancelled_at' => 'datetime',
@@ -83,6 +90,12 @@ class FormationRegistration extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (FormationRegistration $registration): void {
+            if (blank($registration->invoice_number) && ((float) ($registration->amount ?? 0) > 0 || $registration->payment_status === self::PAYMENT_PAID)) {
+                $registration->invoice_number = 'INV-FRM-'.now()->format('Ymd').'-'.strtoupper(Str::random(6));
+            }
+        });
+
         static::saved(function (FormationRegistration $registration): void {
             if ($registration->status !== self::STATUS_APPROVED
                 && $registration->payment_status !== self::PAYMENT_PAID) {
@@ -106,6 +119,11 @@ class FormationRegistration extends Model
     public function certificate(): HasOne
     {
         return $this->hasOne(FormationCertificate::class);
+    }
+
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(PaymentCoupon::class, 'coupon_id');
     }
 
     /**

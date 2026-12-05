@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Models\CommentReport;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Notification;
+
+class ContentReportSubmitted extends Notification implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(
+        public CommentReport $report,
+    ) {}
+
+    /**
+     * @return array<int, string>
+     */
+    public function via(object $notifiable): array
+    {
+        return ['database', 'broadcast'];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(object $notifiable): array
+    {
+        $this->report->loadMissing(['user:id,name', 'comment', 'question.module.formation', 'reply.question.module.formation']);
+
+        $url = $this->report->formation_question_id
+            ? route('questions.index', ['question' => $this->report->formation_question_id])
+            : ($this->report->reply?->formation_question_id
+                ? route('questions.index', ['question' => $this->report->reply->formation_question_id])
+                : route('notifications'));
+
+        return [
+            'type' => 'content_report_submitted',
+            'report_id' => (string) $this->report->getKey(),
+            'content_type' => $this->report->reported_content_type,
+            'reason' => $this->report->reason,
+            'reporter_name' => $this->report->user?->name ?? __('Membre'),
+            'excerpt' => mb_strimwidth($this->report->reported_content, 0, 140, '…'),
+            'url' => $url,
+        ];
+    }
+}

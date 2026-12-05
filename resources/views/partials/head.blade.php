@@ -72,6 +72,9 @@ $breadcrumbConfig = match ($routeName) {
     'faq' => ['current' => __('FAQ')],
     'learners.index' => ['current' => __('Apprenants')],
     'learners.show' => ['section' => ['name' => __('Apprenants'), 'url' => route('learners.index')]],
+    'work-with-us' => ['current' => __('Travaillons ensemble')],
+    'premium.index' => ['current' => __('Premium')],
+    'assistant' => ['current' => __('Assistant carrière')],
     default => null,
 };
 
@@ -148,6 +151,8 @@ $structuredData = [
 <link id="favicon-svg" rel="icon" type="image/svg+xml" href="{{ $faviconUrl }}" data-favicon-href="{{ $faviconUrl }}">
 <link id="favicon-ico" rel="alternate icon" type="image/x-icon" href="{{ \App\Support\Branding\Favicon::centralIcoUrl() }}">
 <link id="apple-touch-icon" rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+<link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="{{ asset('fonts/filament/filament/inter/index.css') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
