@@ -207,7 +207,7 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
                 ->get(['id', 'formation_id', 'title'])
                 ->map(fn (FormationModule $module): array => [
                     'id' => (string) $module->getKey(),
-                    'label' => $module->formation->title.' · '.$module->title,
+                    'label' => $module->formation->localized('title').' · '.$module->localized('title'),
                 ]),
             'heatmapChartData' => [
                 'series' => array_reverse($heatmapChartSeries),
@@ -595,7 +595,7 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
                                             <span class="truncate">{{ $submission->user->name }}</span>
                                         </p>
                                     @endif
-                                    <p class="mt-1 truncate text-sm text-[#71877f] dark:text-[#8aa39c]">{{ $formation->title }} · {{ $submission->project->module->title }}</p>
+                                    <p class="mt-1 truncate text-sm text-[#71877f] dark:text-[#8aa39c]">{{ $formation->localized('title') }} · {{ $submission->project->module->title }}</p>
                                 </div>
                             </div>
 

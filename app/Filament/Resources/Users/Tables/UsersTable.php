@@ -60,6 +60,18 @@ class UsersTable
                     ->formatStateUsing(fn ($state) => ucfirst($state))
                     ->searchable(),
 
+                TextColumn::make('campus_status')
+                    ->label('Campus')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => User::campusStatuses()[$state ?? 'not_requested'] ?? 'Aucune demande')
+                    ->color(fn (?string $state): string => match ($state) {
+                        'verified' => 'success',
+                        'pending' => 'warning',
+                        'rejected' => 'danger',
+                        default => 'gray',
+                    })
+                    ->toggleable(),
+
                 TextColumn::make('preferences')
                     ->label('Préférences')
                     ->formatStateUsing(function ($state) {
@@ -150,6 +162,10 @@ class UsersTable
                     ->preload()
                     ->searchable()
                     ->label('Rôles'),
+
+                SelectFilter::make('campus_status')
+                    ->label('Espace Campus')
+                    ->options(User::campusStatuses()),
 
                 Filter::make('created_at')
                     ->schema([

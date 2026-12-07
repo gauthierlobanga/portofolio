@@ -10246,7 +10246,7 @@ SHOW GRANTS FOR 'amina'@'localhost';
 
 ```
 
-MySQL ne connaît pas DENY. Pour refuser un accès, il faut retirer le privilège ou le rôle qui le fournit. Si Amina avait aussi un GRANT SELECT ON boutique_ecole.*direct, il faudrait le retirer séparément avec REVOKE SELECT ON boutique_ecole.* FROM 'amina'@'localhost';.
+MySQL ne connaît pas DENY. Pour refuser un accès, il faut retirer le privilège ou le rôle qui le fournit. Si Amina avait aussi un GRANT SELECT ON boutique_ecole._direct, il faudrait le retirer séparément avec REVOKE SELECT ON boutique_ecole._ FROM 'amina'@'localhost';.
 
 ---
 

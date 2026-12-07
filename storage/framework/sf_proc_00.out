@@ -1,511 +1,83 @@
- M app/Actions/Formations/RegisterForFormation.php
- M app/Actions/Fortify/CreateNewUser.php
- M app/Concerns/HasUserPreferences.php
- M app/Enums/NavigationGroup.php
- M app/Filament/Clusters/Posts/PostsCluster.php
- M app/Filament/Pages/ManageAboutPage.php
- M app/Filament/Pages/ManageAppSettings.php
- M app/Filament/Pages/ManageCookieSettingsPage.php
- M app/Filament/Pages/ManageErrorPagesSettings.php
- M app/Filament/Pages/ManageLegalSettingsPage.php
- M app/Filament/Pages/ManagePrivacySettingsPage.php
- M app/Filament/Pages/ManageTermsSettingsPage.php
- M app/Filament/Resources/Announcements/AnnouncementResource.php
- M app/Filament/Resources/Announcements/Pages/CreateAnnouncement.php
+ M app/Actions/Questions/GenerateQuestionAssistantAnswer.php
+ M app/Concerns/HasLocalizedContent.php
+ M app/Filament/Resources/AnnouncementRegistrations/AnnouncementRegistrationResource.php
  M app/Filament/Resources/Announcements/Schemas/AnnouncementForm.php
- M app/Filament/Resources/Announcements/Tables/AnnouncementsTable.php
- M app/Filament/Resources/Assessments/AssessmentResource.php
- M app/Filament/Resources/Assessments/Schemas/AssessmentForm.php
- M app/Filament/Resources/Assessments/Tables/AssessmentsTable.php
- M app/Filament/Resources/Categories/CategoryResource.php
- M app/Filament/Resources/Categories/Tables/CategoriesTable.php
- M app/Filament/Resources/Certifications/CertificationResource.php
- M app/Filament/Resources/Certifications/Schemas/CertificationForm.php
- M app/Filament/Resources/Cities/CityResource.php
- M app/Filament/Resources/CommentLikes/CommentLikeResource.php
- M app/Filament/Resources/CommentMentions/CommentMentionResource.php
- M app/Filament/Resources/CommentReports/CommentReportResource.php
- M app/Filament/Resources/CommentReports/Schemas/CommentReportForm.php
- M app/Filament/Resources/CommentReports/Tables/CommentReportsTable.php
- M app/Filament/Resources/Comments/CommentResource.php
- M app/Filament/Resources/Contacts/ContactResource.php
- M app/Filament/Resources/Countries/CountryResource.php
- M app/Filament/Resources/Currencies/CurrencyResource.php
- M app/Filament/Resources/Education/EducationResource.php
- M app/Filament/Resources/Experiences/ExperienceResource.php
- M app/Filament/Resources/Faqs/FaqResource.php
- M app/Filament/Resources/FormationCategories/FormationCategoryResource.php
- M app/Filament/Resources/FormationModules/FormationModuleResource.php
+ M app/Filament/Resources/Faqs/Schemas/FaqForm.php
  M app/Filament/Resources/FormationModules/Schemas/FormationModuleForm.php
- M app/Filament/Resources/FormationModules/Tables/FormationModulesTable.php
- M app/Filament/Resources/FormationRegistrations/FormationRegistrationResource.php
- M app/Filament/Resources/FormationRegistrations/Schemas/FormationRegistrationForm.php
- M app/Filament/Resources/FormationRegistrations/Tables/FormationRegistrationsTable.php
- M app/Filament/Resources/Formations/FormationResource.php
  M app/Filament/Resources/Formations/Schemas/FormationForm.php
- M app/Filament/Resources/Languages/LanguageResource.php
- M app/Filament/Resources/Media/MediaResource.php
- M app/Filament/Resources/ModuleProjects/ModuleProjectResource.php
  M app/Filament/Resources/ModuleProjects/Schemas/ModuleProjectForm.php
- M app/Filament/Resources/NewsletterCampaigns/NewsletterCampaignResource.php
- M app/Filament/Resources/NewsletterSends/NewsletterSendResource.php
- M app/Filament/Resources/Newsletters/NewsletterResource.php
- M app/Filament/Resources/Permissions/PermissionResource.php
- M app/Filament/Resources/PostBookMarks/PostBookMarkResource.php
- M app/Filament/Resources/PostLikes/PostLikeResource.php
- M app/Filament/Resources/Posts/Pages/EditPost.php
- M app/Filament/Resources/Posts/PostResource.php
+ M app/Filament/Resources/NewsletterCampaigns/Schemas/NewsletterCampaignForm.php
  M app/Filament/Resources/Posts/Schemas/PostForm.php
- M app/Filament/Resources/Posts/Tables/PostsTable.php
- M app/Filament/Resources/Projects/ProjectResource.php
  M app/Filament/Resources/Projects/Schemas/ProjectForm.php
- M app/Filament/Resources/Services/ServiceResource.php
- M app/Filament/Resources/SkillCategories/SkillCategoryResource.php
- M app/Filament/Resources/Skills/Schemas/SkillForm.php
- M app/Filament/Resources/Skills/SkillResource.php
- M app/Filament/Resources/States/StateResource.php
- M app/Filament/Resources/TeamMembers/TeamMemberResource.php
- M app/Filament/Resources/Testimonials/Schemas/TestimonialForm.php
- M app/Filament/Resources/Testimonials/TestimonialResource.php
- M app/Filament/Resources/Timezones/TimezoneResource.php
- M app/Filament/Resources/UserAssessmentAttempts/Pages/EditUserAssessmentAttempt.php
- M app/Filament/Resources/UserAssessmentAttempts/Schemas/UserAssessmentAttemptForm.php
- M app/Filament/Resources/UserAssessmentAttempts/UserAssessmentAttemptResource.php
- M app/Filament/Resources/UserModuleProgress/Schemas/UserModuleProgressForm.php
- M app/Filament/Resources/UserModuleProgress/Tables/UserModuleProgressTable.php
- M app/Filament/Resources/UserModuleProgress/UserModuleProgressResource.php
- M app/Filament/Resources/UserProjectSubmissions/Pages/CreateUserProjectSubmission.php
- M app/Filament/Resources/UserProjectSubmissions/Pages/EditUserProjectSubmission.php
+ M app/Filament/Resources/Services/Schemas/ServiceForm.php
+ M app/Filament/Resources/TeamMembers/Schemas/TeamMemberForm.php
  M app/Filament/Resources/UserProjectSubmissions/Schemas/UserProjectSubmissionForm.php
- M app/Filament/Resources/UserProjectSubmissions/UserProjectSubmissionResource.php
- M app/Filament/Resources/Users/UserResource.php
- M app/Filament/Widgets/FormationGlobalChartWidget.php
- M app/Filament/Widgets/FormationGlobalStatsWidget.php
- M app/Http/Controllers/NewsletterController.php
- M app/Http/Controllers/site/SitemapController.php
- M app/Http/Middleware/ApplyUserPreferences.php
- M app/Jobs/RunCodeSubmissionJob.php
- M app/Livewire/Assessments/TakeAssessment.php
- M app/Livewire/NewsletterSubscribe.php
- M app/Mail/ContactAutoReply.php
- M app/Mail/ContactFormSubmitted.php
+ M app/Filament/Resources/Users/Schemas/UserForm.php
+ M app/Filament/Resources/Users/Tables/UsersTable.php
  M app/Models/Announcement.php
- M app/Models/Assessment.php
- M app/Models/AssessmentQuestion.php
- M app/Models/Certification.php
- M app/Models/Comment.php
- M app/Models/CommentReport.php
- M app/Models/Faq.php
- M app/Models/Formation.php
+ M app/Models/AnnouncementRegistration.php
  M app/Models/FormationModule.php
- M app/Models/FormationRegistration.php
  M app/Models/ModuleProject.php
- M app/Models/Newsletter.php
- M app/Models/Post.php
- M app/Models/PostCategory.php
- M app/Models/Project.php
- M app/Models/Skill.php
  M app/Models/User.php
- M app/Models/UserAssessmentAnswer.php
- M app/Models/UserAssessmentAttempt.php
- M app/Models/UserModuleProgress.php
- M app/Models/UserProjectSubmission.php
- M app/Notifications/FormationRegistrationAdminAlert.php
- M app/Notifications/FormationRegistrationStatusChanged.php
- M app/Notifications/FormationRegistrationSubmitted.php
- M app/Policies/AnnouncementPolicy.php
- M app/Providers/AppServiceProvider.php
- M app/Providers/Filament/AdminPanelProvider.php
- M app/Services/Judge0Client.php
- M app/Services/SocialiteService.php
- M app/Settings/AboutSettings.php
- M app/Settings/SettingApp.php
- M app/Support/Branding/Favicon.php
- M app/ValueObjects/UserPreferences.php
- M bootstrap/app.php
- M config/app.php
- M config/cache.php
- M config/database.php
- M config/filesystems.php
- M config/mail.php
- M config/queue.php
- M config/services.php
- M config/socialite.php
- M config/world.php
- M database/factories/FormationFactory.php
- M database/factories/PostFactory.php
- M database/seeders/DatabaseSeeder.php
- M database/seeders/FormationCategorySeeder.php
- M database/seeders/FormationModuleSeeder.php
- M database/seeders/FormationSeeder.php
- M database/seeders/LegalPagesSeeder.php
- M database/seeders/PostSeeder.php
- M database/seeders/ProjectSeeder.php
- M database/seeders/SkillCategorySeeder.php
- M database/seeders/SkillSeeder.php
- M database/settings/2026_07_20_120000_add_dynamic_home_and_page_settings.php
- D resources/views/code.blade.php
- M resources/views/components/app-logo-icon.blade.php
- M resources/views/components/app-logo.blade.php
+ M app/Notifications/FormationQuestionAnswered.php
+ M config/localized_content.php
+ M resources/views/components/announcement-banner.blade.php
  M "resources/views/components/blog/\342\232\241blog/blog.blade.php"
- M "resources/views/components/comments/\342\232\241comment-item/comment-item.blade.php"
- M "resources/views/components/comments/\342\232\241comment-item/comment-item.php"
- M "resources/views/components/comments/\342\232\241comments/comments.blade.php"
- M "resources/views/components/comments/\342\232\241comments/comments.php"
- M resources/views/components/cookie-consent.blade.php
- M resources/views/components/desktop-user-menu.blade.php
- M "resources/views/components/equipe/\342\232\241equipe/equipe.blade.php"
- M "resources/views/components/equipe/\342\232\241equipe/equipe.php"
- M "resources/views/components/faq/\342\232\241faq/faq.blade.php"
- M "resources/views/components/faq/\342\232\241faq/faq.php"
- M "resources/views/components/footer/\342\232\241footer/footer.blade.php"
- M "resources/views/components/footer/\342\232\241footer/footer.php"
+ M "resources/views/components/dashboard/\342\232\241formations-widget/formations-widget.blade.php"
  M resources/views/components/formation/formation.blade.php
- M resources/views/components/formations-banner.blade.php
- M "resources/views/components/partener/\342\232\241partener/partener.blade.php"
- M resources/views/components/posts-banner.blade.php
- M resources/views/components/projects-banner.blade.php
+ M resources/views/components/formations/in-person-show.blade.php
+ M resources/views/components/formations/online-show.blade.php
+ M resources/views/components/project-assessment-row.blade.php
  M "resources/views/components/projects/\342\232\241projects/projects.blade.php"
- M resources/views/components/seo.blade.php
+ M resources/views/components/responsive-select.blade.php
  M "resources/views/components/service/\342\232\241service/service.blade.php"
- M "resources/views/components/skill/\342\232\241skill/skill.blade.php"
- M resources/views/components/skills-banner.blade.php
- M "resources/views/components/stats/\342\232\241stats/stats.blade.php"
- M "resources/views/components/testimonials/\342\232\241testimonials/testimonials.blade.php"
- M "resources/views/components/\342\232\241scroll-to-top/scroll-to-top.blade.php"
+ M resources/views/components/trainer-card.blade.php
  M resources/views/dashboard.blade.php
- M resources/views/emails/contact-auto-reply.blade.php
- M resources/views/emails/contact-form-submitted.blade.php
  M resources/views/emails/layout/modern.blade.php
- M resources/views/emails/new-user-registered.blade.php
- M resources/views/emails/welcome-user.blade.php
- M resources/views/errors/layout.blade.php
- M resources/views/filament/admin/logo.blade.php
  M resources/views/formations/suivi.blade.php
  M resources/views/layouts/app/header.blade.php
  M resources/views/layouts/app/sidebar.blade.php
- M resources/views/layouts/auth/card.blade.php
- M resources/views/layouts/auth/simple.blade.php
- M resources/views/layouts/auth/split.blade.php
- M resources/views/layouts/main.blade.php
+ M resources/views/livewire/announcements/register-for-announcement.blade.php
  M resources/views/livewire/assessments/take-assessment.blade.php
- M resources/views/livewire/dashboard/learner-analytics-widget.blade.php
- M resources/views/livewire/newsletter-subscribe.blade.php
- M resources/views/pages/auth/forgot-password.blade.php
- M resources/views/pages/auth/login.blade.php
- M resources/views/pages/auth/register.blade.php
- M resources/views/pages/cookies.blade.php
- M "resources/views/pages/faq/\342\232\241index.blade.php"
+ M resources/views/livewire/formations/submit-module-project.blade.php
+ M "resources/views/pages/apprenants/\342\232\241index.blade.php"
+ M "resources/views/pages/apprenants/\342\232\241show.blade.php"
+ M resources/views/pages/assessments/exam.blade.php
  M "resources/views/pages/formations/\342\232\241index.blade.php"
+ M "resources/views/pages/formations/\342\232\241learn.blade.php"
+ M "resources/views/pages/formations/\342\232\241project.blade.php"
+ M "resources/views/pages/formations/\342\232\241registration.blade.php"
  M "resources/views/pages/formations/\342\232\241show.blade.php"
- M resources/views/pages/legal.blade.php
- M "resources/views/pages/newsletters/\342\232\241newsletter-subscrite.blade.php"
+ M "resources/views/pages/formations/\342\232\241suivi.blade.php"
  M "resources/views/pages/posts/\342\232\241index.blade.php"
  M "resources/views/pages/posts/\342\232\241show.blade.php"
- M resources/views/pages/privacy.blade.php
  M resources/views/pages/projets/index.blade.php
  M resources/views/pages/projets/show.blade.php
  M "resources/views/pages/services/\342\232\241index.blade.php"
  M "resources/views/pages/services/\342\232\241show.blade.php"
- M resources/views/pages/settings/layout.blade.php
- M "resources/views/pages/settings/two-factor/\342\232\241recovery-codes.blade.php"
- M "resources/views/pages/settings/\342\232\241appearance.blade.php"
- M "resources/views/pages/settings/\342\232\241delete-user-form.blade.php"
- M "resources/views/pages/settings/\342\232\241delete-user-modal.blade.php"
  M "resources/views/pages/settings/\342\232\241formations.blade.php"
  M "resources/views/pages/settings/\342\232\241profile.blade.php"
- M "resources/views/pages/settings/\342\232\241security.blade.php"
  M "resources/views/pages/site/\342\232\241about.blade.php"
- M "resources/views/pages/site/\342\232\241contact.blade.php"
  M "resources/views/pages/site/\342\232\241gallery.blade.php"
  M "resources/views/pages/site/\342\232\241home.blade.php"
  M "resources/views/pages/site/\342\232\241search.blade.php"
  M "resources/views/pages/skills/\342\232\241index.blade.php"
- M resources/views/pages/terms.blade.php
+ M resources/views/pages/trainer-exams.blade.php
+ M resources/views/pages/trainer-learners.blade.php
+ M resources/views/pages/trainer-reviewed-submissions.blade.php
+ M "resources/views/pages/\342\232\241billing.blade.php"
+ M "resources/views/pages/\342\232\241community.blade.php"
+ M "resources/views/pages/\342\232\241dashboard.blade.php"
+ M "resources/views/pages/\342\232\241my-events.blade.php"
+ M "resources/views/pages/\342\232\241questions.blade.php"
+ M "resources/views/pages/\342\232\241wishlist.blade.php"
  M resources/views/partials/head.blade.php
- M routes/console.php
+ M resources/views/posts/preview.blade.php
  M routes/web.php
- M tests/Feature/Auth/AuthenticationTest.php
- M tests/Feature/Auth/PasswordResetTest.php
- M tests/Feature/Auth/RegistrationTest.php
- M tests/Feature/DashboardTest.php
- M tests/Feature/FormationRegistrationTest.php
- M tests/Feature/FormationShowNavigationTest.php
- M tests/Feature/NewsletterSubscribeTest.php
- M tests/Feature/ProjectIndexTest.php
- M tests/Feature/Settings/SecurityTest.php
-?? app/Actions/Analytics/BuildPortfolioAnalyticsDashboard.php
-?? app/Actions/Analytics/ResolvePortfolioAnalyticsContext.php
-?? app/Actions/Analytics/TrackPortfolioEvent.php
-?? app/Actions/Announcements/ConfirmAnnouncementRegistrationPayment.php
-?? app/Actions/Assistant/AnswerPortfolioQuestion.php
-?? app/Actions/Assistant/BuildPortfolioSemanticIndex.php
-?? app/Actions/Assistant/FindPublicPortfolioContent.php
-?? app/Actions/Assistant/SearchPortfolioSemantically.php
-?? app/Actions/Comments/FindPublicCommentTarget.php
-?? app/Actions/Community/ModerateReportedContent.php
-?? app/Actions/Formations/ChangeFormationModulePurchaseStatus.php
-?? app/Actions/Formations/CompleteFormationModule.php
-?? app/Actions/Formations/GenerateFormationCertificateQrCode.php
-?? app/Actions/Formations/IssueFormationCertificate.php
-?? app/Actions/Formations/NotifyFormationTeamOfAssessmentSubmission.php
-?? app/Actions/Formations/NotifyFormationTeamOfProjectSubmission.php
-?? app/Actions/Formations/NotifyFormationTeamOfRegistration.php
-?? app/Actions/Formations/ReviewProjectSubmission.php
-?? app/Actions/Formations/SubmitProjectWork.php
-?? app/Actions/Formations/SyncProjectSubmissionNotificationStatus.php
-?? app/Actions/Newsletter/SubscribeToNewsletter.php
-?? app/Actions/Projects/MovePinnedProject.php
-?? app/Actions/Projects/ToggleProjectPin.php
-?? app/Actions/Projects/ToggleProjectStar.php
-?? app/Ai/Agents/PortfolioAssistantAgent.php
-?? app/Console/Commands/ImportIntegrationSecrets.php
-?? app/Console/Commands/PrunePortfolioAnalytics.php
-?? app/Console/Commands/SecureFormationMedia.php
-?? app/Console/Commands/SendActiveAnnouncementNotifications.php
-?? app/Console/Commands/SendLearningLifecycleReminders.php
-?? app/Console/Commands/SendProjectDeadlineReminders.php
-?? app/Console/Commands/SendTrainerDailySummary.php
-?? app/Events/UserLoggedIn.php
-?? app/Filament/Pages/AdminDashboard.php
-?? app/Filament/Pages/EmailTemplates.php
-?? app/Filament/Pages/ManageIntegrationSecrets.php
-?? app/Filament/Pages/PortfolioAnalytics.php
-?? app/Filament/Resources/AnnouncementRegistrations/AnnouncementRegistrationResource.php
-?? app/Filament/Resources/AnnouncementRegistrations/Pages/ManageAnnouncementRegistrations.php
-?? app/Filament/Resources/Announcements/RelationManagers/RegistrationLinksRelationManager.php
-?? app/Filament/Resources/Announcements/RelationManagers/RegistrationsRelationManager.php
-?? app/Filament/Resources/FormationModulePurchases/FormationModulePurchaseResource.php
-?? app/Filament/Resources/FormationModulePurchases/Pages/EditFormationModulePurchase.php
-?? app/Filament/Resources/FormationModulePurchases/Pages/ListFormationModulePurchases.php
-?? app/Filament/Resources/FormationModulePurchases/Schemas/FormationModulePurchaseForm.php
-?? app/Filament/Resources/FormationModulePurchases/Tables/FormationModulePurchasesTable.php
-?? app/Filament/Widgets/Concerns/InteractsWithDashboardFilters.php
-?? app/Filament/Widgets/PlatformAssessmentRadarChartWidget.php
-?? app/Filament/Widgets/PlatformBlogPostsTrendChartWidget.php
-?? app/Filament/Widgets/PlatformContactInboxTableWidget.php
-?? app/Filament/Widgets/PlatformContentManagementChartWidget.php
-?? app/Filament/Widgets/PlatformContentPerformancePolarAreaChartWidget.php
-?? app/Filament/Widgets/PlatformContentStatsWidget.php
-?? app/Filament/Widgets/PlatformLearningManagementChartWidget.php
-?? app/Filament/Widgets/PlatformOverviewStatsWidget.php
-?? app/Filament/Widgets/PlatformPendingRegistrationsTableWidget.php
-?? app/Filament/Widgets/PlatformPostCategoryPieChartWidget.php
-?? app/Filament/Widgets/PlatformProjectSubmissionsTableWidget.php
-?? app/Filament/Widgets/PlatformRegistrationPaymentStatusChartWidget.php
-?? app/Filament/Widgets/PlatformRegistrationStatusChartWidget.php
-?? app/Filament/Widgets/PlatformRegistrationsByMonthChartWidget.php
-?? app/Filament/Widgets/PlatformRevenueTrendChartWidget.php
-?? app/Filament/Widgets/PlatformTrafficSourcesDoughnutChartWidget.php
-?? app/Filament/Widgets/PlatformTrendChartWidget.php
-?? app/Http/Controllers/Announcements/StartAnnouncementRegistrationController.php
-?? app/Http/Controllers/Auth/SocialiteController.php
-?? app/Http/Controllers/FormationCertificateController.php
-?? app/Http/Controllers/FormationMediaController.php
-?? app/Http/Controllers/FormationModuleMediaController.php
-?? app/Http/Controllers/PortfolioAnalyticsController.php
-?? app/Http/Controllers/PostPreviewController.php
-?? app/Http/Controllers/UserProjectEvidenceController.php
-?? app/Http/Middleware/ApplyRuntimeIntegrationSettings.php
-?? app/Http/Middleware/EnsureUserHasFormationRegistration.php
-?? app/Http/Middleware/TrackPortfolioPageView.php
-?? app/Livewire/Announcements/RegisterForAnnouncement.php
-?? app/Livewire/Dashboard/LearningSearch.php
-?? app/Livewire/Formations/SubmitModuleProject.php
-?? app/Mail/NewsletterConfirmation.php
-?? app/Mail/PortfolioVisitAlert.php
-?? app/Models/AnnouncementRegistration.php
-?? app/Models/AnnouncementRegistrationLink.php
-?? app/Models/FavoriteCollection.php
-?? app/Models/FavoriteCollectionItem.php
-?? app/Models/FormationCertificate.php
-?? app/Models/FormationModulePurchase.php
-?? app/Models/FormationQuestion.php
-?? app/Models/FormationQuestionReply.php
-?? app/Models/PortfolioAnalyticsEvent.php
-?? app/Models/PortfolioAnalyticsPresence.php
-?? app/Models/PostRevision.php
-?? app/Models/SocialAccount.php
-?? app/Models/UserProjectSubmissionReview.php
-?? app/Models/UserProjectSubmissionVersion.php
-?? app/Notifications/AccountCreatedForTeam.php
-?? app/Notifications/AnnouncementAccessAvailable.php
-?? app/Notifications/AnnouncementPublished.php
-?? app/Notifications/AnnouncementRegistrationPaid.php
-?? app/Notifications/AnnouncementRegistrationReceived.php
-?? app/Notifications/AssessmentAttemptReviewed.php
-?? app/Notifications/AssessmentAttemptSubmitted.php
-?? app/Notifications/CertificatePublished.php
-?? app/Notifications/CertificateReadyForPublication.php
-?? app/Notifications/Concerns/RespectsNotificationPreferences.php
-?? app/Notifications/ContactReceived.php
-?? app/Notifications/FormationModulePurchaseAdminAlert.php
-?? app/Notifications/FormationModulePurchaseStatusChanged.php
-?? app/Notifications/FormationModulePurchaseSubmitted.php
-?? app/Notifications/FormationPaymentReceipt.php
-?? app/Notifications/FormationQuestionAnswered.php
-?? app/Notifications/FormationQuestionAsked.php
-?? app/Notifications/InPersonSessionReminder.php
-?? app/Notifications/InactiveLearnerReminder.php
-?? app/Notifications/LearningAccessExpiring.php
-?? app/Notifications/ProjectDeadlineReminder.php
-?? app/Notifications/ProjectSubmissionReceived.php
-?? app/Notifications/ProjectSubmissionReviewed.php
-?? app/Notifications/TrainerDailySummary.php
-?? app/Observers/FormationRegistrationObserver.php
-?? app/Observers/UserAssessmentAttemptObserver.php
-?? app/Observers/UserObserver.php
-?? app/Observers/UserProjectSubmissionObserver.php
-?? app/Settings/IntegrationSecrets.php
-?? app/Support/DatabaseReverbApplicationProvider.php
-?? app/Support/ExternalUrl.php
-?? app/Support/MySqlCompatiblePulseDatabaseStorage.php
-?? app/Support/Notifications/NotificationBadge.php
-?? app/Support/RuntimeIntegrationSettings.php
-?? app/View/Components/AnnouncementBanner.php
-?? config/ai.php
-?? config/broadcasting.php
-?? config/pulse.php
-?? config/reverb.php
-?? database/factories/AnnouncementFactory.php
-?? database/factories/AnnouncementRegistrationFactory.php
-?? database/factories/AnnouncementRegistrationLinkFactory.php
-?? database/factories/FavoriteCollectionFactory.php
-?? database/factories/FormationCertificateFactory.php
-?? database/factories/FormationModuleFactory.php
-?? database/factories/FormationModulePurchaseFactory.php
-?? database/factories/FormationQuestionFactory.php
-?? database/factories/FormationQuestionReplyFactory.php
-?? database/factories/PortfolioAnalyticsEventFactory.php
-?? database/factories/PostRevisionFactory.php
-?? database/factories/UserProjectSubmissionReviewFactory.php
-?? database/factories/UserProjectSubmissionVersionFactory.php
-?? database/migrations/2026_11_16_170712_add_last_login_at_to_users_table.php
-?? database/migrations/2026_11_16_192302_create_formation_certificates_table.php
-?? database/migrations/2026_11_16_194602_add_learning_path_metadata_to_formation_modules_and_progress.php
-?? database/migrations/2026_11_16_201346_create_skill_evidence_pivot_tables.php
-?? database/migrations/2026_11_16_203146_create_post_revisions_table.php
-?? database/migrations/2026_11_16_203152_add_editorial_workflow_to_posts_table.php
-?? database/migrations/2026_11_16_210324_create_portfolio_analytics_events_table.php
-?? database/migrations/2026_11_16_210340_create_pulse_tables.php
-?? database/migrations/2026_11_19_181926_add_submission_details_to_user_project_submissions_table.php
-?? database/migrations/2026_11_19_190804_add_feedback_to_user_assessment_attempts_table.php
-?? database/migrations/2026_11_19_202718_add_telephone_to_users_table.php
-?? database/migrations/2026_11_19_232923_create_formation_module_purchases_table.php
-?? database/migrations/2026_11_19_232947_add_pricing_fields_to_formation_modules_table.php
-?? database/migrations/2026_11_20_191429_add_source_code_to_user_project_submissions_table.php
-?? database/migrations/2026_11_20_192841_add_public_learning_profile_to_users_table.php
-?? database/migrations/2026_11_20_192845_add_is_final_evidence_to_module_projects_table.php
-?? database/migrations/2026_11_30_143436_create_social_accounts_table.php
-?? database/migrations/2026_11_30_143459_add_published_at_to_formation_certificates_table.php
-?? database/migrations/2026_11_30_192342_add_confirmation_expiration_to_newsletters_table.php
-?? database/migrations/2026_11_30_193359_replace_legacy_cadersa_branding_in_settings.php
-?? database/migrations/2026_11_30_195403_replace_residual_legacy_legal_copy.php
-?? database/migrations/2026_11_30_213342_add_grade_tracking_fields_to_user_module_progress_table.php
-?? database/migrations/2026_11_30_214950_add_automatic_grading_fields_to_assessment_questions_table.php
-?? database/migrations/2026_11_30_224055_create_formation_bookmarks_table.php
-?? database/migrations/2026_12_01_074437_add_registration_details_to_formation_registrations_table.php
-?? database/migrations/2026_12_01_074906_add_learning_audience_permissions.php
-?? database/migrations/2026_12_01_160426_create_favorite_collections_table.php
-?? database/migrations/2026_12_01_164754_create_announcements_table.php
-?? database/migrations/2026_12_01_185744_add_tracking_dimensions_to_portfolio_analytics_events_table.php
-?? database/migrations/2026_12_01_185754_create_portfolio_analytics_presences_table.php
-?? database/migrations/2026_12_01_201158_add_fulltext_indexes_to_learning_search.php
-?? database/migrations/2026_12_01_204455_add_title_prefix_indexes_to_learning_search.php
-?? database/migrations/2026_12_02_002348_create_formation_questions_table.php
-?? database/migrations/2026_12_02_002351_create_formation_question_replies_table.php
-?? database/migrations/2026_12_02_010654_add_attempts_limit_to_assessments_table.php
-?? database/migrations/2026_12_02_012432_add_notifications_dispatched_at_to_announcements_table.php
-?? database/migrations/2026_12_02_203402_add_event_details_and_learning_reminder_fields.php
-?? database/migrations/2026_12_03_081833_create_announcement_registrations_table.php
-?? database/migrations/2026_12_03_081842_add_paid_registration_fields_to_announcements_table.php
-?? database/migrations/2026_12_03_083324_create_announcement_registration_links_table.php
-?? database/migrations/2026_12_03_202004_create_user_project_submission_history_tables.php
-?? database/migrations/2026_12_03_203611_add_project_stars_and_pinning.php
-?? database/migrations/2026_12_03_212427_create_formation_question_reply_votes_table.php
-?? database/migrations/2026_12_03_214414_add_community_content_moderation_fields.php
-?? database/seeders/AnnouncementRegistrationLinkSeeder.php
-?? database/seeders/FormationAssessmentSeeder.php
-?? database/seeders/FormationCertificateSeeder.php
-?? database/seeders/FormationQuestionSeeder.php
-?? database/seeders/SkillEvidenceSeeder.php
-?? database/settings/2026_11_19_173326_add_integration_secrets.php
-?? database/settings/2026_11_22_201323_add_formation_banner_brand_settings.php
-?? database/settings/2026_11_29_132226_add_contact_availability_settings.php
-?? database/settings/2026_11_29_164611_add_about_profile_sections.php
-?? database/settings/2026_11_29_171632_add_github_social_link_to_app_settings.php
-?? database/settings/2026_11_30_143503_add_separate_brand_assets_to_app_settings.php
-?? database/settings/2026_11_30_184219_add_theme_variants_to_brand_assets.php
-?? resources/views/analytics/dashboard.blade.php
-?? resources/views/components/announcement-banner.blade.php
-?? resources/views/components/assessment-row.blade.php
-?? resources/views/components/brand/animated-logo.blade.php
-?? resources/views/components/code-source-viewer.blade.php
-?? resources/views/components/editorial-hero-art.blade.php
-?? resources/views/components/formations/in-person-index.blade.php
-?? resources/views/components/formations/in-person-show.blade.php
-?? resources/views/components/formations/online-show.blade.php
-?? resources/views/components/project-assessment-row.blade.php
-?? resources/views/components/responsive-select.blade.php
-?? resources/views/components/social-provider-button.blade.php
-?? resources/views/components/user-avatar.blade.php
-?? "resources/views/components/\342\232\241notification-indicator.blade.php"
-?? resources/views/emails/account-created-for-team.blade.php
-?? resources/views/emails/newsletter-confirmation.blade.php
-?? resources/views/emails/partials/brand-logo.blade.php
-?? resources/views/emails/portfolio-visit-alert.blade.php
-?? resources/views/filament/pages/admin-dashboard.blade.php
-?? resources/views/filament/pages/email-templates.blade.php
-?? resources/views/filament/pages/manage-integration-secrets.blade.php
-?? resources/views/filament/pages/portfolio-analytics.blade.php
-?? resources/views/formations/certificate.blade.php
-?? resources/views/layouts/announcement-registration.blade.php
-?? resources/views/livewire/announcements/register-for-announcement.blade.php
-?? resources/views/livewire/dashboard/learning-search.blade.php
-?? resources/views/livewire/formations/submit-module-project.blade.php
-?? resources/views/pages/announcements/registration-submitted.blade.php
-?? "resources/views/pages/apprenants/\342\232\241index.blade.php"
-?? resources/views/pages/assessments.blade.php
-?? resources/views/pages/assessments/exam.blade.php
-?? "resources/views/pages/formations/\342\232\241learn.blade.php"
-?? "resources/views/pages/formations/\342\232\241project.blade.php"
-?? "resources/views/pages/formations/\342\232\241suivi.blade.php"
-?? resources/views/pages/newsletters/unsubscribe.blade.php
-?? resources/views/pages/trainer-learners.blade.php
-?? resources/views/pages/trainer-reviewed-submissions.blade.php
-?? resources/views/pages/trainer-submission-review.blade.php
-?? "resources/views/pages/\342\232\241aide.blade.php"
-?? "resources/views/pages/\342\232\241assistant.blade.php"
-?? "resources/views/pages/\342\232\241community.blade.php"
-?? "resources/views/pages/\342\232\241dashboard.blade.php"
-?? "resources/views/pages/\342\232\241notification-show.blade.php"
-?? "resources/views/pages/\342\232\241notifications.blade.php"
-?? "resources/views/pages/\342\232\241portfolio-analytics.blade.php"
-?? "resources/views/pages/\342\232\241questions.blade.php"
-?? "resources/views/pages/\342\232\241wishlist.blade.php"
-?? resources/views/posts/preview.blade.php
-?? resources/views/vendor/mail/html/header.blade.php
-?? routes/channels.php
-?? tests/Feature/AssessmentReviewTest.php
-?? tests/Feature/AssessmentSecurityTest.php
-?? tests/Feature/CommentThreadTest.php
-?? tests/Feature/EmailTemplatesPageTest.php
-?? tests/Feature/FormationLearningPathTest.php
-?? tests/Feature/FormationLifecycleNotificationsTest.php
-?? tests/Feature/IntegrationSecretsTest.php
-?? tests/Feature/LayoutNavigationTest.php
-?? tests/Feature/ModelScopeIsolationTest.php
-?? tests/Feature/NewsletterFlowTest.php
-?? tests/Feature/PortfolioRealtimeAndAssistantTest.php
-?? tests/Feature/PostEditorialWorkflowTest.php
-?? tests/Feature/ProfessionalSeedContentTest.php
-?? tests/Feature/ProjectSubmissionTest.php
-?? tests/Feature/PublicSearchTest.php
-?? tests/Feature/PublicationAccessTest.php
-?? tests/Feature/PulseStorageTest.php
-?? tests/Feature/RichContentSecurityTest.php
-?? tests/Feature/SecureFormationMediaCommandTest.php
-?? tests/Feature/SecurityHeadersTest.php
-?? tests/Feature/SkillsSearchTest.php
-?? tests/Feature/TrainingProgressViewTest.php
-?? tests/Feature/UserTelephoneTest.php
+?? app/Filament/Components/LocalizedContentTranslationsSection.php
+?? database/migrations/2026_12_07_102646_add_campus_profile_fields_to_users_table.php
+?? database/migrations/2026_12_07_102650_add_competition_details_to_announcements_and_registrations.php
+?? resources/views/components/social-links-horizontal.blade.php
+?? "resources/views/pages/concours/\342\232\241index.blade.php"
+?? "resources/views/pages/concours/\342\232\241show.blade.php"
+?? "resources/views/pages/\342\232\241campus.blade.php"

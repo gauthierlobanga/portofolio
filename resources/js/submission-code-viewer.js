@@ -240,4 +240,110 @@ document.addEventListener("alpine:init", () => {
             this.editor = null;
         },
     }));
+
+    Alpine.data("moduleProjectCodeEditor", (boundSourceCode) => ({
+        sourceCode: boundSourceCode,
+        editor: null,
+        mode: "php",
+        ready: false,
+        error: false,
+        resizeObserver: null,
+
+        get lineCount() {
+            const source = String(this.sourceCode ?? "");
+
+            return source.length ? source.split(/\r\n|\r|\n/).length : 1;
+        },
+
+        async init() {
+            this.mode = this.detectMode(String(this.sourceCode ?? ""));
+            this.$watch("sourceCode", (value) => {
+                const nextValue = String(value ?? "");
+
+                if (this.editor && this.editor.getValue() !== nextValue) {
+                    this.editor.setValue(nextValue, -1);
+                }
+            });
+
+            try {
+                const ace = await window.loadGaudevAceEditor();
+
+                if (!this.$el.isConnected) return;
+
+                const Mode = await loadAceMode(ace, this.mode);
+
+                if (!this.$el.isConnected) return;
+
+                this.editor = ace.edit(this.$refs.editor);
+                this.editor.setTheme("ace/theme/tomorrow_night");
+                this.editor.session.setMode(new Mode());
+                this.editor.setValue(String(this.sourceCode ?? ""), -1);
+                this.editor.setOptions({
+                    fontSize: "13px",
+                    showPrintMargin: false,
+                    highlightActiveLine: true,
+                    highlightGutterLine: true,
+                    displayIndentGuides: true,
+                    showLineNumbers: true,
+                    tabSize: 4,
+                    useSoftTabs: true,
+                    behavioursEnabled: true,
+                    wrap: false,
+                });
+                this.editor.renderer.setPadding(16);
+                this.editor.session.on("change", () => {
+                    this.sourceCode = this.editor.getValue();
+                });
+                this.ready = true;
+
+                this.resizeObserver = new ResizeObserver(() => this.editor?.resize(true));
+                this.resizeObserver.observe(this.$refs.editor);
+                this.$nextTick(() => window.requestAnimationFrame(() => this.editor?.resize(true)));
+            } catch {
+                this.error = true;
+            }
+        },
+
+        detectMode(source) {
+            const trimmed = source.trimStart();
+
+            if (!trimmed) return "php";
+            if (/<\?php|\bnamespace\s+[\w\\]+\s*;|\$[A-Za-z_][\w]*/m.test(source)) return "php";
+            if (/^\s*(<!doctype\s+html|<html|<\w+[\s>])/i.test(trimmed)) return "html";
+            if (/^\s*[\[{]/.test(trimmed)) {
+                try {
+                    JSON.parse(source);
+
+                    return "json";
+                } catch {
+                    // Un objet saisi progressivement n'est pas encore du JSON valide.
+                }
+            }
+            if (/\b(select|insert\s+into|update\s+\w+\s+set|create\s+table|delete\s+from)\b/i.test(source)) return "sql";
+            if (/\b(const|let|function|import|export)\b|=>|console\./m.test(source)) return "javascript";
+            if (/^\s*(def |class |from |import )/m.test(source)) return "python";
+            if (/^[\w.#:\[\],>+~*-]+\s*\{[^}]*:[^}]*\}/m.test(source)) return "css";
+
+            return "text";
+        },
+
+        async changeMode() {
+            if (!this.editor) return;
+
+            try {
+                const ace = window.ace;
+                const Mode = await loadAceMode(ace, this.mode);
+                this.editor.session.setMode(new Mode());
+                this.editor.resize(true);
+            } catch {
+                this.error = true;
+            }
+        },
+
+        destroy() {
+            this.resizeObserver?.disconnect();
+            this.editor?.destroy();
+            this.editor = null;
+        },
+    }));
 });

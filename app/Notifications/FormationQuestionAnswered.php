@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\FormationQuestionReply;
 use App\Models\User;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
@@ -32,7 +33,7 @@ final class FormationQuestionAnswered extends Notification
             ->subject('Votre question a reçu une réponse')
             ->greeting('Bonjour '.$notifiable->name.' !')
             ->line($this->reply->user->name.' a répondu à « '.$question->title.' ».')
-            ->line(Str::limit($this->reply->body, 500))
+            ->line(Str::limit(RichContentRenderer::make($this->reply->body)->toText(), 500))
             ->action('Voir la réponse', $this->questionUrl());
     }
 

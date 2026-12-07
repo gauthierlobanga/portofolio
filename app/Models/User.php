@@ -51,8 +51,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'first_name', 'last_name', 'professional_title', 'bio', 'social_links', 'telephone', 'email_verified_at', 'email', 'password', 'is_active', 'public_learning_profile', 'preferences', 'trainer_calendar_settings'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Fillable(['name', 'first_name', 'last_name', 'professional_title', 'bio', 'social_links', 'telephone', 'email_verified_at', 'email', 'password', 'is_active', 'public_learning_profile', 'preferences', 'trainer_calendar_settings', 'campus_university', 'campus_faculty', 'campus_program', 'campus_promotion', 'campus_email', 'campus_status', 'campus_semester_goal', 'campus_consent_at', 'campus_verified_at'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'campus_university', 'campus_faculty', 'campus_program', 'campus_promotion', 'campus_email', 'campus_status', 'campus_semester_goal', 'campus_consent_at', 'campus_verified_at'])]
 class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocalePreference, HasMedia, HasName, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -104,6 +104,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             'preferences' => 'array',
             'social_links' => 'array',
             'trainer_calendar_settings' => 'array',
+            'campus_consent_at' => 'datetime',
+            'campus_verified_at' => 'datetime',
             'reward_points_balance' => 'integer',
             'reward_points_lifetime' => 'integer',
             'learning_streak_days' => 'integer',
@@ -112,6 +114,22 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
+    }
+
+    /** @return array<string, string> */
+    public static function campusStatuses(): array
+    {
+        return [
+            'not_requested' => 'Aucune demande',
+            'pending' => 'À vérifier',
+            'verified' => 'Vérifié',
+            'rejected' => 'À corriger',
+        ];
+    }
+
+    public function isCampusVerified(): bool
+    {
+        return $this->campus_status === 'verified' && $this->campus_verified_at !== null;
     }
 
     /**

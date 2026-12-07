@@ -5,6 +5,7 @@ namespace App\Actions\Questions;
 use App\Actions\Assistant\AnswerPortfolioQuestion;
 use App\Actions\Assistant\FindPublicPortfolioContent;
 use App\Models\FormationQuestion;
+use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Illuminate\Support\Str;
 
 class GenerateQuestionAssistantAnswer
@@ -32,7 +33,8 @@ class GenerateQuestionAssistantAnswer
 
         $module = $question->module;
         $formation = $module?->formation;
-        $sources = $this->buildSources($question);
+        $questionBody = RichContentRenderer::make($question->body)->toText();
+        $sources = $this->buildSources($question, $questionBody);
 
         $provider = (string) config('ai.default', 'openai');
         $apiKey = config("ai.providers.{$provider}.key");
@@ -44,7 +46,7 @@ class GenerateQuestionAssistantAnswer
                 $formation?->title ?? 'Formation GauDev',
                 $module?->title ?? 'Module',
                 $question->title,
-                $question->body,
+                $questionBody,
             ));
 
             $generated = $this->answerPortfolioQuestion->execute($contextualPrompt, $sources);
@@ -65,7 +67,7 @@ class GenerateQuestionAssistantAnswer
     /**
      * @return list<array{type: string, title: string, excerpt: string, url: string}>
      */
-    private function buildSources(FormationQuestion $question): array
+    private function buildSources(FormationQuestion $question, string $questionBody): array
     {
         $module = $question->module;
         $formation = $module?->formation;
@@ -81,7 +83,7 @@ class GenerateQuestionAssistantAnswer
             ];
         }
 
-        $publicMatches = $this->findPublicContent->execute(Str::limit($question->title.' '.$question->body, 220))
+        $publicMatches = $this->findPublicContent->execute(Str::limit($question->title.' '.$questionBody, 220))
             ->take(4)
             ->values()
             ->all();

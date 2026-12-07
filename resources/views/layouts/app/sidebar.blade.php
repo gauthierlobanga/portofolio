@@ -14,6 +14,7 @@
             'dashboard.favorites',
             'dashboard.events',
             'dashboard.rewards',
+            'dashboard.campus',
             'dashboard.billing',
             'notifications',
             'notifications.show',
@@ -121,6 +122,10 @@
                         {{ __('Notifications') }}
                     </flux:sidebar.item>
                 @endif
+                <flux:sidebar.item icon="building-library" :href="route('dashboard.campus')"
+                    :current="request()->routeIs('dashboard.campus')" wire:navigate>
+                    {{ __('Espace Campus') }}
+                </flux:sidebar.item>
                 <flux:sidebar.item icon="heart" :href="route('dashboard.favorites')"
                     :current="request()->routeIs('dashboard.favorites')" wire:navigate>
                     {{ __('Mes favoris') }}
@@ -264,6 +269,9 @@
         </flux:toast.group>
     @endpersist
 
+    @if (request()->routeIs('questions.index'))
+        @filamentScripts
+    @endif
     @fluxScripts
     @livewireScripts
 

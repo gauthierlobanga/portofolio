@@ -1,5 +1,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+@if (request()->routeIs('dashboard.campus'))
+    <meta name="robots" content="noindex, nofollow" />
+@endif
 
 @php
     $faviconUrl = \App\Support\Branding\Favicon::currentUrl();
@@ -64,6 +67,8 @@
     $breadcrumbConfig = match ($routeName) {
         'formations.index' => ['current' => __('Formations')],
         'formations.show' => ['section' => ['name' => __('Formations'), 'url' => route('formations.index')]],
+        'concours.index' => ['current' => __('Concours')],
+        'concours.show' => ['section' => ['name' => __('Concours'), 'url' => route('concours.index')]],
         'posts.index' => ['current' => __('Blog')],
         'posts.show' => ['section' => ['name' => __('Blog'), 'url' => route('posts.index')]],
         'projects.index' => ['current' => __('Projets')],
@@ -257,6 +262,9 @@
 <link
     href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,100..900;1,100..900&family=Outfit:wght@100..900&display=swap"
     rel="stylesheet">
+@if (request()->routeIs('questions.index'))
+    @filamentStyles
+@endif
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 @fluxAppearance
 @livewireStyles

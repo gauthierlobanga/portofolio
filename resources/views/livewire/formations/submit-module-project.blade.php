@@ -81,14 +81,56 @@
                 @enderror
             </div>
 
-            <div>
-                <label for="project-submission-code-{{ $project->getKey() }}"
-                    class="block text-sm font-medium text-zinc-800 dark:text-zinc-200">{{ __('Code source') }} <span
-                        class="font-normal text-zinc-500">(facultatif)</span></label>
-                <textarea id="project-submission-code-{{ $project->getKey() }}" wire:model="sourceCode" rows="8"
-                    maxlength="100000" spellcheck="false"
-                    class="mt-1.5 block w-full rounded-xl border border-zinc-300 bg-zinc-950 px-3.5 py-3 font-mono text-xs text-zinc-100 shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                    placeholder="{{ __('Collez le code à examiner…') }}"></textarea>
+            <div class="module-project-code-field" x-data="moduleProjectCodeEditor($wire.entangle('sourceCode'))">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                            {{ __('Code source') }}
+                            <span class="font-normal text-zinc-500">(facultatif)</span>
+                        </label>
+                        <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                            {{ __('Coloration syntaxique, numéros de ligne et indentation automatique.') }}
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label for="project-submission-language-{{ $project->getKey() }}"
+                            class="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                            {{ __('Langage') }}
+                        </label>
+                        <select id="project-submission-language-{{ $project->getKey() }}" x-model="mode"
+                            @change="changeMode()"
+                            class="min-h-9 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                            <option value="php">PHP</option>
+                            <option value="javascript">JavaScript</option>
+                            <option value="python">Python</option>
+                            <option value="html">HTML</option>
+                            <option value="css">CSS</option>
+                            <option value="json">JSON</option>
+                            <option value="sql">SQL</option>
+                            <option value="text">Texte brut</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mt-3 overflow-hidden rounded-xl border border-zinc-300 bg-[#262a33] dark:border-zinc-700">
+                    <div class="flex items-center justify-between border-b border-[#363b46] bg-[#222630] px-3.5 py-2">
+                        <span class="text-[11px] font-medium text-zinc-400" x-text="mode.toUpperCase()"></span>
+                        <span class="text-[11px] tabular-nums text-zinc-500" x-text="`${lineCount} lignes`"></span>
+                    </div>
+                    <div class="relative min-h-[18rem]">
+                        <div x-cloak x-show="ready" x-ref="editor" wire:ignore
+                            class="submission-code-editor h-[18rem] w-full sm:h-[22rem]"
+                            role="textbox" aria-multiline="true" aria-label="{{ __('Code source à remettre') }}"></div>
+                        <textarea x-show="!ready" id="project-submission-code-{{ $project->getKey() }}"
+                            wire:model="sourceCode" rows="10" maxlength="100000" spellcheck="false"
+                            class="block min-h-[18rem] w-full resize-y rounded-none border-0 bg-[#262a33] px-4 py-3 font-mono text-xs leading-6 text-zinc-100 outline-none placeholder:text-zinc-500 focus:ring-0"
+                            aria-label="{{ __('Code source à remettre') }}"
+                            placeholder="{{ __('Collez le code à examiner…') }}"></textarea>
+                    </div>
+                </div>
+                <p x-cloak x-show="error" class="mt-2 text-xs text-amber-700 dark:text-amber-300" role="status">
+                    {{ __('L’éditeur enrichi est indisponible. Vous pouvez toujours coller ou écrire votre code dans la zone de texte.') }}
+                </p>
                 @error('sourceCode')
                     <p class="mt-1.5 text-sm text-red-600 dark:text-red-400" role="alert">{{ $message }}</p>
                 @enderror

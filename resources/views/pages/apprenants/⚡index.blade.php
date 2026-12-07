@@ -108,7 +108,7 @@ new #[Layout('layouts::main')] #[Title('Communauté des apprenants')] class exte
                                     <li wire:key="learner-{{ $learner->getKey() }}-formation-{{ $registration->getKey() }}">
                                         <a href="{{ route('formations.show', $registration->formation) }}" wire:navigate class="group flex items-start gap-2.5 text-sm font-medium leading-5 text-zinc-700 hover:text-emerald-700 dark:text-zinc-300 dark:hover:text-emerald-300">
                                             <flux:icon.academic-cap class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                                            <span class="group-hover:underline group-hover:underline-offset-4">{{ $registration->formation->title }}</span>
+                                            <span class="group-hover:underline group-hover:underline-offset-4">{{ $registration->formation->localized('title') }}</span>
                                         </a>
                                     </li>
                                 @endforeach
@@ -122,7 +122,7 @@ new #[Layout('layouts::main')] #[Title('Communauté des apprenants')] class exte
                                         <li wire:key="learner-{{ $learner->getKey() }}-project-{{ $project->getKey() }}">
                                             <a href="{{ route('projects.show', $project) }}" wire:navigate class="group flex items-center gap-2.5 text-sm font-medium leading-5 text-zinc-700 hover:text-emerald-700 dark:text-zinc-300 dark:hover:text-emerald-300">
                                                 <flux:icon.bookmark class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                                                <span class="min-w-0 flex-1 truncate group-hover:underline group-hover:underline-offset-4">{{ $project->title }}</span>
+                                                <span class="min-w-0 flex-1 truncate group-hover:underline group-hover:underline-offset-4">{{ $project->localized('title') }}</span>
                                                 <span class="inline-flex shrink-0 items-center gap-1 text-xs text-amber-700 dark:text-amber-300"><flux:icon.star class="size-3.5 fill-current" />{{ number_format((int) $project->stars_count) }}</span>
                                             </a>
                                         </li>

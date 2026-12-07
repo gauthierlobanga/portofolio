@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\AnnouncementRegistrationFactory;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Notifications\Notification;
 
+#[Hidden(['competition_submission_title', 'competition_submission_url', 'competition_submission_description', 'competition_submission_submitted_at', 'competition_score', 'competition_rank', 'competition_feedback', 'competition_public_consent'])]
 class AnnouncementRegistration extends Model
 {
     /** @use HasFactory<AnnouncementRegistrationFactory> */
@@ -45,6 +47,14 @@ class AnnouncementRegistration extends Model
         'paid_at',
         'attendance_marked_at',
         'attendance_marked_by',
+        'competition_submission_title',
+        'competition_submission_url',
+        'competition_submission_description',
+        'competition_submission_submitted_at',
+        'competition_score',
+        'competition_rank',
+        'competition_feedback',
+        'competition_public_consent',
     ];
 
     protected function casts(): array
@@ -56,6 +66,10 @@ class AnnouncementRegistration extends Model
             'event_reminder_sent_at' => 'datetime',
             'paid_at' => 'datetime',
             'attendance_marked_at' => 'datetime',
+            'competition_submission_submitted_at' => 'datetime',
+            'competition_score' => 'decimal:2',
+            'competition_rank' => 'integer',
+            'competition_public_consent' => 'boolean',
         ];
     }
 

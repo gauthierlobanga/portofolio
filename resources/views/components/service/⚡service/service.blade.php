@@ -33,7 +33,7 @@
                                             @if ($service->hasMedia('service_icon'))
                                                 <img loading="eager" decoding="async"
                                                     src="{{ $service->getFirstMediaUrl('service_icon') }}"
-                                                    alt="{{ $service->title }}" class="h-20 w-20 object-contain" />
+                                                    alt="{{ $service->localized('title') }}" class="h-20 w-20 object-contain" />
                                                 {{-- @else
                                                 <flux:icon name="service.{{ $service->icon }}" variant="solid" class="h-10 w-10" /> --}}
                                             @endif
@@ -42,7 +42,7 @@
                                 </div>
                                 <h3
                                     class="text-lg font-semibold text-zinc-900 transition-colors duration-300 group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-400">
-                                    {{ $service->title }}
+                                    {{ $service->localized('title') }}
                                 </h3>
                                 <p class="flex-1 text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">
                                     {{ $service->short_excerpt }}

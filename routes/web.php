@@ -42,6 +42,8 @@ Route::livewire('/gallery', 'pages::site.gallery')->name('gallery');
 Route::livewire('/aide', 'pages::aide')->name('help.center');
 Route::livewire('/faq', 'pages::faq.index')->name('faq');
 Route::livewire('/communaute', 'pages::community')->name('community');
+Route::livewire('/concours', 'pages::concours.index')->name('concours.index');
+Route::livewire('/concours/{announcement}', 'pages::concours.show')->name('concours.show');
 Route::livewire('/premium', 'pages::premium')->name('premium.index');
 Route::get('/events/{announcement}/ics', EventCalendarController::class)
     ->middleware('throttle:30,1')
@@ -104,6 +106,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('/dashboard/favoris', 'pages::wishlist')->name('dashboard.favorites');
     Route::livewire('/dashboard/evenements', 'pages::my-events')->name('dashboard.events');
     Route::livewire('/dashboard/recompenses', 'pages::rewards')->name('dashboard.rewards');
+    Route::livewire('/dashboard/campus', 'pages::campus')->name('dashboard.campus');
     Route::livewire('/dashboard/paiements', 'pages::billing')->name('dashboard.billing');
     Route::get('/dashboard/factures/{type}/{id}', [PaymentController::class, 'invoice'])->name('payments.invoice');
     Route::get('/paiements/stripe/success', [PaymentController::class, 'stripeSuccess'])

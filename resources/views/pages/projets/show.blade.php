@@ -77,15 +77,15 @@ new #[Layout('layouts::main')] class extends Component
 
     public function rendering(\Illuminate\View\View $view): void
     {
-        $view->title($this->project->title);
+        $view->title($this->project->localized('title'));
 
         $imageUrl = $this->project->getFirstMediaUrl('cover') ?: asset('images/logo-app.svg');
-        $description = $this->project->getPlainTextContent(160);
+        $description = $this->project->localizedPlainText('excerpt') ?: $this->project->localizedPlainText('content');
 
         $schema = [
             '@context' => 'https://schema.org',
             '@type' => 'CreativeWork',
-            'name' => $this->project->title,
+            'name' => $this->project->localized('title'),
             'description' => $description,
             'image' => [$imageUrl],
             'url' => route('projects.show', $this->project->slug),
@@ -111,7 +111,7 @@ new #[Layout('layouts::main')] class extends Component
                 'thumb' => $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $media->getUrl(),
                 'title' => $media->getCustomProperty('title') ?: $media->name,
                 'description' => $media->getCustomProperty('description') ?: '',
-                'alt' => $media->getCustomProperty('alt') ?: $this->project->title.' – '.($media->name ?: 'Galerie'),
+                'alt' => $media->getCustomProperty('alt') ?: $this->project->localized('title').' – '.($media->name ?: 'Galerie'),
             ],
         );
     }
@@ -150,7 +150,7 @@ new #[Layout('layouts::main')] class extends Component
 
         return collect($sections)
             ->map(function (array $section): ?array {
-                $content = $this->project->renderRichContent($section['field']);
+                $content = $this->project->renderLocalizedRichContent($section['field']);
                 $plainText = html_entity_decode(strip_tags($content), ENT_QUOTES | ENT_HTML5);
                 $visibleText = preg_replace('/[\s\p{Z}\x{200B}\x{FEFF}]+/u', '', $plainText) ?? $plainText;
                 $containsRichMedia = preg_match('/<(?:img|video|iframe)\b/i', $content) === 1;
@@ -226,13 +226,13 @@ new #[Layout('layouts::main')] class extends Component
 
                     {{-- Titre --}}
                     <h1 class="max-w-3xl text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-zinc-950 sm:text-5xl lg:text-[3.5rem] dark:text-white">
-                        {{ $project->title }}
+                        {{ $project->localized('title') }}
                     </h1>
 
                     {{-- Sous-titre --}}
                     <div class="mt-4 max-w-2xl">
-                        @if ($project->excerpt)
-                            <div class="fi-prose text-zinc-700 dark:text-zinc-300">{!! $project->renderRichContent('excerpt') !!}</div>
+                        @if ($project->localized('excerpt'))
+                            <div class="fi-prose text-zinc-700 dark:text-zinc-300">{!! $project->renderLocalizedRichContent('excerpt') !!}</div>
                         @else
                             <p class="text-base leading-7 text-zinc-700 sm:text-lg dark:text-zinc-300">{{ __('Une réalisation pensée pour transformer un besoin concret en une solution utile, fiable et pérenne.') }}</p>
                         @endif
@@ -324,7 +324,7 @@ new #[Layout('layouts::main')] class extends Component
 
             {{-- Contenu Prose --}}
             <div class="fi-prose max-w-none overflow-hidden" wire:ignore>
-                {!! $project->renderRichContent('content') !!}
+                {!! $project->renderLocalizedRichContent('content') !!}
             </div>
 
             {{-- Étude de cas --}}

@@ -79,11 +79,11 @@
                 </div>
 
                 <h2 class="announcement-banner__title mt-2 text-base font-semibold leading-snug sm:text-lg">
-                    {{ $announcement->title }}
+                    {{ $announcement->localized('title') }}
                 </h2>
                 <p
                     class="announcement-banner__message mt-1 max-w-3xl text-sm leading-5 sm:text-[0.9375rem] sm:leading-6">
-                    {{ $announcement->message }}
+                    {{ $announcement->localized('message') }}
                 </p>
                 @if ($announcement->requires_paid_registration)
                     <p
@@ -104,7 +104,7 @@
 
                 @if (
                     $eventFormat ||
-                        ($announcement->event_location && (!$announcement->requires_paid_registration || $registrationIsConfirmed)))
+                        (filled($announcement->localized('event_location')) && (!$announcement->requires_paid_registration || $registrationIsConfirmed)))
                     <div
                         class="announcement-banner__metadata mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.8125rem] font-medium">
                         @if ($eventFormat)
@@ -113,10 +113,10 @@
                                 {{ $eventFormat }}
                             </span>
                         @endif
-                        @if ($announcement->event_location && (!$announcement->requires_paid_registration || $registrationIsConfirmed))
+                        @if (filled($announcement->localized('event_location')) && (!$announcement->requires_paid_registration || $registrationIsConfirmed))
                             <span class="inline-flex items-center gap-2">
                                 <flux:icon.map-pin variant="mini" class="size-4" />
-                                <span class="wrap-break-word">{{ $announcement->event_location }}</span>
+                                <span class="wrap-break-word">{{ $announcement->localized('event_location') }}</span>
                             </span>
                         @endif
                     </div>
@@ -128,7 +128,7 @@
                     <a href="{{ $eventUrl }}"
                         class="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3.5 py-2 text-center text-sm font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 sm:flex-none sm:px-4">
                         <span
-                            class="min-w-0 whitespace-normal break-words">{{ $announcement->action_text ?: ($registrationIsConfirmed ? 'Accéder à l’événement' : ($announcement->requires_paid_registration ? 'Réserver ma place' : 'Voir les détails')) }}</span>
+                            class="min-w-0 whitespace-normal break-words">{{ $announcement->localized('action_text') ?: ($registrationIsConfirmed ? 'Accéder à l’événement' : ($announcement->requires_paid_registration ? 'Réserver ma place' : 'Voir les détails')) }}</span>
                         <flux:icon.arrow-up-right variant="mini" class="size-4 shrink-0" />
                     </a>
                 @endif

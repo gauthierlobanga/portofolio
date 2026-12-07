@@ -34,6 +34,11 @@
                 class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
                 {{ __('Formations') }}
             </flux:navbar.item>
+            <flux:navbar.item :href="route('concours.index')" :current="request()->routeIs('concours.*')" icon="trophy"
+                wire:navigate
+                class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
+                {{ __('Concours') }}
+            </flux:navbar.item>
             <a href="{{ route('premium.index') }}" wire:navigate
                 @if (request()->routeIs('premium.*')) aria-current="page" @endif
                 class="group relative mx-1 inline-flex h-8 shrink-0 items-center gap-1.5 overflow-hidden rounded-full border border-emerald-500/30 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 px-3.5 text-sm font-semibold leading-none whitespace-nowrap text-white shadow-sm shadow-emerald-600/25 transition-all duration-300 hover:-translate-y-px hover:shadow-md hover:shadow-emerald-500/35 hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-emerald-400/40 dark:from-emerald-500/25 dark:via-teal-500/20 dark:to-amber-500/20 dark:text-emerald-100 dark:shadow-[0_0_18px_-4px_rgba(16,185,129,0.45)] dark:hover:border-amber-300/60 dark:hover:from-emerald-500/35 dark:hover:via-teal-500/30 dark:hover:to-amber-500/25 dark:hover:text-white dark:hover:shadow-[0_0_22px_-3px_rgba(251,191,36,0.35)] dark:focus-visible:ring-offset-zinc-900 @if (request()->routeIs('premium.*')) ring-2 ring-amber-400/75 ring-offset-2 ring-offset-white dark:ring-amber-300/70 dark:ring-offset-[#0b1713] @endif">
@@ -45,7 +50,7 @@
             </a>
             <flux:navbar.item :href="route('posts.index')" :current="request()->routeIs('posts.index')" icon="newspaper"
                 wire:navigate
-                class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
+                class="text-zinc-600! hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
                 {{ __('Blog') }}
             </flux:navbar.item>
             <flux:navbar.item :href="route('help.center')"
@@ -126,6 +131,7 @@
                         ['route' => 'projects.index', 'pattern' => 'projects.*', 'label' => __('Projets')],
                         ['route' => 'skill', 'pattern' => 'skill', 'label' => __('Compétences')],
                         ['route' => 'formations.index', 'pattern' => 'formations.*', 'label' => __('Formations')],
+                        ['route' => 'concours.index', 'pattern' => 'concours.*', 'label' => __('Concours')],
                         ['route' => 'premium.index', 'pattern' => 'premium.*', 'label' => __('Premium')],
                         ['route' => 'posts.index', 'pattern' => 'posts.*', 'label' => __('Articles')],
                         ['route' => 'assistant', 'pattern' => 'assistant', 'label' => __('Assistant')],
@@ -152,7 +158,7 @@
                           !bg-emerald-50 dark:!bg-emerald-900/20 @endif">
                         {{-- Losange animé --}}
                         <span
-                            class="absolute left-1 opacity-0 scale-50 -rotate-90
+                            class="absolute
                              transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]
                              group-hover:opacity-100 group-hover:scale-100 group-hover:rotate-0
                              group-hover:left-3 text-emerald-500
@@ -169,7 +175,7 @@
                         </span>
                         @if ($link['route'] === 'premium.index')
                             <span
-                                class="ml-auto inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white shadow-xs dark:border-emerald-400/40 dark:from-emerald-500/25 dark:via-teal-500/20 dark:to-amber-500/20 dark:text-emerald-100">
+                                class="ml-auto inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-linear-to-r from-emerald-600 via-teal-600 to-emerald-500 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white shadow-xs dark:border-emerald-400/40 dark:from-emerald-500/25 dark:via-teal-500/20 dark:to-amber-500/20 dark:text-emerald-100">
                                 <flux:icon.sparkles variant="micro" class="size-3 text-amber-300" />
                                 {{ __('Pass') }}
                             </span>
@@ -194,21 +200,21 @@
                     <div class="flex flex-col gap-3">
                         {{-- Sélecteur de thème --}}
                         <flux:radio.group x-data variant="segmented" :accent="false" x-model="$flux.appearance"
-                            class="border! border-emerald-200! rounded! bg-transparent! !shadow-none
+                            class="border! border-emerald-200! rounded! bg-transparent! shadow-none!
                dark:border-emerald-800! dark:bg-transparent!
-               [&>ui-radio]:!text-zinc-500 [&>ui-radio]:hover:!bg-emerald-50 [&>ui-radio]:hover:!text-emerald-600
-               dark:[&>ui-radio]:!text-zinc-400 dark:[&>ui-radio]:hover:!bg-emerald-900/20 dark:[&>ui-radio]:hover:!text-emerald-400
-               [&>ui-radio]:data-checked:!bg-transparent [&>ui-radio]:data-checked:!text-emerald-600 dark:[&>ui-radio]:data-checked:!text-emerald-400
-               [&>ui-radio]:data-checked:!border-emerald-600 dark:[&>ui-radio]:data-checked:!border-emerald-400
-               !gap-0 !p-0">
-                            <flux:radio value="light" icon="sun" class="!border-0 !shadow-none" />
-                            <flux:radio value="dark" icon="moon" class="!border-0 !shadow-none" />
-                            <flux:radio value="system" icon="computer-desktop" class="border-0! !shadow-none" />
+               [&>ui-radio]:text-zinc-500! [&>ui-radio]:hover:bg-emerald-50! [&>ui-radio]:hover:text-emerald-600!
+               dark:[&>ui-radio]:text-zinc-400! dark:[&>ui-radio]:hover:bg-emerald-900/20! dark:[&>ui-radio]:hover:text-emerald-400!
+               [&>ui-radio]:data-checked:bg-transparent! [&>ui-radio]:data-checked:text-emerald-600! dark:[&>ui-radio]:data-checked:text-emerald-400!
+               [&>ui-radio]:data-checked:border-emerald-600! dark:[&>ui-radio]:data-checked:border-emerald-400!
+               gap-0! p-0!">
+                            <flux:radio value="light" icon="sun" class="border-0! shadow-none!" />
+                            <flux:radio value="dark" icon="moon" class="border-0! shadow-none!" />
+                            <flux:radio value="system" icon="computer-desktop" class="border-0! shadow-none!" />
                         </flux:radio.group>
 
                         <flux:sidebar.item href="{{ route('login') }}" icon="arrow-right-start-on-rectangle"
                             :accent="false"
-                            class="text-zinc-600! hover:bg-emerald-50! hover:text-emerald-600! dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
+                            class="text-zinc-600! hover:bg-emerald-50! hover:text-emerald-600! dark:text-zinc-400! dark:hover:bg-emerald-900/20! dark:hover:text-emerald-400! transition! duration-200! rounded-lg!">
                             {{ __('Se connecter') }}
                         </flux:sidebar.item>
                     </div>

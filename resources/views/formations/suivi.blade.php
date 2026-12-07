@@ -98,7 +98,7 @@
                         <article class="group flex min-w-0 flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg hover:shadow-emerald-950/5 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-900">
                             <div class="relative aspect-[16/8] overflow-hidden bg-zinc-100 dark:bg-zinc-800">
                                 @if ($formation?->thumb_url)
-                                    <img src="{{ $formation->thumb_url }}" alt="{{ $formation->title }}" loading="lazy" decoding="async"
+                                    <img src="{{ $formation->thumb_url }}" alt="{{ $formation->localized('title') }}" loading="lazy" decoding="async"
                                         class="size-full object-cover transition duration-500 group-hover:scale-[1.03]">
                                 @else
                                     <div class="flex size-full items-center justify-center bg-[radial-gradient(ellipse_at_top_right,_rgba(16,185,129,0.18),_transparent_60%)] text-emerald-700 dark:text-emerald-300">
@@ -118,9 +118,9 @@
                                 </div>
 
                                 @if ($formation)
-                                    <h3 class="mt-4 line-clamp-2 text-lg font-semibold leading-6 text-zinc-950 dark:text-white">{{ $formation->title }}</h3>
+                                    <h3 class="mt-4 line-clamp-2 text-lg font-semibold leading-6 text-zinc-950 dark:text-white">{{ $formation->localized('title') }}</h3>
                                     <p class="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-zinc-600 dark:text-zinc-400">
-                                        {{ $formation->getPlainTextContent(110) ?: 'Retrouvez les ressources et les étapes de cette formation.' }}
+                                        {{ $formation->localizedPlainText('excerpt', 110) ?: $formation->localizedPlainText('content', 110) ?: __('Retrouvez les ressources et les étapes de cette formation.') }}
                                     </p>
                                 @else
                                     <h3 class="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">{{ __('Formation indisponible') }}</h3>
@@ -133,7 +133,7 @@
                                             <span class="font-medium text-zinc-700 dark:text-zinc-300">{{ __('Progression du cours') }}</span>
                                             <span class="font-semibold tabular-nums text-zinc-950 dark:text-white">{{ $progress }}%</span>
                                         </div>
-                                        <div class="mt-3 h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800" role="progressbar" aria-label="Progression de {{ $formation->title }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progress }}">
+                                        <div class="mt-3 h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800" role="progressbar" aria-label="Progression de {{ $formation->localized('title') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progress }}">
                                             <div class="h-full rounded-full bg-gradient-to-r from-emerald-600 to-teal-400 transition-[width] duration-500" style="width: {{ $progress }}%"></div>
                                         </div>
                                         <p class="mt-2 text-xs text-zinc-500 dark:text-zinc-400">{{ $completedModuleCount }} sur {{ $moduleCount }} modules terminés</p>

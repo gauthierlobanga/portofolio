@@ -162,7 +162,14 @@ class AnnouncementForm
                                     ->options(Announcement::eventTypes())
                                     ->native(false)
                                     ->nullable()
-                                    ->live(),
+                                    ->live()
+                                    ->afterStateUpdated(function (?string $state, callable $set): void {
+                                        if ($state === 'competition') {
+                                            $set('requires_paid_registration', true);
+                                            $set('price', 0);
+                                            $set('payment_instructions', null);
+                                        }
+                                    }),
 
                                 Select::make('event_format')
                                     ->label('Format')
@@ -191,12 +198,15 @@ class AnnouncementForm
                             ]),
 
                         Toggle::make('requires_paid_registration')
-                            ->label('Inscription payante requise')
+                            ->label('Activer les inscriptions')
+                            ->helperText('Active le formulaire d’inscription à cet événement.')
                             ->live()
+                            ->disabled(fn (Get $get): bool => $get('event_type') === 'competition')
+                            ->dehydrated()
                             ->visible(fn (Get $get): bool => filled($get('event_type'))),
 
                         Grid::make(2)
-                            ->visible(fn (Get $get): bool => filled($get('event_type')) && (bool) $get('requires_paid_registration'))
+                            ->visible(fn (Get $get): bool => filled($get('event_type')) && $get('event_type') !== 'competition' && (bool) $get('requires_paid_registration'))
                             ->schema([
                                 TextInput::make('price')
                                     ->label('Montant')
@@ -212,6 +222,55 @@ class AnnouncementForm
                                     ->label('Instructions de paiement')
                                     ->rows(3)
                                     ->columnSpanFull(),
+                            ]),
+
+                        Section::make('Paramètres du concours')
+                            ->icon('heroicon-o-trophy')
+                            ->description('Configurez les dates, les règles et les critères. Les récompenses restent entièrement paramétrables.')
+                            ->visible(fn (Get $get): bool => $get('event_type') === 'competition')
+                            ->schema([
+                                Grid::make(2)
+                                    ->schema([
+                                        Select::make('competition_format')
+                                            ->label('Format du concours')
+                                            ->options(Announcement::competitionFormats())
+                                            ->native(false)
+                                            ->required()
+                                            ->searchable(),
+
+                                        Toggle::make('competition_show_leaderboard')
+                                            ->label('Afficher le classement public')
+                                            ->helperText('Le classement ne montre que les participants ayant donné leur accord.'),
+
+                                        DateTimePicker::make('competition_registration_deadline')
+                                            ->label('Fin des inscriptions')
+                                            ->native(false)
+                                            ->seconds(false)
+                                            ->timezone('Europe/Paris'),
+
+                                        DateTimePicker::make('competition_submission_deadline')
+                                            ->label('Date limite de dépôt')
+                                            ->native(false)
+                                            ->seconds(false)
+                                            ->timezone('Europe/Paris'),
+
+                                        Textarea::make('competition_prize')
+                                            ->label('Récompense (facultatif)')
+                                            ->rows(2)
+                                            ->maxLength(2000)
+                                            ->placeholder('Décrivez la récompense si elle est définie.'),
+
+                                        Textarea::make('competition_judging_criteria')
+                                            ->label('Critères d’évaluation')
+                                            ->rows(2)
+                                            ->maxLength(3000),
+
+                                        Textarea::make('competition_rules')
+                                            ->label('Règlement et consignes')
+                                            ->rows(5)
+                                            ->maxLength(10000)
+                                            ->columnSpanFull(),
+                                    ]),
                             ]),
                     ]),
 

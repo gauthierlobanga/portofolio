@@ -154,7 +154,7 @@ new #[Layout('layouts::main')] class extends Component {
             },
         ]);
 
-        return $this->formation->modules->flatMap(fn(FormationModule $module): array => is_array($module->objectives) ? $module->objectives : [])->filter(fn(mixed $objective): bool => is_string($objective) && filled($objective))->unique()->take(8)->values();
+        return $this->formation->modules->flatMap(fn (FormationModule $module): array => is_array($module->localized('objectives')) ? $module->localized('objectives') : [])->filter(fn (mixed $objective): bool => is_string($objective) && filled($objective))->unique()->take(8)->values();
     }
 
     #[Computed]
@@ -516,7 +516,7 @@ new #[Layout('layouts::main')] class extends Component {
             return;
         }
 
-        if (blank($this->formation->payment_instructions)) {
+        if (blank($this->formation->localized('payment_instructions'))) {
             Flux::toast(heading: 'Paiement non configuré', text: 'Les instructions de paiement de cette formation ne sont pas encore disponibles.', variant: 'warning');
 
             return;
@@ -536,7 +536,7 @@ new #[Layout('layouts::main')] class extends Component {
         abort_unless($user instanceof User && $user->hasVerifiedEmail() && $this->formation->canAccessLearningContent($user), 403);
 
         $module = $this->formation->modules->firstWhere('id', $this->purchaseModuleId);
-        abort_unless($module instanceof FormationModule && $module->is_active && $module->is_paid && (float) ($module->price ?? 0) > 0 && (float) ($this->formation->price ?? 0) <= 0 && filled($this->formation->payment_instructions), 404);
+        abort_unless($module instanceof FormationModule && $module->is_active && $module->is_paid && (float) ($module->price ?? 0) > 0 && (float) ($this->formation->price ?? 0) <= 0 && filled($this->formation->localized('payment_instructions')), 404);
 
         abort_if($this->moduleIsLocked($module), 403);
 
@@ -554,7 +554,7 @@ new #[Layout('layouts::main')] class extends Component {
         $purchase = DB::transaction(function () use ($module, $user, $validated): FormationModulePurchase {
             $lockedFormation = Formation::query()->lockForUpdate()->findOrFail($this->formation->getKey());
 
-            abort_unless($lockedFormation->is_active && $lockedFormation->published_at?->isPast() && (float) ($lockedFormation->price ?? 0) <= 0 && filled($lockedFormation->payment_instructions), 404);
+            abort_unless($lockedFormation->is_active && $lockedFormation->published_at?->isPast() && (float) ($lockedFormation->price ?? 0) <= 0 && filled($lockedFormation->localized('payment_instructions')), 404);
             abort_unless($lockedFormation->canAccessLearningContent($user), 403);
 
             $lockedModule = FormationModule::query()->where('formation_id', $this->formation->getKey())->lockForUpdate()->with('prerequisiteModule')->findOrFail($module->getKey());
@@ -631,13 +631,13 @@ new #[Layout('layouts::main')] class extends Component {
 
     public function rendering(\Illuminate\View\View $view): void
     {
-        $view->title($this->formation->title);
+        $view->title($this->formation->localized('title'));
         $imageUrl = $this->formation->getFirstMediaUrl('cover') ?: asset('images/logo-app.svg');
-        $description = $this->formation->getPlainTextContent(160);
+        $description = $this->formation->localizedPlainText('excerpt', 160) ?: $this->formation->localizedPlainText('content', 160);
         $schema = [
             '@context' => 'https://schema.org',
             '@type' => 'Course',
-            'name' => $this->formation->title,
+            'name' => $this->formation->localized('title'),
             'url' => route('formations.show', $this->formation->slug),
             'mainEntityOfPage' => [
                 '@type' => 'WebPage',
@@ -827,7 +827,7 @@ new #[Layout('layouts::main')] class extends Component {
                 'thumb' => $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $media->getUrl(),
                 'title' => $media->getCustomProperty('title', ''),
                 'description' => $media->getCustomProperty('description', ''),
-                'alt' => $media->getCustomProperty('alt', $this->formation->title),
+                'alt' => $media->getCustomProperty('alt', $this->formation->localized('title')),
             ],
         );
     }
@@ -1093,7 +1093,7 @@ new #[Layout('layouts::main')] class extends Component {
                         <p class="text-xs font-bold uppercase tracking-[0.16em] text-amber-800 dark:text-amber-300">
                             {{ __('Accès premium') }}</p>
                         <flux:heading size="lg" class="mt-1">{{ $purchaseModule->title }}</flux:heading>
-                        <flux:text class="mt-1">{{ $formation->title }}</flux:text>
+                        <flux:text class="mt-1">{{ $formation->localized('title') }}</flux:text>
                     </div>
                 </div>
 
@@ -1123,7 +1123,7 @@ new #[Layout('layouts::main')] class extends Component {
                     <div
                         class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
                         <p class="font-semibold">{{ __('Instructions de paiement') }}</p>
-                        <p class="mt-2 whitespace-pre-line leading-6">{{ $formation->payment_instructions }}</p>
+                        <p class="mt-2 whitespace-pre-line leading-6">{{ $formation->localized('payment_instructions') }}</p>
                         <p class="mt-3 text-xs leading-5">
                             {{ __('Seule la référence de transaction est demandée ici. N’envoyez jamais vos données de carte, votre code PIN ou un mot de passe.') }}
                         </p>

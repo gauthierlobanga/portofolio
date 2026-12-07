@@ -224,7 +224,7 @@
                         class="group relative flex flex-col overflow-hidden rounded border border-black/5 bg-zinc-50/50 backdrop-blur-sm transition-all duration-500 ease-out hover:-translate-y-2 hover:bg-zinc-100/50 dark:border-white/5 dark:bg-white/5 dark:hover:bg-white/10">
                         <div class="aspect-video w-full overflow-hidden bg-zinc-100 dark:bg-zinc-800">
                             @if ($project->cover_url)
-                                <img src="{{ $project->cover_url }}" alt="{{ $project->title }}"
+                                <img src="{{ $project->cover_url }}" alt="{{ $project->localized('title') }}"
                                     class="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                                     loading="lazy">
                             @else
@@ -242,11 +242,11 @@
                             <div>
                                 <h3
                                     class="mb-1 line-clamp-1 text-base font-medium text-zinc-900 transition-colors group-hover:text-emerald-500 dark:text-white">
-                                    {{ $project->title }}
+                                    {{ $project->localized('title') }}
                                 </h3>
                                 <p
                                     class="line-clamp-2 text-sm font-light leading-relaxed text-zinc-500 dark:text-zinc-400">
-                                    {{ $project->getPlainTextContent(100) ?: 'Pas de description' }}
+                                    {{ $project->localizedPlainText('excerpt', 100) ?: $project->localizedPlainText('content', 100) ?: __('Pas de description') }}
                                 </p>
                             </div>
                         </div>
@@ -304,7 +304,7 @@
                         {{-- Image du service (miniature de préférence, sinon grande) --}}
                         @if ($service->image_thumb_url || $service->image_url)
                             <img src="{{ $service->image_thumb_url ?? $service->image_url }}"
-                                alt="{{ $service->title }}"
+                                alt="{{ $service->localized('title') }}"
                                 class="h-16 w-16 rounded-2xl object-cover transition-transform duration-300 group-hover:scale-110">
                         @else
                             {{-- Fallback : icône SVG --}}
@@ -318,7 +318,7 @@
                             </div>
                         @endif
 
-                        <h3 class="text-base font-medium text-zinc-900 dark:text-white">{{ $service->title }}</h3>
+                        <h3 class="text-base font-medium text-zinc-900 dark:text-white">{{ $service->localized('title') }}</h3>
                     </a>
                 @empty
                     <div

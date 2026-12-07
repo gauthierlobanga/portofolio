@@ -589,7 +589,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                 @forelse ($formations as $formation)
                     <a wire:navigate href="{{ route('formations.show', $formation) }}"
                         class="group relative flex h-full flex-col overflow-hidden rounded border border-zinc-200 bg-white shadow-sm shadow-zinc-950/3 transition duration-200 hover:border-emerald-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:border-zinc-700/70 dark:bg-zinc-900 dark:hover:border-emerald-700 dark:focus-visible:ring-offset-zinc-950"
-                        wire:key="formation-{{ $formation->id }}" aria-label="{{ $formation->title }}">
+                        wire:key="formation-{{ $formation->id }}" aria-label="{{ $formation->localized('title') }}">
 
                         {{-- Corps de la carte --}}
                         <div class="flex flex-1 flex-col gap-2 p-4">
@@ -600,7 +600,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                                         @if ($formation->hasMedia('gallery'))
                                             <img loading="lazy" decoding="async"
                                                 src="{{ $formation->getFirstMediaUrl('gallery') }}"
-                                                alt="{{ $formation->title }}" class="size-full object-contain" />
+                                                alt="{{ $formation->localized('title') }}" class="size-full object-contain" />
                                         @else
                                             <svg class="h-10 w-10" fill="none" stroke="currentColor"
                                                 viewBox="0 0 24 24">
@@ -629,11 +629,11 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
 
                             <h3
                                 class="mt-2 line-clamp-2 text-lg font-semibold leading-snug text-zinc-900 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">
-                                {{ $formation->title }}
+                                {{ $formation->localized('title') }}
                             </h3>
 
                             <p class="line-clamp-3 flex-1 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                                {{ $formation->getPlainTextContent(100) }}
+                                {{ $formation->localizedPlainText('excerpt', 100) ?: $formation->localizedPlainText('content', 100) }}
                             </p>
 
                             <div

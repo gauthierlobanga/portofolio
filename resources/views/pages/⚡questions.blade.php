@@ -12,6 +12,14 @@ use App\Models\User;
 use App\Notifications\ContentReportSubmitted;
 use App\Notifications\FormationQuestionAnswered;
 use App\Notifications\FormationQuestionAsked;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\RichEditor\MentionProvider;
+use Filament\Forms\Components\RichEditor\RichContentRenderer;
+use Filament\Forms\Components\RichEditor\TextColor;
+use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
+use Filament\Schemas\Concerns\InteractsWithSchemas;
+use Filament\Schemas\Contracts\HasSchemas;
+use Filament\Schemas\Schema;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -25,8 +33,10 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class extends Component
+new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class extends Component implements HasSchemas
 {
+    use InteractsWithSchemas;
+
     public string $search = '';
 
     public string $filter = 'all';
@@ -41,11 +51,13 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
 
     public string $questionTitle = '';
 
-    public string $questionBody = '';
+    /** @var array{body?: array<string, mixed> | string} */
+    public array $questionData = [];
 
     public string $questionModuleId = '';
 
-    public string $replyBody = '';
+    /** @var array{body?: array<string, mixed> | string} */
+    public array $replyData = [];
 
     public bool $showReportForm = false;
 
@@ -65,6 +77,46 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
 
     public string $moderationNote = '';
 
+    public function mount(): void
+    {
+        $this->questionForm->fill();
+        $this->replyForm->fill();
+    }
+
+    public function questionForm(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                RichEditor::make('body')
+                    ->label(__('Votre question'))
+                    ->placeholder(__('Décrivez le problème et ce que vous avez déjà essayé…'))
+                    ->textColors($this->richEditorTextColors())
+                    ->toolbarButtons($this->richEditorToolbarButtons())
+                    ->floatingToolbars($this->richEditorFloatingToolbars())
+                    ->mentions($this->richEditorMentions())
+                    ->extraAttributes(['class' => 'question-rich-editor__field'])
+                    ->columnSpanFull(),
+            ])
+            ->statePath('questionData');
+    }
+
+    public function replyForm(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                RichEditor::make('body')
+                    ->label(__('Votre réponse'))
+                    ->placeholder(__('Partagez votre solution ou une piste…'))
+                    ->textColors($this->richEditorTextColors())
+                    ->toolbarButtons($this->richEditorToolbarButtons())
+                    ->floatingToolbars($this->richEditorFloatingToolbars())
+                    ->mentions($this->richEditorMentions())
+                    ->extraAttributes(['class' => 'question-rich-editor__field'])
+                    ->columnSpanFull(),
+            ])
+            ->statePath('replyData');
+    }
+
     public function updatedModuleId(): void
     {
         $this->selectedQuestionId = '';
@@ -72,7 +124,8 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
 
     public function cancelQuestion(): void
     {
-        $this->reset('questionTitle', 'questionBody', 'questionModuleId');
+        $this->reset('questionTitle', 'questionModuleId');
+        $this->questionForm->fill(['body' => '']);
         $this->resetValidation();
         $this->showQuestionForm = false;
     }
@@ -88,23 +141,31 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
         abort_unless($this->questionQuery()->whereKey($questionId)->exists(), 404);
 
         $this->selectedQuestionId = $questionId;
-        $this->replyBody = '';
+        $this->replyForm->fill(['body' => '']);
         $this->cancelReport();
     }
 
     public function createQuestion(): void
     {
+        $questionEditorState = $this->questionForm->getState();
+        $questionBody = $this->validatedRichEditorContent(
+            'questionData.body',
+            is_string($questionEditorState['body'] ?? null) ? $questionEditorState['body'] : '',
+        );
+
+        if ($questionBody === null) {
+            return;
+        }
+
         $validated = $this->validate(
             [
                 'questionModuleId' => ['required', 'uuid'],
                 'questionTitle' => ['required', 'string', 'max:200'],
-                'questionBody' => ['required', 'string', 'max:10000'],
             ],
             [],
             [
                 'questionModuleId' => 'module',
                 'questionTitle' => 'titre',
-                'questionBody' => 'question',
             ],
         );
 
@@ -115,13 +176,13 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
             'formation_module_id' => $module->getKey(),
             'user_id' => auth()->id(),
             'title' => Str::squish($validated['questionTitle']),
-            'body' => trim($validated['questionBody']),
+            'body' => $questionBody,
         ]);
 
         $this->selectedQuestionId = (string) $question->getKey();
         $this->moduleId = (string) $module->getKey();
         $this->questionTitle = '';
-        $this->questionBody = '';
+        $this->questionForm->fill(['body' => '']);
         $this->questionModuleId = '';
         $this->showQuestionForm = false;
         $this->filter = 'all';
@@ -180,7 +241,16 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
 
     public function postReply(): void
     {
-        $validated = $this->validate(['replyBody' => ['required', 'string', 'max:10000']]);
+        $replyEditorState = $this->replyForm->getState();
+        $replyBody = $this->validatedRichEditorContent(
+            'replyData.body',
+            is_string($replyEditorState['body'] ?? null) ? $replyEditorState['body'] : '',
+        );
+
+        if ($replyBody === null) {
+            return;
+        }
+
         $question = $this->currentQuestion();
 
         abort_unless($question !== null && ! $question->is_resolved, 404);
@@ -188,7 +258,7 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
         $reply = FormationQuestionReply::query()->create([
             'formation_question_id' => $question->getKey(),
             'user_id' => auth()->id(),
-            'body' => trim($validated['replyBody']),
+            'body' => $replyBody,
         ]);
 
         $question->loadMissing('user.media');
@@ -198,7 +268,7 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
             $author->notify(new FormationQuestionAnswered($reply));
         }
 
-        $this->replyBody = '';
+        $this->replyForm->fill(['body' => '']);
         unset($this->selectedQuestion);
 
         Flux::toast(text: __('La réponse a été publiée dans la discussion.'), heading: __('Réponse publiée'), variant: 'success');
@@ -505,6 +575,12 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
             'modules' => $modules,
             'questions' => $questions,
             'selectedQuestion' => $selectedQuestion,
+            'selectedQuestionContent' => $selectedQuestion ? $this->renderRichEditorContent($selectedQuestion->body) : '',
+            'replyContents' => $selectedQuestion?->replies
+                ->mapWithKeys(fn (FormationQuestionReply $reply): array => [
+                    $reply->getKey() => $this->renderRichEditorContent($reply->body),
+                ])
+                ->all() ?? [],
             'questionCounts' => [
                 'all' => (clone $baseQuery)->count(),
                 'mine' => (clone $baseQuery)->where('user_id', auth()->id())->count(),
@@ -588,11 +664,127 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
 
         abort_unless($isAuthor || $isAssignedTrainer || $isAdministrator, 403);
     }
+
+    /**
+     * @return array<array<string | ToolbarButtonGroup>>
+     */
+    private function richEditorToolbarButtons(): array
+    {
+        return [
+            ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link'],
+            [ToolbarButtonGroup::make('Heading', ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])->icon('fi-o-heading')],
+            [ToolbarButtonGroup::make('Alignment', ['alignStart', 'alignCenter', 'alignEnd', 'alignJustify'])],
+            [ToolbarButtonGroup::make('Paragraph', ['paragraph', 'lead', 'small', 'code', 'highlight', 'horizontalRule', 'details'])],
+            ['textColor', 'blockquote', 'codeBlock', 'bulletList', 'orderedList'],
+            [ToolbarButtonGroup::make('Table', ['table', 'tableAddColumnBefore', 'tableAddColumnAfter', 'tableDeleteColumn', 'tableAddRowBefore', 'tableAddRowAfter', 'tableDeleteRow', 'tableMergeCells', 'tableSplitCell', 'tableToggleHeaderRow', 'tableToggleHeaderCell', 'tableDelete'])],
+            ['grid', 'gridDelete'],
+            ['undo', 'redo', 'clearFormatting'],
+        ];
+    }
+
+    /**
+     * @return array<string, TextColor>
+     */
+    private function richEditorTextColors(): array
+    {
+        return [
+            ...TextColor::getDefaults(),
+            'slate' => TextColor::make('Ardoise', '#475569', darkColor: '#94a3b8'),
+            'gray' => TextColor::make('Gris', '#6b7280', darkColor: '#9ca3af'),
+            'zinc' => TextColor::make('Zinc', '#71717a', darkColor: '#a1a1aa'),
+            'neutral' => TextColor::make('Neutre', '#737373', darkColor: '#a3a3a3'),
+            'stone' => TextColor::make('Stone', '#78716c', darkColor: '#a8a29e'),
+            'red' => TextColor::make('Rouge', '#ef4444', darkColor: '#f87171'),
+            'orange' => TextColor::make('Orange', '#f97316', darkColor: '#fb923c'),
+            'amber' => TextColor::make('Ambre', '#f59e0b', darkColor: '#fbbf24'),
+            'yellow' => TextColor::make('Jaune', '#eab308', darkColor: '#facc15'),
+            'lime' => TextColor::make('Citron vert', '#84cc16', darkColor: '#a3e635'),
+            'green' => TextColor::make('Vert', '#22c55e', darkColor: '#4ade80'),
+            'emerald' => TextColor::make('Émeraude', '#059669', darkColor: '#34d399'),
+            'teal' => TextColor::make('Sarcelle', '#0d9488', darkColor: '#2dd4bf'),
+            'cyan' => TextColor::make('Cyan', '#06b6d4', darkColor: '#22d3ee'),
+            'sky' => TextColor::make('Bleu ciel', '#0ea5e9', darkColor: '#38bdf8'),
+            'blue' => TextColor::make('Bleu', '#2563eb', darkColor: '#60a5fa'),
+            'indigo' => TextColor::make('Indigo', '#4f46e5', darkColor: '#818cf8'),
+            'violet' => TextColor::make('Violet', '#7c3aed', darkColor: '#a78bfa'),
+            'purple' => TextColor::make('Pourpre', '#a855f7', darkColor: '#c084fc'),
+            'fuchsia' => TextColor::make('Fuchsia', '#d946ef', darkColor: '#e879f9'),
+            'pink' => TextColor::make('Rose', '#ec4899', darkColor: '#f472b6'),
+            'rose' => TextColor::make('Rose foncé', '#e11d48', darkColor: '#fb7185'),
+        ];
+    }
+
+    /**
+     * @return array<string, array<string>>
+     */
+    private function richEditorFloatingToolbars(): array
+    {
+        return [
+            'paragraph' => ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link', 'textColor'],
+            'heading' => ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
+            'table' => ['tableAddColumnBefore', 'tableAddColumnAfter', 'tableDeleteColumn', 'tableAddRowBefore', 'tableAddRowAfter', 'tableDeleteRow', 'tableMergeCells', 'tableSplitCell', 'tableToggleHeaderRow', 'tableToggleHeaderCell', 'tableDelete'],
+        ];
+    }
+
+    /**
+     * @return array<MentionProvider>
+     */
+    private function richEditorMentions(): array
+    {
+        return [
+            MentionProvider::make('@')
+                ->getSearchResultsUsing(fn (string $search): array => User::query()
+                    ->where('name', 'like', "%{$search}%")
+                    ->orderBy('name')
+                    ->limit(10)
+                    ->pluck('name', 'id')
+                    ->all())
+                ->getLabelsUsing(fn (array $ids): array => User::query()
+                    ->whereIn('id', $ids)
+                    ->pluck('name', 'id')
+                    ->all()),
+        ];
+    }
+
+    private function renderRichEditorContent(string|array|null $content): string
+    {
+        return RichContentRenderer::make($content)
+            ->textColors($this->richEditorTextColors())
+            ->toHtml();
+    }
+
+    private function validatedRichEditorContent(string $field, string $content): ?string
+    {
+        $renderer = RichContentRenderer::make($content)->textColors($this->richEditorTextColors());
+        $plainText = trim($renderer->toText());
+
+        if ($plainText === '') {
+            $this->addError($field, __('Ce champ est obligatoire.'));
+
+            return null;
+        }
+
+        if (mb_strlen($plainText) > 10000) {
+            $this->addError($field, __('Le contenu ne peut pas dépasser 10 000 caractères.'));
+
+            return null;
+        }
+
+        $html = $renderer->toHtml();
+
+        if (strlen($html) > 60000) {
+            $this->addError($field, __('Le contenu formaté est trop volumineux.'));
+
+            return null;
+        }
+
+        return $html;
+    }
 };
 ?>
 
-<flux:main data-no-global-animations
-    class="min-h-dvh bg-[#f4faf8] px-4 py-7 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-10">
+<flux:main data-no-global-animations data-questions-page
+    class="h-full min-h-0 overflow-y-auto overscroll-y-contain bg-[#f4faf8] px-4 py-7 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-10">
     <div class="mx-auto w-full max-w-7xl space-y-7">
         <header class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div>
@@ -680,7 +872,7 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                                 ->mapWithKeys(
                                     fn($module) => [
                                         (string) $module->getKey() =>
-                                            $module->formation->title . ' · ' . $module->title,
+                                            $module->formation->localized('title').' · '.$module->localized('title'),
                                     ],
                                 )
                                 ->all()" searchable />
@@ -693,12 +885,9 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                         <flux:error name="questionTitle" />
                     </flux:field>
                 </div>
-                <flux:field class="mt-4">
-                    <flux:label>{{ __('Votre question') }}</flux:label>
-                    <flux:textarea wire:model="questionBody" rows="4" maxlength="10000"
-                        :placeholder="__('Décrivez le problème et ce que vous avez déjà essayé…')" />
-                    <flux:error name="questionBody" />
-                </flux:field>
+                <div class="mt-4">
+                    {{ $this->questionForm }}
+                </div>
                 <div class="mt-4 flex justify-end gap-2">
                     <flux:button type="button" variant="ghost" wire:click="cancelQuestion">{{ __('Annuler') }}
                     </flux:button>
@@ -729,7 +918,7 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                                     ->mapWithKeys(
                                         fn($module) => [
                                             (string) $module->getKey() =>
-                                                $module->formation->title . ' · ' . $module->title,
+                                                $module->formation->localized('title').' · '.$module->localized('title'),
                                         ],
                                     )
                                     ->all()" searchable />
@@ -769,7 +958,7 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                                     </div>
                                 </div>
                                 <p class="mt-2 line-clamp-2 text-sm leading-6 text-[#587068] dark:text-[#8aa39c]">
-                                    {{ $question->body }}</p>
+                                    {{ \Illuminate\Support\Str::limit(html_entity_decode(strip_tags($question->body), ENT_QUOTES | ENT_HTML5, 'UTF-8'), 220) }}</p>
                                 <div class="mt-3 flex items-center gap-3 text-xs text-[#71877f] dark:text-[#8aa39c]">
                                     <span>{{ trans_choice('1 réponse|:count réponses', (int) $question->replies_count, ['count' => (int) $question->replies_count]) }}</span><span>·</span><time
                                         datetime="{{ $question->created_at?->toIso8601String() }}">{{ $question->created_at?->diffForHumans() }}</time>
@@ -858,8 +1047,9 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                                     </div>
                                 </form>
                             @endif
-                            <p class="whitespace-pre-line text-sm leading-7 text-[#30443d] dark:text-[#c5d5ce]">
-                                {{ $selectedQuestion->body }}</p>
+                            <div class="question-rich-content fi-prose max-w-none text-sm leading-7 text-[#30443d] dark:text-[#c5d5ce]">
+                                {!! $selectedQuestionContent !!}
+                            </div>
 
                             @php $questionHasTrainerReply = $selectedQuestion->hasTrainerReply(); @endphp
 
@@ -929,9 +1119,10 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                                                         class="text-xs font-semibold text-emerald-800 hover:underline dark:text-emerald-300">{{ __('Choisir comme meilleure réponse') }}</button>
                                                 @endif
                                             </div>
-                                            <p
-                                                class="mt-3 whitespace-pre-line text-sm leading-6 text-[#30443d] dark:text-[#c5d5ce]">
-                                                {{ $reply->body }}</p>
+                                            <div
+                                                class="question-rich-content fi-prose mt-3 max-w-none text-sm leading-6 text-[#30443d] dark:text-[#c5d5ce]">
+                                                {!! $replyContents[$reply->getKey()] ?? '' !!}
+                                            </div>
                                             <div
                                                 class="mt-4 flex items-center justify-between gap-3 border-t border-[#dce9e4] pt-3 dark:border-[#1a332c]">
                                                 @if ((string) $reply->user_id !== $userId)
@@ -985,12 +1176,9 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                             @if (!$selectedQuestion->is_resolved)
                                 <form wire:submit="postReply"
                                     class="border-t border-[#e3eee9] pt-5 dark:border-[#1a332c]">
-                                    <flux:field>
-                                        <flux:label>{{ __('Votre réponse') }}</flux:label>
-                                        <flux:textarea wire:model="replyBody" rows="4" maxlength="10000"
-                                            :placeholder="__('Partagez votre solution ou une piste…')" />
-                                        <flux:error name="replyBody" />
-                                    </flux:field>
+                                    <div>
+                                        {{ $this->replyForm }}
+                                    </div>
                                     <div class="mt-3 flex flex-wrap justify-between gap-2">
                                         @if ((string) $selectedQuestion->user_id === $userId || $isTrainer)
                                             <flux:button type="button" variant="outline" icon="check"

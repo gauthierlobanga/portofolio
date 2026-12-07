@@ -69,15 +69,15 @@ new #[Layout('layouts::main')] class extends Component
 
     public function rendering(\Illuminate\View\View $view): void
     {
-        $view->title($this->post->title);
+        $view->title($this->post->localized('title'));
 
         $imageUrl = $this->post->getFirstMediaUrl('featured') ?: asset('images/gauthier-lobanga.jpg');
-        $description = $this->post->getPlainTextContent(160);
+        $description = $this->post->localizedPlainText('excerpt') ?: $this->post->localizedPlainText('content');
 
         $schema = [
             '@context' => 'https://schema.org',
             '@type' => 'Article',
-            'headline' => $this->post->title,
+            'headline' => $this->post->localized('title'),
             'description' => $description,
             'url' => route('posts.show', $this->post->slug),
             'mainEntityOfPage' => [
@@ -136,7 +136,7 @@ new #[Layout('layouts::main')] class extends Component
     #[Computed]
     public function headings()
     {
-        $content = $this->post->renderRichContent('content');
+        $content = $this->post->renderLocalizedRichContent('content');
         if (empty($content)) {
             return [];
         }
@@ -227,7 +227,7 @@ new #[Layout('layouts::main')] class extends Component
             </svg>
             <span class="max-w-xs truncate rounded-lg px-2.5 py-1.5 font-medium text-zinc-900 dark:text-white"
                 aria-current="page">
-                {{ $post->title }}
+                {{ $post->localized('title') }}
             </span>
         </nav>
     </div>
@@ -253,11 +253,11 @@ new #[Layout('layouts::main')] class extends Component
                 @endif
 
                 <h1 class="max-w-4xl text-balance text-3xl font-semibold leading-[1.08] tracking-tight text-zinc-950 sm:text-5xl lg:text-6xl xl:text-7xl dark:text-white">
-                    {{ $post->title }}
+                    {{ $post->localized('title') }}
                 </h1>
 
                 @php
-                    $wordCount = str_word_count(strip_tags((string) $post->getPlainTextContent(10000)));
+                    $wordCount = str_word_count(strip_tags((string) $post->localizedPlainText('content')));
                     $readingMinutes = max(1, (int) ceil($wordCount / 200));
                 @endphp
 
@@ -291,7 +291,7 @@ new #[Layout('layouts::main')] class extends Component
                 <div class="absolute -inset-3 rotate-2 rounded-[2rem] border border-emerald-900/10 bg-white/45 dark:border-emerald-300/10 dark:bg-white/[0.02]"></div>
                 <div class="relative aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-white/80 bg-emerald-100 shadow-2xl shadow-emerald-950/15 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/40">
                     @if ($post->hasMedia('featured'))
-                        <img fetchpriority="high" loading="eager" decoding="async" src="{{ $post->getFirstMediaUrl('featured') }}" alt="{{ $post->title }}" class="absolute inset-0 size-full object-cover">
+                        <img fetchpriority="high" loading="eager" decoding="async" src="{{ $post->getFirstMediaUrl('featured') }}" alt="{{ $post->localized('title') }}" class="absolute inset-0 size-full object-cover">
                     @else
                         <div class="absolute inset-0 bg-gradient-to-br from-emerald-100 via-teal-50 to-slate-100 dark:from-emerald-950 dark:via-teal-950 dark:to-zinc-900"></div>
                         <div class="absolute -right-12 -top-16 size-72 rounded-full border border-emerald-900/15 dark:border-emerald-200/15"></div>
@@ -317,7 +317,7 @@ new #[Layout('layouts::main')] class extends Component
                 {{-- Barre d'actions flottante --}}
                 <div class="sticky top-16 sm:top-20 z-20 mb-6 sm:mb-12 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 bg-white/90 px-2 sm:px-4 py-1.5 sm:py-2 dark:border-zinc-800/80 dark:bg-zinc-900/90"
                     x-data="socialShare()" data-share-url="{{ url()->current() }}"
-                    data-share-title="{{ $post->title }}">
+                    data-share-title="{{ $post->localized('title') }}">
                     <div class="flex items-center gap-1 sm:gap-2">
                         <button wire:click="like"
                             class="group flex h-8 sm:h-10 items-center gap-1 sm:gap-2 px-2 sm:px-4 text-xs sm:text-sm font-medium transition-all
@@ -355,10 +355,10 @@ new #[Layout('layouts::main')] class extends Component
                 </div>
 
                 {{-- Extrait --}}
-                @if ($post->excerpt)
+                @if ($post->localized('excerpt'))
                     <div
                         class="mb-6 sm:mb-10 fi-prose max-w-none text-slate-600 dark:text-slate-300">
-                        {!! $post->renderRichContent('excerpt') !!}
+                        {!! $post->renderLocalizedRichContent('excerpt') !!}
                     </div>
                 @endif
 
@@ -385,7 +385,7 @@ new #[Layout('layouts::main')] class extends Component
                                 <div @click="open = true; active = '{{ $image['large'] ?? ($image['medium'] ?? $image['url']) }}'"
                                     class="group cursor-zoom-in overflow-hidden rounded-lg border border-zinc-200/50 bg-zinc-100 transition-all duration-300 hover:border-emerald-300 active:scale-95 dark:border-zinc-700/50 dark:bg-zinc-800 dark:hover:border-emerald-700">
                                     <img src="{{ $image['medium'] ?? ($image['small'] ?? $image['url']) }}"
-                                        alt="{{ $image['alt_text'] ?? $post->title }}"
+                                        alt="{{ $image['alt_text'] ?? $post->localized('title') }}"
                                         class="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-105"
                                         loading="eager">
                                 </div>
@@ -432,7 +432,7 @@ new #[Layout('layouts::main')] class extends Component
                 @endassets
 
                 <div class="fi-prose max-w-none w-full overflow-hidden" wire:ignore>
-                    {!! $post->renderRichContent('content') !!}
+                    {!! $post->renderLocalizedRichContent('content') !!}
                 </div>
 
                 @script
@@ -582,7 +582,7 @@ new #[Layout('layouts::main')] class extends Component
                     {{-- Partager --}}
                     @php
                         $shareUrl = url()->current();
-                        $shareTitle = urlencode($post->title);
+                        $shareTitle = urlencode($post->localized('title'));
                     @endphp
                     <div class="rounded-2xl border border-zinc-200 bg-zinc-50/50 p-6 shadow-sm dark:border-zinc-800/50 dark:bg-zinc-900/30"
                         x-data="socialShare()" data-share-url="{{ $shareUrl }}"
@@ -616,10 +616,10 @@ new #[Layout('layouts::main')] class extends Component
                             class="gsap-reveal group relative flex flex-col border border-zinc-200/50 bg-white transition-all duration-500 ease-out
                                hover:-translate-y-1 hover:border-emerald-300 hover:shadow hover:shadow-emerald-100/30
                                dark:border-zinc-700/60 dark:bg-zinc-900 dark:hover:border-emerald-700 dark:hover:shadow-emerald-900/20"
-                            aria-label="{{ $related->title }}">
+                            aria-label="{{ $related->localized('title') }}">
                             <div class="relative overflow-hidden ring-1 ring-zinc-200 transition duration-500 ease-out group-hover:ring-emerald-300 dark:ring-zinc-700 dark:group-hover:ring-emerald-700">
                                 @if ($related->hasMedia('featured'))
-                                    <img src="{{ $related->getFirstMediaUrl('featured', 'card') }}" alt="{{ $related->title }}"
+                                    <img src="{{ $related->getFirstMediaUrl('featured', 'card') }}" alt="{{ $related->localized('title') }}"
                                         class="aspect-video w-full object-cover transition duration-300 ease-out group-hover:scale-105" loading="eager" />
                                 @else
                                     <div class="flex aspect-video w-full items-center justify-center bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
@@ -640,9 +640,9 @@ new #[Layout('layouts::main')] class extends Component
                                             </div>
                                         </div>
                                     </div>
-                                    <p class="line-clamp-1 font-outfit font-medium text-zinc-900 transition-colors duration-300 group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-400">{{ $related->title }}</p>
+                                    <p class="line-clamp-1 font-outfit font-medium text-zinc-900 transition-colors duration-300 group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-400">{{ $related->localized('title') }}</p>
                                 </div>
-                                <p class="line-clamp-2 text-sm text-zinc-500 dark:text-zinc-400">{{ $related->getPlainTextContent(100) }}</p>
+                                <p class="line-clamp-2 text-sm text-zinc-500 dark:text-zinc-400">{{ $related->localizedPlainText('excerpt') ?: $related->localizedPlainText('content') }}</p>
                                 <div class="mt-3 flex items-center justify-between gap-3">
                                     <span class="text-sm text-zinc-500 dark:text-zinc-400 flex items-center gap-1">
                                         @if ($related->categories->isNotEmpty())

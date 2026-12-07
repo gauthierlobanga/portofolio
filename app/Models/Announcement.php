@@ -38,6 +38,13 @@ class Announcement extends Model
         'event_location',
         'event_starts_at',
         'event_ends_at',
+        'competition_format',
+        'competition_registration_deadline',
+        'competition_submission_deadline',
+        'competition_rules',
+        'competition_prize',
+        'competition_judging_criteria',
+        'competition_show_leaderboard',
         'requires_paid_registration',
         'price',
         'currency',
@@ -60,9 +67,12 @@ class Announcement extends Model
             'ends_at' => 'datetime',
             'event_starts_at' => 'datetime',
             'event_ends_at' => 'datetime',
+            'competition_registration_deadline' => 'datetime',
+            'competition_submission_deadline' => 'datetime',
             'notifications_dispatched_at' => 'datetime',
             'is_active' => 'boolean',
             'requires_paid_registration' => 'boolean',
+            'competition_show_leaderboard' => 'boolean',
             'price' => 'decimal:2',
         ];
     }
@@ -70,20 +80,38 @@ class Announcement extends Model
     public static function eventTypes(): array
     {
         return [
-            'mentorat' => 'Mentorat',
-            'atelier' => 'Atelier pratique',
-            'visioconference' => 'Formation en visioconférence',
-            'presentation' => 'Présentation',
-            'formation_speciale' => 'Formation spéciale',
+            'mentorat' => __('Mentorat'),
+            'atelier' => __('Atelier pratique'),
+            'visioconference' => __('Formation en visioconférence'),
+            'presentation' => __('Présentation'),
+            'formation_speciale' => __('Formation spéciale'),
+            'competition' => __('Concours'),
         ];
+    }
+
+    /** @return array<string, string> */
+    public static function competitionFormats(): array
+    {
+        return [
+            'weekly_league' => __('Ligue hebdomadaire'),
+            'code_challenge' => __('Défi de code'),
+            'ctf' => 'Capture the Flag',
+            'hackathon' => __('Hackathon'),
+            'project' => __('Projet à présenter'),
+        ];
+    }
+
+    public function isCompetition(): bool
+    {
+        return $this->event_type === 'competition';
     }
 
     public static function eventFormats(): array
     {
         return [
-            'in_person' => 'En présentiel',
-            'online' => 'En visioconférence',
-            'hybrid' => 'Hybride',
+            'in_person' => __('En présentiel'),
+            'online' => __('En visioconférence'),
+            'hybrid' => __('Hybride'),
         ];
     }
 
@@ -125,6 +153,13 @@ class Announcement extends Model
 
     public function acceptsRegistrations(): bool
     {
+        if ($this->isCompetition()) {
+            return $this->is_active
+                && ! $this->starts_at?->isFuture()
+                && ! $this->ends_at?->isPast()
+                && ! $this->competition_registration_deadline?->isPast();
+        }
+
         return $this->is_active
             && ! $this->starts_at?->isFuture()
             && ! $this->ends_at?->isPast()

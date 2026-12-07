@@ -428,7 +428,7 @@ new #[Layout('layouts::main')] class extends Component {
                                             class="flex items-center justify-between gap-2 rounded-lg border border-zinc-200/70 bg-zinc-50/70 px-2.5 py-1.5 text-zinc-700 transition hover:border-emerald-400 hover:text-emerald-800 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-300 dark:hover:border-emerald-700 dark:hover:text-emerald-300">
                                             <span class="inline-flex min-w-0 items-center gap-1.5 truncate">
                                                 <flux:icon.rectangle-stack class="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                                                <span class="truncate">{{ $project->title }}</span>
+                                                <span class="truncate">{{ $project->localized('title') }}</span>
                                             </span>
                                             <flux:icon.arrow-up-right class="size-3.5 shrink-0 opacity-60" />
                                         </a>

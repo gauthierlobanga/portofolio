@@ -13,14 +13,6 @@
                 : __('Intervenant'));
         $bio = filled($user->bio) ? trim($user->bio) : null;
         $socialLinks = method_exists($user, 'safeSocialLinks') ? $user->safeSocialLinks() : [];
-        $iconLabels = [
-            'github' => 'GitHub',
-            'linkedin' => 'LinkedIn',
-            'x' => 'X',
-            'twitter' => 'X',
-            'youtube' => 'YouTube',
-            'website' => __('Site web'),
-        ];
     @endphp
 
     <section
@@ -52,28 +44,7 @@
                 @endif
 
                 @if ($socialLinks !== [])
-                    <div class="flex flex-wrap items-center gap-2 pt-1">
-                        @foreach ($socialLinks as $platform => $url)
-                            @php
-                                $simpleIcon = match ($platform) {
-                                    'github' => 'si-github',
-                                    'x', 'twitter' => 'si-x',
-                                    'youtube' => 'si-youtube',
-                                    default => null,
-                                };
-                            @endphp
-                            <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
-                                aria-label="{{ ($iconLabels[$platform] ?? ucfirst($platform)) . ' — ' . $user->name }}"
-                                class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-800 dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-200 dark:hover:border-emerald-500 dark:hover:text-emerald-300">
-                                @if ($simpleIcon)
-                                    @svg($simpleIcon, 'size-3.5 shrink-0')
-                                @else
-                                    <flux:icon.globe-alt class="size-3.5 shrink-0" />
-                                @endif
-                                <span>{{ $iconLabels[$platform] ?? ucfirst($platform) }}</span>
-                            </a>
-                        @endforeach
-                    </div>
+                    <x-social-links-horizontal :links="$socialLinks" :label-suffix="$user->name" class="pt-1" />
                 @endif
             </div>
         </div>

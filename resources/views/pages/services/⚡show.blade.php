@@ -24,15 +24,15 @@ new #[Layout('layouts::main')] class extends Component
 
     public function rendering(\Illuminate\View\View $view): void
     {
-        $view->title($this->service->title);
+        $view->title($this->service->localized('title'));
 
         $imageUrl = $this->service->getFirstMediaUrl('image') ?: asset('images/logo-app.svg');
-        $description = $this->service->getPlainTextContent(160);
+        $description = $this->service->localizedPlainText('excerpt') ?: $this->service->localizedPlainText('content');
 
         $schema = [
             '@context' => 'https://schema.org',
             '@type' => 'Service',
-            'name' => $this->service->title,
+            'name' => $this->service->localized('title'),
             'description' => $description,
             'image' => $imageUrl,
             'url' => route('services.show', $this->service->slug),
@@ -120,12 +120,12 @@ new #[Layout('layouts::main')] class extends Component
                     Expertise &amp; accompagnement
                 </p>
                 <h1 class="text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-zinc-950 sm:text-5xl lg:text-[3.5rem] dark:text-white">
-                    {{ $service->title }}
+                    {{ $service->localized('title') }}
                 </h1>
                 <div class="mt-4 max-w-2xl">
-                    @if ($service->excerpt)
+                    @if ($service->localized('excerpt'))
                         <div class="fi-prose">
-                            {!! $service->renderRichContent('excerpt') !!}
+                            {!! $service->renderLocalizedRichContent('excerpt') !!}
                         </div>
                     @else
                         <p class="text-base leading-7 text-zinc-700 sm:text-lg dark:text-zinc-300">{{ __('Une expertise conçue pour répondre à vos besoins avec une approche claire, durable et adaptée à votre contexte.') }}</p>
@@ -156,7 +156,7 @@ new #[Layout('layouts::main')] class extends Component
         <div class="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-12 lg:px-8">
             <main class="mx-auto w-full max-w-3xl min-w-0 space-y-10">
             <div class="fi-prose max-w-none">
-                {!! $service->renderRichContent('content') !!}
+                {!! $service->renderLocalizedRichContent('content') !!}
             </div>
 
             @if ($this->galleryImages->isNotEmpty())
@@ -359,7 +359,7 @@ new #[Layout('layouts::main')] class extends Component
                                         class="relative overflow-hidden ring-1 ring-zinc-200 transition duration-500 ease-out group-hover:ring-emerald-300 dark:ring-zinc-700 dark:group-hover:ring-emerald-700">
                                         <img loading="eager" decoding="async"
                                             src="{{ $related->getFirstMediaUrl('image', 'card') }}"
-                                            alt="{{ $related->title }}"
+                                            alt="{{ $related->localized('title') }}"
                                             class="aspect-video w-full object-cover transition duration-300 ease-out group-hover:scale-105">
                                     </div>
                                 @endif
@@ -382,11 +382,11 @@ new #[Layout('layouts::main')] class extends Component
                                         <h3
                                             class="line-clamp-1 font-medium text-zinc-900 transition-colors duration-300
                                                group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-400">
-                                            {{ $related->title }}
+                                            {{ $related->localized('title') }}
                                         </h3>
                                     </div>
                                     <p class="line-clamp-2 text-sm text-zinc-500 dark:text-zinc-400">
-                                        {{ $related->short_excerpt ?? $related->getPlainTextContent(120) }}
+                                        {{ $related->localizedPlainText('excerpt') ?: $related->localizedPlainText('content') }}
                                     </p>
                                 </div>
                                 <div class="flex h-11 items-stretch text-sm font-medium">

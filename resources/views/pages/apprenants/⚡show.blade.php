@@ -208,7 +208,7 @@ new #[Layout('layouts::main')] #[Title('Profil apprenant')] class extends Compon
                                         <flux:icon.check-badge class="size-5" />
                                     </span>
                                     <div class="min-w-0">
-                                        <p class="truncate text-sm font-semibold text-zinc-950 dark:text-white">{{ $certificate->formation?->title }}</p>
+                                        <p class="truncate text-sm font-semibold text-zinc-950 dark:text-white">{{ $certificate->formation?->localized('title') }}</p>
                                         <p class="text-xs text-zinc-500 dark:text-zinc-400">N° {{ $certificate->certificate_number }}@if ($certificate->issued_at) · {{ $certificate->issued_at->translatedFormat('d M Y') }}@endif</p>
                                     </div>
                                 </div>
@@ -239,7 +239,7 @@ new #[Layout('layouts::main')] #[Title('Profil apprenant')] class extends Compon
                                     <a href="{{ route('formations.show', $registration->formation) }}" wire:navigate class="group flex min-w-0 items-start gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400">
                                         <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"><flux:icon.academic-cap class="size-5" /></span>
                                         <span class="min-w-0 flex-1">
-                                            <span class="block break-words text-sm font-semibold text-zinc-900 group-hover:text-emerald-800 dark:text-zinc-100 dark:group-hover:text-emerald-300">{{ $registration->formation->title }}</span>
+                                            <span class="block break-words text-sm font-semibold text-zinc-900 group-hover:text-emerald-800 dark:text-zinc-100 dark:group-hover:text-emerald-300">{{ $registration->formation->localized('title') }}</span>
                                             @if (filled($registration->formation->subtitle))
                                                 <span class="mt-1 block break-words text-sm leading-5 text-zinc-600 dark:text-zinc-400">{{ $registration->formation->subtitle }}</span>
                                             @endif
@@ -285,7 +285,7 @@ new #[Layout('layouts::main')] #[Title('Profil apprenant')] class extends Compon
                                         <flux:icon.check-badge class="size-5" />
                                     </span>
                                     <div class="min-w-0">
-                                        <p class="truncate text-sm font-semibold text-zinc-950 dark:text-white">{{ $certificate->formation?->title }}</p>
+                                        <p class="truncate text-sm font-semibold text-zinc-950 dark:text-white">{{ $certificate->formation?->localized('title') }}</p>
                                         <p class="text-xs text-zinc-500 dark:text-zinc-400">N° {{ $certificate->certificate_number }}@if ($certificate->issued_at) · {{ $certificate->issued_at->translatedFormat('d M Y') }}@endif</p>
                                     </div>
                                 </div>
@@ -345,7 +345,7 @@ new #[Layout('layouts::main')] #[Title('Profil apprenant')] class extends Compon
                                         <flux:icon.check-badge class="size-5" />
                                     </span>
                                     <div class="min-w-0">
-                                        <p class="truncate text-sm font-semibold text-zinc-950 dark:text-white">{{ $certificate->formation?->title }}</p>
+                                        <p class="truncate text-sm font-semibold text-zinc-950 dark:text-white">{{ $certificate->formation?->localized('title') }}</p>
                                         <p class="text-xs text-zinc-500 dark:text-zinc-400">N° {{ $certificate->certificate_number }}@if ($certificate->issued_at) · {{ $certificate->issued_at->translatedFormat('d M Y') }}@endif</p>
                                     </div>
                                 </div>
@@ -369,10 +369,10 @@ new #[Layout('layouts::main')] #[Title('Profil apprenant')] class extends Compon
                         @foreach ($pinnedProjects as $project)
                             <li wire:key="public-profile-project-{{ $project->getKey() }}" class="min-w-0 rounded-xl border border-zinc-200 bg-slate-50 p-4 dark:border-zinc-800 dark:bg-zinc-950/70">
                                 <a href="{{ route('projects.show', $project) }}" wire:navigate class="group flex min-w-0 items-start justify-between gap-3 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400">
-                                    <span class="min-w-0 break-words text-sm font-semibold leading-5 text-zinc-900 group-hover:text-emerald-800 dark:text-zinc-100 dark:group-hover:text-emerald-300">{{ $project->title }}</span>
+                                    <span class="min-w-0 break-words text-sm font-semibold leading-5 text-zinc-900 group-hover:text-emerald-800 dark:text-zinc-100 dark:group-hover:text-emerald-300">{{ $project->localized('title') }}</span>
                                     <span class="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-300"><flux:icon.star class="size-3.5 fill-current" /> {{ number_format((int) $project->stars_count) }}</span>
                                 </a>
-                                <p class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ $project->getPlainTextContent(180) }}</p>
+                                <p class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ $project->localizedPlainText('excerpt', 180) ?: $project->localizedPlainText('content', 180) }}</p>
                                 @if ($project->skills->isNotEmpty())
                                     <ul class="mt-3 flex flex-wrap gap-1.5" aria-label="{{ __('Compétences du projet') }}">
                                         @foreach ($project->skills->take(4) as $skill)

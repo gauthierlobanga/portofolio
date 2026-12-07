@@ -11,6 +11,7 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -86,6 +87,32 @@ class AnnouncementRegistrationResource extends Resource
                 ->native(false),
             Toggle::make('reminders_opt_in')
                 ->label(__('Recevoir les rappels')),
+            TextInput::make('competition_submission_title')
+                ->label(__('Titre du dépôt'))
+                ->maxLength(160),
+            TextInput::make('competition_submission_url')
+                ->label(__('Lien du projet'))
+                ->url()
+                ->maxLength(2048),
+            Textarea::make('competition_submission_description')
+                ->label(__('Présentation du projet'))
+                ->rows(4)
+                ->maxLength(5000),
+            Toggle::make('competition_public_consent')
+                ->label(__('Autorise la publication au classement')),
+            TextInput::make('competition_score')
+                ->label(__('Score du concours'))
+                ->numeric()
+                ->minValue(0),
+            TextInput::make('competition_rank')
+                ->label(__('Rang'))
+                ->numeric()
+                ->integer()
+                ->minValue(1),
+            Textarea::make('competition_feedback')
+                ->label(__('Retour du jury'))
+                ->rows(4)
+                ->maxLength(5000),
         ]);
     }
 
@@ -116,6 +143,24 @@ class AnnouncementRegistrationResource extends Resource
                 TextColumn::make('attendance_status')
                     ->label(__('Présence'))
                     ->badge(),
+                TextColumn::make('competition_submission_title')
+                    ->label(__('Dépôt'))
+                    ->placeholder(__('Aucun'))
+                    ->toggleable(),
+                TextColumn::make('competition_score')
+                    ->label(__('Score concours'))
+                    ->placeholder('—')
+                    ->sortable()
+                    ->toggleable(),
+                TextColumn::make('competition_rank')
+                    ->label(__('Rang'))
+                    ->placeholder('—')
+                    ->sortable()
+                    ->toggleable(),
+                IconColumn::make('competition_public_consent')
+                    ->label(__('Publication autorisée'))
+                    ->boolean()
+                    ->toggleable(),
                 TextColumn::make('payment_reference')
                     ->label(__('Référence'))
                     ->placeholder(__('Non transmise')),

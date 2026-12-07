@@ -24,13 +24,13 @@
                     class="group relative flex flex-col border rounded-md border-zinc-200/50 bg-white transition-all duration-500 ease-out
                           hover:-translate-y-1 hover:border-emerald-300 hover:shadow hover:shadow-emerald-100/30
                           dark:border-zinc-700/60 dark:bg-zinc-900 dark:hover:border-emerald-700 dark:hover:shadow-emerald-900/20"
-                    wire:key="formation-{{ $formation->id }}" aria-label="{{ $formation->title }}">
+                    wire:key="formation-{{ $formation->id }}" aria-label="{{ $formation->localized('title') }}">
 
                     <div
                         class="relative overflow-hidden ring-1 ring-zinc-200 transition duration-500 ease-out group-hover:ring-emerald-300 dark:ring-zinc-700 dark:group-hover:ring-emerald-700">
                         @if ($formation->hasMedia('cover'))
                             <img decoding="async" src="{{ $formation->getFirstMediaUrl('cover', 'card') }}"
-                                alt="{{ $formation->title }}"
+                                alt="{{ $formation->localized('title') }}"
                                 class="aspect-video w-full object-contain transition duration-300 ease-out group-hover:scale-105"
                                 loading="eager" />
                         @else
@@ -61,11 +61,11 @@
                             </div>
                             <p
                                 class="line-clamp-1 font-outfit font-medium text-zinc-900 transition-colors duration-300 group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-400">
-                                {{ $formation->title }}
+                                {{ $formation->localized('title') }}
                             </p>
                         </div>
                         <p class="line-clamp-2 text-sm text-zinc-500 dark:text-zinc-400">
-                            {{ $formation->getPlainTextContent(120) }}
+                            {{ $formation->localizedPlainText('excerpt', 120) ?: $formation->localizedPlainText('content', 120) }}
                         </p>
                         <div class="mt-3 flex items-center justify-between gap-3">
                             <span class="text-sm text-zinc-500 dark:text-zinc-400 flex items-center gap-1">

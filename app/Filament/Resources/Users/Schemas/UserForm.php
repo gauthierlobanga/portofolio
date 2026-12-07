@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Schemas;
 
+use App\Models\User;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
@@ -159,6 +160,56 @@ class UserForm
                                     ->native(false)
                                     ->placeholder('Sélectionner des rôles')
                                     ->helperText('Attribuer des rôles à l\'utilisateur'),
+                            ]),
+
+                        Section::make('Espace Campus')
+                            ->icon('heroicon-o-academic-cap')
+                            ->description('Les demandes sont vérifiées manuellement. Les notes et pièces d’identité ne sont pas collectées.')
+                            ->components([
+                                Select::make('campus_status')
+                                    ->label('Statut Campus')
+                                    ->options(User::campusStatuses())
+                                    ->required()
+                                    ->default('not_requested')
+                                    ->native(false)
+                                    ->live()
+                                    ->afterStateUpdated(function (?string $state, callable $set): void {
+                                        $set('campus_verified_at', $state === 'verified' ? now() : null);
+                                    }),
+
+                                DateTimePicker::make('campus_verified_at')
+                                    ->label('Vérifié le')
+                                    ->native(false)
+                                    ->displayFormat('d/m/Y H:i')
+                                    ->disabled()
+                                    ->dehydrated(),
+
+                                TextInput::make('campus_university')
+                                    ->label('Établissement')
+                                    ->disabled(),
+                                TextInput::make('campus_faculty')
+                                    ->label('Faculté')
+                                    ->disabled(),
+                                TextInput::make('campus_program')
+                                    ->label('Filière / programme')
+                                    ->disabled(),
+                                TextInput::make('campus_promotion')
+                                    ->label('Promotion / année')
+                                    ->disabled(),
+                                TextInput::make('campus_email')
+                                    ->label('E-mail étudiant (facultatif)')
+                                    ->disabled(),
+                                Textarea::make('campus_semester_goal')
+                                    ->label('Objectif du semestre')
+                                    ->rows(3)
+                                    ->disabled()
+                                    ->columnSpanFull(),
+                                DateTimePicker::make('campus_consent_at')
+                                    ->label('Consentement donné le')
+                                    ->native(false)
+                                    ->displayFormat('d/m/Y H:i')
+                                    ->disabled()
+                                    ->dehydrated(),
                             ]),
 
                         Section::make('Préférences')

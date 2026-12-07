@@ -86,14 +86,14 @@ new #[Layout('layouts::main')] class extends Component
                     <div class="min-w-0">
                         <div class="mb-5 flex items-center">
                             @if ($serviceVisualUrl !== '')
-                                <img loading="lazy" decoding="async" src="{{ $serviceVisualUrl }}" alt="{{ $service->title }}" class="h-16 w-auto max-w-28 object-contain sm:h-20" />
+                                <img loading="lazy" decoding="async" src="{{ $serviceVisualUrl }}" alt="{{ $service->localized('title') }}" class="h-16 w-auto max-w-28 object-contain sm:h-20" />
                             @else
                                 <span class="inline-flex items-center text-emerald-800 dark:text-emerald-300">
                                     <flux:icon.code-bracket class="size-10" />
                                 </span>
                             @endif
                         </div>
-                        <h2 class="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl dark:text-white">{{ $service->title }}</h2>
+                        <h2 class="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl dark:text-white">{{ $service->localized('title') }}</h2>
                         <p class="mt-4 max-w-2xl text-base leading-7 text-slate-600 dark:text-slate-300">{{ $service->short_excerpt }}</p>
                         <a href="{{ $service->url }}" wire:navigate class="mt-6 inline-flex items-center gap-2 font-semibold text-emerald-800 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300">
                             {{ __('En savoir plus') }} <flux:icon.arrow-right class="size-4" />

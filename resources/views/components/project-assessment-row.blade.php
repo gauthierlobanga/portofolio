@@ -13,7 +13,7 @@
 <article wire:key="module-project-evaluation-{{ $project->getKey() }}" class="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
     <div class="flex min-w-0 items-start gap-3">
         <span class="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-[#eaf5f1] text-emerald-800 dark:bg-[#12251f] dark:text-emerald-300"><flux:icon.code-bracket class="size-4" /></span>
-        <div class="min-w-0"><h4 class="font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ $project->title }}</h4><p class="mt-1 text-xs text-[#587068] dark:text-[#8aa39c]">Exercice pratique · {{ $project->points }} points · {{ $module->title }}</p>
+        <div class="min-w-0"><h4 class="font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ $project->localized('title') }}</h4><p class="mt-1 text-xs text-[#587068] dark:text-[#8aa39c]">{{ __('Exercice pratique') }} · {{ $project->points }} {{ __('points') }} · {{ $module->localized('title') }}</p>
             @if (filled($submission?->feedback))<p class="mt-2 line-clamp-2 text-xs leading-5 text-[#587068] dark:text-[#8aa39c]">{{ $submission->feedback }}</p>@endif
         </div>
     </div>

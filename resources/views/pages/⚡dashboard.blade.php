@@ -126,7 +126,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
 
             $trainerCharts = [
                 'registrationsByFormation' => [
-                    'labels' => $trainerFormations->take(6)->map(fn (Formation $formation): string => Str::limit($formation->title, 20))->values()->all(),
+                    'labels' => $trainerFormations->take(6)->map(fn (Formation $formation): string => Str::limit($formation->localized('title'), 20))->values()->all(),
                     'approved' => $trainerFormations->take(6)->map(fn (Formation $formation): int => (int) $formation->approved_registrations_count)->values()->all(),
                     'pending' => $trainerFormations->take(6)->map(fn (Formation $formation): int => (int) $formation->pending_registrations_count)->values()->all(),
                 ],
@@ -504,7 +504,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                                     @endif
                                 </div>
                             </div>
-                            <h3 class="mt-2.5 break-words text-lg font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ $formation->title }}</h3>
+                            <h3 class="mt-2.5 break-words text-lg font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ $formation->localized('title') }}</h3>
                             <p class="mt-2 flex items-center gap-2 text-xs text-[#587068] dark:text-[#a6b9b1]">
                                 <flux:icon.squares-2x2 class="size-3.5" />
                                 <span>{{ $formation->active_modules_count }} module(s) actif(s)</span>
@@ -1045,7 +1045,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                             <div class="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center">
                                 <div class="min-w-0">
                                     <h3 class="break-words font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">
-                                        {{ $formation->title }}</h3>
+                                        {{ $formation->localized('title') }}</h3>
                                     <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#71877f] dark:text-[#8aa39c]">
                                         @if ($formation->user)
                                             <span class="inline-flex items-center gap-1.5 font-medium text-[#30443d] dark:text-[#b8c9c2]">
@@ -1061,7 +1061,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                                     class="shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">{{ $percentage }}%</span>
                             </div>
                             <div class="mt-3 h-2 overflow-hidden rounded-full bg-[#eaf5f1] dark:bg-[#12251f]"
-                                role="progressbar" aria-label="Progression de {{ $formation->title }}"
+                                role="progressbar" aria-label="Progression de {{ $formation->localized('title') }}"
                                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $percentage }}">
                                 <div class="h-full rounded-full bg-gradient-to-r from-emerald-600 to-teal-400 "
                                     style="width: {{ $percentage }}%"></div>

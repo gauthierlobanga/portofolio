@@ -96,15 +96,15 @@ new #[Title('Exercice pratique')] #[Layout('layouts::app.sidebar')] class extend
         <nav class="flex flex-wrap items-center gap-2 text-sm text-[#71877f] dark:text-[#8aa39c]" aria-label="{{ __('Fil d’Ariane') }}">
             <a href="{{ route('formations.suivi') }}" wire:navigate class="hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Mes formations') }}</a>
             <flux:icon.chevron-right class="size-4" />
-            <a href="{{ route('formations.learn', ['formation' => $formation->slug, 'module' => $module->slug]) }}" wire:navigate class="max-w-48 truncate hover:text-emerald-700 dark:hover:text-emerald-300">{{ $formation->title }}</a>
+            <a href="{{ route('formations.learn', ['formation' => $formation->slug, 'module' => $module->slug]) }}" wire:navigate class="max-w-48 truncate hover:text-emerald-700 dark:hover:text-emerald-300">{{ $formation->localized('title') }}</a>
             <flux:icon.chevron-right class="size-4" />
             <span aria-current="page">{{ __('Exercice') }}</span>
         </nav>
 
         <header class="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
             <div class="min-w-0">
-                <p class="text-sm text-[#587068] dark:text-[#8aa39c]">{{ $module->title }}</p>
-                <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{{ $project->title }}</h1>
+                <p class="text-sm text-[#587068] dark:text-[#8aa39c]">{{ $module->localized('title') }}</p>
+                <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{{ $project->localized('title') }}</h1>
                 <p class="mt-2 text-sm leading-6 text-[#587068] dark:text-[#8aa39c]">{{ __('Consignes, dépôt et retour du formateur au même endroit.') }}</p>
             </div>
             <span class="inline-flex w-fit items-center gap-2 rounded-full border border-amber-500/40 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/50 dark:text-amber-300">
@@ -151,11 +151,11 @@ new #[Title('Exercice pratique')] #[Layout('layouts::app.sidebar')] class extend
                     <div class="mt-5 space-y-5">
                         <section class="rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-7">
                             <h2 class="text-xl font-semibold">{{ __('Contexte') }}</h2>
-                            <p class="mt-3 whitespace-pre-line text-sm leading-7 text-[#587068] dark:text-[#a6b9b1]">{{ $project->description ?: 'Aucune consigne détaillée n’a encore été publiée pour cet exercice.' }}</p>
-                            @if (is_array($module->objectives) && count($module->objectives) > 0)
+                            <p class="mt-3 whitespace-pre-line text-sm leading-7 text-[#587068] dark:text-[#a6b9b1]">{{ $project->localized('description') ?: __('Aucune consigne détaillée n’a encore été publiée pour cet exercice.') }}</p>
+                            @if (is_array($module->localized('objectives')) && count($module->localized('objectives')) > 0)
                                 <h3 class="mt-6 font-semibold">{{ __('Objectifs du module') }}</h3>
                                 <ul class="mt-3 space-y-2">
-                                    @foreach ($module->objectives as $objective)
+                                    @foreach ($module->localized('objectives') as $objective)
                                         <li wire:key="project-objective-{{ $module->getKey() }}-{{ $loop->index }}" class="flex items-start gap-2 text-sm leading-6 text-[#587068] dark:text-[#a6b9b1]"><flux:icon.check class="mt-1 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />{{ $objective }}</li>
                                     @endforeach
                                 </ul>

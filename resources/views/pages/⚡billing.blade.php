@@ -515,20 +515,19 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
     $checkout = $this->checkoutSummary;
 @endphp
 
-<flux:main data-no-global-animations x-data
-    x-init="(() => {
-        const url = new URL(window.location.href);
-        let changed = false;
-        ['checkout', 'record', 'coupon'].forEach((parameter) => {
-            if (url.searchParams.has(parameter)) {
-                url.searchParams.delete(parameter);
-                changed = true;
-            }
-        });
-        if (changed) {
-            window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+<flux:main data-no-global-animations x-data x-init="(() => {
+    const url = new URL(window.location.href);
+    let changed = false;
+    ['checkout', 'record', 'coupon'].forEach((parameter) => {
+        if (url.searchParams.has(parameter)) {
+            url.searchParams.delete(parameter);
+            changed = true;
         }
-    })()"
+    });
+    if (changed) {
+        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    }
+})()"
     class="min-h-dvh w-full min-w-0 overflow-x-clip bg-[#f4faf8] px-3 py-5 dark:bg-[#050d0b] sm:px-6 sm:py-8 lg:px-8">
     <div class="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6">
         {{-- En-tête Paiements --}}
@@ -619,7 +618,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                         : 'border-[#cfe3dc] bg-white text-zinc-600 hover:border-emerald-400/50 hover:text-zinc-950 dark:border-[#1a332c] dark:bg-[#0c1815] dark:text-zinc-300 dark:hover:text-white' }}">
                     <span>{{ $filterMeta['label'] }}</span>
                     <span
-                        class="rounded-full px-1.5 py-0.5 text-[10px] tabular-nums {{ $activeFilter ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400' }}">
+                        class="rounded-full px-1.5 py-0.5 text-2xs tabular-nums {{ $activeFilter ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400' }}">
                         {{ $filterMeta['count'] }}
                     </span>
                 </button>
@@ -743,7 +742,9 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                         {{-- Timeline 3 étapes --}}
                         <ol class="mt-5 space-y-3.5 text-xs">
                             <li class="flex items-start gap-2.5">
-                                <flux:icon.check-circle class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                <flux:icon.check-circle
+                                    class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                                    aria-hidden="true" />
                                 <div>
                                     <p class="font-semibold text-zinc-900 dark:text-white">{{ __('Commande créée') }}
                                     </p>
@@ -752,11 +753,16 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                             </li>
                             <li class="flex items-start gap-2.5">
                                 @if ($activeTx['is_paid'])
-                                    <flux:icon.check-circle class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                    <flux:icon.check-circle
+                                        class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                                        aria-hidden="true" />
                                 @elseif ($activeTx['status_bucket'] === 'failed')
-                                    <flux:icon.exclamation-circle class="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+                                    <flux:icon.exclamation-circle
+                                        class="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400"
+                                        aria-hidden="true" />
                                 @else
-                                    <flux:icon.clock class="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                                    <flux:icon.clock class="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
+                                        aria-hidden="true" />
                                 @endif
                                 <div>
                                     <p class="font-semibold text-zinc-900 dark:text-white">
@@ -769,9 +775,12 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                             </li>
                             <li class="flex items-start gap-2.5">
                                 @if ($activeTx['is_paid'])
-                                    <flux:icon.document-check class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                    <flux:icon.document-check
+                                        class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                                        aria-hidden="true" />
                                 @else
-                                    <flux:icon.clock class="mt-0.5 size-4 shrink-0 text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
+                                    <flux:icon.clock class="mt-0.5 size-4 shrink-0 text-zinc-400 dark:text-zinc-500"
+                                        aria-hidden="true" />
                                 @endif
                                 <div>
                                     <p class="font-semibold text-zinc-900 dark:text-white">{{ __('Reçu émis') }}</p>

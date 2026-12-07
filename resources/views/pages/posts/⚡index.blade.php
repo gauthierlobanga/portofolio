@@ -218,7 +218,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                         {{ $featuredPost->title }}
                     </h3>
                     <p class="max-w-2xl text-base leading-7 text-zinc-600 dark:text-zinc-300 sm:text-lg">
-                        {{ $featuredPost->getPlainTextContent(260) }}
+                        {{ $featuredPost->localizedPlainText('excerpt', 260) ?: $featuredPost->localizedPlainText('content', 260) }}
                     </p>
                     <span
                         class="mt-1 inline-flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-400">
@@ -420,12 +420,12 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                 @forelse ($posts as $post)
                     <a href="{{ route('posts.show', $post) }}" wire:navigate
                         class="group relative flex h-full flex-col overflow-hidden rounded border border-zinc-200 bg-white shadow-sm shadow-zinc-950/[0.03] transition duration-200 hover:border-emerald-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:border-zinc-700/70 dark:bg-zinc-900 dark:hover:border-emerald-700 dark:focus-visible:ring-offset-zinc-950"
-                        wire:key="{{ $post->id }}" aria-label="{{ $post->title }}">
+                        wire:key="{{ $post->id }}" aria-label="{{ $post->localized('title') }}">
                         {{-- Image + badge statut --}}
                         <div class="relative flex aspect-video w-full items-center justify-center overflow-hidden">
                             @if ($post->hasMedia('featured'))
                                 <img loading="lazy" decoding="async" src="{{ $post->getFirstMediaUrl('featured') }}"
-                                    alt="{{ $post->title }}" class="h-full w-full object-contain" />
+                                    alt="{{ $post->localized('title') }}" class="h-full w-full object-contain" />
                             @else
                                 <div
                                     class="flex aspect-video w-full items-center justify-center bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
@@ -456,13 +456,13 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                                 </div>
                                 <p
                                     class="line-clamp-2 font-outfit text-lg font-semibold leading-snug text-zinc-900 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">
-                                    {{ $post->title }}
+                                    {{ $post->localized('title') }}
                                 </p>
                             </div>
 
                             {{-- Extrait --}}
                             <p class="line-clamp-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                                {{ $post->getPlainTextContent(120) }}
+                                {{ $post->localizedPlainText('excerpt', 120) ?: $post->localizedPlainText('content', 120) }}
                             </p>
 
                             {{-- Métadonnées --}}

@@ -26,7 +26,7 @@
             <nav class="mb-5 flex flex-wrap items-center gap-3 text-sm text-[#5a6e67] dark:text-[#8da79f]" aria-label="{{ __('Fil d’Ariane') }}">
                 <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                     @if ($formation)
-                        <a href="{{ route('formations.show', $formation->slug) }}" wire:navigate class="max-w-full truncate hover:text-emerald-700 dark:hover:text-emerald-300">{{ $formation->title }}</a>
+                        <a href="{{ route('formations.show', $formation->slug) }}" wire:navigate class="max-w-full truncate hover:text-emerald-700 dark:hover:text-emerald-300">{{ $formation->localized('title') }}</a>
                         <flux:icon.chevron-right class="size-4 shrink-0" />
                     @endif
                     <span aria-current="page" class="font-semibold text-[#0e1f1b] dark:text-white">{{ __('Résultats') }}</span>
@@ -43,7 +43,7 @@
                             <p class="inline-flex items-center gap-2 rounded-full bg-emerald-100/80 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300"><flux:icon.chart-bar class="size-4" /> {{ __('Résultats de votre évaluation') }}</p>
                             <h1 id="assessment-result-title" class="mt-4 max-w-3xl text-[clamp(1.6rem,4vw,2.25rem)] font-semibold leading-tight tracking-tight text-[#0e1f1b] dark:text-white">{{ $assessment->title }}</h1>
                             @if ($assessment->module || $formation)
-                                <p class="mt-2 text-sm leading-6 text-[#5a6e67] dark:text-[#8da79f]">@if ($assessment->module){{ $assessment->module->title }}@endif @if ($assessment->module && $formation)<span class="mx-1.5">·</span>@endif @if ($formation){{ $formation->title }}@endif</p>
+                                <p class="mt-2 text-sm leading-6 text-[#5a6e67] dark:text-[#8da79f]">@if ($assessment->module){{ $assessment->module->title }}@endif @if ($assessment->module && $formation)<span class="mx-1.5">·</span>@endif @if ($formation){{ $formation->localized('title') }}@endif</p>
                             @endif
                             <div class="mt-4">
                                 @if (! $resultIsGraded)
@@ -257,7 +257,7 @@
         <nav class="mb-6 flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="{{ __('Fil d’Ariane') }}">
             <div class="flex flex-wrap items-center gap-2 text-zinc-500 dark:text-zinc-400">
                 @if ($formation)
-                    <a href="{{ route('formations.show', $formation->slug) }}" wire:navigate class="font-medium text-emerald-800 hover:text-emerald-700 dark:text-emerald-300">{{ $formation->title }}</a>
+                    <a href="{{ route('formations.show', $formation->slug) }}" wire:navigate class="font-medium text-emerald-800 hover:text-emerald-700 dark:text-emerald-300">{{ $formation->localized('title') }}</a>
                     <flux:icon.chevron-right class="size-4" />
                 @endif
                 <span aria-current="page" class="font-medium text-zinc-800 dark:text-zinc-200">{{ $assessmentTypeLabel }}</span>
@@ -284,7 +284,7 @@
                         {{ __('Atteignez au moins :score % sur :limit tentative(s) pour débloquer votre inscription à « :formation ».', [
                             'score' => number_format((float) $assessment->passing_score, 0),
                             'limit' => $attemptsLimit,
-                            'formation' => $formation?->title ?? $assessment->title,
+                            'formation' => $formation?->localized('title') ?? $assessment->title,
                         ]) }}
                     </p>
                 </div>

@@ -167,8 +167,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component
                         <div>
                             <h3 class="text-sm font-semibold text-zinc-950 dark:text-white">{{ __('Vous avez un projet en tête ?') }}
                             </h3>
-                            <p class="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ __('Nous sommes à l\'écoute de vos idées pour le
-                                développement rural.') }}</p>
+                            <p class="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ __('Nous sommes à l\'écoute de vos idées pour le développement rural.') }}</p>
                         </div>
                     </div>
                     {{-- Bouton avec animation de texte --}}
@@ -384,7 +383,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component
                     <article class="relative mb-8">
                     <a wire:navigate href="{{ route('projects.show', $featuredProject) }}"
                         class="group grid overflow-hidden rounded-[1.5rem] border border-slate-200/70 bg-white transition-colors duration-300 hover:border-emerald-300/80 lg:grid-cols-2 dark:border-slate-800/70 dark:bg-[#0b1713] dark:hover:border-emerald-800/80"
-                        aria-label="Projet sélectionné : {{ $featuredProject->title }}">
+                        aria-label="{{ __('Projet sélectionné : :title', ['title' => $featuredProject->localized('title')]) }}">
                         <div class="relative min-h-64 overflow-hidden border-b border-slate-200/60 bg-slate-50/70 p-5 sm:p-7 lg:min-h-96 lg:border-b-0 lg:border-r dark:border-slate-800/70 dark:bg-[#0e211a]">
                             <div class="mb-4 flex items-center gap-1.5" aria-hidden="true">
                                 <span class="size-2.5 rounded-full bg-slate-300 dark:bg-slate-600"></span>
@@ -392,7 +391,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component
                                 <span class="size-2.5 rounded-full bg-emerald-700 dark:bg-emerald-400"></span>
                             </div>
                             @if ($featuredProject->hasMedia('cover'))
-                                <img loading="eager" decoding="async" src="{{ $featuredProject->getFirstMediaUrl('cover', 'card') }}" alt="Aperçu de {{ $featuredProject->title }}" class="h-52 w-full rounded-2xl border border-slate-200/60 object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02] sm:h-64 lg:h-80 dark:border-slate-800/60" />
+                                <img loading="eager" decoding="async" src="{{ $featuredProject->getFirstMediaUrl('cover', 'card') }}" alt="{{ __('Aperçu de :title', ['title' => $featuredProject->localized('title')]) }}" class="h-52 w-full rounded-2xl border border-slate-200/60 object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02] sm:h-64 lg:h-80 dark:border-slate-800/60" />
                             @else
                                 <div class="grid h-52 place-items-center rounded-xl border border-emerald-900/10 bg-white text-emerald-800 sm:h-64 lg:h-80 dark:border-emerald-200/10 dark:bg-[#09140f] dark:text-emerald-400" aria-hidden="true">
                                     <flux:icon.rectangle-stack class="size-14" />
@@ -401,8 +400,8 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component
                         </div>
                         <div class="flex flex-col justify-center p-6 sm:p-9 lg:p-12">
                             <span class="site-tech-chip w-fit">{{ $featuredProject->is_pinned ? 'Projet épinglé' : 'Projet à la une' }}</span>
-                            <h2 class="mt-5 text-2xl font-semibold tracking-tight text-slate-950 transition-colors group-hover:text-emerald-900 sm:text-3xl dark:text-white dark:group-hover:text-emerald-300">{{ $featuredProject->title }}</h2>
-                            <p class="mt-4 max-w-2xl text-base leading-7 text-slate-600 dark:text-slate-300">{{ $featuredProject->getPlainTextContent(220) }}</p>
+                            <h2 class="mt-5 text-2xl font-semibold tracking-tight text-slate-950 transition-colors group-hover:text-emerald-900 sm:text-3xl dark:text-white dark:group-hover:text-emerald-300">{{ $featuredProject->localized('title') }}</h2>
+                            <p class="mt-4 max-w-2xl text-base leading-7 text-slate-600 dark:text-slate-300">{{ $featuredProject->localizedPlainText('excerpt', 220) ?: $featuredProject->localizedPlainText('content', 220) }}</p>
                             @if ($featuredProject->tags->isNotEmpty())
                                 <div class="mt-5 flex flex-wrap gap-2">
                                     @foreach ($featuredProject->tags->take(4) as $tag)
@@ -413,7 +412,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component
                             <span class="mt-7 inline-flex items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-400">{{ __('Voir le projet') }} <flux:icon.arrow-right class="size-4 transition-transform duration-300 group-hover:translate-x-1" /></span>
                         </div>
                     </a>
-                    <button type="button" wire:click="toggleStar('{{ $featuredProject->getKey() }}')" wire:loading.attr="disabled" wire:target="toggleStar" aria-label="{{ in_array((string) $featuredProject->getKey(), $starredProjectIds, true) ? 'Retirer l’étoile de' : 'Étoiler' }} {{ $featuredProject->title }}" aria-pressed="{{ in_array((string) $featuredProject->getKey(), $starredProjectIds, true) ? 'true' : 'false' }}" class="absolute right-4 top-4 z-10 inline-flex min-h-10 items-center gap-2 rounded-xl border border-amber-300/70 bg-white/95 px-3 text-sm font-semibold text-amber-900 backdrop-blur transition hover:bg-amber-50 disabled:opacity-50 dark:border-amber-500/30 dark:bg-[#0b1713]/95 dark:text-amber-200 dark:hover:bg-amber-950/60">
+                    <button type="button" wire:click="toggleStar('{{ $featuredProject->getKey() }}')" wire:loading.attr="disabled" wire:target="toggleStar" aria-label="{{ __(in_array((string) $featuredProject->getKey(), $starredProjectIds, true) ? 'Retirer l’étoile de :title' : 'Étoiler :title', ['title' => $featuredProject->localized('title')]) }}" aria-pressed="{{ in_array((string) $featuredProject->getKey(), $starredProjectIds, true) ? 'true' : 'false' }}" class="absolute right-4 top-4 z-10 inline-flex min-h-10 items-center gap-2 rounded-xl border border-amber-300/70 bg-white/95 px-3 text-sm font-semibold text-amber-900 backdrop-blur transition hover:bg-amber-50 disabled:opacity-50 dark:border-amber-500/30 dark:bg-[#0b1713]/95 dark:text-amber-200 dark:hover:bg-amber-950/60">
                         <flux:icon.star class="size-4 {{ in_array((string) $featuredProject->getKey(), $starredProjectIds, true) ? 'fill-current' : '' }}" />
                         {{ number_format((int) $featuredProject->stars_count) }}
                     </button>
@@ -427,7 +426,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component
                         <article wire:key="project-{{ $project->id }}" class="relative h-full">
                         <a wire:navigate href="{{ route('projects.show', $project) }}"
                             class="group relative flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-zinc-200/70 bg-white transition-colors duration-300 hover:border-emerald-300/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:border-zinc-800/70 dark:bg-zinc-900/90 dark:hover:border-emerald-700/80 dark:focus-visible:ring-offset-zinc-950"
-                            aria-label="{{ $project->title }}">
+                            aria-label="{{ $project->localized('title') }}">
 
                             {{-- Image + badge statut --}}
                             <div
@@ -435,7 +434,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component
                                 @if ($project->hasMedia('cover'))
                                     <img loading="eager" decoding="async"
                                         src="{{ $project->getFirstMediaUrl('cover', 'card') }}"
-                                        alt="{{ $project->title }}"
+                                        alt="{{ $project->localized('title') }}"
                                     class="aspect-video w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]" />
                                 @else
                                     <div
@@ -471,13 +470,13 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component
                                 @endif
                                 <p
                                         class="line-clamp-2 font-outfit text-lg font-semibold leading-snug text-zinc-900 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">
-                                        {{ $project->title }}
+                                        {{ $project->localized('title') }}
                                     </p>
                                 </div>
 
                                 {{-- Extrait du contenu --}}
                                 <p class="line-clamp-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                                    {{ $project->getPlainTextContent(120) }}
+                                    {{ $project->localizedPlainText('excerpt', 120) ?: $project->localizedPlainText('content', 120) }}
                                 </p>
 
                                 {{-- Localisation --}}
@@ -540,7 +539,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component
                                 </div>
                             </div>
                         </a>
-                        <button type="button" wire:click="toggleStar('{{ $project->getKey() }}')" wire:loading.attr="disabled" wire:target="toggleStar" aria-label="{{ in_array((string) $project->getKey(), $starredProjectIds, true) ? 'Retirer l’étoile de' : 'Étoiler' }} {{ $project->title }}" aria-pressed="{{ in_array((string) $project->getKey(), $starredProjectIds, true) ? 'true' : 'false' }}" class="absolute right-3 top-3 z-10 inline-flex min-h-9 items-center gap-2 rounded-lg border border-amber-300/70 bg-white/95 px-2.5 text-xs font-semibold text-amber-900 backdrop-blur transition hover:bg-amber-50 disabled:opacity-50 dark:border-amber-500/30 dark:bg-[#0b1713]/95 dark:text-amber-200 dark:hover:bg-amber-950/60">
+                        <button type="button" wire:click="toggleStar('{{ $project->getKey() }}')" wire:loading.attr="disabled" wire:target="toggleStar" aria-label="{{ __(in_array((string) $project->getKey(), $starredProjectIds, true) ? 'Retirer l’étoile de :title' : 'Étoiler :title', ['title' => $project->localized('title')]) }}" aria-pressed="{{ in_array((string) $project->getKey(), $starredProjectIds, true) ? 'true' : 'false' }}" class="absolute right-3 top-3 z-10 inline-flex min-h-9 items-center gap-2 rounded-lg border border-amber-300/70 bg-white/95 px-2.5 text-xs font-semibold text-amber-900 backdrop-blur transition hover:bg-amber-50 disabled:opacity-50 dark:border-amber-500/30 dark:bg-[#0b1713]/95 dark:text-amber-200 dark:hover:bg-amber-950/60">
                             <flux:icon.star class="size-3.5 {{ in_array((string) $project->getKey(), $starredProjectIds, true) ? 'fill-current' : '' }}" />
                             {{ number_format((int) $project->stars_count) }}
                         </button>
@@ -562,9 +561,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component
                                         </svg>
                                     </div>
                                     <h3 class="text-xl font-bold text-zinc-900 dark:text-white">{{ __('Aucun projet trouvé') }}</h3>
-                                    <p class="mt-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">{{ __('Essayez
-                                        d\'ajuster
-                                        vos filtres ou votre terme de recherche.') }}</p>
+                                    <p class="mt-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">{{ __('Essayez d\'ajuster vos filtres ou votre terme de recherche.') }}</p>
                                     @if ($filter !== 'all' || $search || $sort !== 'newest')
                                         <button wire:click="clearFilters"
                                             class="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm shadow-emerald-200 transition-all duration-200 hover:bg-emerald-700 hover:shadow-md dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:shadow-emerald-900/50">

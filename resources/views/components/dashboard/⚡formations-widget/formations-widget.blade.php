@@ -80,7 +80,7 @@
                     <div class="flex items-start gap-3">
                         {{-- Thumbnail ou icône --}}
                         @if ($formation->thumb_url)
-                            <img src="{{ $formation->thumb_url }}" alt="{{ $formation->title }}"
+                            <img src="{{ $formation->thumb_url }}" alt="{{ $formation->localized('title') }}"
                                 class="size-12 shrink-0 rounded-xl object-cover border border-zinc-100 dark:border-zinc-800">
                         @else
                             <div class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-950 dark:to-teal-950">
@@ -92,7 +92,7 @@
 
                         <div class="min-w-0 flex-1">
                             <p class="truncate text-sm font-semibold text-zinc-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition">
-                                {{ $formation->title }}
+                                {{ $formation->localized('title') }}
                             </p>
                             <div class="mt-1 flex items-center gap-1.5">
                                 <flux:icon :name="$statusConfig['icon']" class="size-4 shrink-0 {{ $statusConfig['text'] }}" aria-hidden="true" />

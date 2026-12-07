@@ -18,7 +18,7 @@
 
 @php
     $metadata = is_array($formation->meta) ? $formation->meta : [];
-    $titleParts = explode(':', $formation->title, 2);
+    $titleParts = explode(':', $formation->localized('title'), 2);
     $modules = $formation->modules;
     $coverUrl = $formation->getFirstMediaUrl('cover', 'large');
     $prerequisites = data_get($metadata, 'prerequisites', data_get($metadata, 'prerequis', []));
@@ -53,7 +53,7 @@
     $totalAssessments =
         $modules->sum(fn($module): int => $module->assessments->count()) + $formation->assessments->count();
     $createdBy = $formation->user?->name ?: 'Équipe pédagogique';
-    $excerpt = $formation->getPlainTextExcerpt(260) ?: $formation->getPlainTextContent(260);
+    $excerpt = $formation->localizedPlainText('excerpt', 260) ?: $formation->localizedPlainText('content', 260);
 @endphp
 
 <div class="min-h-screen bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
@@ -79,7 +79,7 @@
                 <a href="{{ route('formations.index', ['format' => 'online']) }}" wire:navigate
                     class="hover:text-emerald-800 dark:hover:text-emerald-300">{{ __('Formations') }}</a>
                 <span aria-hidden="true">/</span>
-                <span aria-current="page" class="text-zinc-800 dark:text-zinc-200">{{ $formation->title }}</span>
+                <span aria-current="page" class="text-zinc-800 dark:text-zinc-200">{{ $formation->localized('title') }}</span>
             </nav>
 
             <div class="mt-9 grid items-center gap-10 lg:grid-cols-[minmax(0,1.55fr)_minmax(19rem,0.78fr)] lg:gap-14">
@@ -104,9 +104,9 @@
                             : <span class="text-emerald-700 dark:text-emerald-400">{{ trim($titleParts[1]) }}</span>
                         @endif
                     </h1>
-                    @if (filled($formation->subtitle) || filled($excerpt))
+                    @if (filled($formation->localized('subtitle')) || filled($excerpt))
                         <p class="mt-5 max-w-2xl text-base leading-7 text-zinc-600 dark:text-zinc-300 sm:text-lg">
-                            {{ $formation->subtitle ?: $excerpt }}</p>
+                            {{ $formation->localized('subtitle') ?: $excerpt }}</p>
                     @endif
 
                     <div
@@ -195,7 +195,7 @@
                     <div
                         class="relative isolate grid aspect-[1.62] place-items-center overflow-hidden bg-zinc-950 text-white">
                         @if ($coverUrl)
-                            <img src="{{ $coverUrl }}" alt="Illustration de la formation {{ $formation->title }}"
+                            <img src="{{ $coverUrl }}" alt="Illustration de la formation {{ $formation->localized('title') }}"
                                 class="absolute inset-0 -z-20 size-full object-cover opacity-45">
                         @endif
                         <div aria-hidden="true"
@@ -423,16 +423,16 @@
                                             :aria-expanded="openModule === {{ $loop->iteration }}"><span
                                                 class="grid size-10 shrink-0 place-items-center rounded-xl border border-emerald-700/25 bg-emerald-100 font-mono text-xs font-bold text-emerald-800 dark:border-emerald-500/25 dark:bg-emerald-950/60 dark:text-emerald-300">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span><span
                                                 class="min-w-0 flex-1"><strong
-                                                    class="block font-semibold text-zinc-950 dark:text-white">{{ $module->title }}</strong><span
+                                                    class="block font-semibold text-zinc-950 dark:text-white">{{ $module->localized('title') }}</strong><span
                                                     class="mt-1 block text-sm text-zinc-500 dark:text-zinc-400">{{ $moduleContentCount }}
                                                     ressource{{ $moduleContentCount > 1 ? 's' : '' }}</span></span><flux:icon.chevron-down
                                                 class="size-5 shrink-0 text-zinc-500 transition" /></button></h3>
                                     <div x-cloak x-show="openModule === {{ $loop->iteration }}" x-collapse
                                         class="border-t border-zinc-200 dark:border-zinc-800">
-                                        @if (filled($module->description))
+                                        @if (filled($module->localized('description')))
                                             <p
                                                 class="border-b border-zinc-100 bg-zinc-50 px-5 py-4 text-sm leading-6 text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950/50 dark:text-zinc-400">
-                                                {{ strip_tags((string) $module->description) }}</p>
+                                                {{ strip_tags((string) $module->localized('description')) }}</p>
                                         @endif
                                         <ul class="divide-y divide-zinc-100 dark:divide-zinc-800">
                                             @forelse ($moduleVideos as $video)
@@ -448,7 +448,7 @@
                                                 <li wire:key="online-course-project-{{ $project->getKey() }}"
                                                     class="flex items-center gap-3 px-5 py-3.5 text-sm text-zinc-700 dark:text-zinc-300">
                                                     <flux:icon.code-bracket
-                                                        class="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />{{ $project->title }}<span
+                                                        class="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />{{ $project->localized('title') }}<span
                                                         class="ml-auto shrink-0 font-mono text-xs text-zinc-500 dark:text-zinc-400">{{ __('Exercice') }}</span>
                                                 </li>
                                             @endforeach
@@ -464,7 +464,7 @@
                                                 <li
                                                     class="flex items-center gap-3 px-5 py-3.5 text-sm text-zinc-600 dark:text-zinc-400">
                                                     <flux:icon.document-text
-                                                        class="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />{{ $module->title }}<span
+                                                        class="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />{{ $module->localized('title') }}<span
                                                         class="ml-auto shrink-0 font-mono text-xs">{{ __('Module') }}</span>
                                                 </li>
                                             @endif
@@ -683,7 +683,7 @@
                                     class="mt-2 font-semibold text-zinc-950 group-hover:text-emerald-800 dark:text-white dark:group-hover:text-emerald-300">
                                     {{ $related->title }}</h3>
                                 <p class="mt-2 line-clamp-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                                    {{ $related->getPlainTextExcerpt(120) ?: $related->getPlainTextContent(120) }}</p>
+                                    {{ $related->localizedPlainText('excerpt', 120) ?: $related->localizedPlainText('content', 120) }}</p>
                                 <span class="mt-4 flex items-center justify-between text-sm"><span
                                         class="font-mono text-zinc-500 dark:text-zinc-400">{{ $related->chaptersCount() }}
                                         chapitre{{ $related->chaptersCount() > 1 ? 's' : '' }}</span><span
@@ -710,7 +710,7 @@
                 <h2 class="text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">{{ __('Prêt à') }} <span
                         class="text-emerald-700 dark:text-emerald-400">{{ __('commencer ?') }}</span></h2>
                 <p class="mt-3 leading-7 text-zinc-600 dark:text-zinc-400">
-                    {{ filled($formation->subtitle) ? $formation->subtitle : 'Retrouvez le programme et commencez à votre rythme.' }}
+                    {{ filled($formation->localized('subtitle')) ? $formation->localized('subtitle') : 'Retrouvez le programme et commencez à votre rythme.' }}
                 </p>
                 <div class="mt-6 flex flex-wrap gap-3">
                     @if ($canAccessLearningContent)

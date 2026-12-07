@@ -201,7 +201,7 @@ new #[Title('Examens finaux & auto-correction')] #[Layout('layouts::app.sidebar'
                     <select wire:model.live="formationFilter" class="min-h-10 rounded-xl border border-[#cfe3dc] bg-white px-3 text-sm dark:border-[#1a332c] dark:bg-[#09120f]">
                         <option value="all">{{ __('Toutes mes formations') }}</option>
                         @foreach ($formations as $formation)
-                            <option value="{{ $formation->getKey() }}">{{ $formation->title }}</option>
+                            <option value="{{ $formation->getKey() }}">{{ $formation->localized('title') }}</option>
                         @endforeach
                     </select>
                     <flux:input wire:model.live.debounce.250ms="search" icon="magnifying-glass" :placeholder="__('Apprenant ou examen…')" />

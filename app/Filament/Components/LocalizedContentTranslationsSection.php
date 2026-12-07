@@ -64,7 +64,7 @@ class LocalizedContentTranslationsSection
     }
 
     /**
-     * @param  array<string, array{label: string, type: string}>  $fields
+     * @param  array<string, array{label: string, type: string, attachments_disk?: string, attachments_directory?: string}>  $fields
      * @return array<int, TextInput|Textarea|RichEditor|TagsInput>
      */
     private static function makeTranslationFields(array $fields): array
@@ -78,8 +78,17 @@ class LocalizedContentTranslationsSection
             $component = match ($field['type']) {
                 'text' => TextInput::make($path)->label($label)->maxLength(1000),
                 'textarea' => Textarea::make($path)->label($label)->rows(4),
-                'rich_json' => RichEditor::make($path)->label($label)->json()->columnSpanFull(),
-                'rich_html' => RichEditor::make($path)->label($label)->columnSpanFull(),
+                'rich_json' => RichEditor::make($path)
+                    ->label($label)
+                    ->json()
+                    ->fileAttachmentsDisk($field['attachments_disk'] ?? 'public')
+                    ->fileAttachmentsDirectory($field['attachments_directory'] ?? 'localized-content')
+                    ->columnSpanFull(),
+                'rich_html' => RichEditor::make($path)
+                    ->label($label)
+                    ->fileAttachmentsDisk($field['attachments_disk'] ?? 'public')
+                    ->fileAttachmentsDirectory($field['attachments_directory'] ?? 'localized-content')
+                    ->columnSpanFull(),
                 'tags' => TagsInput::make($path)->label($label)->columnSpanFull(),
                 default => null,
             };

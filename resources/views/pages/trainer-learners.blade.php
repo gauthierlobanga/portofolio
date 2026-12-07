@@ -256,7 +256,7 @@ new #[Title('Suivi des apprenants')] #[Layout('layouts::app.sidebar')] class ext
                     <select wire:model.live="formationFilter" class="min-h-11 w-full rounded-lg border border-[#cfe3dc] bg-white px-3 text-sm text-[#10211c] focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 dark:border-[#29463c] dark:bg-[#07110e] dark:text-[#e8f2ef]">
                         <option value="all">{{ __('Toutes les formations') }}</option>
                         @foreach ($formations as $formation)
-                            <option value="{{ $formation->getKey() }}">{{ $formation->title }}</option>
+                            <option value="{{ $formation->getKey() }}">{{ $formation->localized('title') }}</option>
                         @endforeach
                     </select>
                 </label>
@@ -287,7 +287,7 @@ new #[Title('Suivi des apprenants')] #[Layout('layouts::app.sidebar')] class ext
                             <div class="min-w-0">
                                 <h2 class="truncate font-semibold text-[#10211c] dark:text-white">{{ $registration->user->name }}</h2>
                                 <p class="truncate text-sm text-[#60766e] dark:text-[#a5b7b0]">{{ $registration->user->email }}</p>
-                                <p class="mt-1 truncate text-xs text-[#778a83] dark:text-[#8fa49b]">{{ $registration->formation->title }}</p>
+                                <p class="mt-1 truncate text-xs text-[#778a83] dark:text-[#8fa49b]">{{ $registration->formation->localized('title') }}</p>
                             </div>
                         </div>
 
@@ -296,7 +296,7 @@ new #[Title('Suivi des apprenants')] #[Layout('layouts::app.sidebar')] class ext
                                 <span class="font-medium text-[#38564b] dark:text-[#c2d3cc]">{{ __('Progression du parcours') }}</span>
                                 <span class="shrink-0 font-semibold tabular-nums text-[#10211c] dark:text-white">{{ $completedModules }} / {{ $activeModules }} modules · {{ $progressPercent }}%</span>
                             </div>
-                            <div class="mt-2 h-2 overflow-hidden rounded-full bg-[#e5efeb] dark:bg-[#172a23]" role="progressbar" aria-label="Progression de {{ $registration->user->name }} dans {{ $registration->formation->title }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progressPercent }}">
+                            <div class="mt-2 h-2 overflow-hidden rounded-full bg-[#e5efeb] dark:bg-[#172a23]" role="progressbar" aria-label="Progression de {{ $registration->user->name }} dans {{ $registration->formation->localized('title') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progressPercent }}">
                                 <div class="h-full rounded-full bg-emerald-600 transition-[width] duration-300 dark:bg-emerald-400" style="width: {{ $progressPercent }}%"></div>
                             </div>
                             <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#778a83] dark:text-[#8fa49b]">

@@ -125,9 +125,7 @@ new #[Title('Paramètres du profil')] class extends Component {
             $user->public_learning_profile = (bool) $validated['publicLearningProfile'];
         }
 
-        $preferences = is_array($user->getAttributes()['preferences'] ?? null)
-            ? $user->getAttributes()['preferences']
-            : (is_string($user->getAttributes()['preferences'] ?? null) ? (json_decode($user->getAttributes()['preferences'], true) ?: []) : []);
+        $preferences = is_array($user->getAttributes()['preferences'] ?? null) ? $user->getAttributes()['preferences'] : (is_string($user->getAttributes()['preferences'] ?? null) ? (json_decode($user->getAttributes()['preferences'], true) ?: []) : []);
         $preferences[UserPreferences::KEY_EMAIL_FREQUENCY] = $validated['emailFrequency'];
         $careerGoal = trim((string) ($validated['careerGoal'] ?? ''));
         if ($careerGoal !== '') {
@@ -245,7 +243,8 @@ new #[Title('Paramètres du profil')] class extends Component {
         </div>
         @if ($this->isTrainer)
             {{-- Fiche formateur : titre, bio et réseaux sociaux --}}
-            <div class="space-y-4 rounded-xl border border-zinc-200/45 bg-zinc-50/40 p-4 dark:border-zinc-800/45 dark:bg-zinc-900/30">
+            <div
+                class="space-y-4 rounded-xl border border-zinc-200/45 bg-zinc-50/40 p-4 dark:border-zinc-800/45 dark:bg-zinc-900/30">
                 <div class="flex items-center justify-between gap-2">
                     <div>
                         <h3 class="text-sm font-semibold text-zinc-900 dark:text-white">
@@ -267,7 +266,8 @@ new #[Title('Paramètres du profil')] class extends Component {
                 </flux:field>
 
                 <div class="grid gap-4 sm:grid-cols-2">
-                    <flux:input wire:model="githubUrl" label="GitHub" type="url" placeholder="https://github.com/..." />
+                    <flux:input wire:model="githubUrl" label="GitHub" type="url"
+                        placeholder="https://github.com/..." />
                     <flux:input wire:model="linkedinUrl" label="LinkedIn" type="url"
                         placeholder="https://linkedin.com/in/..." />
                     <flux:input wire:model="xUrl" label="X / Twitter" type="url" placeholder="https://x.com/..." />
@@ -282,13 +282,14 @@ new #[Title('Paramètres du profil')] class extends Component {
             class="space-y-4 rounded-xl border border-zinc-200/45 bg-zinc-50/40 p-4 dark:border-zinc-800/45 dark:bg-zinc-900/30">
             <div class="flex items-center justify-between gap-2">
                 <h3 class="text-sm font-semibold text-zinc-900 dark:text-white">
-                    {{ $this->isTrainer ? __('Préférences de suivi & notifications') : __('Espace Apprenant & Notifications') }}</h3>
-                @if (! $this->isTrainer)
+                    {{ $this->isTrainer ? __('Préférences de suivi & notifications') : __('Espace Apprenant & Notifications') }}
+                </h3>
+                @if (!$this->isTrainer)
                     <flux:badge color="sky" size="sm">{{ __('Apprenant') }}</flux:badge>
                 @endif
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
-                @if (! $this->isTrainer)
+                @if (!$this->isTrainer)
                     <flux:input wire:model="careerGoal" :label="__('Objectif principal d’apprentissage')" type="text"
                         :placeholder="__('Ex : Devenir développeur Full-Stack Laravel')" />
                 @endif
@@ -303,7 +304,7 @@ new #[Title('Paramètres du profil')] class extends Component {
                     </select>
                 </flux:field>
             </div>
-            @if (! $this->isTrainer)
+            @if (!$this->isTrainer)
                 <flux:checkbox wire:model="publicLearningProfile"
                     :label="__('Afficher mon profil d’apprentissage dans la communauté')" />
                 <p class="pl-7 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
@@ -327,7 +328,7 @@ new #[Title('Paramètres du profil')] class extends Component {
                     </flux:text>
 
                     @if (session('status') === 'verification-link-sent')
-                        <flux:text class="mt-2 font-medium !text-emerald-600 dark:!text-emerald-400">
+                        <flux:text class="mt-2 font-medium text-emerald-600! dark:text-emerald-400!">
                             {{ __('Un nouveau lien de vérification vient de vous être envoyé.') }}
                         </flux:text>
                     @endif

@@ -316,7 +316,8 @@ new #[Layout('layouts::main')] class extends Component {
                                     @if ($isSafeSocialUrl)
                                         <li x-ref="{{ $social['ref'] }}"
                                             class="group relative flex flex-col items-center">
-                                            <a href="{{ $social['url'] }}" target="_blank" rel="noopener noreferrer"
+                                            <a href="{{ $social['url'] }}"
+                                                @if ($socialScheme !== 'mailto') target="_blank" rel="noopener noreferrer" @endif
                                                 class="flex h-10 w-10 items-center justify-center rounded-md border border-transparent text-zinc-600 transition-colors hover:border-zinc-300 hover:bg-white dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/50 {{ $social['color'] }}"
                                                 aria-label="{{ $social['label'] }}">
                                                 <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
@@ -428,10 +429,8 @@ new #[Layout('layouts::main')] class extends Component {
         <div
             class="mx-auto flex max-w-8xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-5 py-5 text-sm font-semibold text-slate-600 sm:justify-between sm:px-8 lg:px-14 dark:text-slate-300">
             <span
-                class="font-mono text-2xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">{{ __('Ma
-                                stack') }}</span>
-            <span>{{ __('Laravel') }}</span><span>{{ __('Livewire') }}</span><span>{{ __('Alpine.js') }}</span><span>{{ __('Tailwind
-                            CSS') }}</span><span>{{ __('React') }}</span><span>{{ __('Inertia.js') }}</span>
+                class="font-mono text-2xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">{{ __('Ma stack') }}</span>
+            <span>{{ __('Laravel') }}</span><span>{{ __('Livewire') }}</span><span>{{ __('Alpine.js') }}</span><span>{{ __('Tailwind CSS') }}</span><span>{{ __('React') }}</span><span>{{ __('Inertia.js') }}</span>
         </div>
     </div>
 

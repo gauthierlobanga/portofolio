@@ -142,7 +142,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                 $done = $mods->filter(fn ($m) => $m->userProgress->first()?->status === 'completed')->count();
 
                 return [
-                    'name' => \Illuminate\Support\Str::limit($formation->title, 22),
+                    'name' => \Illuminate\Support\Str::limit($formation->localized('title'), 22),
                     'total' => $total,
                     'done' => $done,
                     'pct' => $total > 0 ? round(($done / $total) * 100) : 0,
@@ -794,7 +794,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                 {{-- Cover thumbnail --}}
                                 @if ($formation->thumb_url)
                                     <div class="hidden shrink-0 sm:block">
-                                        <img src="{{ $formation->thumb_url }}" alt="{{ $formation->title }}"
+                                        <img src="{{ $formation->thumb_url }}" alt="{{ $formation->localized('title') }}"
                                             class="size-16 rounded-xl border border-zinc-100 object-cover dark:border-zinc-800">
                                     </div>
                                 @else
@@ -819,12 +819,12 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                     <h2 class="mt-1.5 text-base font-semibold text-zinc-900 dark:text-white">
                                         <a href="{{ route('formations.show', $formation) }}" wire:navigate
                                             class="transition hover:text-emerald-600 dark:hover:text-emerald-400">
-                                            {{ $formation->title }}
+                                            {{ $formation->localized('title') }}
                                         </a>
                                     </h2>
-                                    @if ($formation->subtitle)
+                                    @if ($formation->localized('subtitle'))
                                         <p class="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400 line-clamp-1">
-                                            {{ $formation->subtitle }}
+                                            {{ $formation->localized('subtitle') }}
                                         </p>
                                     @endif
                                 </div>
@@ -953,17 +953,17 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                         @endif
 
                         {{-- Accès en ligne (badge si online) --}}
-                        @if ($formation->location && str_contains(strtolower($formation->location), 'en ligne'))
+                        @if ($formation->localized('location') && str_contains(strtolower($formation->localized('location')), 'en ligne'))
                             <div
                                 class="mt-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-300">
                                 <flux:icon.signal class="size-3.5" />
                                 {{ __('Accès en ligne disponible') }}
                             </div>
-                        @elseif ($formation->location)
+                        @elseif ($formation->localized('location'))
                             <div
                                 class="mt-3 inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-medium text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400">
                                 <flux:icon.map-pin class="size-3.5" />
-                                {{ $formation->location }}
+                                {{ $formation->localized('location') }}
                             </div>
                         @endif
                     </div>

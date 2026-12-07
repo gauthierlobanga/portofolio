@@ -204,14 +204,14 @@ new #[Title('Examen final')] #[Layout('layouts::app.sidebar')] class extends Com
         <nav class="flex flex-wrap items-center gap-2 text-sm text-[#71877f] dark:text-[#8aa39c]" aria-label="{{ __('Fil d’Ariane') }}">
             <a href="{{ route('formations.suivi') }}" wire:navigate class="hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Mes formations') }}</a>
             <flux:icon.chevron-right class="size-4" />
-            <a href="{{ route('formations.learn', $formation) }}" wire:navigate class="hover:text-emerald-700 dark:hover:text-emerald-300">{{ $formation->title }}</a>
+            <a href="{{ route('formations.learn', $formation) }}" wire:navigate class="hover:text-emerald-700 dark:hover:text-emerald-300">{{ $formation->localized('title') }}</a>
             <flux:icon.chevron-right class="size-4" />
             <span aria-current="page">{{ __('Examen final') }}</span>
         </nav>
 
         <header class="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.15em] text-emerald-700 dark:text-emerald-300">{{ $formation->title }}</p>
+                <p class="text-xs font-semibold uppercase tracking-[0.15em] text-emerald-700 dark:text-emerald-300">{{ $formation->localized('title') }}</p>
                 <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Examen final : {{ $assessment->title }}</h1>
                 <p class="mt-3 max-w-2xl text-sm leading-6 text-[#587068] dark:text-[#8aa39c]">{{ __('Validez vos acquis et obtenez votre attestation de réussite.') }}</p>
             </div>

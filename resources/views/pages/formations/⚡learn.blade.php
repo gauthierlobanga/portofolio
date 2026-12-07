@@ -381,7 +381,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                 </a>
                 <div class="min-w-0">
                     <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">{{ __('Espace d’apprentissage') }}</p>
-                    <p class="truncate text-sm font-semibold text-slate-900 dark:text-white">{{ $formation->title }}</p>
+                    <p class="truncate text-sm font-semibold text-slate-900 dark:text-white">{{ $formation->localized('title') }}</p>
                 </div>
             </div>
             <div class="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -406,7 +406,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                 <p class="text-xs font-semibold uppercase tracking-[0.13em] text-emerald-700 dark:text-emerald-300">{{ __('Formation') }}</p>
                 <h1 class="mt-1.5 text-lg font-semibold tracking-tight text-slate-950 dark:text-white">{{ __('Contenu du cours') }}</h1>
                 <div class="mt-5 flex items-end justify-between gap-3">
-                    <div><p class="text-sm font-medium text-slate-700 dark:text-zinc-300">{{ $completedModuleCount }} sur {{ $moduleCount }} leçons terminées</p><p class="mt-1 text-xs text-slate-500 dark:text-zinc-400">{{ $formation->title }}</p></div>
+                    <div><p class="text-sm font-medium text-slate-700 dark:text-zinc-300">{{ $completedModuleCount }} sur {{ $moduleCount }} leçons terminées</p><p class="mt-1 text-xs text-slate-500 dark:text-zinc-400">{{ $formation->localized('title') }}</p></div>
                     <span class="text-sm font-semibold tabular-nums text-emerald-800 dark:text-emerald-300">{{ $progressPercent }} %</span>
                 </div>
                 <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800" role="progressbar" aria-label="{{ __('Progression de la formation') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progressPercent }}">
@@ -428,12 +428,12 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                                 @if ($isCompleted)<flux:icon.check class="size-4" />@elseif ($isLocked)<flux:icon.lock-closed class="size-4" />@else<span class="text-xs font-semibold tabular-nums">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>@endif
                             </span>
                             <span class="min-w-0 flex-1">
-                                <span class="block text-sm font-semibold leading-5 text-slate-900 dark:text-white">{{ $module->title }}</span>
+                                <span class="block text-sm font-semibold leading-5 text-slate-900 dark:text-white">{{ $module->localized('title') }}</span>
                                 <span class="mt-1 block text-xs font-medium {{ $isCompleted ? 'text-emerald-700 dark:text-emerald-300' : ($isLocked ? 'text-slate-500 dark:text-zinc-400' : 'text-slate-500 dark:text-zinc-400') }}">
                                     {{ $isCompleted ? 'Module terminé' : ($isLocked ? 'Prérequis à terminer' : ($module->projects->isNotEmpty() ? $module->projects->count().' atelier'.($module->projects->count() > 1 ? 's' : '').' pratique'.($module->projects->count() > 1 ? 's' : '') : 'Leçon guidée')) }}
                                 </span>
                                 @if ($moduleProject)
-                                    <span class="mt-2 block text-xs leading-5 text-slate-600 dark:text-zinc-400">{{ $moduleProject->title }}</span>
+                                    <span class="mt-2 block text-xs leading-5 text-slate-600 dark:text-zinc-400">{{ $moduleProject->localized('title') }}</span>
                                 @endif
                             </span>
                         </button>
@@ -562,8 +562,8 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                                 <div class="mt-4 divide-y divide-slate-200 border-y border-slate-200 dark:divide-zinc-800 dark:border-zinc-800">
                                     @foreach ($selectedModule->projects as $project)
                                         <article wire:key="learning-project-{{ $project->getKey() }}" class="py-5" x-data="{ openSubmission: false }">
-                                            <div class="flex flex-wrap items-start justify-between gap-3"><h4 class="font-semibold text-slate-950 dark:text-white">{{ $project->title }}</h4><div class="flex flex-wrap gap-1.5">@if ($project->deadline_days)<span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-zinc-800 dark:text-zinc-300">{{ $project->deadline_days }} j</span>@endif @if ($project->points)<span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-zinc-800 dark:text-zinc-300">{{ $project->points }} pts</span>@endif @if ($project->is_mandatory)<span class="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">{{ __('Obligatoire') }}</span>@endif</div></div>
-                                            @if (filled($project->description))<p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600 dark:text-zinc-400">{{ $project->description }}</p>@endif
+                                            <div class="flex flex-wrap items-start justify-between gap-3"><h4 class="font-semibold text-slate-950 dark:text-white">{{ $project->localized('title') }}</h4><div class="flex flex-wrap gap-1.5">@if ($project->deadline_days)<span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-zinc-800 dark:text-zinc-300">{{ $project->deadline_days }} j</span>@endif @if ($project->points)<span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-zinc-800 dark:text-zinc-300">{{ $project->points }} pts</span>@endif @if ($project->is_mandatory)<span class="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">{{ __('Obligatoire') }}</span>@endif</div></div>
+                                            @if (filled($project->localized('description')))<p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600 dark:text-zinc-400">{{ $project->localized('description') }}</p>@endif
                                             <a href="{{ route('formations.projects.show', ['formation' => $formation->slug, 'project' => $project->slug]) }}" wire:navigate class="mt-3 inline-flex min-h-9 items-center gap-2 rounded-lg text-sm font-semibold text-emerald-800 hover:text-emerald-700 dark:text-emerald-300 dark:hover:text-emerald-200">{{ __('Consulter l’énoncé complet') }} <flux:icon.arrow-right class="size-4" /></a>
                                             <button type="button" x-on:click="openSubmission = ! openSubmission" x-bind:aria-expanded="openSubmission.toString()" class="mt-3 inline-flex min-h-9 items-center gap-2 rounded-lg text-sm font-semibold text-emerald-800 hover:text-emerald-700 dark:text-emerald-300 dark:hover:text-emerald-200">
                                                 <flux:icon.arrow-up-tray class="size-4" /> <span x-text="openSubmission ? 'Fermer la remise' : 'Remettre mon projet'">{{ __('Remettre mon projet') }}</span>

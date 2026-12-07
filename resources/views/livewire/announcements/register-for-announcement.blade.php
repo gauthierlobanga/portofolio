@@ -35,11 +35,11 @@
                     </div>
 
                     <h1 class="max-w-4xl text-balance text-4xl font-bold leading-[1.08] tracking-tight text-[#0d2219] dark:text-white sm:text-5xl xl:text-6xl">
-                        {{ $announcement->title }}
+                        {{ $announcement->localized('title') }}
                     </h1>
 
                     <p class="max-w-2xl whitespace-pre-line text-base leading-7 text-[#40594d] dark:text-zinc-300 sm:text-lg">
-                        {{ $announcement->message }}
+                        {{ $announcement->localized('message') }}
                     </p>
                 </div>
 
@@ -56,8 +56,8 @@
                             </p>
                             <p class="mt-0.5 text-xs text-emerald-100/75">
                                 {{ $participantLabels[$participantType] ?? __('Participant') }}
-                                @if (filled($announcement->event_location))
-                                    · {{ $announcement->event_location }}
+                                @if (filled($announcement->localized('event_location')))
+                                    · {{ $announcement->localized('event_location') }}
                                 @endif
                             </p>
                         </div>
@@ -217,7 +217,7 @@
                     @if ($requiresPayment)
                         <div class="mt-5 rounded-2xl border border-amber-500/30 bg-amber-50/70 p-4 dark:border-amber-400/20 dark:bg-amber-950/25">
                             <p class="text-xs font-bold uppercase tracking-wider text-amber-900 dark:text-amber-300">{{ __('Consignes de règlement') }}</p>
-                            <p class="mt-1.5 whitespace-pre-line text-sm leading-6 text-[#3f3112] dark:text-amber-100/90">{{ $announcement->payment_instructions }}</p>
+                            <p class="mt-1.5 whitespace-pre-line text-sm leading-6 text-[#3f3112] dark:text-amber-100/90">{{ $announcement->localized('payment_instructions') }}</p>
                         </div>
                     @endif
 

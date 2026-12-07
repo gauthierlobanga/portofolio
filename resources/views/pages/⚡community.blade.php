@@ -396,7 +396,7 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
                                     </div>
                                 </div>
 
-                                <h3 class="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">{{ $post->title }}</h3>
+                                <h3 class="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">{{ $post->localized('title') }}</h3>
                                 <p class="mt-2 whitespace-pre-line text-sm leading-6 text-zinc-700 dark:text-[#c5d5ce]">{{ $post->body }}</p>
 
                                 @if (is_array($post->tags) && $post->tags !== [])
@@ -478,7 +478,7 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
                         @forelse ($this->formations as $formation)
                             <a wire:key="community-formation-{{ $formation->getKey() }}" href="{{ route('formations.show', $formation->slug) }}" wire:navigate class="group flex items-start gap-4 rounded-2xl border border-zinc-200 p-4 transition hover:border-emerald-500/60 hover:bg-emerald-50/40 dark:border-[#23332c] dark:hover:border-emerald-500/40 dark:hover:bg-emerald-950/20">
                                 <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-50 font-mono text-lg text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300" aria-hidden="true">↗</span>
-                                <span class="min-w-0"><span class="block font-semibold text-zinc-900 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">{{ $formation->title }}</span><span class="mt-1 block text-sm text-zinc-600 dark:text-[#91a69d]">{{ $formation->delivery_mode_label }}{{ filled($formation->subtitle) ? ' · '.$formation->subtitle : '' }}</span></span>
+                                <span class="min-w-0"><span class="block font-semibold text-zinc-900 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">{{ $formation->localized('title') }}</span><span class="mt-1 block text-sm text-zinc-600 dark:text-[#91a69d]">{{ $formation->delivery_mode_label }}{{ filled($formation->localized('subtitle')) ? ' · '.$formation->localized('subtitle') : '' }}</span></span>
                             </a>
                         @empty
                             <div class="rounded-2xl border border-dashed border-zinc-300 p-5 text-sm text-zinc-600 dark:border-[#31443b] dark:text-[#91a69d] sm:col-span-2">{{ __('Aucune formation publiée pour le moment. Revenez bientôt découvrir les prochains espaces d’échange.') }}</div>

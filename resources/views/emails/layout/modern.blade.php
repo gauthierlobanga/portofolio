@@ -58,7 +58,7 @@
                                                     <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;height:100%;background:#ffffff;border:1px solid #dfe9e3;border-radius:12px;">
                                                         <tr>
                                                             <td style="padding:15px 16px;">
-                                                                <p style="margin:0 0 6px;color:#142c22;font-size:15px;line-height:1.4;font-weight:700;">{{ $service->title }}</p>
+                                                                <p style="margin:0 0 6px;color:#142c22;font-size:15px;line-height:1.4;font-weight:700;">{{ $service->localized('title') }}</p>
                                                                 <p style="margin:0 0 10px;color:#60766b;font-size:13px;line-height:1.55;">{{ \Illuminate\Support\Str::limit($service->short_excerpt, 105) }}</p>
                                                                 <a href="{{ route('services.show', $service->slug) }}" style="color:#087653;font-size:13px;font-weight:700;text-decoration:none;">Découvrir le service&nbsp;→</a>
                                                             </td>
@@ -85,8 +85,8 @@
                                                                 @if ($post->categories->isNotEmpty())
                                                                     <p style="margin:0 0 7px;color:#087653;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;">{{ $post->categories->first()->nom }}</p>
                                                                 @endif
-                                                                <p style="margin:0 0 7px;color:#142c22;font-size:15px;line-height:1.4;font-weight:700;">{{ $post->title }}</p>
-                                                                <p style="margin:0 0 10px;color:#60766b;font-size:13px;line-height:1.55;">{{ \Illuminate\Support\Str::limit($post->getPlainTextContent(115), 105) }}</p>
+                                                                <p style="margin:0 0 7px;color:#142c22;font-size:15px;line-height:1.4;font-weight:700;">{{ $post->localized('title') }}</p>
+                                                                <p style="margin:0 0 10px;color:#60766b;font-size:13px;line-height:1.55;">{{ \Illuminate\Support\Str::limit($post->localizedPlainText('content', 115), 105) }}</p>
                                                                 <a href="{{ route('posts.show', $post->slug) }}" style="color:#087653;font-size:13px;font-weight:700;text-decoration:none;">Lire l’article&nbsp;→</a>
                                                             </td>
                                                         </tr>

@@ -103,8 +103,8 @@ new #[Title('Mes favoris')] #[Layout('layouts::app.sidebar')] class extends Comp
             return [
                 'id' => (string) $formation->getKey(),
                 'type' => 'formation',
-                'title' => $formation->title,
-                'description' => $formation->getPlainTextExcerpt(150) ?: ($formation->subtitle ?? 'Retrouvez cette formation dans votre espace apprenant.'),
+                'title' => $formation->localized('title'),
+                'description' => $formation->localizedPlainText('excerpt', 150) ?: $formation->localizedPlainText('content', 150) ?: ($formation->localized('subtitle') ?? __('Retrouvez cette formation dans votre espace apprenant.')),
                 'image' => $formation->cover_url,
                 'url' => route('formations.show', $formation),
                 'category' => $formation->category?->name ?? $formation->category?->title ?? 'Formation',
@@ -124,8 +124,8 @@ new #[Title('Mes favoris')] #[Layout('layouts::app.sidebar')] class extends Comp
             return [
                 'id' => (string) $post->getKey(),
                 'type' => 'article',
-                'title' => $post->title,
-                'description' => $post->getPlainTextContent(150),
+                'title' => $post->localized('title'),
+                'description' => $post->localizedPlainText('excerpt', 150) ?: $post->localizedPlainText('content', 150),
                 'image' => $post->getFeaturedImageUrl('card'),
                 'url' => route('posts.show', $post),
                 'category' => $post->categories->first()?->nom ?? 'Article',
@@ -148,8 +148,8 @@ new #[Title('Mes favoris')] #[Layout('layouts::app.sidebar')] class extends Comp
             return [
                 'id' => (string) $project->getKey(),
                 'type' => 'project',
-                'title' => $project->title,
-                'description' => $project->getPlainTextContent(150),
+                'title' => $project->localized('title'),
+                'description' => $project->localizedPlainText('excerpt', 150) ?: $project->localizedPlainText('content', 150),
                 'image' => $project->getFirstMediaUrl('cover', 'card') ?: null,
                 'url' => route('projects.show', $project),
                 'category' => match ($project->status) {

@@ -257,9 +257,9 @@ new #[Title('Mes événements')] #[Layout('layouts::app.sidebar')] class extends
                             </div>
                             <div class="mt-4 grid min-w-0 gap-4 2xl:grid-cols-[minmax(0,1fr)_auto] 2xl:items-start">
                                 <div class="min-w-0">
-                                    <h2 class="break-words text-lg font-semibold tracking-tight sm:text-xl lg:text-2xl">{{ $announcement->title }}</h2>
-                                    @if (filled($announcement->message))
-                                        <p class="mt-2 max-w-3xl whitespace-pre-line break-words text-sm leading-6 text-[#587068] dark:text-[#a6b9b1]">{{ $announcement->message }}</p>
+                                    <h2 class="break-words text-lg font-semibold tracking-tight sm:text-xl lg:text-2xl">{{ $announcement->localized('title') }}</h2>
+                                    @if (filled($announcement->localized('message')))
+                                        <p class="mt-2 max-w-3xl whitespace-pre-line break-words text-sm leading-6 text-[#587068] dark:text-[#a6b9b1]">{{ $announcement->localized('message') }}</p>
                                     @endif
                                 </div>
                                 @if ($hasConfirmedAccess && filled($announcement->action_url))

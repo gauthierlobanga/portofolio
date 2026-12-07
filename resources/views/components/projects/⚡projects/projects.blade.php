@@ -25,13 +25,13 @@
                     class="group relative flex h-full flex-col border border-zinc-200/60 bg-white transition-colors duration-300 ease-out
                           hover:border-emerald-300/80
                           dark:border-zinc-800/70 dark:bg-zinc-900 dark:hover:border-emerald-700/80"
-                    wire:key="project-{{ $project->id }}" aria-label="{{ $project->title }}">
+                    wire:key="project-{{ $project->id }}" aria-label="{{ $project->localized('title') }}">
 
                     <div
                         class="relative overflow-hidden border-b border-zinc-200/50 dark:border-zinc-800/60">
                         @if ($project->hasMedia('cover'))
                             <img loading="eager" decoding="async" src="{{ $project->getFirstMediaUrl('cover', 'card') }}"
-                                alt="{{ $project->title }}"
+                                alt="{{ $project->localized('title') }}"
                                 class="aspect-video w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
                                 loading="eager" />
                         @else
@@ -62,12 +62,12 @@
                             </div>
                             <p
                                 class="line-clamp-1 font-outfit font-medium text-zinc-900 transition-colors duration-300 group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-400">
-                                {{ $project->title }}
+                                {{ $project->localized('title') }}
                             </p>
                         </div>
 
                         <p class="line-clamp-2 text-sm text-zinc-500 dark:text-zinc-400">
-                            {{ $project->getPlainTextContent(120) }}
+                            {{ $project->localizedPlainText('excerpt', 120) ?: $project->localizedPlainText('content', 120) }}
                         </p>
 
                         <div class="mt-5 flex items-center justify-between gap-3">

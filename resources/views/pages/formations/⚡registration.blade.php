@@ -375,7 +375,7 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
                     <h2 class="text-lg font-semibold">{{ __('Récapitulatif') }}</h2>
                     <div class="mt-5 flex gap-4 border-b border-zinc-200 pb-5 dark:border-zinc-800">
                         <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"><flux:icon.academic-cap class="size-6" /></span>
-                        <div class="min-w-0"><p class="font-semibold">{{ $formation->title }}</p><p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ __($formation->delivery_mode_label) }}</p></div>
+                        <div class="min-w-0"><p class="font-semibold">{{ $formation->localized('title') }}</p><p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ __($formation->delivery_mode_label) }}</p></div>
                     </div>
 
                     @if ((float) ($formation->price ?? 0) > 0)

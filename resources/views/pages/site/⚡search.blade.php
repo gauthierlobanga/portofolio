@@ -112,7 +112,7 @@ new #[Layout('layouts::main')] class extends Component {
                     ->get(['id', 'title', 'slug'])
                     ->map(
                         fn(Post $post): object => (object) [
-                            'title' => $post->title,
+                            'title' => $post->localized('title'),
                             'url' => route('posts.show', $post->slug),
                             'image' => $post->getFirstMediaUrl('featured_image', 'thumb') ?: ($post->getFirstMediaUrl('cover', 'thumb') ?: null),
                         ],
@@ -123,7 +123,7 @@ new #[Layout('layouts::main')] class extends Component {
                     ->get(['id', 'title', 'slug'])
                     ->map(
                         fn(Project $project): object => (object) [
-                            'title' => $project->title,
+                            'title' => $project->localized('title'),
                             'url' => route('projects.show', $project),
                             'image' => $project->getFirstMediaUrl('cover', 'card') ?: null,
                         ],
@@ -134,7 +134,7 @@ new #[Layout('layouts::main')] class extends Component {
                     ->get(['id', 'title', 'slug'])
                     ->map(
                         fn(Service $service): object => (object) [
-                            'title' => $service->title,
+                            'title' => $service->localized('title'),
                             'url' => route('services.show', $service),
                             'image' => $service->getFirstMediaUrl('service_icon') ?: ($service->getFirstMediaUrl('image') ?: null),
                         ],
@@ -145,7 +145,7 @@ new #[Layout('layouts::main')] class extends Component {
                     ->get(['id', 'title', 'slug'])
                     ->map(
                         fn(Formation $formation): object => (object) [
-                            'title' => $formation->title,
+                            'title' => $formation->localized('title'),
                             'url' => route('formations.show', $formation),
                             'image' => $formation->getFirstMediaUrl('cover', 'thumb') ?: ($formation->getFirstMediaUrl('image') ?: null),
                         ],
@@ -305,13 +305,11 @@ new #[Layout('layouts::main')] class extends Component {
                     </p>
                     <h1
                         class="mt-5 text-pretty text-4xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-5xl lg:text-6xl">
-                        {{ __('Trouvez le bon contenu') }} <span class="block text-emerald-700 dark:text-emerald-400">{{ __('sur
-                            GauDev.') }}</span>
+                        {{ __('Trouvez le bon contenu') }} <span class="block text-emerald-700 dark:text-emerald-400">{{ __('sur GauDev.') }}</span>
                     </h1>
                     <p
                         class="mt-5 max-w-2xl text-base leading-7 text-zinc-600 dark:text-zinc-300 sm:text-lg sm:leading-8">
-                        {{ __('Articles, projets, formations et expertises : explorez tous les contenus de GauDev depuis une seule
-                        recherche.') }}
+                        {{ __('Articles, projets, formations et expertises : explorez tous les contenus de GauDev depuis une seule recherche.') }}
                     </p>
                 </div>
 
@@ -469,8 +467,7 @@ new #[Layout('layouts::main')] class extends Component {
                                             <h3 id="search-{{ $group }}"
                                                 class="truncate text-lg font-semibold text-zinc-900 dark:text-white">
                                                 {{ $details['label'] }}</h3>
-                                            <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{{ __('Contenus
-                                                correspondants') }}</p>
+                                            <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{{ __('Contenus correspondants') }}</p>
                                         </div>
                                     </div>
                                     <span
@@ -534,11 +531,9 @@ new #[Layout('layouts::main')] class extends Component {
                         </svg>
                     </span>
                     <h3 class="mt-4 text-lg font-semibold">{{ __('Aucun résultat pour cette recherche') }}</h3>
-                    <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{{ __('Essayez un autre mot-clé ou une
-                        formulation plus courte.') }}</p>
+                    <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{{ __('Essayez un autre mot-clé ou une formulation plus courte.') }}</p>
                     <button type="button" wire:click="$set('query', '')"
-                        class="mt-5 inline-flex min-h-10 items-center justify-center rounded-xl border border-zinc-200 px-4 text-sm font-semibold text-zinc-700 transition hover:border-emerald-300 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-zinc-700 dark:text-zinc-200 dark:hover:border-emerald-800 dark:hover:text-emerald-200">{{ __('Effacer
-                        la recherche') }}</button>
+                        class="mt-5 inline-flex min-h-10 items-center justify-center rounded-xl border border-zinc-200 px-4 text-sm font-semibold text-zinc-700 transition hover:border-emerald-300 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-zinc-700 dark:text-zinc-200 dark:hover:border-emerald-800 dark:hover:text-emerald-200">{{ __('Effacer la recherche') }}</button>
                 </div>
             @endif
 
@@ -550,8 +545,7 @@ new #[Layout('layouts::main')] class extends Component {
                         <p
                             class="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">
                             {{ __('Recherche avancée') }}</p>
-                        <h3 id="semantic-search-title" class="mt-2 text-xl font-semibold tracking-tight">{{ __('Chercher par
-                            intention et par sens') }}</h3>
+                        <h3 id="semantic-search-title" class="mt-2 text-xl font-semibold tracking-tight">{{ __('Chercher par intention et par sens') }}</h3>
                         <p class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">{{ __('Explorez nos articles, projets et formations par thématique ou formulation naturelle pour trouver plus vite le contenu adapté à votre besoin.') }}</p>
                     </div>
                     <button type="button" wire:click="runSemanticSearch" wire:loading.attr="disabled"
@@ -601,8 +595,7 @@ new #[Layout('layouts::main')] class extends Component {
                             class="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
                             {{ __('Vous pouvez rechercher dans') }}</h2>
                     </div>
-                    <p class="max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ __('Un seul mot-clé suffit pour
-                        explorer les contenus et trouver la bonne piste.') }}</p>
+                    <p class="max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ __('Un seul mot-clé suffit pour explorer les contenus et trouver la bonne piste.') }}</p>
                 </div>
 
                 <div class="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
