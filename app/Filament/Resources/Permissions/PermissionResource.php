@@ -2,26 +2,33 @@
 
 namespace App\Filament\Resources\Permissions;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\Permissions\Pages\CreatePermission;
 use App\Filament\Resources\Permissions\Pages\EditPermission;
 use App\Filament\Resources\Permissions\Pages\ListPermissions;
 use App\Filament\Resources\Permissions\Schemas\PermissionForm;
 use App\Filament\Resources\Permissions\Tables\PermissionsTable;
 use App\Models\Permission;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class PermissionResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Autorisations';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Security;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
+
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $modelLabel = 'autorisation';
+
+    protected static ?string $pluralModelLabel = 'autorisations';
+
     protected static ?string $model = Permission::class;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Security';
 
     protected static ?string $recordTitleAttribute = 'name';
 

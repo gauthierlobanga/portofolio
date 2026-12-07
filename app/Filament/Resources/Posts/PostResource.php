@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Posts;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Clusters\Posts\PostsCluster;
 use App\Filament\Resources\Comments\RelationManagers\CommentsRelationManager;
 use App\Filament\Resources\Posts\Pages\CreatePost;
@@ -12,6 +13,7 @@ use App\Filament\Resources\Posts\Tables\PostsTable;
 use App\Models\Post;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
@@ -20,9 +22,19 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class PostResource extends Resource
 {
-    protected static ?string $model = Post::class;
+    protected static ?string $navigationLabel = 'Articles';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Blog;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedNewspaper;
 
     protected static ?int $navigationSort = 1;
+
+    protected static ?string $modelLabel = 'article';
+
+    protected static ?string $pluralModelLabel = 'articles';
+
+    protected static ?string $model = Post::class;
 
     protected static ?string $cluster = PostsCluster::class;
 

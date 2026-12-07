@@ -180,17 +180,22 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
         <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="{{ __('Indicateurs d’apprentissage') }}">
             @php
                 $metrics = [
-                    ['label' => 'Modules terminés', 'value' => $stats['completedModules'].' / '.$stats['totalModules'], 'hint' => $stats['inProgressModules'].' module(s) en cours', 'icon' => 'check-badge', 'classes' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'],
-                    ['label' => 'Taux de complétion', 'value' => $stats['moduleCompletion'].'%', 'hint' => 'Sur vos formations accessibles', 'icon' => 'chart-pie', 'classes' => 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'],
-                    ['label' => 'Score moyen', 'value' => $stats['assessmentAverage'].'%', 'hint' => $stats['passedAssessments'].' évaluation(s) réussie(s)', 'icon' => 'trophy', 'classes' => 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'],
-                    ['label' => 'Demandes en attente', 'value' => $stats['pendingRegistrations'], 'hint' => 'Inscriptions à confirmer', 'icon' => 'clock', 'classes' => 'bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300'],
+                    ['label' => __('Modules terminés'), 'value' => $stats['completedModules'].' / '.$stats['totalModules'], 'badge' => $stats['inProgressModules'].' '.__('en cours'), 'icon' => 'check-badge', 'tone' => 'emerald', 'series' => [0, max(1, (int) $stats['inProgressModules']), max(1, (int) $stats['completedModules'])]],
+                    ['label' => __('Taux de complétion'), 'value' => $stats['moduleCompletion'].'%', 'badge' => __('Progression'), 'icon' => 'chart-pie', 'tone' => 'blue', 'series' => [10, max(15, (int) round($stats['moduleCompletion'] * 0.6)), max(20, (int) $stats['moduleCompletion'])]],
+                    ['label' => __('Score moyen'), 'value' => $stats['assessmentAverage'].'%', 'badge' => $stats['passedAssessments'].' '.__('réussie(s)'), 'icon' => 'trophy', 'tone' => 'amber', 'series' => [15, max(20, (int) round($stats['assessmentAverage'] * 0.7)), max(25, (int) $stats['assessmentAverage'])]],
+                    ['label' => __('Demandes en attente'), 'value' => $stats['pendingRegistrations'], 'badge' => __('À confirmer'), 'icon' => 'clock', 'tone' => 'purple', 'series' => [0, max(1, (int) $stats['pendingRegistrations']), max(0, (int) $stats['pendingRegistrations'])]],
                 ];
             @endphp
             @foreach ($metrics as $metric)
-                <article wire:key="learning-metric-{{ Str::slug($metric['label']) }}" class="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900 sm:p-5">
-                    <div class="flex items-start justify-between gap-3"><div><p class="text-sm font-medium text-zinc-600 dark:text-zinc-400">{{ $metric['label'] }}</p><p class="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $metric['value'] }}</p></div><span class="flex size-10 items-center justify-center rounded-lg {{ $metric['classes'] }}"><flux:icon :name="$metric['icon']" class="size-5" /></span></div>
-                    <p class="mt-3 text-xs text-zinc-500 dark:text-zinc-400">{{ $metric['hint'] }}</p>
-                </article>
+                <x-stat-card
+                    wire:key="learning-metric-{{ Str::slug($metric['label']) }}"
+                    :label="$metric['label']"
+                    :value="$metric['value']"
+                    :badge="$metric['badge']"
+                    :icon="$metric['icon']"
+                    :tone="$metric['tone']"
+                    :series="$metric['series']"
+                />
             @endforeach
         </section>
 
@@ -219,9 +224,9 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
                         <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('État des modules') }}</h2>
                         <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ __('Répartition de votre charge de formation') }}</p>
                         <div class="mt-2 flex flex-wrap items-center gap-3 text-xs text-zinc-600 dark:text-zinc-400">
-                            <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-emerald-500"></span>{{ __('Terminés') }}</span>
-                            <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-amber-500"></span>{{ __('En cours') }}</span>
-                            <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-slate-400"></span>{{ __('À démarrer') }}</span>
+                            <span class="inline-flex items-center gap-1.5"><flux:icon.check-circle class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />{{ __('Terminés') }}</span>
+                            <span class="inline-flex items-center gap-1.5"><flux:icon.play class="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />{{ __('En cours') }}</span>
+                            <span class="inline-flex items-center gap-1.5"><flux:icon.clock class="size-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />{{ __('À démarrer') }}</span>
                         </div>
                     </div>
                     <flux:icon.chart-pie class="size-5 text-blue-600 dark:text-blue-300" />

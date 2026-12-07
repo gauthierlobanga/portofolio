@@ -212,156 +212,364 @@ new #[Layout('layouts::main')] class extends Component
     }
 }; ?>
 
-<section class="min-h-screen overflow-x-clip bg-[#f4faf8] py-10 dark:bg-[#050d0b] sm:py-14">
-    <div class="mx-auto max-w-6xl space-y-8 px-4 sm:px-6 lg:px-8">
-        <header class="rounded-3xl border border-[#cfe3dc] bg-white p-6 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-10">
-            <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                <flux:icon.briefcase class="size-4" /> {{ __('Parcours client & recrutement') }}
-            </span>
-            <h1 class="mt-4 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
-                {{ __('Travaillons ensemble') }}
-            </h1>
-            <p class="mt-3 max-w-2xl text-base leading-7 text-zinc-600 dark:text-zinc-400">
-                {{ __('Configurez votre besoin, obtenez une estimation indicative instantanée et réservez un rendez-vous de cadrage directement avec Gauthier Lobanga.') }}
-            </p>
+<section class="relative isolate min-h-screen overflow-x-clip bg-[#f4faf8] pb-16 pt-8 dark:bg-[#050d0b] sm:pb-24 sm:pt-12" data-no-global-animations>
+    {{-- Ambient background accents --}}
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div class="absolute -top-40 left-1/2 h-[34rem] w-[62rem] -translate-x-1/2 rounded-full bg-gradient-to-br from-emerald-400/20 via-teal-300/10 to-transparent blur-3xl dark:from-emerald-500/15 dark:via-teal-500/5"></div>
+        <div class="absolute inset-0 bg-[radial-gradient(#0f766e14_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_75%_45%_at_50%_0%,#000_60%,transparent_100%)] dark:bg-[radial-gradient(#34d39914_1px,transparent_1px)]"></div>
+    </div>
+
+    <div class="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
+        {{-- Hero Innovant --}}
+        <header class="relative overflow-hidden rounded-3xl border border-[#cfe3dc]/90 bg-white/90 p-6 shadow-[0_24px_70px_-28px_rgba(6,44,31,0.16)] backdrop-blur-xl dark:border-[#1a332c] dark:bg-[#0b1713]/90 sm:p-10">
+            <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-center">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <span class="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-50 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-950/60 dark:text-emerald-300">
+                            <flux:icon.briefcase class="size-4 shrink-0" aria-hidden="true" />
+                            {{ __('Studio & Ingénierie · Disponible') }}
+                        </span>
+                        <span class="rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800/80 dark:text-zinc-300">
+                            {{ __('Réponse sous 24h ouvrées') }}
+                        </span>
+                    </div>
+
+                    <h1 class="mt-5 text-balance text-3xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl lg:text-5xl">
+                        {{ __('Travaillons ensemble') }}
+                        <span class="block bg-gradient-to-r from-emerald-700 via-teal-600 to-cyan-600 bg-clip-text text-transparent dark:from-emerald-400 dark:via-teal-300 dark:to-cyan-300">
+                            {{ __('et bâtissons votre solution sur-mesure.') }}
+                        </span>
+                    </h1>
+
+                    <p class="mt-4 max-w-2xl text-base leading-7 text-zinc-600 dark:text-zinc-300">
+                        {{ __('Configurez l’architecture de votre projet web, SaaS, e-learning ou IA, visualisez une fourchette budgétaire transparente en temps réel et bloquez votre appel de cadrage avec Gauthier Lobanga.') }}
+                    </p>
+
+                    <div class="mt-6 flex flex-wrap gap-2.5 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                        <span class="inline-flex items-center gap-1.5 rounded-xl border border-[#dce9e4] bg-[#f7fbf9] px-3 py-2 dark:border-[#1f3b32] dark:bg-[#08120e]">
+                            <flux:icon.cpu-chip class="size-4 text-emerald-600 dark:text-emerald-400" /> {{ __('Laravel 13 · Livewire 4 · Filament 5') }}
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 rounded-xl border border-[#dce9e4] bg-[#f7fbf9] px-3 py-2 dark:border-[#1f3b32] dark:bg-[#08120e]">
+                            <flux:icon.shield-check class="size-4 text-emerald-600 dark:text-emerald-400" /> {{ __('Tests automatisés & sécurité OWASP') }}
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 rounded-xl border border-[#dce9e4] bg-[#f7fbf9] px-3 py-2 dark:border-[#1f3b32] dark:bg-[#08120e]">
+                            <flux:icon.globe-alt class="size-4 text-emerald-600 dark:text-emerald-400" /> {{ __('RDC & Collaboration internationale') }}
+                        </span>
+                    </div>
+                </div>
+
+                {{-- Mini Blueprint Metrics Preview Card --}}
+                <div class="rounded-2xl border border-[#d6e7e1] bg-gradient-to-br from-[#0b1f18] via-[#0e2920] to-[#081511] p-5 text-white shadow-lg">
+                    <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                        <span class="font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-300">{{ __('Méthode en 4 temps') }}</span>
+                        <flux:icon.sparkles class="size-4 text-emerald-300" />
+                    </div>
+                    <ol class="mt-4 space-y-3 text-xs">
+                        @foreach ([
+                            ['step' => '01', 'title' => __('Configuration interactive'), 'sub' => __('Scope, options & estimation immédiate')],
+                            ['step' => '02', 'title' => __('Appel de cadrage (30 min)'), 'sub' => __('Validation technique & planning')],
+                            ['step' => '03', 'title' => __('Sprints hebdomadaires'), 'sub' => __('Démos continues & accès staging')],
+                            ['step' => '04', 'title' => __('Mise en production & support'), 'sub' => __('Code propriétaire & passation équipe')],
+                        ] as $item)
+                            <li class="flex items-start gap-3">
+                                <span class="grid size-6 shrink-0 place-items-center rounded-lg bg-emerald-400/15 font-mono text-[11px] font-bold text-emerald-300 ring-1 ring-emerald-400/25">
+                                    {{ $item['step'] }}
+                                </span>
+                                <div class="min-w-0">
+                                    <p class="font-semibold text-white">{{ $item['title'] }}</p>
+                                    <p class="text-[11px] text-emerald-100/70">{{ $item['sub'] }}</p>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ol>
+                </div>
+            </div>
         </header>
 
         @if ($submitted)
-            <div class="rounded-3xl border border-emerald-500/30 bg-white p-8 dark:bg-[#0c1815]">
-                <flux:callout variant="success" icon="check-badge" heading="{{ __('Demande enregistrée avec succès') }}">
-                    <flux:callout.text>
-                        {{ __('Référence de suivi :ref — Votre créneau de rendez-vous et votre estimation ont bien été transmis. Vous pouvez suivre cette demande dans l’espace support ou recevoir notre réponse par email.', ['ref' => $submittedReference]) }}
-                    </flux:callout.text>
-                </flux:callout>
-                <div class="mt-6 flex flex-wrap gap-3">
-                    <flux:button :href="route('support')" wire:navigate variant="primary">{{ __('Suivre ma demande') }}</flux:button>
-                    <flux:button wire:click="$set('submitted', false)" variant="outline">{{ __('Configurer un autre projet') }}</flux:button>
+            <div class="overflow-hidden rounded-3xl border border-emerald-500/35 bg-white p-6 shadow-xl dark:bg-[#0c1815] sm:p-10">
+                <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                    <div class="space-y-3">
+                        <span class="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
+                            <flux:icon.check-badge class="size-4" /> {{ __('Dossier confirmé') }}
+                        </span>
+                        <h2 class="text-2xl font-bold text-zinc-950 dark:text-white sm:text-3xl">
+                            {{ __('Votre demande et votre créneau sont enregistrés !') }}
+                        </h2>
+                        <p class="max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-300">
+                            {{ __('Notre équipe a reçu votre estimation détaillée et prépare l’échange pour le créneau choisi. Conservez votre référence de dossier ci-dessous.') }}
+                        </p>
+                    </div>
+                    <div class="shrink-0 rounded-2xl border border-emerald-500/30 bg-emerald-50/70 px-5 py-4 text-center dark:bg-emerald-950/35">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">{{ __('Référence de suivi') }}</p>
+                        <p class="mt-1 font-mono text-xl font-bold text-zinc-950 dark:text-white">{{ $submittedReference }}</p>
+                    </div>
+                </div>
+
+                <dl class="mt-8 grid gap-4 rounded-2xl border border-[#dce9e4] bg-[#f7fbf9] p-5 dark:border-[#1a332c] dark:bg-[#08120e] sm:grid-cols-3">
+                    <div>
+                        <dt class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Solution configurée') }}</dt>
+                        <dd class="mt-1 font-semibold text-zinc-950 dark:text-white">{{ $this->projectTypes[$projectType]['label'] ?? $projectType }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Estimation indicative') }}</dt>
+                        <dd class="mt-1 font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+                            {{ number_format($this->estimate['min_usd'], 0, ',', ' ') }} – {{ number_format($this->estimate['max_usd'], 0, ',', ' ') }} USD (~{{ $this->estimate['estimated_weeks'] }} sem.)
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Rendez-vous souhaité') }}</dt>
+                        <dd class="mt-1 font-semibold text-zinc-950 dark:text-white">{{ $appointmentDate }} · {{ $appointmentSlot }}</dd>
+                    </div>
+                </dl>
+
+                <div class="mt-7 flex flex-wrap gap-3">
+                    <flux:button :href="route('support')" wire:navigate variant="primary" icon="lifebuoy">{{ __('Suivre ma demande') }}</flux:button>
+                    <flux:button wire:click="$set('submitted', false)" variant="outline" icon="arrow-path">{{ __('Configurer un autre projet') }}</flux:button>
                 </div>
             </div>
         @else
-            <form wire:submit="submitInquiry" class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-                <div class="min-w-0 space-y-6 rounded-3xl border border-[#cfe3dc] bg-white p-6 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8">
-                    <div>
-                        <h2 class="text-lg font-semibold text-zinc-950 dark:text-white">{{ __('1. Nature du projet ou de la mission') }}</h2>
-                        <div class="mt-3 grid gap-3 sm:grid-cols-2">
+            <form wire:submit="submitInquiry" class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+                <div class="min-w-0 space-y-6">
+                    {{-- Étape 1 : Type de projet --}}
+                    <section class="rounded-3xl border border-[#cfe3dc] bg-white p-6 shadow-xs dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8" aria-labelledby="step-project-type">
+                        @php
+                            $typeIcons = [
+                                'web_saas' => 'squares-2x2',
+                                'elearning_platform' => 'academic-cap',
+                                'ai_automation' => 'sparkles',
+                                'audit_rescue' => 'wrench-screwdriver',
+                                'tech_recruitment' => 'user-group',
+                            ];
+                        @endphp
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Étape 01') }}</span>
+                                <h2 id="step-project-type" class="mt-1 text-xl font-semibold text-zinc-950 dark:text-white">{{ __('Nature du projet ou de la mission') }}</h2>
+                            </div>
+                            <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                {{ count($this->projectTypes) }} {{ __('formats disponibles') }}
+                            </span>
+                        </div>
+
+                        <div class="mt-5 grid gap-3.5 sm:grid-cols-2">
                             @foreach ($this->projectTypes as $key => $type)
-                                <label wire:key="ptype-{{ $key }}" class="cursor-pointer rounded-2xl border p-4 transition {{ $projectType === $key ? 'border-emerald-600 bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/30' : 'border-zinc-200 hover:border-emerald-400 dark:border-zinc-800' }}">
+                                @php $isSelectedType = $projectType === $key; @endphp
+                                <label wire:key="ptype-{{ $key }}"
+                                    class="group relative flex cursor-pointer flex-col justify-between gap-3 rounded-2xl border p-4 transition-all duration-200 {{ $isSelectedType ? 'border-emerald-600 bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/50 ring-2 ring-emerald-500/20 dark:border-emerald-400 dark:from-emerald-950/45 dark:via-[#0b1713] dark:to-teal-950/25' : 'border-zinc-200/90 bg-white hover:border-emerald-400 hover:bg-emerald-50/25 dark:border-zinc-800 dark:bg-[#08120e] dark:hover:border-emerald-700' }}">
                                     <input type="radio" wire:model.live="projectType" value="{{ $key }}" class="sr-only" />
-                                    <p class="font-semibold text-zinc-950 dark:text-white">{{ $type['label'] }}</p>
-                                    <p class="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">{{ $type['description'] }}</p>
+                                    <div class="flex items-start justify-between gap-3">
+                                        <span class="grid size-10 shrink-0 place-items-center rounded-xl transition {{ $isSelectedType ? 'bg-emerald-600 text-white dark:bg-emerald-400 dark:text-zinc-950' : 'bg-zinc-100 text-zinc-700 group-hover:bg-emerald-100 group-hover:text-emerald-800 dark:bg-zinc-800 dark:text-zinc-300' }}">
+                                            <flux:icon :name="$typeIcons[$key] ?? 'briefcase'" class="size-5" />
+                                        </span>
+                                        <span class="rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold {{ $isSelectedType ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-200' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300' }}">
+                                            {{ __('dès $:min', ['min' => number_format($type['base_min'], 0, ',', ' ')]) }}
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold text-zinc-950 dark:text-white">{{ $type['label'] }}</p>
+                                        <p class="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">{{ $type['description'] }}</p>
+                                    </div>
                                 </label>
                             @endforeach
                         </div>
-                    </div>
+                    </section>
 
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <flux:field>
-                            <flux:label>{{ __('2. Cadence souhaitée') }}</flux:label>
-                            <flux:select wire:model.live="timeline">
-                                @foreach ($this->timelines as $key => $item)
-                                    <option value="{{ $key }}">{{ $item['label'] }}</option>
-                                @endforeach
-                            </flux:select>
-                        </flux:field>
+                    {{-- Étape 2 : Cadence & Modules complémentaires --}}
+                    <section class="rounded-3xl border border-[#cfe3dc] bg-white p-6 shadow-xs dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8" aria-labelledby="step-options">
+                        <span class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Étape 02') }}</span>
+                        <h2 id="step-options" class="mt-1 text-xl font-semibold text-zinc-950 dark:text-white">{{ __('Cadence de livraison & modules clés') }}</h2>
 
-                        <div>
-                            <p class="mb-2 text-sm font-medium text-zinc-800 dark:text-zinc-200">{{ __('Modules complémentaires') }}</p>
-                            <div class="space-y-2">
-                                @foreach ($this->addOnOptions as $key => $option)
-                                    <label wire:key="addon-{{ $key }}" class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
-                                        <input type="checkbox" wire:model.live="selectedOptions" value="{{ $key }}" class="rounded border-zinc-300 text-emerald-600 focus:ring-emerald-500">
-                                        <span>{{ $option['label'] }}</span>
-                                    </label>
-                                @endforeach
+                        <div class="mt-5 space-y-6">
+                            <div>
+                                <p class="mb-2.5 text-sm font-medium text-zinc-800 dark:text-zinc-200">{{ __('Rythme souhaité') }}</p>
+                                <div class="grid gap-2.5 sm:grid-cols-3">
+                                    @foreach ($this->timelines as $key => $item)
+                                        @php $isSelectedTimeline = $timeline === $key; @endphp
+                                        <label wire:key="timeline-{{ $key }}"
+                                            class="flex cursor-pointer items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-sm transition {{ $isSelectedTimeline ? 'border-emerald-600 bg-emerald-50/80 font-semibold text-emerald-950 ring-1 ring-emerald-500/30 dark:border-emerald-400 dark:bg-emerald-950/40 dark:text-emerald-100' : 'border-zinc-200 text-zinc-700 hover:border-emerald-400 dark:border-zinc-800 dark:text-zinc-300' }}">
+                                            <input type="radio" wire:model.live="timeline" value="{{ $key }}" class="sr-only" />
+                                            <span class="min-w-0 truncate">{{ $item['label'] }}</span>
+                                            <span class="shrink-0 font-mono text-[11px] opacity-75">×{{ $item['multiplier'] }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            <div>
+                                <p class="mb-2.5 text-sm font-medium text-zinc-800 dark:text-zinc-200">{{ __('Briques & options complémentaires') }}</p>
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    @foreach ($this->addOnOptions as $key => $option)
+                                        @php $isCheckedOption = in_array($key, $selectedOptions, true); @endphp
+                                        <label wire:key="addon-{{ $key }}"
+                                            class="flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition {{ $isCheckedOption ? 'border-emerald-600 bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/35' : 'border-zinc-200 hover:border-emerald-400 dark:border-zinc-800 dark:bg-[#08120e]' }}">
+                                            <input type="checkbox" wire:model.live="selectedOptions" value="{{ $key }}"
+                                                class="mt-0.5 size-4 rounded border-zinc-300 text-emerald-600 focus:ring-emerald-500">
+                                            <div class="min-w-0 flex-1">
+                                                <p class="text-sm font-medium text-zinc-950 dark:text-white">{{ $option['label'] }}</p>
+                                                <p class="mt-0.5 font-mono text-[11px] text-emerald-700 dark:text-emerald-300">
+                                                    +{{ number_format($option['cost'], 0, ',', ' ') }} USD · +{{ $option['weeks'] }} sem.
+                                                </p>
+                                            </div>
+                                        </label>
+                                    @endforeach
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    </section>
 
-                    <div class="border-t border-zinc-100 pt-6 dark:border-zinc-800">
-                        <h2 class="text-lg font-semibold text-zinc-950 dark:text-white">{{ __('3. Créneau de rendez-vous & Coordonnées') }}</h2>
-                        <div class="mt-4 grid gap-4 sm:grid-cols-3">
-                            <flux:field>
-                                <flux:label>{{ __('Date souhaitée') }}</flux:label>
-                                <flux:input type="date" wire:model="appointmentDate" />
-                                <flux:error name="appointmentDate" />
-                            </flux:field>
+                    {{-- Étape 3 : Créneau & Coordonnées --}}
+                    <section class="rounded-3xl border border-[#cfe3dc] bg-white p-6 shadow-xs dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8" aria-labelledby="step-booking">
+                        <span class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Étape 03') }}</span>
+                        <h2 id="step-booking" class="mt-1 text-xl font-semibold text-zinc-950 dark:text-white">{{ __('Planifier votre appel de cadrage & brief') }}</h2>
 
-                            <flux:field>
-                                <flux:label>{{ __('Créneau') }}</flux:label>
-                                <flux:select wire:model="appointmentSlot">
-                                    <option value="09:00 - 11:30">09:00 - 11:30</option>
-                                    <option value="14:00 - 16:00">14:00 - 16:00</option>
-                                    <option value="17:30 - 19:30">17:30 - 19:30</option>
-                                </flux:select>
-                            </flux:field>
+                        <div class="mt-5 space-y-5">
+                            <div class="grid gap-4 sm:grid-cols-3">
+                                <flux:field>
+                                    <flux:label>{{ __('Date souhaitée') }}</flux:label>
+                                    <flux:input type="date" wire:model="appointmentDate" />
+                                    <flux:error name="appointmentDate" />
+                                </flux:field>
 
-                            <flux:field>
-                                <flux:label>{{ __('Canal') }}</flux:label>
-                                <flux:select wire:model="appointmentChannel">
-                                    <option value="visio_meet">Google Meet</option>
-                                    <option value="zoom">Zoom</option>
-                                    <option value="whatsapp">WhatsApp Audio / Vidéo</option>
-                                    <option value="phone">{{ __('Téléphone') }}</option>
-                                </flux:select>
-                            </flux:field>
-                        </div>
+                                <flux:field class="sm:col-span-2">
+                                    <flux:label>{{ __('Créneau horaire') }}</flux:label>
+                                    <div class="grid grid-cols-3 gap-2">
+                                        @foreach (['09:00 - 11:30', '14:00 - 16:00', '17:30 - 19:30'] as $slotOption)
+                                            <label class="flex min-h-10 cursor-pointer items-center justify-center rounded-xl border px-2 text-center text-xs font-semibold transition {{ $appointmentSlot === $slotOption ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-zinc-950' : 'border-zinc-200 bg-white text-zinc-700 hover:border-emerald-400 dark:border-zinc-800 dark:bg-[#08120e] dark:text-zinc-200' }}">
+                                                <input type="radio" wire:model="appointmentSlot" value="{{ $slotOption }}" class="sr-only" />
+                                                {{ $slotOption }}
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </flux:field>
+                            </div>
 
-                        <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                            <flux:field>
-                                <flux:label>{{ __('Nom complet') }}</flux:label>
-                                <flux:input wire:model="fullName" required />
-                                <flux:error name="fullName" />
-                            </flux:field>
+                            <div>
+                                <p class="mb-2 text-sm font-medium text-zinc-800 dark:text-zinc-200">{{ __('Canal d’échange préféré') }}</p>
+                                <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                                    @foreach ([
+                                        ['value' => 'visio_meet', 'label' => 'Google Meet', 'icon' => 'video-camera'],
+                                        ['value' => 'zoom', 'label' => 'Zoom', 'icon' => 'computer-desktop'],
+                                        ['value' => 'whatsapp', 'label' => 'WhatsApp', 'icon' => 'chat-bubble-left-right'],
+                                        ['value' => 'phone', 'label' => __('Téléphone'), 'icon' => 'phone'],
+                                    ] as $channelItem)
+                                        <label class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition {{ $appointmentChannel === $channelItem['value'] ? 'border-emerald-600 bg-emerald-50 text-emerald-900 dark:border-emerald-400 dark:bg-emerald-950/50 dark:text-emerald-200' : 'border-zinc-200 text-zinc-700 hover:border-emerald-400 dark:border-zinc-800 dark:text-zinc-300' }}">
+                                            <input type="radio" wire:model="appointmentChannel" value="{{ $channelItem['value'] }}" class="sr-only" />
+                                            <flux:icon :name="$channelItem['icon']" class="size-4 shrink-0" />
+                                            <span>{{ $channelItem['label'] }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
 
-                            <flux:field>
-                                <flux:label>{{ __('Email professionnel') }}</flux:label>
-                                <flux:input type="email" wire:model="email" required />
-                                <flux:error name="email" />
-                            </flux:field>
+                            <div class="grid gap-4 border-t border-zinc-100 pt-5 dark:border-zinc-800 sm:grid-cols-2">
+                                <flux:field>
+                                    <flux:label>{{ __('Nom complet') }}</flux:label>
+                                    <flux:input wire:model="fullName" required :placeholder="__('Ex : Jean Mbuyi')" />
+                                    <flux:error name="fullName" />
+                                </flux:field>
 
-                            <flux:field>
-                                <flux:label>{{ __('Téléphone / WhatsApp') }}</flux:label>
-                                <flux:input wire:model="telephone" placeholder="+243 ..." />
-                                <flux:error name="telephone" />
-                            </flux:field>
+                                <flux:field>
+                                    <flux:label>{{ __('Email professionnel') }}</flux:label>
+                                    <flux:input type="email" wire:model="email" required :placeholder="__('vous@entreprise.com')" />
+                                    <flux:error name="email" />
+                                </flux:field>
 
-                            <flux:field>
-                                <flux:label>{{ __('Organisation / Entreprise') }}</flux:label>
-                                <flux:input wire:model="company" />
-                            </flux:field>
-                        </div>
+                                <flux:field>
+                                    <flux:label>{{ __('Téléphone / WhatsApp') }}</flux:label>
+                                    <flux:input wire:model="telephone" placeholder="+243 ..." />
+                                    <flux:error name="telephone" />
+                                </flux:field>
 
-                        <div class="mt-4">
+                                <flux:field>
+                                    <flux:label>{{ __('Organisation / Entreprise') }}</flux:label>
+                                    <flux:input wire:model="company" :placeholder="__('Facultatif')" />
+                                </flux:field>
+                            </div>
+
                             <flux:field>
                                 <flux:label>{{ __('Objectifs, contexte et contraintes techniques') }}</flux:label>
-                                <flux:textarea wire:model="description" rows="4" required placeholder="{{ __('Décrivez vos utilisateurs cibles, fonctionnalités prioritaires ou poste à pourvoir...') }}" />
+                                <flux:textarea wire:model="description" rows="4" required placeholder="{{ __('Décrivez vos utilisateurs cibles, fonctionnalités prioritaires, budget cible ou poste à pourvoir...') }}" />
                                 <flux:error name="description" />
                             </flux:field>
                         </div>
-                    </div>
+                    </section>
                 </div>
 
-                <aside class="h-fit space-y-5 rounded-3xl border border-[#cfe3dc] bg-white p-6 dark:border-[#1a332c] dark:bg-[#0c1815] lg:sticky lg:top-24">
-                    <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">{{ __('Estimation indicative') }}</p>
-                    <div class="rounded-2xl bg-emerald-50/70 p-4 dark:bg-emerald-950/30">
-                        <p class="text-xs text-zinc-600 dark:text-zinc-400">{{ __('Budget estimé') }}</p>
-                        <p class="mt-1 text-2xl font-bold tabular-nums text-zinc-950 dark:text-white">
-                            {{ number_format($this->estimate['min_usd'], 0, ',', ' ') }} – {{ number_format($this->estimate['max_usd'], 0, ',', ' ') }} USD
+                {{-- Panneau récapitulatif Blueprint Live Sticky --}}
+                <aside class="h-fit space-y-5 rounded-3xl border border-[#cfe3dc] bg-white p-6 shadow-xl shadow-emerald-950/5 dark:border-[#1a332c] dark:bg-[#0c1815] lg:sticky lg:top-24">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">
+                            {{ __('Blueprint Estimation') }}
                         </p>
-                        <p class="mt-2 text-xs font-medium text-emerald-800 dark:text-emerald-300">
-                            {{ __('Délai indicatif : ~:weeks semaine(s)', ['weeks' => $this->estimate['estimated_weeks']]) }}
-                        </p>
+                        <flux:badge size="sm" color="emerald">{{ __('Temps réel') }}</flux:badge>
                     </div>
 
-                    <p class="text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                        {{ __('Cette fourchette sert de base transparente pour préparer votre appel de cadrage. Un chiffrage ferme vous est remis après l’entretien.') }}
-                    </p>
+                    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0b1f18] via-[#102d23] to-[#081511] p-5 text-white">
+                        <p class="text-xs text-emerald-200/80">{{ __('Fourchette budgétaire indicative') }}</p>
+                        <p class="mt-1.5 text-2xl font-bold tabular-nums tracking-tight text-white">
+                            {{ number_format($this->estimate['min_usd'], 0, ',', ' ') }} – {{ number_format($this->estimate['max_usd'], 0, ',', ' ') }} USD
+                        </p>
+                        <div class="mt-3 flex items-center justify-between text-xs text-emerald-200">
+                            <span class="inline-flex items-center gap-1.5 font-medium">
+                                <flux:icon.clock class="size-4" />
+                                {{ __('Délai estimé : ~:weeks semaine(s)', ['weeks' => $this->estimate['estimated_weeks']]) }}
+                            </span>
+                        </div>
+                    </div>
 
-                    <flux:button type="submit" variant="primary" class="w-full">
+                    <div class="space-y-2.5 border-b border-zinc-100 pb-4 text-xs dark:border-zinc-800">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-zinc-500 dark:text-zinc-400">{{ __('Architecture') }}</span>
+                            <span class="truncate font-semibold text-zinc-900 dark:text-white">{{ $this->projectTypes[$projectType]['label'] ?? '' }}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-zinc-500 dark:text-zinc-400">{{ __('Cadence') }}</span>
+                            <span class="font-semibold text-zinc-900 dark:text-white">{{ $this->timelines[$timeline]['label'] ?? '' }}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-zinc-500 dark:text-zinc-400">{{ __('Modules actifs') }}</span>
+                            <span class="font-semibold text-zinc-900 dark:text-white">{{ count($selectedOptions) }}</span>
+                        </div>
+                    </div>
+
+                    <ul class="space-y-2 text-xs text-zinc-600 dark:text-zinc-300">
+                        <li class="flex items-center gap-2">
+                            <flux:icon.check-circle class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                            <span>{{ __('100 % propriété du code source & dépôt Git') }}</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <flux:icon.check-circle class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                            <span>{{ __('Devis ferme remis après l’appel de cadrage') }}</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <flux:icon.check-circle class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                            <span>{{ __('Aucun engagement financier à l’envoi') }}</span>
+                        </li>
+                    </ul>
+
+                    <flux:button type="submit" variant="primary" icon="calendar-days" wire:loading.attr="disabled" wire:target="submitInquiry" class="w-full">
                         {{ __('Réserver mon créneau & envoyer') }}
                     </flux:button>
                 </aside>
             </form>
         @endif
+
+        {{-- Bandeau garanties pro --}}
+        <section class="grid gap-4 sm:grid-cols-3" aria-label="{{ __('Engagements GauDev Studio') }}">
+            @foreach ([
+                ['icon' => 'code-bracket-square', 'title' => __('Qualité industrielle'), 'desc' => __('Architecture modulaire, typage strict PHP 8.4, tests automatisés Pest et zéro dette technique cachée.')],
+                ['icon' => 'banknotes', 'title' => __('Jalons transparents'), 'desc' => __('Découpage clair par livrables avec validation visuelle à chaque étape avant déploiement.')],
+                ['icon' => 'rocket-launch', 'title' => __('Accompagnement durable'), 'desc' => __('Documentation complète, formation de vos équipes et maintenance évolutive sur mesure.')],
+            ] as $guarantee)
+                <article class="rounded-2xl border border-[#cfe3dc]/80 bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815]">
+                    <span class="inline-flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        <flux:icon :name="$guarantee['icon']" class="size-5" />
+                    </span>
+                    <h3 class="mt-3 text-base font-semibold text-zinc-950 dark:text-white">{{ $guarantee['title'] }}</h3>
+                    <p class="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">{{ $guarantee['desc'] }}</p>
+                </article>
+            @endforeach
+        </section>
     </div>
 </section>

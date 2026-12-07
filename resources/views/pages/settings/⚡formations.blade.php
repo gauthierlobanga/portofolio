@@ -398,11 +398,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                     </div>
                     <div
                         class="flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-4 py-1.5 dark:border-zinc-700 dark:bg-zinc-900">
-                        <span class="relative flex size-2">
-                            <span
-                                class="absolute inline-flex h-full w-full animate-ping rounded-full bg-violet-400 opacity-75"></span>
-                            <span class="relative inline-flex size-2 rounded-full bg-violet-500"></span>
-                        </span>
+                        <flux:icon.academic-cap class="size-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
                         <span
                             class="text-xs font-semibold tracking-widest text-zinc-500 uppercase dark:text-zinc-400">{{ __('Progression
                             pédagogique') }}</span>
@@ -469,15 +465,15 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                         <div
                             class="flex items-center justify-center gap-4 border-t border-zinc-100 px-5 py-3 dark:border-zinc-800">
                             <span class="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                                <span class="inline-block size-2 rounded-full bg-violet-500"></span> Terminés:
+                                <flux:icon.check-circle class="size-4 text-violet-500" aria-hidden="true" /> Terminés:
                                 {{ $mcd['completedModules'] }}
                             </span>
                             <span class="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                                <span class="inline-block size-2 rounded-full bg-amber-400"></span> En cours:
+                                <flux:icon.clock class="size-4 text-amber-500" aria-hidden="true" /> En cours:
                                 {{ $mcd['inProgressModules'] }}
                             </span>
                             <span class="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                                <span class="inline-block size-2 rounded-full bg-zinc-300 dark:bg-zinc-600"></span> À
+                                <flux:icon.clipboard-document-list class="size-4 text-zinc-400 dark:text-zinc-500" aria-hidden="true" /> À
                                 faire: {{ $mcd['pendingModules'] }}
                             </span>
                         </div>
@@ -1001,11 +997,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
 
         {{-- Indicateur de mise à jour en temps réel --}}
         <div class="mt-6 flex items-center justify-center gap-2 text-xs text-zinc-400 dark:text-zinc-500">
-            <span class="relative flex size-2">
-                <span
-                    class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-                <span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
-            </span>
+            <flux:icon.arrow-path class="size-4 text-emerald-500" aria-hidden="true" />
             {{ __('Mise à jour automatique toutes les 30 secondes') }}
         </div>
     </div>

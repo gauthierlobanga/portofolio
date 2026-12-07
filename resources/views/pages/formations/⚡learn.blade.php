@@ -5,6 +5,7 @@ use App\Models\Formation;
 use App\Models\FormationModule;
 use App\Models\FormationRegistration;
 use App\Models\User;
+use App\Models\UserModuleNote;
 use App\Models\UserModuleProgress;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -30,6 +31,10 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
 
     #[Locked]
     public bool $assessmentAccessEnabled = false;
+
+    public string $lessonNote = '';
+
+    public bool $lessonNoteSaved = false;
 
     public function mount(Formation $formation): void
     {
@@ -79,6 +84,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
 
         if ($module = $this->selectedModule()) {
             $this->rememberModuleVisit($module);
+            $this->loadLessonNote($module);
         }
     }
 
@@ -175,7 +181,59 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
         }
 
         $this->activeModuleId = (string) $module->getKey();
+        $this->loadLessonNote($module);
         $this->rememberModuleVisit($module);
+    }
+
+    public function saveLessonNote(): void
+    {
+        $user = Auth::user();
+        $module = $this->selectedModule();
+
+        abort_unless($user instanceof User && $module instanceof FormationModule, 403);
+        abort_unless($module->formation_id === $this->formation->getKey() && $this->canAccessModule($module), 403);
+
+        $validated = $this->validate([
+            'lessonNote' => ['nullable', 'string', 'max:10000'],
+        ]);
+        $content = trim($validated['lessonNote'] ?? '');
+
+        if ($content === '') {
+            UserModuleNote::query()
+                ->where('user_id', $user->getKey())
+                ->where('formation_module_id', $module->getKey())
+                ->delete();
+        } else {
+            UserModuleNote::query()->updateOrCreate(
+                [
+                    'user_id' => $user->getKey(),
+                    'formation_module_id' => $module->getKey(),
+                ],
+                ['content' => $content],
+            );
+        }
+
+        $this->lessonNote = $content;
+        $this->lessonNoteSaved = true;
+    }
+
+    public function updatedLessonNote(): void
+    {
+        $this->lessonNoteSaved = false;
+    }
+
+    private function loadLessonNote(FormationModule $module): void
+    {
+        $this->lessonNoteSaved = false;
+        $this->resetValidation('lessonNote');
+        $user = Auth::user();
+
+        $this->lessonNote = $user instanceof User && $this->canAccessModule($module)
+            ? (string) UserModuleNote::query()
+                ->where('user_id', $user->getKey())
+                ->where('formation_module_id', $module->getKey())
+                ->value('content')
+            : '';
     }
 
     public function assessmentRows(): Collection
@@ -342,7 +400,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
         </div>
     </header>
 
-    <main class="mx-auto grid max-w-[1680px] lg:grid-cols-[minmax(0,1fr)_minmax(19rem,25rem)]">
+    <main class="grid w-full lg:grid-cols-[minmax(0,1fr)_minmax(19rem,23rem)]">
         <aside class="order-2 max-h-[34rem] overflow-y-auto border-t border-slate-200 bg-white lg:col-start-2 lg:row-start-1 lg:order-2 lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:max-h-none lg:border-l lg:border-t-0 dark:border-zinc-800 dark:bg-zinc-900/70" aria-label="{{ __('Contenu du cours') }}">
             <div class="border-b border-slate-200 p-5 dark:border-zinc-800 sm:p-6">
                 <p class="text-xs font-semibold uppercase tracking-[0.13em] text-emerald-700 dark:text-emerald-300">{{ __('Formation') }}</p>
@@ -391,14 +449,14 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
             </section>
         </aside>
 
-        <section class="order-1 min-w-0 px-5 py-7 sm:px-8 sm:py-9 lg:col-start-1 lg:row-start-1 lg:order-1 xl:px-12" aria-labelledby="module-title">
+        <section class="order-1 w-full min-w-0 px-3 py-6 sm:px-6 sm:py-8 lg:col-start-1 lg:row-start-1 lg:order-1 lg:px-8" aria-labelledby="module-title">
             @if ($selectedModule)
                 @php
                     $selectedModuleCompleted = $this->isModuleCompleted($selectedModule);
                     $selectedModuleLocked = $this->isModuleLocked($selectedModule);
                     $selectedModuleAccessible = $this->canAccessModule($selectedModule);
                 @endphp
-                <div class="mx-auto max-w-4xl">
+                <div class="w-full min-w-0">
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">
                         <span>Module {{ str_pad((string) $moduleNumber, 2, '0', STR_PAD_LEFT) }}</span>
                         <span aria-hidden="true" class="size-1 rounded-full bg-slate-300 dark:bg-zinc-600"></span>
@@ -429,43 +487,28 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                         @php
                             $moduleDescription = $this->sanitizedModuleDescription($selectedModule->description);
                         @endphp
-                        @if (filled($moduleDescription))
-                            <div class="prose prose-slate mt-7 max-w-3xl text-[0.95rem] leading-7 dark:prose-invert prose-p:my-3 prose-ul:my-3 prose-ol:my-3 prose-li:my-1.5">{!! $moduleDescription !!}</div>
-                        @endif
 
                         @if ($moduleVideo && $selectedModule->slug)
-                            <figure class="mt-8 overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-slate-900/10 dark:ring-white/10">
-                                <video controls playsinline preload="metadata" @if ($moduleVideo->getCustomProperty('poster')) poster="{{ $moduleVideo->getCustomProperty('poster') }}" @endif class="aspect-video w-full bg-slate-950">
+                            <figure class="mt-8 w-full overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-slate-900/10 dark:ring-white/10">
+                                <video controls playsinline preload="metadata" @if ($moduleVideo->getCustomProperty('poster')) poster="{{ $moduleVideo->getCustomProperty('poster') }}" @endif class="block aspect-video w-full bg-slate-950">
                                     <source src="{{ route('formations.modules.media', [$formation->slug, $selectedModule->slug, $moduleVideo->getKey()]) }}" type="{{ $moduleVideo->mime_type }}">
                                     {{ __('Votre navigateur ne prend pas en charge la lecture vidéo.') }}
                                 </video>
                                 <figcaption class="px-4 py-3 text-xs text-slate-300">Tutoriel vidéo · {{ $selectedModule->title }}</figcaption>
                             </figure>
-                        @endif
-
-                        @if ($formationVideos->isNotEmpty())
-                            <section class="mt-8" aria-labelledby="formation-videos-title">
-                                <div class="mb-4 flex items-center gap-3">
-                                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"><flux:icon.video-camera class="size-5" /></span>
-                                    <div>
-                                        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300">{{ __('Ressources pédagogiques') }}</p>
-                                        <h3 id="formation-videos-title" class="mt-1 text-base font-semibold text-slate-950 dark:text-white">{{ __('Vidéos de la formation') }}</h3>
-                                    </div>
-                                </div>
-                                <div class="grid gap-4 sm:grid-cols-2">
-                                    @foreach ($formationVideos as $formationVideo)
-                                        <figure wire:key="formation-learning-video-{{ $formationVideo->getKey() }}" class="min-w-0 overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-slate-900/10 dark:ring-white/10">
-                                            <video controls playsinline preload="metadata" @if ($formationVideo->getCustomProperty('poster')) poster="{{ $formationVideo->getCustomProperty('poster') }}" @endif class="aspect-video w-full bg-slate-950">
-                                                <source src="{{ route('formations.media', [$formation->slug, $formationVideo->getKey()]) }}" type="{{ $formationVideo->mime_type }}">
-                                                {{ __('Votre navigateur ne prend pas en charge la lecture vidéo.') }}
-                                            </video>
-                                            <figcaption class="truncate px-4 py-3 text-xs text-slate-300">{{ $formationVideo->name ?: 'Vidéo de la formation' }}</figcaption>
-                                        </figure>
-                                    @endforeach
-                                </div>
-                            </section>
-                        @elseif (! $moduleVideo && $selectedModuleAccessible)
-                            <figure class="relative mt-8 grid aspect-video overflow-hidden rounded-2xl border border-zinc-800 bg-[#07120e] text-white">
+                        @elseif ($formationVideos->isNotEmpty())
+                            @php
+                                $featuredFormationVideo = $formationVideos->first();
+                            @endphp
+                            <figure class="mt-8 w-full overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-slate-900/10 dark:ring-white/10">
+                                <video controls playsinline preload="metadata" @if ($featuredFormationVideo->getCustomProperty('poster')) poster="{{ $featuredFormationVideo->getCustomProperty('poster') }}" @endif class="block aspect-video w-full bg-slate-950">
+                                    <source src="{{ route('formations.media', [$formation->slug, $featuredFormationVideo->getKey()]) }}" type="{{ $featuredFormationVideo->mime_type }}">
+                                    {{ __('Votre navigateur ne prend pas en charge la lecture vidéo.') }}
+                                </video>
+                                <figcaption class="px-4 py-3 text-xs text-slate-300">{{ $featuredFormationVideo->name ?: $selectedModule->title }}</figcaption>
+                            </figure>
+                        @else
+                            <figure class="relative mt-8 grid aspect-video w-full overflow-hidden rounded-2xl border border-zinc-800 bg-[#07120e] text-white">
                                 <div aria-hidden="true" class="absolute inset-0 bg-[linear-gradient(to_right,rgba(148,163,184,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.08)_1px,transparent_1px)] bg-[size:40px_40px]"></div>
                                 <div aria-hidden="true" class="absolute -right-24 -top-24 size-96 rounded-full bg-emerald-500/10 blur-3xl"></div>
                                 <div class="relative flex flex-col items-center justify-center gap-4 px-6 text-center">
@@ -476,8 +519,23 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                             </figure>
                         @endif
 
+                        <div class="mt-7" x-data="{ activeTab: 'overview' }">
+                            <div class="flex gap-1 overflow-x-auto border-b border-slate-200 dark:border-zinc-800" role="tablist" aria-label="{{ __('Contenu de la leçon') }}">
+                                <button type="button" role="tab" id="lesson-tab-overview" aria-controls="lesson-panel-overview" x-bind:aria-selected="activeTab === 'overview'" x-bind:tabindex="activeTab === 'overview' ? 0 : -1" x-on:click="activeTab = 'overview'" x-bind:class="activeTab === 'overview' ? 'border-emerald-600 text-emerald-800 dark:border-emerald-400 dark:text-emerald-300' : 'border-transparent text-slate-600 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white'" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/50"><flux:icon.document-text class="size-4" />{{ __('Aperçu') }}</button>
+                                <button type="button" role="tab" id="lesson-tab-notes" aria-controls="lesson-panel-notes" x-bind:aria-selected="activeTab === 'notes'" x-bind:tabindex="activeTab === 'notes' ? 0 : -1" x-on:click="activeTab = 'notes'" x-bind:class="activeTab === 'notes' ? 'border-emerald-600 text-emerald-800 dark:border-emerald-400 dark:text-emerald-300' : 'border-transparent text-slate-600 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white'" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/50"><flux:icon.pencil-square class="size-4" />{{ __('Notes') }}</button>
+                                <button type="button" role="tab" id="lesson-tab-resources" aria-controls="lesson-panel-resources" x-bind:aria-selected="activeTab === 'resources'" x-bind:tabindex="activeTab === 'resources' ? 0 : -1" x-on:click="activeTab = 'resources'" x-bind:class="activeTab === 'resources' ? 'border-emerald-600 text-emerald-800 dark:border-emerald-400 dark:text-emerald-300' : 'border-transparent text-slate-600 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white'" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/50"><flux:icon.paper-clip class="size-4" />{{ __('Ressources') }}</button>
+                                <button type="button" role="tab" id="lesson-tab-discussion" aria-controls="lesson-panel-discussion" x-bind:aria-selected="activeTab === 'discussion'" x-bind:tabindex="activeTab === 'discussion' ? 0 : -1" x-on:click="activeTab = 'discussion'" x-bind:class="activeTab === 'discussion' ? 'border-emerald-600 text-emerald-800 dark:border-emerald-400 dark:text-emerald-300' : 'border-transparent text-slate-600 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white'" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/50"><flux:icon.chat-bubble-left-right class="size-4" />{{ __('Discussion') }}</button>
+                            </div>
+
+                            <section id="lesson-panel-overview" role="tabpanel" aria-labelledby="lesson-tab-overview" x-cloak x-show="activeTab === 'overview'" x-transition.opacity.duration.150ms class="pt-6">
+                                @if (filled($moduleDescription))
+                                    <div class="prose prose-slate max-w-3xl text-[0.95rem] leading-7 dark:prose-invert prose-p:my-3 prose-ul:my-3 prose-ol:my-3 prose-li:my-1.5">{!! $moduleDescription !!}</div>
+                                @else
+                                    <p class="text-sm leading-6 text-slate-600 dark:text-zinc-400">{{ __('Le formateur n’a pas encore ajouté de présentation à cette leçon.') }}</p>
+                                @endif
+
                         @if (is_array($selectedModule->objectives) && count($selectedModule->objectives) > 0)
-                            <section class="mt-9" aria-labelledby="module-objectives-title">
+                            <section class="mt-8" aria-labelledby="module-objectives-title">
                                 <h3 id="module-objectives-title" class="text-base font-semibold text-slate-950 dark:text-white">{{ __('Objectifs d’apprentissage') }}</h3>
                                 <ul class="mt-3 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
                                     @foreach ($selectedModule->objectives as $objective)
@@ -519,10 +577,63 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                             </section>
                         @endif
 
+                            </section>
+
+                            <section id="lesson-panel-notes" role="tabpanel" aria-labelledby="lesson-tab-notes" x-cloak x-show="activeTab === 'notes'" x-transition.opacity.duration.150ms class="pt-6">
+                                <div class="max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6">
+                                    <div class="flex items-start gap-3">
+                                        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"><flux:icon.pencil-square class="size-5" /></span>
+                                        <div><h3 class="font-semibold text-slate-950 dark:text-white">{{ __('Mes notes sur cette leçon') }}</h3><p class="mt-1 text-sm leading-6 text-slate-600 dark:text-zinc-400">{{ __('Vos notes sont enregistrées pour ce module et vous les retrouverez à votre prochaine visite.') }}</p></div>
+                                    </div>
+                                    @if (auth()->check())
+                                        <form wire:submit="saveLessonNote" class="mt-5">
+                                            <label for="lesson-note-{{ $selectedModule->getKey() }}" class="mb-2 block text-sm font-medium text-slate-800 dark:text-zinc-200">{{ __('Notes personnelles') }}</label>
+                                            <textarea id="lesson-note-{{ $selectedModule->getKey() }}" wire:model="lessonNote" rows="7" maxlength="10000" placeholder="{{ __('Notez ici les notions à retenir, vos questions ou vos exemples…') }}" class="block w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-600/10 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500"></textarea>
+                                            @error('lessonNote')<p class="mt-2 text-sm text-rose-700 dark:text-rose-300">{{ $message }}</p>@enderror
+                                            <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                                                <p class="text-xs text-slate-500 dark:text-zinc-400">{{ __('10 000 caractères maximum.') }} @if ($lessonNoteSaved)<span class="ml-1 inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-300"><flux:icon.check-circle class="size-4" />{{ __('Enregistré') }}</span>@endif</p>
+                                                <button type="submit" wire:loading.attr="disabled" wire:target="saveLessonNote" class="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60 dark:bg-emerald-400 dark:text-emerald-950 dark:hover:bg-emerald-300"><flux:icon.arrow-down-tray wire:loading.remove wire:target="saveLessonNote" class="size-4" /><flux:icon.arrow-path wire:loading wire:target="saveLessonNote" class="size-4 animate-spin" />{{ __('Enregistrer mes notes') }}</button>
+                                            </div>
+                                        </form>
+                                    @else
+                                        <a href="{{ route('login') }}" wire:navigate class="mt-5 inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-400 dark:text-emerald-950">{{ __('Connectez-vous pour enregistrer vos notes') }} <flux:icon.arrow-right class="size-4" /></a>
+                                    @endif
+                                </div>
+                            </section>
+
+                            <section id="lesson-panel-resources" role="tabpanel" aria-labelledby="lesson-tab-resources" x-cloak x-show="activeTab === 'resources'" x-transition.opacity.duration.150ms class="pt-6">
+                                <div class="max-w-3xl">
+                                    <h3 class="font-semibold text-slate-950 dark:text-white">{{ __('Ressources de la formation') }}</h3>
+                                    @if ($formationVideos->isNotEmpty())
+                                        <ul class="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+                                            @foreach ($formationVideos as $formationVideo)
+                                                <li wire:key="formation-learning-resource-{{ $formationVideo->getKey() }}" class="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
+                                                    <span class="flex min-w-0 items-center gap-3"><span class="grid size-10 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"><flux:icon.video-camera class="size-5" /></span><span class="min-w-0"><span class="block truncate text-sm font-semibold text-slate-900 dark:text-white">{{ $formationVideo->name ?: __('Vidéo de la formation') }}</span><span class="mt-0.5 block text-xs text-slate-500 dark:text-zinc-400">{{ __('Ressource vidéo') }}</span></span></span>
+                                                    <a href="{{ route('formations.media', [$formation->slug, $formationVideo->getKey()]) }}" target="_blank" rel="noopener" class="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:border-emerald-400 hover:text-emerald-800 dark:border-zinc-700 dark:text-zinc-200 dark:hover:text-emerald-300">{{ __('Ouvrir') }} <flux:icon.arrow-top-right-on-square class="size-4" /></a>
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    @else
+                                        <p class="mt-3 rounded-xl border border-dashed border-slate-300 p-5 text-sm text-slate-600 dark:border-zinc-700 dark:text-zinc-400">{{ __('Aucune ressource supplémentaire n’est disponible pour le moment.') }}</p>
+                                    @endif
+                                </div>
+                            </section>
+
+                            <section id="lesson-panel-discussion" role="tabpanel" aria-labelledby="lesson-tab-discussion" x-cloak x-show="activeTab === 'discussion'" x-transition.opacity.duration.150ms class="pt-6">
+                                <div class="max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6">
+                                    <span class="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"><flux:icon.chat-bubble-left-right class="size-5" /></span>
+                                    <h3 class="mt-4 font-semibold text-slate-950 dark:text-white">{{ __('Échangez avec le formateur et les apprenants') }}</h3>
+                                    <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-zinc-400">{{ __('Posez une question sur cette leçon et retrouvez les réponses dans l’espace Questions-réponses.') }}</p>
+                                    <a href="{{ route('questions.index', ['module' => $selectedModule->getKey()]) }}" wire:navigate class="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-emerald-700/20 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-300/20 dark:bg-emerald-400/10 dark:text-emerald-200 dark:hover:bg-emerald-400/15">{{ __('Ouvrir la discussion de ce module') }} <flux:icon.arrow-right class="size-4" /></a>
+                                </div>
+                            </section>
+                        </div>
+
                         <section class="mt-9 border-t border-slate-200 pt-7 dark:border-zinc-800" aria-labelledby="module-assessment-title">
                             <div class="flex items-start gap-3"><span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"><flux:icon.clipboard-document-check class="size-5" /></span><div><p class="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300">{{ __('Étape de validation') }}</p><h3 id="module-assessment-title" class="mt-1 text-base font-semibold text-slate-950 dark:text-white">{{ __('Évaluation du module') }}</h3><p class="mt-1 max-w-2xl text-sm leading-6 text-slate-600 dark:text-zinc-400">{{ __('Répondez aux questions sur cette leçon. La progression est mise à jour après la réussite de l’évaluation et l’approbation des projets obligatoires.') }}</p></div></div>
                             <div class="mt-4 divide-y divide-slate-200 border-y border-slate-200 dark:divide-zinc-800 dark:border-zinc-800">
-                                @forelse ($selectedAssessmentRows as $assessmentRow)
+                                <?php if ($selectedAssessmentRows->isNotEmpty()): ?>
+                                    <?php foreach ($selectedAssessmentRows as $assessmentRow): ?>
                                     @php
                                         $assessment = $assessmentRow['assessment'];
                                         $attempt = $assessmentRow['attempt'];
@@ -536,12 +647,28 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                                         $assessmentAction = $attempt?->status === 'graded' && ! $attempt->passed ? 'Recommencer' : ($attempt?->status === 'graded' ? 'Voir le résultat' : 'Commencer');
                                     @endphp
                                     <article wire:key="learning-assessment-{{ $assessment->getKey() }}" class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-                                        <div class="min-w-0"><h4 class="text-sm font-semibold text-slate-950 dark:text-white">{{ $assessment->title }}</h4><p class="mt-1 text-xs text-slate-500 dark:text-zinc-400">{{ ucfirst($assessment->type) }} · seuil de réussite {{ number_format((float) $assessment->passing_score, 0) }}% @if ($assessment->duration_minutes) · {{ $assessment->duration_minutes }} min @endif</p>@if ($attempt?->score !== null)<p class="mt-1 text-xs font-medium {{ $assessmentStatus[1] }}">{{ $assessmentStatus[0] }} · score {{ number_format((float) $attempt->score, 0) }}%</p>@endif</div>
-                                        @if ($this->canAttemptAssessment($assessment))<a href="{{ route('assessments.take', $assessment) }}" wire:navigate class="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-slate-950 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-white dark:text-slate-950 dark:hover:bg-emerald-200">{{ $assessmentAction }} <flux:icon.arrow-right class="size-4" /></a>@elseif (! auth()->check())<a href="{{ route('login') }}" class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-semibold text-slate-700 dark:border-zinc-700 dark:text-zinc-200">{{ __('Se connecter') }}</a>@else<span class="text-xs font-medium text-slate-500 dark:text-zinc-400">{{ __('Accès apprenant requis') }}</span>@endif
+                                        <div class="min-w-0">
+                                            <h4 class="text-sm font-semibold text-slate-950 dark:text-white">{{ $assessment->title }}</h4>
+                                            <p class="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+                                                {{ ucfirst($assessment->type) }} · seuil de réussite {{ number_format((float) $assessment->passing_score, 0) }}%
+                                                <?php if ($assessment->duration_minutes): ?> · {{ $assessment->duration_minutes }} min<?php endif; ?>
+                                            </p>
+                                            <?php if ($attempt?->score !== null): ?>
+                                                <p class="mt-1 text-xs font-medium {{ $assessmentStatus[1] }}">{{ $assessmentStatus[0] }} · score {{ number_format((float) $attempt->score, 0) }}%</p>
+                                            <?php endif; ?>
+                                        </div>
+                                        <?php if ($this->canAttemptAssessment($assessment)): ?>
+                                            <a href="{{ route('assessments.take', $assessment) }}" wire:navigate class="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-slate-950 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-white dark:text-slate-950 dark:hover:bg-emerald-200">{{ $assessmentAction }} <flux:icon.arrow-right class="size-4" /></a>
+                                        <?php elseif (! auth()->check()): ?>
+                                            <a href="{{ route('login') }}" class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-semibold text-slate-700 dark:border-zinc-700 dark:text-zinc-200">{{ __('Se connecter') }}</a>
+                                        <?php else: ?>
+                                            <span class="text-xs font-medium text-slate-500 dark:text-zinc-400">{{ __('Accès apprenant requis') }}</span>
+                                        <?php endif; ?>
                                     </article>
-                                @empty
+                                    <?php endforeach; ?>
+                                <?php else: ?>
                                     <p class="py-4 text-sm text-slate-600 dark:text-zinc-400">{{ __('L’évaluation de ce module n’est pas encore publiée.') }}</p>
-                                @endforelse
+                                <?php endif; ?>
                             </div>
                         </section>
 
@@ -550,7 +677,8 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                         @endif
                     @endif
                 </div>
-            @else
+            @endif
+            @if (! $selectedModule)
                 <div class="mx-auto max-w-2xl py-16 text-center"><span class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"><flux:icon.academic-cap class="size-6" /></span><h2 class="mt-4 text-xl font-semibold text-slate-950 dark:text-white">{{ __('Le programme est en préparation') }}</h2><p class="mt-2 text-sm leading-6 text-slate-600 dark:text-zinc-400">{{ __('Aucun module actif n’est encore disponible pour cette formation.') }}</p></div>
             @endif
         </section>

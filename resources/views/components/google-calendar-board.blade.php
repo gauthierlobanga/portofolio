@@ -77,7 +77,7 @@
                     <button type="button" @click="activeType = cat.key"
                         :class="activeType === cat.key ? 'border-emerald-600 bg-emerald-50 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-950/50 dark:text-emerald-200' : 'border-[#cfe3dc] text-[#587068] dark:border-[#1a332c] dark:text-[#8aa39c]'"
                         class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition">
-                        <span class="size-2 rounded-full" :class="cat.dot"></span>
+                        <flux:icon.tag class="size-3.5" aria-hidden="true" />
                         <span x-text="cat.label"></span>
                     </button>
                 </template>
@@ -127,13 +127,16 @@
 
                             <div class="mt-1 space-y-1">
                                 <template x-for="ev in eventsForDate(cell.iso).slice(0, 2)" :key="ev.id">
-                                    <button type="button" @click.stop="openEvent(ev)"
-                                        :class="ev.pillClass"
-                                        class="flex w-full items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-left text-[11px] font-medium transition hover:opacity-85">
-                                        <span class="size-1.5 shrink-0 rounded-full" :class="ev.dotClass"></span>
-                                        <span class="shrink-0 tabular-nums opacity-80" x-text="ev.time"></span>
-                                        <span class="truncate" x-text="ev.title"></span>
-                                    </button>
+                                    <flux:tooltip position="right" class="block min-w-0">
+                                        <button type="button" @click.stop="openEvent(ev)"
+                                            :class="ev.pillClass"
+                                            class="flex w-full items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-left text-[11px] font-medium transition hover:opacity-85">
+                                            <flux:icon.calendar-days class="size-3 shrink-0" aria-hidden="true" />
+                                            <span class="shrink-0 tabular-nums opacity-80" x-text="ev.time"></span>
+                                            <span class="truncate" x-text="ev.title"></span>
+                                        </button>
+                                        <x-calendar-event-tooltip event="ev" />
+                                    </flux:tooltip>
                                 </template>
                             </div>
                         </div>
@@ -161,10 +164,13 @@
                                 <template x-for="wDay in weekDays" :key="wDay.iso + '-' + hour">
                                     <div class="border-l border-[#eef5f2] p-1 dark:border-[#132620]">
                                         <template x-for="ev in eventsForDateAndHour(wDay.iso, hour)" :key="ev.id">
-                                            <button type="button" @click="openEvent(ev)" :class="ev.pillClass"
-                                                class="mb-1 block w-full truncate rounded-lg px-2 py-1 text-left text-[11px] font-semibold">
-                                                <span x-text="ev.time + ' · ' + ev.title"></span>
-                                            </button>
+                                            <flux:tooltip position="right" class="block min-w-0">
+                                                <button type="button" @click="openEvent(ev)" :class="ev.pillClass"
+                                                    class="mb-1 block w-full truncate rounded-lg px-2 py-1 text-left text-[11px] font-semibold">
+                                                    <span x-text="ev.time + ' · ' + ev.title"></span>
+                                                </button>
+                                                <x-calendar-event-tooltip event="ev" />
+                                            </flux:tooltip>
                                         </template>
                                     </div>
                                 </template>
@@ -182,21 +188,24 @@
                     </div>
                 </template>
                 <template x-for="ev in filteredEvents" :key="ev.id">
-                    <button type="button" @click="openEvent(ev)"
-                        class="flex w-full items-center justify-between gap-4 rounded-2xl border border-[#e3eee9] bg-[#f8fbf9] p-4 text-left transition hover:border-emerald-500 dark:border-[#1a332c] dark:bg-[#09120f]">
-                        <div class="flex min-w-0 items-center gap-3.5">
-                            <span class="h-10 w-1.5 shrink-0 rounded-full" :class="ev.dotClass"></span>
-                            <div class="min-w-0">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400" x-text="ev.typeLabel"></span>
-                                    <span class="text-xs text-[#71877f] dark:text-[#8aa39c]" x-text="ev.dateLabel + ' · ' + ev.timeRange"></span>
+                    <flux:tooltip position="right" class="block min-w-0">
+                        <button type="button" @click="openEvent(ev)"
+                            class="flex w-full items-center justify-between gap-4 rounded-2xl border border-[#e3eee9] bg-[#f8fbf9] p-4 text-left transition hover:border-emerald-500 dark:border-[#1a332c] dark:bg-[#09120f]">
+                            <div class="flex min-w-0 items-center gap-3.5">
+                                    <flux:icon.calendar-days class="size-5 shrink-0" x-bind:class="ev.textClass" aria-hidden="true" />
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400" x-text="ev.typeLabel"></span>
+                                        <span class="text-xs text-[#71877f] dark:text-[#8aa39c]" x-text="ev.dateLabel + ' · ' + ev.timeRange"></span>
+                                    </div>
+                                    <h3 class="mt-0.5 truncate font-semibold text-[#0b1a16] dark:text-[#e8f2ef]" x-text="ev.title"></h3>
+                                    <p x-show="ev.formation" class="truncate text-xs text-[#587068] dark:text-[#a6b9b1]" x-text="ev.formation"></p>
                                 </div>
-                                <h3 class="mt-0.5 truncate font-semibold text-[#0b1a16] dark:text-[#e8f2ef]" x-text="ev.title"></h3>
-                                <p x-show="ev.formation" class="truncate text-xs text-[#587068] dark:text-[#a6b9b1]" x-text="ev.formation"></p>
                             </div>
-                        </div>
-                        <flux:icon.chevron-right class="size-4 shrink-0 text-[#71877f]" />
-                    </button>
+                            <flux:icon.chevron-right class="size-4 shrink-0 text-[#71877f]" />
+                        </button>
+                        <x-calendar-event-tooltip event="ev" />
+                    </flux:tooltip>
                 </template>
             </div>
         </div>
@@ -207,7 +216,7 @@
                 <div class="space-y-4">
                     <div class="flex items-start justify-between gap-2">
                         <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold" :class="selectedEvent.pillClass">
-                            <span class="size-2 rounded-full" :class="selectedEvent.dotClass"></span>
+                            <flux:icon.calendar-days class="size-4 shrink-0" x-bind:class="selectedEvent.textClass" aria-hidden="true" />
                             <span x-text="selectedEvent.typeLabel"></span>
                         </span>
                         <button type="button" @click="selectedEvent = null" class="text-xs text-[#71877f] hover:text-[#0b1a16] dark:hover:text-white">✕</button>
@@ -275,7 +284,7 @@
                             <button type="button" @click="openEvent(ev)"
                                 class="block w-full rounded-xl border border-[#e3eee9] bg-white p-3 text-left transition hover:border-emerald-500 dark:border-[#1a332c] dark:bg-[#0c1815]">
                                 <div class="flex items-center gap-2 text-xs font-semibold" :class="ev.textClass">
-                                    <span class="size-2 rounded-full" :class="ev.dotClass"></span>
+                                    <flux:icon.calendar-days class="size-4 shrink-0" x-bind:class="ev.textClass" aria-hidden="true" />
                                     <span x-text="ev.timeRange"></span>
                                 </div>
                                 <p class="mt-1 text-sm font-semibold text-[#0b1a16] dark:text-[#e8f2ef]" x-text="ev.title"></p>

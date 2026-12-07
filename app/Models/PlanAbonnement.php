@@ -15,6 +15,8 @@ class PlanAbonnement extends Model
 
     public const CYCLE_MONTHLY = 'monthly';
 
+    public const CYCLE_SEMIANNUAL = 'semiannual';
+
     public const CYCLE_YEARLY = 'yearly';
 
     protected $fillable = [
@@ -55,6 +57,7 @@ class PlanAbonnement extends Model
     {
         return [
             self::CYCLE_MONTHLY => __('Mensuel (30 jours)'),
+            self::CYCLE_SEMIANNUAL => __('Semestriel (180 jours)'),
             self::CYCLE_YEARLY => __('Annuel (365 jours)'),
         ];
     }
@@ -75,11 +78,19 @@ class PlanAbonnement extends Model
 
     public function durationDays(): int
     {
-        return $this->billing_cycle === self::CYCLE_YEARLY ? 365 : 30;
+        return match ($this->billing_cycle) {
+            self::CYCLE_SEMIANNUAL => 180,
+            self::CYCLE_YEARLY => 365,
+            default => 30,
+        };
     }
 
     public function cycleLabel(): string
     {
-        return $this->billing_cycle === self::CYCLE_YEARLY ? __('an') : __('mois');
+        return match ($this->billing_cycle) {
+            self::CYCLE_SEMIANNUAL => __('6 mois'),
+            self::CYCLE_YEARLY => __('an'),
+            default => __('mois'),
+        };
     }
 }

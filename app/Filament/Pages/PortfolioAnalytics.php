@@ -3,8 +3,11 @@
 namespace App\Filament\Pages;
 
 use App\Actions\Analytics\BuildPortfolioAnalyticsDashboard;
+use App\Enums\NavigationGroup;
 use App\Models\User;
+use Filament\Actions\Action;
 use Filament\Pages\Page;
+use Filament\Support\Icons\Heroicon;
 use UnitEnum;
 
 class PortfolioAnalytics extends Page
@@ -13,7 +16,9 @@ class PortfolioAnalytics extends Page
 
     protected static ?string $navigationLabel = 'Vue en direct';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Pilotage';
+    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Pilotage;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBarSquare;
 
     protected static ?int $navigationSort = 2;
 
@@ -26,6 +31,19 @@ class PortfolioAnalytics extends Page
     public function boot(BuildPortfolioAnalyticsDashboard $buildDashboard): void
     {
         $this->buildDashboard = $buildDashboard;
+    }
+
+    /** @return array<Action> */
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('trainerDashboard')
+                ->label(__('Dashboard formateur'))
+                ->icon(Heroicon::OutlinedAcademicCap)
+                ->color('gray')
+                ->url(route('dashboard'))
+                ->visible(fn (): bool => auth()->user()?->canAccessTrainerDashboard() ?? false),
+        ];
     }
 
     protected function getViewData(): array

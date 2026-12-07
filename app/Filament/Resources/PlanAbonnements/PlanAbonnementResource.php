@@ -9,26 +9,28 @@ use App\Filament\Resources\PlanAbonnements\Pages\ListPlanAbonnements;
 use App\Filament\Resources\PlanAbonnements\Schemas\PlanAbonnementForm;
 use App\Filament\Resources\PlanAbonnements\Tables\PlanAbonnementsTable;
 use App\Models\PlanAbonnement;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use UnitEnum;
 
 class PlanAbonnementResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Plans Premium';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Shop;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedSparkles;
+
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $modelLabel = 'plan Premium';
+
+    protected static ?string $pluralModelLabel = 'plans Premium';
+
     protected static ?string $model = PlanAbonnement::class;
-
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Shop;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSparkles;
-
-    protected static ?string $modelLabel = 'Plan Premium';
-
-    protected static ?string $pluralModelLabel = 'Plans Premium';
 
     protected static ?string $recordTitleAttribute = 'name';
 

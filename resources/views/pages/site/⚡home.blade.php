@@ -170,7 +170,7 @@ new #[Layout('layouts::main')] class extends Component {
                 <div class="w-full max-w-2xl">
                     <p
                         class="mb-6 inline-flex items-center gap-2.5 rounded-full border border-emerald-900/10 bg-white/85 px-4 py-2 text-sm font-semibold tracking-tight text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">
-                        <span class="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
+                        <flux:icon.code-bracket class="size-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
                         {{ $this->about->hero_badge ?: 'GauDev · Développement web & formations' }}
                     </p>
                     <h1 x-ref="title"
@@ -368,7 +368,7 @@ new #[Layout('layouts::main')] class extends Component {
                             class="flex h-12 items-center gap-2 border-b border-slate-200/80 bg-slate-50/90 px-4 dark:border-white/10 dark:bg-white/[0.035]">
                             <span class="size-2.5 rounded-full bg-slate-300 dark:bg-slate-600"></span>
                             <span class="size-2.5 rounded-full bg-slate-300 dark:bg-slate-600"></span>
-                            <span class="size-2.5 rounded-full bg-emerald-500"></span>
+                            <flux:icon.sparkles class="size-3.5 text-emerald-400" aria-hidden="true" />
                             <span
                                 class="ml-3 font-mono text-xs tracking-wide text-slate-500 dark:text-slate-400">GauDev.php</span>
                         </div>

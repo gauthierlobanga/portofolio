@@ -11,20 +11,26 @@ use App\Filament\Resources\Newsletters\Tables\NewslettersTable;
 use App\Models\Newsletter;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use UnitEnum;
 
 class NewsletterResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Abonnés à la newsletter';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Communication;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
+
+    protected static ?int $navigationSort = 3;
+
+    protected static ?string $modelLabel = 'abonné à la newsletter';
+
+    protected static ?string $pluralModelLabel = 'abonnés à la newsletter';
+
     protected static ?string $model = Newsletter::class;
-
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Share;
-
-    protected static ?string $modelLabel = 'Abonné';
-
-    protected static ?string $pluralModelLabel = 'Abonnés';
 
     protected static ?string $recordTitleAttribute = 'email';
 

@@ -188,7 +188,6 @@
                                     $answerQuestion = $answer->question;
                                     $submittedAnswer = $answer->answer_text;
                                     $answerId = (string) $answer->getKey();
-                                    $answerIsExpanded = $expandedAnswerId === $answerId;
 
                                     if ($answerQuestion && in_array($answerQuestion->type, ['multiple_choice', 'qcm'], true)) {
                                         $submittedAnswer = $answerQuestion->options->firstWhere('id', (string) $answer->answer_text)?->option_text ?? $answer->answer_text;
@@ -207,23 +206,21 @@
                                         default => 'bg-emerald-950/5 text-[#5a6e67] dark:bg-emerald-50/5 dark:text-[#b1c2bb]',
                                     };
                                 @endphp
-                                <article wire:key="assessment-answer-{{ $answerId }}" class="overflow-hidden rounded-xl border bg-white/90 dark:bg-[#0b1713] {{ $answerIsExpanded ? 'border-emerald-600/30 dark:border-emerald-300/20' : 'border-emerald-950/10 dark:border-emerald-50/10' }}">
-                                    <button id="assessment-answer-toggle-{{ $answerId }}" type="button" wire:click="toggleAnswer('{{ $answerId }}')" wire:loading.attr="disabled" wire:target="toggleAnswer" aria-expanded="{{ $answerIsExpanded ? 'true' : 'false' }}" aria-controls="assessment-answer-detail-{{ $answerId }}" class="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-emerald-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/60 dark:hover:bg-white/[0.03] dark:focus-visible:ring-emerald-300/50 sm:px-5">
+                                <article wire:key="assessment-answer-{{ $answerId }}" x-data="{ isOpen: false }" class="overflow-hidden rounded-xl border border-emerald-950/10 bg-white/90 transition-colors duration-150 dark:border-emerald-50/10 dark:bg-[#0b1713]">
+                                    <button id="assessment-answer-toggle-{{ $answerId }}" type="button" x-on:click="isOpen = ! isOpen" x-bind:aria-expanded="isOpen.toString()" aria-controls="assessment-answer-detail-{{ $answerId }}" class="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-emerald-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/60 dark:hover:bg-white/[0.03] dark:focus-visible:ring-emerald-300/50 sm:px-5">
                                         <div class="min-w-0 flex-1"><span class="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5a6e67] dark:text-[#8da79f]">Question {{ $loop->iteration }}</span><h3 class="mt-0.5 text-sm font-semibold leading-5 text-[#0e1f1b] dark:text-white">{{ $answerQuestion?->question_text }}</h3></div>
                                         <span class="hidden rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold sm:inline-flex {{ $answerStatusClasses }}">{{ $answerStatus }}</span>
                                         <span class="shrink-0 text-right"><strong class="block text-sm tabular-nums text-[#0e1f1b] dark:text-white">{{ number_format((float) ($answer->points_awarded ?? 0), 2, ',', ' ') }} / {{ number_format((float) ($answerQuestion?->points ?? 0), 2, ',', ' ') }}</strong><span class="text-[10px] text-[#5a6e67] dark:text-[#8da79f]">{{ __('points') }}</span></span>
-                                        <flux:icon.chevron-down class="size-4 shrink-0 text-[#5a6e67] transition-transform duration-200 motion-reduce:transition-none {{ $answerIsExpanded ? 'rotate-180' : '' }} dark:text-[#8da79f]" />
+                                        <flux:icon.chevron-down x-bind:class="isOpen ? 'rotate-180 text-emerald-700 dark:text-emerald-300' : ''" class="size-4 shrink-0 text-[#5a6e67] transition-transform duration-150 motion-reduce:transition-none dark:text-[#8da79f]" />
                                     </button>
-                                    <div id="assessment-answer-detail-{{ $answerId }}" role="region" aria-labelledby="assessment-answer-toggle-{{ $answerId }}">
-                                        @if ($answerIsExpanded)
-                                            <div wire:key="assessment-answer-detail-content-{{ $answerId }}" wire:transition="assessment-answer-detail" class="grid gap-3 border-t border-dashed border-emerald-950/10 px-4 py-4 dark:border-emerald-50/10 sm:px-5">
-                                                <span class="w-fit rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold sm:hidden {{ $answerStatusClasses }}">{{ $answerStatus }}</span>
-                                                <div class="rounded-lg border border-emerald-950/10 bg-[#f2f6fa]/80 p-3.5 dark:border-emerald-50/10 dark:bg-[#06100e]/70"><p class="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#5a6e67] dark:text-[#8da79f]">{{ __('Votre réponse') }}</p>@if (in_array($answerQuestion?->type, ['code_editor', 'code'], true))<pre class="overflow-x-auto whitespace-pre-wrap break-words text-xs leading-5 text-[#30443d] dark:text-[#c5d5ce]"><code>{{ $submittedAnswer }}</code></pre>@else<p class="whitespace-pre-wrap break-words text-sm leading-6 text-[#30443d] dark:text-[#c5d5ce]">{{ filled($submittedAnswer) ? $submittedAnswer : 'Aucune réponse enregistrée.' }}</p>@endif</div>
-                                                <p class="flex items-start gap-2 text-xs leading-5 text-[#5a6e67] dark:text-[#8da79f]">
-                                                    @if ($answer->is_correct === true)<flux:icon.check-circle class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" />Réponse conforme à la correction attendue.@elseif ($answer->is_correct === false)<flux:icon.exclamation-circle class="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300" />Cette réponse ne correspond pas à la correction attendue.@else<flux:icon.clock class="mt-0.5 size-4 shrink-0" />Votre réponse attend une correction manuelle.@endif
-                                                </p>
-                                            </div>
-                                        @endif
+                                    <div id="assessment-answer-detail-{{ $answerId }}" x-cloak x-show="isOpen" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="translate-y-1 opacity-0" x-transition:enter-end="translate-y-0 opacity-100" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="translate-y-0 opacity-100" x-transition:leave-end="-translate-y-1 opacity-0" role="region" aria-labelledby="assessment-answer-toggle-{{ $answerId }}">
+                                        <div class="grid gap-3 border-t border-dashed border-emerald-950/10 px-4 py-4 dark:border-emerald-50/10 sm:px-5">
+                                            <span class="w-fit rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold sm:hidden {{ $answerStatusClasses }}">{{ $answerStatus }}</span>
+                                            <div class="rounded-lg border border-emerald-950/10 bg-[#f2f6fa]/80 p-3.5 dark:border-emerald-50/10 dark:bg-[#06100e]/70"><p class="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#5a6e67] dark:text-[#8da79f]">{{ __('Votre réponse') }}</p>@if (in_array($answerQuestion?->type, ['code_editor', 'code'], true))<pre class="overflow-x-auto whitespace-pre-wrap break-words text-xs leading-5 text-[#30443d] dark:text-[#c5d5ce]"><code>{{ $submittedAnswer }}</code></pre>@else<p class="whitespace-pre-wrap break-words text-sm leading-6 text-[#30443d] dark:text-[#c5d5ce]">{{ filled($submittedAnswer) ? $submittedAnswer : 'Aucune réponse enregistrée.' }}</p>@endif</div>
+                                            <p class="flex items-start gap-2 text-xs leading-5 text-[#5a6e67] dark:text-[#8da79f]">
+                                                @if ($answer->is_correct === true)<flux:icon.check-circle class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" />Réponse conforme à la correction attendue.@elseif ($answer->is_correct === false)<flux:icon.exclamation-circle class="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300" />Cette réponse ne correspond pas à la correction attendue.@else<flux:icon.clock class="mt-0.5 size-4 shrink-0" />Votre réponse attend une correction manuelle.@endif
+                                            </p>
+                                        </div>
                                     </div>
                                 </article>
                             @endforeach
@@ -306,7 +303,9 @@
                     </p>
                     <h1 class="mt-4 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">{{ $assessment->title }}</h1>
                     @if (filled($assessment->description))
-                        <p class="mt-2 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-300">{{ $assessment->description }}</p>
+                        <div class="prose prose-sm mt-2 max-w-2xl break-words leading-6 text-zinc-600 prose-a:font-semibold prose-a:text-emerald-700 prose-a:underline dark:prose-invert dark:text-zinc-300 dark:prose-a:text-emerald-300">
+                            {!! str($assessment->description)->sanitizeHtml() !!}
+                        </div>
                     @endif
                     <div class="mt-5 flex flex-wrap gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
                         <span class="inline-flex items-center gap-1.5 rounded-full border border-[#dce9e1] bg-white/90 px-3.5 py-2 dark:border-zinc-700 dark:bg-zinc-900/70"><flux:icon.question-mark-circle class="size-4 text-emerald-700 dark:text-emerald-300" /> {{ $totalQuestions }} questions</span>
@@ -450,14 +449,14 @@
                                 @endphp
                                 <button type="button" wire:key="assessment-question-nav-{{ $navigationQuestionId }}" wire:click="goToQuestion({{ $index }})" wire:loading.attr="disabled" wire:target="goToQuestion" aria-label="Aller à la question {{ $index + 1 }}{{ $navigationIsAnswered ? ', répondue' : ', sans réponse' }}{{ $navigationIsFlagged ? ', à revoir' : '' }}" aria-current="{{ $navigationIsCurrent ? 'step' : 'false' }}" class="relative grid size-10 place-items-center rounded-lg border text-sm font-semibold {{ $navigationClasses }}">
                                     {{ $index + 1 }}
-                                    @if ($navigationIsFlagged && ! $navigationIsCurrent)<span class="absolute -right-1 -top-1 size-2.5 rounded-full border-2 border-white bg-amber-500 dark:border-zinc-900" aria-hidden="true"></span>@endif
+                                    @if ($navigationIsFlagged && ! $navigationIsCurrent)<flux:icon.flag class="absolute -right-1 -top-1 size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />@endif
                                 </button>
                             @endforeach
                         </div>
                         <div class="mt-4 grid gap-2 border-t border-zinc-100 pt-4 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
-                            <p class="flex items-center gap-2"><span class="size-2.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>{{ __('Question actuelle') }}</p>
-                            <p class="flex items-center gap-2"><span class="size-2.5 rounded-full border border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950"></span>{{ __('Réponse saisie') }}</p>
-                            <p class="flex items-center gap-2"><span class="size-2.5 rounded-full border border-amber-300 bg-amber-100 dark:border-amber-800 dark:bg-amber-950"></span>{{ __('À revoir') }}</p>
+                            <p class="flex items-center gap-2"><flux:icon.play-circle class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />{{ __('Question actuelle') }}</p>
+                            <p class="flex items-center gap-2"><flux:icon.check-circle class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />{{ __('Réponse saisie') }}</p>
+                            <p class="flex items-center gap-2"><flux:icon.flag class="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />{{ __('À revoir') }}</p>
                         </div>
                     </nav>
                 </section>

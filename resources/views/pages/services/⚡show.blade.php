@@ -116,7 +116,7 @@ new #[Layout('layouts::main')] class extends Component
         <div class="relative z-10 mx-auto grid min-h-[25rem] max-w-7xl grid-cols-1 items-center gap-7 px-5 py-8 sm:min-h-[27rem] sm:px-8 sm:py-10 lg:min-h-[30rem] lg:grid-cols-12 lg:px-8">
             <div class="max-w-3xl lg:col-span-7">
                 <p class="mb-4 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800 dark:text-emerald-200">
-                    <span class="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
+                    <flux:icon.briefcase class="size-3.5 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
                     Expertise &amp; accompagnement
                 </p>
                 <h1 class="text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-zinc-950 sm:text-5xl lg:text-[3.5rem] dark:text-white">
@@ -275,7 +275,7 @@ new #[Layout('layouts::main')] class extends Component
                     <dl class="divide-y divide-zinc-100 px-5 text-sm dark:divide-zinc-800">
                         <div class="flex items-center justify-between gap-3 py-3.5">
                             <dt class="text-zinc-500 dark:text-zinc-400">{{ __('Statut') }}</dt>
-                            <dd class="inline-flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-300"><span class="size-2 rounded-full bg-emerald-500"></span>{{ __('Disponible') }}</dd>
+                        <dd class="inline-flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-300"><flux:icon.check-circle class="size-4" aria-hidden="true" />{{ __('Disponible') }}</dd>
                         </div>
                         <div class="flex items-center justify-between gap-3 py-3.5">
                             <dt class="text-zinc-500 dark:text-zinc-400">{{ __('Galerie') }}</dt>

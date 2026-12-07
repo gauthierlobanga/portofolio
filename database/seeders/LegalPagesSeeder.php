@@ -26,7 +26,7 @@ class LegalPagesSeeder extends Seeder
         <p><em>Date de dernière mise à jour : 13 juillet 2026</em></p>
 
         <h2>1. Objet</h2>
-        <p>Les présentes Conditions Générales d'Utilisation (ci-après « CGU ») ont pour objet de définir les modalités et conditions d'utilisation du site internet de CADERSA ASBL (ci-après « le Site »), accessible à l'adresse <a href="https://www.cadersa.org">www.cadersa.org</a>, ainsi que les droits et obligations des parties dans ce cadre.</p>
+        <p>Les présentes Conditions Générales d'Utilisation (ci-après « CGU ») ont pour objet de définir les modalités et conditions d'utilisation du site internet de GauDev (ci-après « le Site »), accessible à l'adresse <a href="https://www.cadersa.org">www.cadersa.org</a>, ainsi que les droits et obligations des parties dans ce cadre.</p>
         <p>Le Site a pour vocation de présenter les activités, projets, domaines d'intervention et actualités de CADERSA, ainsi que de faciliter la prise de contact avec l'organisation.</p>
 
         <h2>2. Acceptation des CGU</h2>
@@ -75,7 +75,7 @@ class LegalPagesSeeder extends Seeder
         <p><em>Date de dernière mise à jour : 13 juillet 2026</em></p>
 
         <h2>1. Introduction</h2>
-        <p>CADERSA ASBL (ci-après « CADERSA », « nous », « notre ») accorde une importance primordiale à la protection de votre vie privée et de vos données personnelles.</p>
+        <p>GauDev (ci-après « CADERSA », « nous », « notre ») accorde une importance primordiale à la protection de votre vie privée et de vos données personnelles.</p>
         <p>La présente Politique de Confidentialité a pour objectif de vous informer de manière transparente sur la collecte, l'utilisation, la conservation et la protection de vos données personnelles lorsque vous visitez notre Site internet <a href="https://www.cadersa.org">www.cadersa.org</a> ou que vous interagissez avec nous.</p>
         <p>CADERSA est une ASBL de droit congolais, régie par la Loi n° 004/2001 du 20 juillet 2001.</p>
 
@@ -167,7 +167,7 @@ class LegalPagesSeeder extends Seeder
 
         <h2>1. Éditeur du site</h2>
         <p>Le site internet <a href="https://www.cadersa.org">www.cadersa.org</a> est édité par :</p>
-        <p><strong>CADERSA ASBL</strong><br>Centre d'Appui au Développement Rural et à la Sécurité Alimentaire</p>
+        <p><strong>GauDev</strong><br>Centre d'Appui au Développement Rural et à la Sécurité Alimentaire</p>
         <ul>
             <li><strong>Forme juridique :</strong> Association Sans But Lucratif (ASBL) de droit congolais</li>
             <li><strong>Date de création :</strong> 2010</li>
@@ -192,11 +192,11 @@ class LegalPagesSeeder extends Seeder
         </ul>
 
         <h2>4. Propriété intellectuelle</h2>
-        <p>L'ensemble des éléments composant le Site (textes, photographies, vidéos, logos, marques, etc.) sont la propriété exclusive de CADERSA ASBL, sauf mention contraire.</p>
+        <p>L'ensemble des éléments composant le Site (textes, photographies, vidéos, logos, marques, etc.) sont la propriété exclusive de GauDev, sauf mention contraire.</p>
         <p>Toute reproduction, distribution, modification, adaptation, retransmission ou publication, même partielle, de ces différents éléments est strictement interdite sans l'accord exprès et préalable de CADERSA.</p>
 
         <h2>5. Crédits photographiques</h2>
-        <p>Les photographies utilisées sur le Site sont la propriété de CADERSA ASBL ou proviennent de sources libres de droits.</p>
+        <p>Les photographies utilisées sur le Site sont la propriété de GauDev ou proviennent de sources libres de droits.</p>
 
         <h2>6. Responsabilité</h2>
         <p>CADERSA s'efforce de fournir des informations aussi précises que possible. Toutefois, elle ne peut garantir l'exactitude, la complétude ou l'actualité des informations diffusées sur le Site.</p>
@@ -295,11 +295,11 @@ class LegalPagesSeeder extends Seeder
     {
         $replacements = [
             'Le Centre d\'Appui au Développement Rural et à la Sécurité Alimentaire (CADERSA) est une ASBL de droit congolais créée en 2010, régie par la Loi n° 004/2001 du 20 juillet 2001 portant dispositions générales applicables aux Associations Sans But Lucratif et aux Établissements d\'Utilité Publique.' => 'GauDev propose des projets, des services de développement web et des formations en informatique.',
-            'L\'ensemble des éléments composant le Site (textes, photographies, vidéos, logos, marques, etc.) sont la propriété exclusive de CADERSA ASBL, sauf mention contraire.' => 'Les contenus du Site sont publiés par GauDev ou leurs auteurs respectifs, sauf mention contraire.',
-            'Les photographies utilisées sur le Site sont la propriété de CADERSA ASBL ou proviennent de sources libres de droits.' => 'Les crédits des images figurent auprès des contenus concernés ou dans leurs sources.',
+            'L\'ensemble des éléments composant le Site (textes, photographies, vidéos, logos, marques, etc.) sont la propriété exclusive de GauDev, sauf mention contraire.' => 'Les contenus du Site sont publiés par GauDev ou leurs auteurs respectifs, sauf mention contraire.',
+            'Les photographies utilisées sur le Site sont la propriété de GauDev ou proviennent de sources libres de droits.' => 'Les crédits des images figurent auprès des contenus concernés ou dans leurs sources.',
             'CADERSA est une ASBL de droit congolais, régie par la Loi n° 004/2001 du 20 juillet 2001.' => '[Le nom légal, la forme juridique et le pays d’établissement de l’éditeur sont à préciser.]',
             'GauDev ASBL' => 'GauDev',
-            'CADERSA ASBL' => 'GauDev',
+            'GauDev' => 'GauDev',
             'Centre d\'Appui au Développement Rural et à la Sécurité Alimentaire' => 'Services de développement web et de formation en informatique',
             '<a href="https://www.cadersa.org">www.cadersa.org</a>' => '<a href="/">GauDev</a>',
             'https://www.cadersa.org' => rtrim((string) config('app.url'), '/'),

@@ -31,6 +31,7 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
 
     public string $filter = 'all';
 
+    #[Url(as: 'module')]
     public string $moduleId = '';
 
     #[Url(as: 'question')]

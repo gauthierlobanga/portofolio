@@ -9,24 +9,26 @@ use App\Filament\Resources\UserSubscriptions\Pages\ListUserSubscriptions;
 use App\Filament\Resources\UserSubscriptions\Schemas\UserSubscriptionForm;
 use App\Filament\Resources\UserSubscriptions\Tables\UserSubscriptionsTable;
 use App\Models\UserSubscription;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class UserSubscriptionResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Abonnements Premium';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Shop;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
+
+    protected static ?int $navigationSort = 4;
+
+    protected static ?string $modelLabel = 'abonnement Premium';
+
+    protected static ?string $pluralModelLabel = 'abonnements Premium';
+
     protected static ?string $model = UserSubscription::class;
-
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Shop;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
-
-    protected static ?string $modelLabel = 'Abonnement';
-
-    protected static ?string $pluralModelLabel = 'Abonnements Premium';
 
     protected static ?string $recordTitleAttribute = 'invoice_number';
 

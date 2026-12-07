@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Enums\NavigationGroup;
 use App\Mail\ContactAutoReply;
 use App\Mail\ContactFormSubmitted;
 use App\Mail\NewsletterConfirmation;
@@ -20,13 +21,13 @@ class EmailTemplates extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedEnvelope;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Communication';
+    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Communication;
 
     protected static ?string $navigationLabel = 'Modèles d’e-mails';
 
     protected static ?string $title = 'Modèles d’e-mails';
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 5;
 
     protected string $view = 'filament.pages.email-templates';
 

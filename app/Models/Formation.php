@@ -394,7 +394,7 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
         }
 
         if ($user->hasActivePremiumSubscription()) {
-            return $this->hasPassedAdmissionTest($user);
+            return true;
         }
 
         return $this->hasPassedAdmissionTest($user)

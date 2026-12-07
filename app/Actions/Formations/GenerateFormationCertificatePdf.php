@@ -87,7 +87,7 @@ class GenerateFormationCertificatePdf
 
         $commands[] = $this->line(302, 128, 820, 128, $palette['border'], 0.7);
         $commands[] = $this->text(302, 92, 'Direction Pédagogique', 8.5, 'F2', false, $palette['foreground']);
-        $commands[] = $this->text(302, 75, $applicationName.' — Cadersa ASBL', 8, 'F1', false, $palette['muted']);
+        $commands[] = $this->text(302, 75, $applicationName.' — GauDev', 8, 'F1', false, $palette['muted']);
         $commands[] = $this->text(302, 58, 'Émetteur du certificat', 7, 'F1', false, $palette['muted']);
         $commands[] = $this->text(530, 101, 'SCANNER POUR TÉLÉCHARGER LE PDF', 6.2, 'F2', false, $palette['muted']);
         $commands[] = $this->text(530, 86, $downloadUrl, 5.2, 'F1', false, $palette['accent']);
@@ -209,11 +209,32 @@ class GenerateFormationCertificatePdf
         $control = $radius * 0.55228475;
         $path = sprintf(
             '%s %s m %s %s %s %s %s %s c %s %s %s %s %s %s c %s %s %s %s %s %s c %s %s %s %s %s %s c h',
-            $this->number($centerX + $radius), $this->number($centerY),
-            $this->number($centerX + $radius), $this->number($centerY + $control), $this->number($centerX + $control), $this->number($centerY + $radius), $this->number($centerX), $this->number($centerY + $radius),
-            $this->number($centerX - $control), $this->number($centerY + $radius), $this->number($centerX - $radius), $this->number($centerY + $control), $this->number($centerX - $radius), $this->number($centerY),
-            $this->number($centerX - $radius), $this->number($centerY - $control), $this->number($centerX - $control), $this->number($centerY - $radius), $this->number($centerX), $this->number($centerY - $radius),
-            $this->number($centerX + $control), $this->number($centerY - $radius), $this->number($centerX + $radius), $this->number($centerY - $control), $this->number($centerX + $radius), $this->number($centerY),
+            $this->number($centerX + $radius),
+            $this->number($centerY),
+            $this->number($centerX + $radius),
+            $this->number($centerY + $control),
+            $this->number($centerX + $control),
+            $this->number($centerY + $radius),
+            $this->number($centerX),
+            $this->number($centerY + $radius),
+            $this->number($centerX - $control),
+            $this->number($centerY + $radius),
+            $this->number($centerX - $radius),
+            $this->number($centerY + $control),
+            $this->number($centerX - $radius),
+            $this->number($centerY),
+            $this->number($centerX - $radius),
+            $this->number($centerY - $control),
+            $this->number($centerX - $control),
+            $this->number($centerY - $radius),
+            $this->number($centerX),
+            $this->number($centerY - $radius),
+            $this->number($centerX + $control),
+            $this->number($centerY - $radius),
+            $this->number($centerX + $radius),
+            $this->number($centerY - $control),
+            $this->number($centerX + $radius),
+            $this->number($centerY),
         );
         $commands = [];
 

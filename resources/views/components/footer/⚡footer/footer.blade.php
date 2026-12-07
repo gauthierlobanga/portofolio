@@ -1,11 +1,11 @@
-<flux:footer
+<flux:footer container
     class="site-footer relative overflow-hidden border-t border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 font-outfit">
-    <div x-data="footerScrollReveal" x-ref="scrollWrapper" class="relative z-10 px-5 pt-2 pb-4 sm:px-8 sm:pt-6">
+    <div class="relative z-10 px-5 pt-2 pb-4 sm:px-8 sm:pt-6">
 
         {{-- Zone Supérieure : Logo + Description --}}
         <div class="flex flex-col items-start justify-between gap-8 sm:flex-row">
             <div class="flex flex-col items-start max-w-sm">
-                <div data-animate="enter-from-left">
+                <div>
                     <a href="{{ route('home') }}" wire:navigate aria-label="{{ $this->appName }} - Retour à l'accueil"
                         class="group inline-flex items-center rounded-lg py-1.5 transition duration-300 ease-out
                               hover:-translate-x-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50
@@ -17,7 +17,7 @@
                     </a>
                 </div>
                 @if ($footerText)
-                    <blockquote data-animate="text-reveal-words"
+                    <blockquote
                         class="relative mt-6 max-w-lg text-pretty text-[15px] md:text-[17px]
                leading-8 tracking-[0.01em] font-light italic
                text-zinc-600 dark:text-zinc-300 border-none! pl-0! bg-transparent!">
@@ -34,7 +34,7 @@
         </div>
         {{-- Zone Intermédiaire : Réseaux sociaux + Les 3 Colonnes de Navigation --}}
         <div class="mt-8 flex flex-col md:flex-row items-start justify-between gap-6 w-full">
-            <div data-animate="enter-from-left" class="shrink-0">
+            <div class="shrink-0">
                 <nav class="inline-flex flex-wrap divide-x divide-emerald-900/10 dark:divide-white/10 border-emerald-900/15 md:w-11 md:flex-col md:divide-x-0 md:divide-y border dark:border-white/10 bg-emerald-50/70 dark:bg-zinc-800/50"
                     aria-label="{{ __('Réseaux sociaux') }}">
                     @foreach ($this->socialLinks as $network => $url)
@@ -101,8 +101,9 @@
             {{-- Les 3 Colonnes de liens --}}
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-8 w-full md:max-w-3xl flex-1">
                 {{-- Navigation --}}
-                <div data-animate="enter-from-left-staggered" class="flex flex-col items-start gap-5">
-                    <h3 class="text-sm font-bold uppercase tracking-widest text-zinc-900 dark:text-white">{{ __('Navigation') }}
+                <div class="flex flex-col items-start gap-5">
+                    <h3 class="text-sm font-bold uppercase tracking-widest text-zinc-900 dark:text-white">
+                        {{ __('Navigation') }}
                     </h3>
                     <nav class="flex flex-col items-start space-y-2.5" aria-label="{{ __('Liens principaux') }}">
                         @foreach ([['route' => 'home', 'label' => 'Accueil'], ['route' => 'gallery', 'label' => 'Galerie'], ['route' => 'assistant', 'label' => 'Assistant'], ['route' => 'about', 'label' => 'À propos'], ['route' => 'work-with-us', 'label' => 'Travaillons ensemble'], ['route' => 'contact', 'label' => 'Contact'], ['route' => 'help.center', 'label' => 'Centre d’aide'], ['route' => 'faq', 'label' => 'FAQ'], ['route' => 'support', 'label' => 'Support'], ['route' => 'community', 'label' => 'Communauté']] as $link)
@@ -122,8 +123,9 @@
                 </div>
 
                 {{-- Nos Actions --}}
-                <div data-animate="enter-from-left-staggered" class="flex flex-col items-start gap-5">
-                    <h3 class="text-sm font-bold uppercase tracking-widest text-zinc-900 dark:text-white">{{ __('Nos Actions') }}
+                <div class="flex flex-col items-start gap-5">
+                    <h3 class="text-sm font-bold uppercase tracking-widest text-zinc-900 dark:text-white">
+                        {{ __('Nos Actions') }}
                     </h3>
                     <nav class="flex flex-col items-start space-y-2.5" aria-label="{{ __('Liens d\'activités') }}">
                         @foreach ([['route' => 'services.index', 'label' => 'Services'], ['route' => 'projects.index', 'label' => 'Projets'], ['route' => 'formations.index', 'label' => 'Formations'], ['route' => 'premium.index', 'label' => 'Premium'], ['route' => 'skill', 'label' => 'Compétences'], ['route' => 'posts.index', 'label' => 'Actualités']] as $link)
@@ -143,8 +145,9 @@
                 </div>
 
                 {{-- Informations Légales --}}
-                <div data-animate="enter-from-left-staggered" class="flex flex-col items-start gap-5">
-                    <h3 class="text-sm font-bold uppercase tracking-widest text-zinc-900 dark:text-white">{{ __('Informations') }}
+                <div class="flex flex-col items-start gap-5">
+                    <h3 class="text-sm font-bold uppercase tracking-widest text-zinc-900 dark:text-white">
+                        {{ __('Informations') }}
                     </h3>
                     <nav class="flex flex-col items-start space-y-2.5" aria-label="{{ __('Liens légaux') }}">
                         @foreach ([['route' => 'terms', 'label' => 'Conditions générales'], ['route' => 'privacy', 'label' => 'Politique de confidentialité'], ['route' => 'legal', 'label' => 'Mentions légales'], ['route' => 'cookies', 'label' => 'Gestion des cookies']] as $link)
@@ -160,8 +163,7 @@
                                     class="transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:translate-x-3">{{ $link['label'] }}</span>
                             </a>
                         @endforeach
-                        <button type="button" x-data
-                            x-on:click="window.Livewire?.dispatch('open-cookie-preferences')"
+                        <button type="button" x-data x-on:click="window.Livewire?.dispatch('open-cookie-preferences')"
                             class="group relative flex items-center py-1 text-left text-base text-zinc-600 transition-colors duration-300 hover:text-emerald-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:text-zinc-400 dark:hover:text-emerald-400 rounded-sm">
                             <span
                                 class="absolute -left-4 opacity-0 scale-50 -rotate-90 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:opacity-100 group-hover:scale-100 group-hover:rotate-0 group-hover:left-0 text-emerald-500">

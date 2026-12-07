@@ -160,21 +160,24 @@ new #[Title('Examens finaux & auto-correction')] #[Layout('layouts::app.sidebar'
         </header>
 
         <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="{{ __('Statistiques des examens finaux') }}">
-            @foreach ([
-                ['label' => __('Copies soumises'), 'value' => $stats['total'], 'icon' => 'document-check', 'tone' => 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 dark:text-emerald-300'],
-                ['label' => __('À finaliser'), 'value' => $stats['pending_review'], 'icon' => 'clock', 'tone' => 'text-amber-700 bg-amber-50 dark:bg-amber-950/50 dark:text-amber-300'],
-                ['label' => __('Examens réussis'), 'value' => $stats['passed'], 'icon' => 'trophy', 'tone' => 'text-sky-700 bg-sky-50 dark:bg-sky-950/50 dark:text-sky-300'],
-                ['label' => __('Moyenne des scores'), 'value' => number_format($stats['average_score'], 1, ',', ' ').' %', 'icon' => 'chart-bar', 'tone' => 'text-violet-700 bg-violet-50 dark:bg-violet-950/50 dark:text-violet-300'],
-            ] as $kpi)
-                <article class="flex items-center justify-between gap-4 rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815]">
-                    <div>
-                        <p class="text-sm font-medium text-[#587068] dark:text-[#a6b9b1]">{{ $kpi['label'] }}</p>
-                        <p class="mt-1.5 text-2xl font-semibold tabular-nums">{{ $kpi['value'] }}</p>
-                    </div>
-                    <span class="grid size-11 shrink-0 place-items-center rounded-xl {{ $kpi['tone'] }}">
-                        <flux:icon :name="$kpi['icon']" class="size-5" />
-                    </span>
-                </article>
+            @php
+                $totalExams = max(1, (int) $stats['total']);
+                $examCards = [
+                    ['label' => __('Copies soumises'), 'value' => $stats['total'], 'badge' => '100% '.__('soumises'), 'icon' => 'document-check', 'tone' => 'emerald', 'series' => [0, max(1, (int) $stats['total']), max(1, (int) $stats['total'])]],
+                    ['label' => __('À finaliser'), 'value' => $stats['pending_review'], 'badge' => round(($stats['pending_review'] / $totalExams) * 100).'% '.__('en attente'), 'icon' => 'clock', 'tone' => 'amber', 'series' => [0, max(1, (int) $stats['pending_review']), max(0, (int) $stats['pending_review'])]],
+                    ['label' => __('Examens réussis'), 'value' => $stats['passed'], 'badge' => round(($stats['passed'] / $totalExams) * 100).'% '.__('réussite'), 'icon' => 'trophy', 'tone' => 'blue', 'series' => [0, max(1, (int) round($stats['passed'] / 2)), max(1, (int) $stats['passed'])]],
+                    ['label' => __('Moyenne des scores'), 'value' => number_format($stats['average_score'], 1, ',', ' ').' %', 'badge' => __('Moyenne cohorte'), 'icon' => 'chart-bar', 'tone' => 'purple', 'series' => [20, max(25, (int) round($stats['average_score'] * 0.7)), max(30, (int) $stats['average_score'])]],
+                ];
+            @endphp
+            @foreach ($examCards as $kpi)
+                <x-stat-card
+                    :label="$kpi['label']"
+                    :value="$kpi['value']"
+                    :badge="$kpi['badge']"
+                    :icon="$kpi['icon']"
+                    :tone="$kpi['tone']"
+                    :series="$kpi['series']"
+                />
             @endforeach
         </section>
 

@@ -144,12 +144,22 @@ new #[Title('Mes évaluations')] #[Layout('layouts::app.sidebar')] class extends
                 <a href="{{ route('formations.suivi') }}" wire:navigate class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#cfe3dc] bg-white px-4 py-2.5 text-sm font-semibold text-[#20362f] hover:border-emerald-500 hover:text-emerald-800 dark:border-[#1a332c] dark:bg-[#0c1815] dark:text-[#d5e1dc] dark:hover:text-emerald-300"><flux:icon.academic-cap class="size-4" /> {{ __('Mes formations') }}</a>
             </div>
 
-            <section class="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="{{ __('Résumé de vos évaluations') }}">
-                @foreach ([['label' => 'Quiz et examens', 'value' => $stats['total'], 'icon' => 'clipboard-document-list'], ['label' => 'Résultats disponibles', 'value' => $stats['graded'], 'icon' => 'check-circle'], ['label' => 'Réussites', 'value' => $stats['passed'], 'icon' => 'trophy'], ['label' => 'Moyenne', 'value' => $stats['average'] === null ? '—' : $stats['average'].' %', 'icon' => 'chart-bar'], ['label' => 'Exercices pratiques', 'value' => $stats['projects'], 'icon' => 'code-bracket']] as $stat)
-                    <article class="rounded-xl border border-[#cfe3dc] bg-[#f4faf8] p-4 dark:border-[#1a332c] dark:bg-[#0a1512]">
-                        <div class="flex items-center justify-between gap-3"><p class="text-sm font-medium text-[#587068] dark:text-[#8aa39c]">{{ $stat['label'] }}</p><flux:icon :name="$stat['icon']" class="size-5 text-emerald-700 dark:text-emerald-400" /></div>
-                        <p class="mt-3 text-2xl font-semibold tabular-nums">{{ $stat['value'] }}</p>
-                    </article>
+            <section class="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-5" aria-label="{{ __('Résumé de vos évaluations') }}">
+                @foreach ([
+                    ['label' => __('Quiz et examens'), 'value' => $stats['total'], 'badge' => __('Total'), 'icon' => 'clipboard-document-list', 'tone' => 'emerald', 'series' => [1, max(1, (int) $stats['total']), max(1, (int) $stats['total'])]],
+                    ['label' => __('Résultats disponibles'), 'value' => $stats['graded'], 'badge' => __('Corrigés'), 'icon' => 'check-circle', 'tone' => 'blue', 'series' => [0, max(1, (int) $stats['graded']), max(1, (int) $stats['graded'])]],
+                    ['label' => __('Réussites'), 'value' => $stats['passed'], 'badge' => __('Validées'), 'icon' => 'trophy', 'tone' => 'teal', 'series' => [0, max(1, (int) $stats['passed']), max(1, (int) $stats['passed'])]],
+                    ['label' => __('Moyenne'), 'value' => $stats['average'] === null ? '—' : $stats['average'].' %', 'badge' => __('Score'), 'icon' => 'chart-bar', 'tone' => 'amber', 'series' => [20, max(25, (int) (($stats['average'] ?? 0) * 0.7)), max(25, (int) ($stats['average'] ?? 0))]],
+                    ['label' => __('Exercices pratiques'), 'value' => $stats['projects'], 'badge' => __('Projets'), 'icon' => 'code-bracket', 'tone' => 'purple', 'series' => [0, max(1, (int) $stats['projects']), max(1, (int) $stats['projects'])]],
+                ] as $stat)
+                    <x-stat-card
+                        :label="$stat['label']"
+                        :value="$stat['value']"
+                        :badge="$stat['badge']"
+                        :icon="$stat['icon']"
+                        :tone="$stat['tone']"
+                        :series="$stat['series']"
+                    />
                 @endforeach
             </section>
         </header>

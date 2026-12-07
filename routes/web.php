@@ -109,6 +109,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/paiements/stripe/success', [PaymentController::class, 'stripeSuccess'])
         ->name('payments.stripe.success');
     Route::get('/assessments/{assessment}/take', TakeAssessment::class)->name('assessments.take');
+    Route::livewire('/formations/{formation:slug}/inscription', 'pages::formations.registration')
+        ->name('formations.registration');
 
     Route::middleware('formation.registered')->group(function (): void {
         Route::livewire('/notifications', 'pages::notifications')->name('notifications');
@@ -142,6 +144,8 @@ Route::get('/certificats/{certificate:certificate_number}/telecharger', [Formati
     ->name('formations.certificates.download');
 Route::get('/certificats/{certificate:certificate_number}', FormationCertificateController::class)
     ->name('formations.certificates.show');
+Route::livewire('/verification/{code?}', 'pages::certificates.verify')
+    ->name('certificates.verify');
 
 // Route de suivi (doit être placée AVANT la route avec paramètre)
 Route::livewire('/formations/{formation:slug}/apprendre', 'pages::formations.learn')->name('formations.learn');

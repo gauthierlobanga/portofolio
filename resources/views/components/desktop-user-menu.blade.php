@@ -8,11 +8,6 @@
             :src="auth()->user()->hasMedia('avatar') ? auth()->user()->getFirstMediaUrl('avatar', 'thumb') : null"
             :name="auth()->user()->name" :initials="auth()->user()->initials()" size="sm" circle
             class="ring-1 ring-zinc-200 dark:ring-zinc-700 transition-all duration-200 group-hover:ring-emerald-300/50" />
-
-        {{-- Nom --}}
-        <span class="hidden sm:inline text-sm font-medium text-zinc-600 dark:text-zinc-300 truncate max-w-32">
-            {{ auth()->user()->name }}
-        </span>
     </button>
 
     {{-- Menu déroulant --}}
@@ -30,7 +25,7 @@
                 @if (auth()->user()?->hasRole('super_admin'))
                     <span
                         class="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
-                        {{ __('Admin') }}
+                        {{ __('Administrateur') }}
                     </span>
                 @endif
             </div>

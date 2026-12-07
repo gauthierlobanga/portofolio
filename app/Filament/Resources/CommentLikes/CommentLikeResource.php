@@ -11,16 +11,26 @@ use App\Filament\Resources\CommentLikes\Tables\CommentLikesTable;
 use App\Models\CommentLike;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class CommentLikeResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Mentions J’aime';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Share;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedHeart;
+
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $modelLabel = 'mention J’aime';
+
+    protected static ?string $pluralModelLabel = 'mentions J’aime';
+
     protected static ?string $model = CommentLike::class;
 
     protected static ?string $recordTitleAttribute = 'type';
-
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Share;
 
     public static function getNavigationBadge(): ?string
     {

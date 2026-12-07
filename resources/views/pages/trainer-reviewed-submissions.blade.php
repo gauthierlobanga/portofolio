@@ -370,57 +370,31 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
                 </div>
             </div>
 
-            <div class="relative mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                <article class="rounded-2xl border border-[#dcebe5] bg-[#f5faf8] p-4 dark:border-[#1a332c] dark:bg-[#102019]">
-                    <div class="flex items-start justify-between gap-3">
-                        <p class="text-sm font-medium text-[#587068] dark:text-[#a4b8b0]">{{ __('Corrections au total') }}</p>
-                        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-emerald-700 dark:bg-[#0c1815] dark:text-emerald-300">
-                            <flux:icon.clipboard-document-check class="size-5" />
-                        </span>
-                    </div>
-                    <div class="mt-3 flex items-end justify-between gap-3">
-                        <p class="text-3xl font-semibold tracking-tight">{{ number_format($totalCount, 0, ',', ' ') }}</p>
-                        <span class="rounded-full border border-emerald-200 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-900/70 dark:bg-[#0c1815] dark:text-emerald-300">{{ $correctionRate }} % traité</span>
-                    </div>
-                    <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-[#e3eee9] dark:bg-[#1a332c]" role="progressbar" aria-label="{{ __('Part des remises corrigées') }}" aria-valuenow="{{ $correctionRate }}" aria-valuemin="0" aria-valuemax="100">
-                        <div class="h-full rounded-full bg-emerald-500" style="width: {{ $correctionRate }}%"></div>
-                    </div>
-                    <p class="mt-2 text-xs text-[#71877f] dark:text-[#8aa39c]">{{ number_format($totalCount, 0, ',', ' ') }} sur {{ number_format($submissionCount, 0, ',', ' ') }} remises reçues</p>
-                </article>
-
-                <article class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/20">
-                    <div class="flex items-start justify-between gap-3">
-                        <p class="text-sm font-medium text-emerald-800 dark:text-emerald-300">{{ __('Notes publiées') }}</p>
-                        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-emerald-700 dark:bg-[#0c1815] dark:text-emerald-300">
-                            <flux:icon.check-circle class="size-5" />
-                        </span>
-                    </div>
-                    <div class="mt-3 flex items-end justify-between gap-3">
-                        <p class="text-3xl font-semibold tracking-tight text-emerald-800 dark:text-emerald-300">{{ number_format($gradedCount, 0, ',', ' ') }}</p>
-                        <span class="rounded-full border border-emerald-200 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-900/70 dark:bg-[#0c1815] dark:text-emerald-300">{{ $gradedPercent }} % des corrections</span>
-                    </div>
-                    <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-emerald-100 dark:bg-emerald-950/70" role="progressbar" aria-label="{{ __('Part des notes publiées') }}" aria-valuenow="{{ $gradedPercent }}" aria-valuemin="0" aria-valuemax="100">
-                        <div class="h-full rounded-full bg-emerald-500" style="width: {{ $gradedPercent }}%"></div>
-                    </div>
-                    <p class="mt-2 text-xs text-emerald-800/75 dark:text-emerald-300/75">{{ __('Évaluations notées et publiées') }}</p>
-                </article>
-
-                <article class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/60 dark:bg-amber-950/20">
-                    <div class="flex items-start justify-between gap-3">
-                        <p class="text-sm font-medium text-amber-800 dark:text-amber-300">{{ __('Reprises demandées') }}</p>
-                        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-amber-700 dark:bg-[#0c1815] dark:text-amber-300">
-                            <flux:icon.arrow-path class="size-5" />
-                        </span>
-                    </div>
-                    <div class="mt-3 flex items-end justify-between gap-3">
-                        <p class="text-3xl font-semibold tracking-tight text-amber-800 dark:text-amber-300">{{ number_format($reworkCount, 0, ',', ' ') }}</p>
-                        <span class="rounded-full border border-amber-200 bg-white px-2.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-900/70 dark:bg-[#0c1815] dark:text-amber-300">{{ $reworkPercent }} % des corrections</span>
-                    </div>
-                    <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-amber-100 dark:bg-amber-950/70" role="progressbar" aria-label="{{ __('Part des reprises demandées') }}" aria-valuenow="{{ $reworkPercent }}" aria-valuemin="0" aria-valuemax="100">
-                        <div class="h-full rounded-full bg-amber-500" style="width: {{ $reworkPercent }}%"></div>
-                    </div>
-                    <p class="mt-2 text-xs text-amber-800/75 dark:text-amber-300/75">{{ __('Retours transmis pour amélioration') }}</p>
-                </article>
+            <div class="relative mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <x-stat-card
+                    :label="__('Corrections au total')"
+                    :value="number_format($totalCount, 0, ',', ' ')"
+                    :badge="$correctionRate.'% '.__('traité')"
+                    icon="clipboard-document-check"
+                    tone="blue"
+                    :series="[0, max(1, (int) round($submissionCount / 2)), max(1, (int) $totalCount)]"
+                />
+                <x-stat-card
+                    :label="__('Notes publiées')"
+                    :value="number_format($gradedCount, 0, ',', ' ')"
+                    :badge="$gradedPercent.'% '.__('publiées')"
+                    icon="check-circle"
+                    tone="emerald"
+                    :series="[0, max(0, (int) round($gradedCount / 2)), max(1, (int) $gradedCount)]"
+                />
+                <x-stat-card
+                    :label="__('Reprises demandées')"
+                    :value="number_format($reworkCount, 0, ',', ' ')"
+                    :badge="$reworkPercent.'% '.__('à revoir')"
+                    icon="arrow-path"
+                    tone="amber"
+                    :series="[0, max(0, (int) $reworkCount), max(0, (int) round($reworkCount * 0.8))]"
+                />
             </div>
         </header>
 
@@ -435,10 +409,10 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
                     <span class="text-sm font-medium text-[#587068] dark:text-[#a4b8b0]">{{ number_format($yearActivityCount, 0, ',', ' ') }} correction{{ $yearActivityCount === 1 ? '' : 's' }} en {{ $activityYear }}</span>
                     <div class="flex flex-wrap gap-2" role="group" aria-label="{{ __('Afficher ou masquer les séries du graphique') }}">
                         <button type="button" @click="toggleDataset(0)" :aria-pressed="isDatasetVisible(0)" :class="isDatasetVisible(0) ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300' : 'border-[#dcebe5] bg-white text-[#71877f] dark:border-[#1a332c] dark:bg-[#102019] dark:text-[#71877f]'" class="inline-flex min-h-9 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold" aria-label="{{ __('Afficher ou masquer les notes publiées') }}">
-                            <span class="size-2 rounded-full bg-emerald-500"></span>{{ __('Notes publiées') }}
+                            <flux:icon.check-circle class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />{{ __('Notes publiées') }}
                         </button>
                         <button type="button" @click="toggleDataset(1)" :aria-pressed="isDatasetVisible(1)" :class="isDatasetVisible(1) ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300' : 'border-[#dcebe5] bg-white text-[#71877f] dark:border-[#1a332c] dark:bg-[#102019] dark:text-[#71877f]'" class="inline-flex min-h-9 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold" aria-label="{{ __('Afficher ou masquer les reprises demandées') }}">
-                            <span class="size-2 rounded-full bg-amber-500"></span>{{ __('Reprises demandées') }}
+                            <flux:icon.arrow-path class="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />{{ __('Reprises demandées') }}
                         </button>
                     </div>
                 </div>

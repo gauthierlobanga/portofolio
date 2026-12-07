@@ -161,28 +161,30 @@ new #[Layout('layouts::main')] class extends Component {
                                     <span class="font-mono text-[10px] font-semibold uppercase tracking-[.16em] text-slate-500 dark:text-slate-400">{{ __('Réseaux') }}</span>
                                     <nav aria-label="{{ __('Réseaux sociaux') }}" class="flex flex-wrap items-center gap-1.5">
                                         @foreach ($aboutSocialLinks as $social)
-                                            <a href="{{ $social['href'] }}"
-                                                @if ($social['icon'] !== 'email') target="_blank" rel="noopener noreferrer" @endif
-                                                aria-label="{{ $social['label'] }}" title="{{ $social['label'] }}"
-                                                @class([
-                                                    'group flex h-10 w-10 items-center justify-center rounded-md border border-transparent text-zinc-600 transition-colors hover:border-zinc-300 hover:bg-white dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/50',
-                                                    'hover:text-[#1877F2]' => $social['icon'] === 'facebook',
-                                                    'hover:text-[#E4405F]' => $social['icon'] === 'instagram',
-                                                    'hover:text-black dark:hover:text-white' => $social['icon'] === 'x',
-                                                    'hover:text-[#0A66C2]' => $social['icon'] === 'linkedin',
-                                                    'hover:text-[#FF0000]' => $social['icon'] === 'youtube',
-                                                    'hover:text-[#181717]' => $social['icon'] === 'github',
-                                                    'hover:text-[#F48024]' => $social['icon'] === 'stackoverflow',
-                                                    'hover:text-rose-500' => $social['icon'] === 'email',
-                                                ])>
-                                                @if ($social['icon'] === 'email')
-                                                    <flux:icon.envelope class="size-5" />
-                                                @else
-                                                    <img src="https://cdn.simpleicons.org/{{ $social['icon'] }}/64756E"
-                                                        alt="" loading="lazy" decoding="async"
-                                                        class="size-5 dark:brightness-0 dark:invert" />
-                                                @endif
-                                            </a>
+                                            <flux:tooltip content="{{ $social['label'] }}">
+                                                <a href="{{ $social['href'] }}"
+                                                    @if ($social['icon'] !== 'email') target="_blank" rel="noopener noreferrer" @endif
+                                                    aria-label="{{ $social['label'] }}"
+                                                    @class([
+                                                        'group flex h-10 w-10 items-center justify-center rounded-md border border-transparent text-zinc-600 transition-colors hover:border-zinc-300 hover:bg-white dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/50',
+                                                        'hover:text-[#1877F2]' => $social['icon'] === 'facebook',
+                                                        'hover:text-[#E4405F]' => $social['icon'] === 'instagram',
+                                                        'hover:text-black dark:hover:text-white' => $social['icon'] === 'x',
+                                                        'hover:text-[#0A66C2]' => $social['icon'] === 'linkedin',
+                                                        'hover:text-[#FF0000]' => $social['icon'] === 'youtube',
+                                                        'hover:text-[#181717]' => $social['icon'] === 'github',
+                                                        'hover:text-[#F48024]' => $social['icon'] === 'stackoverflow',
+                                                        'hover:text-rose-500' => $social['icon'] === 'email',
+                                                    ])>
+                                                    @if ($social['icon'] === 'email')
+                                                        <flux:icon.envelope class="size-5" />
+                                                    @else
+                                                        <img src="https://cdn.simpleicons.org/{{ $social['icon'] }}/64756E"
+                                                            alt="" loading="lazy" decoding="async"
+                                                            class="size-5 dark:brightness-0 dark:invert" />
+                                                    @endif
+                                                </a>
+                                            </flux:tooltip>
                                         @endforeach
                                     </nav>
                                 </div>
@@ -202,15 +204,16 @@ new #[Layout('layouts::main')] class extends Component {
                                                     $technology['logo_url'] ?? null;
                                             @endphp
                                             @if (filled($technologyLogo))
-                                                <span class="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-slate-600 dark:text-slate-300"
-                                                    title="{{ $technology['name'] ?? 'Technologie' }}">
-                                                    <img src="{{ $technologyLogo }}"
-                                                        alt="{{ filled($technology['name'] ?? null) ? 'Logo ' . $technology['name'] : 'Logo de technologie' }}"
-                                                        loading="lazy" decoding="async" class="size-6 object-contain" />
-                                                    @if (filled($technology['name'] ?? null))
-                                                        <span>{{ $technology['name'] }}</span>
-                                                    @endif
-                                                </span>
+                                                <flux:tooltip content="{{ $technology['name'] ?? 'Technologie' }}">
+                                                    <span class="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-slate-600 dark:text-slate-300">
+                                                        <img src="{{ $technologyLogo }}"
+                                                            alt="{{ filled($technology['name'] ?? null) ? 'Logo ' . $technology['name'] : 'Logo de technologie' }}"
+                                                            loading="lazy" decoding="async" class="size-6 object-contain" />
+                                                        @if (filled($technology['name'] ?? null))
+                                                            <span>{{ $technology['name'] }}</span>
+                                                        @endif
+                                                    </span>
+                                                </flux:tooltip>
                                             @endif
                                         @endforeach
                                     </div>
@@ -361,7 +364,7 @@ new #[Layout('layouts::main')] class extends Component {
                 <div class="mx-auto w-full max-w-2xl text-center lg:mx-0 lg:text-left">
                     <p
                         class="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-white/5 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-emerald-200">
-                        <span class="size-1.5 rounded-full bg-emerald-400"></span>
+                        <flux:icon.user class="size-3.5 shrink-0 text-emerald-300" aria-hidden="true" />
                         {{ __('Profil professionnel') }}
                     </p>
                     <h1 x-ref="title"

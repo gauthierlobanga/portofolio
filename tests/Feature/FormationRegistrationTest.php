@@ -5,6 +5,7 @@ use App\Actions\Formations\RegisterForFormation;
 use App\Exceptions\Formations\FormationRegistrationException;
 use App\Models\Formation;
 use App\Models\FormationRegistration;
+use App\Models\PaymentCoupon;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\FormationRegistrationAdminAlert;
@@ -69,7 +70,7 @@ it('places a full formation registration on the waitlist and promotes it after c
     Notification::assertSentTo($waitlistedUser, FormationRegistrationStatusChanged::class);
 });
 
-it('submits a registration from the formation page and notifies the participant and administrators', function () {
+it('submits a registration from the dedicated page and opens payment with the selected rewards code', function () {
     Notification::fake();
 
     $formation = Formation::factory()->create([
@@ -78,25 +79,50 @@ it('submits a registration from the formation page and notifies the participant 
         'price' => 125,
         'currency' => 'EUR',
         'capacity' => null,
+        'published_at' => now()->subDay(),
         'registration_deadline' => now()->addWeek(),
     ]);
     $user = User::factory()->create();
+    $coupon = PaymentCoupon::query()->create([
+        'code' => 'RWD-MRRMDQ',
+        'name' => 'Récompense test',
+        'discount_type' => PaymentCoupon::TYPE_PERCENT,
+        'discount_value' => 20,
+        'currency' => 'EUR',
+        'applies_to' => PaymentCoupon::TARGET_FORMATION,
+        'max_uses' => 1,
+        'used_count' => 0,
+        'user_id' => $user->getKey(),
+        'is_active' => true,
+    ]);
     $admin = User::factory()->create();
     $admin->assignRole(Role::findOrCreate('admin', 'web'));
 
     actingAs($user);
 
-    Livewire::test('pages::formations.show', ['formation' => $formation])
+    $component = Livewire::test('pages::formations.registration', ['formation' => $formation])
+        ->set('registrationDetails.first_name', 'Amina')
+        ->set('registrationDetails.last_name', 'Diallo')
+        ->set('registrationDetails.city', 'Dakar')
+        ->set('registrationDetails.country', 'Sénégal')
         ->set('registrationMessage', 'Je suis disponible le week-end.')
+        ->set('couponCode', $coupon->code)
         ->set('termsAccepted', true)
-        ->call('register')
-        ->assertSet('showRegistrationModal', false)
-        ->assertSet('registrationSuccessMessage', 'Votre demande d’inscription a bien été envoyée.');
+        ->set('privacyAccepted', true)
+        ->call('submitRegistration')
+        ->assertHasNoErrors();
 
     $registration = FormationRegistration::query()->firstOrFail();
 
+    $component->assertRedirect(route('dashboard.billing', [
+        'checkout' => 'formation',
+        'record' => $registration->getKey(),
+        'coupon' => $coupon->code,
+    ]));
+
     expect($registration->amount)->toBe('125.00')
-        ->and($registration->payment_status)->toBe(FormationRegistration::PAYMENT_PENDING);
+        ->and($registration->payment_status)->toBe(FormationRegistration::PAYMENT_PENDING)
+        ->and($coupon->fresh()->used_count)->toBe(0);
 
     Notification::assertSentTo($user, FormationRegistrationSubmitted::class);
     Notification::assertSentTo($admin, FormationRegistrationAdminAlert::class);
@@ -106,6 +132,7 @@ it('rejects unverified users and duplicate active registrations', function () {
     $formation = Formation::factory()->create([
         'status' => 'planned',
         'is_active' => true,
+        'published_at' => now()->subDay(),
         'registration_deadline' => now()->addWeek(),
     ]);
     $unverifiedUser = User::factory()->unverified()->create();
@@ -124,7 +151,7 @@ it('allows a rejected applicant to submit a new registration', function () {
     $formation = Formation::factory()->create([
         'status' => 'planned',
         'is_active' => true,
-        'published_at' => now(),
+        'published_at' => now()->subDay(),
         'registration_deadline' => now()->addWeek(),
     ]);
     $user = User::factory()->create();
@@ -136,14 +163,17 @@ it('allows a rejected applicant to submit a new registration', function () {
 
     actingAs($user);
 
-    Livewire::test('pages::formations.show', ['formation' => $formation])
-        ->assertSee("Je m'inscris à cette formation", false)
-        ->call('openRegistration')
-        ->assertSet('showRegistrationModal', true)
+    Livewire::test('pages::formations.registration', ['formation' => $formation])
+        ->assertSee('Finalisez votre inscription')
+        ->set('registrationDetails.first_name', 'Amina')
+        ->set('registrationDetails.last_name', 'Diallo')
+        ->set('registrationDetails.city', 'Dakar')
+        ->set('registrationDetails.country', 'Sénégal')
         ->set('termsAccepted', true)
+        ->set('privacyAccepted', true)
         ->set('registrationMessage', 'Je souhaite déposer une nouvelle demande.')
-        ->call('register')
-        ->assertSet('registrationSuccessMessage', 'Votre demande d’inscription a bien été envoyée.');
+        ->call('submitRegistration')
+        ->assertHasNoErrors();
 
     expect($previousRegistration->fresh()->status)->toBe(FormationRegistration::STATUS_PENDING)
         ->and($previousRegistration->fresh()->message)->toBe('Je souhaite déposer une nouvelle demande.')

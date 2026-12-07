@@ -20,6 +20,36 @@ use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 
+it('renders rich admission instructions with safe formatting and removes unsafe markup', function (): void {
+    $formation = Formation::factory()->create([
+        'is_active' => true,
+        'published_at' => now()->subDay(),
+        'requires_admission_test' => true,
+    ]);
+    $assessment = Assessment::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Test d’admission sécurisé',
+        'description' => '<p>Texte <strong>formaté</strong> <a href="https://example.com">et lié</a>.</p><script>alert(1)</script>',
+        'type' => 'admission',
+        'passing_score' => 50,
+        'is_active' => true,
+    ]);
+    $formation->update(['admission_assessment_id' => $assessment->getKey()]);
+    AssessmentQuestion::query()->create([
+        'assessment_id' => $assessment->getKey(),
+        'question_text' => 'Question de contrôle',
+        'type' => AssessmentQuestion::TYPE_TEXT,
+        'points' => 1,
+    ]);
+
+    actingAs(User::factory()->create());
+
+    Livewire::test(TakeAssessment::class, ['assessment' => $assessment])
+        ->assertSee('<strong>formaté</strong>', false)
+        ->assertSee('<a href="https://example.com">et lié</a>', false)
+        ->assertDontSee('<script>alert(1)</script>', false);
+});
+
 it('hides inactive or unpublished assessments', function () {
     $formation = Formation::factory()->create(['published_at' => null]);
     $assessment = Assessment::query()->create([

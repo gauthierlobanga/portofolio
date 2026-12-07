@@ -4,14 +4,16 @@ namespace App\Actions\Newsletter;
 
 use App\Mail\NewsletterConfirmation;
 use App\Models\Newsletter;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class SubscribeToNewsletter
 {
-    public function __invoke(string $email, string $source = 'formulaire', ?string $origin = null): void
+    public function __invoke(string $email, string $source = 'formulaire', ?string $origin = null): bool
     {
         $rateLimitKey = 'newsletter-subscribe:'.hash('sha256', (string) request()->ip());
 
@@ -35,7 +37,7 @@ class SubscribeToNewsletter
         $subscriber = Newsletter::withTrashed()->where('email', $normalizedEmail)->first();
 
         if ($subscriber?->confirmed_at && $subscriber->is_active) {
-            return;
+            return true;
         }
 
         $subscriber ??= new Newsletter(['email' => $normalizedEmail]);
@@ -60,6 +62,17 @@ class SubscribeToNewsletter
 
         RateLimiter::hit($emailRateLimitKey, 3600);
 
-        Mail::to($subscriber->email)->send(new NewsletterConfirmation($subscriber));
+        try {
+            Mail::to($subscriber->email)->send(new NewsletterConfirmation($subscriber));
+        } catch (Throwable $exception) {
+            Log::warning('Newsletter confirmation email could not be sent.', [
+                'newsletter_id' => $subscriber->getKey(),
+                'exception' => $exception,
+            ]);
+
+            return false;
+        }
+
+        return true;
     }
 }

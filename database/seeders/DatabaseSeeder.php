@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             BlogCategorySeeder::class,
             SkillCategorySeeder::class,
             SkillSeeder::class,
+            PlanAbonnementSeeder::class,
             // PostSeeder::class,
             // FaqSeeder::class,
             // TeamSeeder::class,

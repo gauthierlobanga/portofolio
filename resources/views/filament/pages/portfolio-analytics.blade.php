@@ -1,11 +1,26 @@
 <x-filament-panels::page>
     @php
         $metricTones = [
-            'emerald' => ['border' => 'border-emerald-200 dark:border-emerald-900/70', 'icon' => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300'],
-            'sky' => ['border' => 'border-sky-200 dark:border-sky-900/70', 'icon' => 'bg-sky-100 text-sky-800 dark:bg-sky-400/10 dark:text-sky-300'],
-            'violet' => ['border' => 'border-violet-200 dark:border-violet-900/70', 'icon' => 'bg-violet-100 text-violet-800 dark:bg-violet-400/10 dark:text-violet-300'],
-            'blue' => ['border' => 'border-blue-200 dark:border-blue-900/70', 'icon' => 'bg-blue-100 text-blue-800 dark:bg-blue-400/10 dark:text-blue-300'],
-            'amber' => ['border' => 'border-amber-200 dark:border-amber-900/70', 'icon' => 'bg-amber-100 text-amber-800 dark:bg-amber-400/10 dark:text-amber-300'],
+            'emerald' => [
+                'border' => 'border-emerald-200/70 dark:border-emerald-900/50',
+                'icon' => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300',
+            ],
+            'sky' => [
+                'border' => 'border-sky-200/70 dark:border-sky-900/50',
+                'icon' => 'bg-sky-100 text-sky-800 dark:bg-sky-400/10 dark:text-sky-300',
+            ],
+            'violet' => [
+                'border' => 'border-violet-200/70 dark:border-violet-900/50',
+                'icon' => 'bg-violet-100 text-violet-800 dark:bg-violet-400/10 dark:text-violet-300',
+            ],
+            'blue' => [
+                'border' => 'border-blue-200/70 dark:border-blue-900/50',
+                'icon' => 'bg-blue-100 text-blue-800 dark:bg-blue-400/10 dark:text-blue-300',
+            ],
+            'amber' => [
+                'border' => 'border-amber-200/70 dark:border-amber-900/50',
+                'icon' => 'bg-amber-100 text-amber-800 dark:bg-amber-400/10 dark:text-amber-300',
+            ],
         ];
         $eventLabels = [
             'page_view' => 'Page consultée',
@@ -16,57 +31,116 @@
             'contact_submitted' => 'Contact envoyé',
             'assistant_question' => 'Question à l’assistant',
         ];
-        $analyticsSections = [
-            ['title' => 'Systèmes d’exploitation', 'description' => 'Plateforme détectée dans le navigateur', 'items' => $platforms, 'color' => 'bg-sky-500'],
-            ['title' => 'Types d’appareil', 'description' => 'Mobile, tablette, ordinateur et robots', 'items' => $devices, 'color' => 'bg-violet-500'],
-            ['title' => 'Sources de trafic', 'description' => 'Origine des visites sur la période', 'items' => $sources, 'color' => 'bg-emerald-500'],
-            ['title' => 'Réseaux sociaux', 'description' => 'Visites référées par réseau', 'items' => $socialNetworks, 'color' => 'bg-amber-500'],
+        $eventIcons = [
+            'page_view' => 'heroicon-o-eye',
+            'user_action' => 'heroicon-o-bolt',
+            'formation_registration' => 'heroicon-o-academic-cap',
+            'module_completed' => 'heroicon-o-check-circle',
+            'search' => 'heroicon-o-magnifying-glass',
+            'contact_submitted' => 'heroicon-o-envelope',
+            'assistant_question' => 'heroicon-o-chat-bubble-left-right',
         ];
+        $eventTones = [
+            'page_view' =>
+                'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-400/10 dark:text-sky-300 dark:ring-sky-400/20',
+            'user_action' =>
+                'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-400/10 dark:text-amber-300 dark:ring-amber-400/20',
+            'formation_registration' =>
+                'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-400/10 dark:text-violet-300 dark:ring-violet-400/20',
+            'module_completed' =>
+                'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-400/10 dark:text-emerald-300 dark:ring-emerald-400/20',
+            'search' =>
+                'bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-400/10 dark:text-blue-300 dark:ring-blue-400/20',
+            'contact_submitted' =>
+                'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-400/10 dark:text-rose-300 dark:ring-rose-400/20',
+            'assistant_question' =>
+                'bg-indigo-50 text-indigo-700 ring-indigo-200 dark:bg-indigo-400/10 dark:text-indigo-300 dark:ring-indigo-400/20',
+        ];
+        $analyticsSections = [
+            [
+                'key' => 'platforms',
+                'title' => 'Systèmes d’exploitation',
+                'description' => 'Plateforme détectée dans le navigateur',
+                'items' => $platforms,
+                'color' => 'bg-sky-500',
+                'icon' => 'heroicon-o-globe-alt',
+                'iconTone' => 'bg-sky-50 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300',
+            ],
+            [
+                'key' => 'devices',
+                'title' => 'Types d’appareil',
+                'description' => 'Mobile, tablette, ordinateur et robots',
+                'items' => $devices,
+                'color' => 'bg-violet-500',
+                'icon' => 'heroicon-o-computer-desktop',
+                'iconTone' => 'bg-violet-50 text-violet-700 dark:bg-violet-400/10 dark:text-violet-300',
+            ],
+            [
+                'key' => 'sources',
+                'title' => 'Sources de trafic',
+                'description' => 'Origine des visites sur la période',
+                'items' => $sources,
+                'color' => 'bg-emerald-500',
+                'icon' => 'heroicon-o-arrow-trending-up',
+                'iconTone' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300',
+            ],
+            [
+                'key' => 'social',
+                'title' => 'Réseaux sociaux',
+                'description' => 'Visites référées par réseau',
+                'items' => $socialNetworks,
+                'color' => 'bg-amber-500',
+                'icon' => 'heroicon-o-share',
+                'iconTone' => 'bg-amber-50 text-amber-800 dark:bg-amber-400/10 dark:text-amber-300',
+            ],
+        ];
+        $maxPageViews = max(1, (int) collect($topPages)->max('views'));
         $activityChartData = [
             'labels' => array_column($activityHistory, 'label'),
             'series' => [
                 ['label' => 'Pages vues', 'data' => array_column($activityHistory, 'views'), 'color' => '#10b981'],
-                ['label' => 'Actions suivies', 'data' => array_column($activityHistory, 'actions'), 'color' => '#8b5cf6'],
+                [
+                    'label' => 'Actions suivies',
+                    'data' => array_column($activityHistory, 'actions'),
+                    'color' => '#8b5cf6',
+                ],
             ],
         ];
     @endphp
 
-    <div
-        class="space-y-6 transition-opacity duration-200"
-        data-preserve-scroll
-        wire:poll.30s.visible
-        wire:loading.class="opacity-65"
-        wire:target="period"
-    >
-        <section class="flex flex-col justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:flex-row sm:items-center sm:p-6">
-            <div>
+    <div class="space-y-6 transition-opacity duration-200" data-preserve-scroll wire:poll.30s.visible
+        wire:loading.class="opacity-65" wire:target="period">
+        <section
+            class="grid gap-5 rounded-xl border border-emerald-100/80 bg-gradient-to-br from-white via-white to-emerald-50/60 p-5 dark:border-emerald-900/40 dark:from-gray-900 dark:via-gray-900 dark:to-emerald-950/20 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+            <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                    <span class="relative flex size-2.5">
-                        <span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-70"></span>
-                        <span class="relative inline-flex size-2.5 rounded-full bg-emerald-500"></span>
+                    <span
+                        class="grid size-8 place-items-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
+                        <x-filament::icon icon="heroicon-o-signal" class="size-4" aria-hidden="true" />
                     </span>
-                    <p class="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">Suivi en direct · {{ $periodLabel }}</p>
+                    <p class="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">
+                        Suivi en direct · {{ $periodLabel }}</p>
                 </div>
-                <p class="mt-2 max-w-3xl text-sm leading-6 text-gray-600 dark:text-gray-300">{{ $scopeDescription }} Appareils et provenance sont mesurés avec consentement analytique. Actualisation automatique toutes les 30 secondes.</p>
+                <p class="mt-2 max-w-2xl text-sm leading-6 text-gray-600 dark:text-gray-300">{{ $scopeDescription }}
+                    Appareils et provenance sont mesurés avec consentement analytique. Actualisation automatique toutes
+                    les 30 secondes.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-3">
-                <x-responsive-select
-                    id="analytics-period"
-                    aria-label="{{ __('Période d’analyse') }}"
-                    model="period"
-                    :value="$period"
-                    :options="$periodOptions"
-                    class="w-full sm:w-48 [&>button]:min-h-10 [&>button]:rounded-xl [&>button]:border-gray-200 [&>button]:bg-gray-50 [&>button]:px-3.5 [&>button]:py-2 [&>button]:shadow-none [&>button]:hover:bg-white [&>button]:hover:shadow-none [&>button]:focus-visible:ring-2 dark:[&>button]:border-gray-700 dark:[&>button]:bg-gray-950/60"
-                />
-                <span wire:loading wire:target="period" role="status" class="inline-flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+            <div class="grid items-center gap-2 sm:grid-cols-[minmax(12rem,auto)_auto] sm:justify-end">
+                <x-responsive-select id="analytics-period" aria-label="{{ __('Période d’analyse') }}" model="period"
+                    :value="$period" :options="$periodOptions"
+                    class="w-full sm:w-48 [&>button]:min-h-11 [&>button]:rounded-lg [&>button]:border-gray-200/70 [&>button]:bg-white/80 [&>button]:px-3.5 [&>button]:py-2 [&>button]:shadow-none [&>button]:hover:bg-white [&>button]:hover:shadow-none [&>button]:focus-visible:ring-2 dark:[&>button]:border-gray-700/70 dark:[&>button]:bg-gray-950/60" />
+                <span wire:loading wire:target="period" role="status"
+                    class="inline-flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-300 sm:col-span-2 sm:justify-self-end">
                     <svg aria-hidden="true" class="size-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                        <circle class="opacity-25" cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" />
+                        <circle class="opacity-25" cx="12" cy="12" r="9" stroke="currentColor"
+                            stroke-width="3" />
                         <path class="opacity-80" fill="currentColor" d="M12 3a9 9 0 0 1 9 9h-3a6 6 0 0 0-6-6V3Z" />
                     </svg>
                     {{ __('Actualisation…') }}
                 </span>
                 @if ($canViewPulse)
-                    <a href="{{ url('/'.trim((string) config('pulse.path', 'pulse'), '/')) }}" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-gray-200 px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:border-emerald-300 hover:text-emerald-800 dark:border-gray-700 dark:text-gray-200 dark:hover:border-emerald-700 dark:hover:text-emerald-300">
+                    <a href="{{ url('/' . trim((string) config('pulse.path', 'pulse'), '/')) }}"
+                        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-gray-200/70 bg-white/80 px-3.5 py-2 text-sm font-semibold text-gray-700 transition-colors hover:border-emerald-300 hover:bg-white hover:text-emerald-800 dark:border-gray-700/70 dark:bg-gray-950/60 dark:text-gray-200 dark:hover:border-emerald-700 dark:hover:bg-gray-950 dark:hover:text-emerald-300">
                         <x-filament::icon icon="heroicon-o-cpu-chip" class="size-4" />
                         {{ __('Laravel Pulse') }}
                     </a>
@@ -74,45 +148,65 @@
             </div>
         </section>
 
-        <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900" aria-labelledby="analytics-online-heading">
-            <header class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 dark:border-gray-800 sm:px-6">
+        <section
+            class="overflow-hidden rounded-xl border border-gray-200/70 bg-white dark:border-gray-800/70 dark:bg-gray-900"
+            aria-labelledby="analytics-online-heading">
+            <header
+                class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100/80 px-5 py-4 dark:border-gray-800/70 sm:px-6">
                 <div>
-                    <h2 id="analytics-online-heading" class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Présence en ligne') }}</h2>
-                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('Activité reçue au cours des cinq dernières minutes') }}</p>
+                    <h2 id="analytics-online-heading" class="text-sm font-semibold text-gray-950 dark:text-white">
+                        {{ __('Présence en ligne') }}</h2>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                        {{ __('Activité reçue au cours des cinq dernières minutes') }}</p>
                 </div>
-                <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300">
-                    <span class="size-2 rounded-full bg-emerald-500"></span>
+                <span
+                    class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300">
+                    <x-filament::icon icon="heroicon-o-users" class="size-4" aria-hidden="true" />
                     {{ number_format($metrics[0]['value'] ?? 0, 0, ',', ' ') }} actif(s)
                 </span>
             </header>
             <div class="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3 sm:p-5">
                 @forelse ($onlinePresence as $presence)
                     @php
-                        $displayName = $presence->user?->name
-                            ?: trim(implode(' ', array_filter([$presence->user?->first_name, $presence->user?->last_name])));
+                        $displayName =
+                            $presence->user?->name ?:
+                            trim(
+                                implode(' ', array_filter([$presence->user?->first_name, $presence->user?->last_name])),
+                            );
                     @endphp
-                    <article wire:key="analytics-presence-{{ $presence->visitor_id }}" class="flex min-w-0 items-center gap-3 rounded-xl border border-gray-100 bg-gray-50/70 p-3.5 dark:border-gray-800 dark:bg-gray-950/50">
+                    <article wire:key="analytics-presence-{{ $presence->visitor_id }}"
+                        class="flex min-w-0 items-center gap-3 rounded-lg border border-gray-100/80 bg-gray-50/70 p-3.5 dark:border-gray-800/70 dark:bg-gray-950/50">
                         @if ($presence->user)
-                            <x-user-avatar :user="$presence->user" size="size-10" shape="rounded-xl" />
+                            <x-user-avatar :user="$presence->user" size="size-10" shape="rounded-lg" />
                         @else
-                            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-gray-500 shadow-sm dark:bg-gray-900 dark:text-gray-300">
-                                <x-filament::icon icon="{{ in_array($presence->device_type, ['mobile', 'tablet'], true) ? 'heroicon-o-device-phone-mobile' : 'heroicon-o-computer-desktop' }}" class="size-5" />
+                            <span
+                                class="grid size-10 shrink-0 place-items-center rounded-lg bg-white text-gray-500 dark:bg-gray-900 dark:text-gray-300">
+                                <x-filament::icon
+                                    icon="{{ in_array($presence->device_type, ['mobile', 'tablet'], true) ? 'heroicon-o-device-phone-mobile' : 'heroicon-o-computer-desktop' }}"
+                                    class="size-5" />
                             </span>
                         @endif
                         <div class="min-w-0 flex-1">
-                            <p class="truncate text-sm font-semibold text-gray-900 dark:text-white">{{ $displayName !== '' ? $displayName : 'Visiteur avec consentement' }}</p>
+                            <p class="truncate text-sm font-semibold text-gray-900 dark:text-white">
+                                {{ $displayName !== '' ? $displayName : 'Visiteur avec consentement' }}</p>
                             <p class="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-400">
                                 {{ $presence->device_type === 'not_collected' ? 'Appareil non mesuré' : ucfirst($presence->device_type) }}
-                                · {{ $presence->platform === 'not_collected' ? 'système non mesuré' : ucfirst($presence->platform) }}
+                                ·
+                                {{ $presence->platform === 'not_collected' ? 'système non mesuré' : ucfirst($presence->platform) }}
                                 @if ($presence->route_name)
                                     · {{ $presence->route_name }}
                                 @endif
                             </p>
                         </div>
-                        <span class="shrink-0 text-[11px] tabular-nums text-gray-400" title="{{ $presence->last_seen_at?->format('d/m/Y H:i:s') }}">{{ $presence->last_seen_at?->locale('fr')->diffForHumans() }}</span>
+                        <flux:tooltip content="{{ $presence->last_seen_at?->format('d/m/Y H:i:s') }}" position="top">
+                            <span
+                                class="shrink-0 text-[11px] tabular-nums text-gray-400">{{ $presence->last_seen_at?->locale('fr')->diffForHumans() }}</span>
+                        </flux:tooltip>
                     </article>
                 @empty
-                    <p class="col-span-full rounded-xl border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">{{ __('Aucun visiteur actif pour le moment.') }}</p>
+                    <p
+                        class="col-span-full rounded-lg border border-dashed border-gray-200/70 px-4 py-6 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                        {{ __('Aucun visiteur actif pour le moment.') }}</p>
                 @endforelse
             </div>
         </section>
@@ -120,13 +214,16 @@
         <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" aria-label="{{ __('Indicateurs d’audience') }}">
             @foreach ($metrics as $metric)
                 @php($tone = $metricTones[$metric['tone']] ?? $metricTones['emerald'])
-                <article wire:key="portfolio-analytics-metric-{{ Str::slug($metric['label']) }}" class="relative overflow-hidden rounded-2xl border {{ $tone['border'] }} bg-white p-5 shadow-sm dark:bg-gray-900">
+                <article wire:key="portfolio-analytics-metric-{{ Str::slug($metric['label']) }}"
+                    class="relative overflow-hidden rounded-xl border {{ $tone['border'] }} bg-white p-5 dark:bg-gray-900">
                     <div class="flex items-start justify-between gap-3">
                         <div>
                             <p class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ $metric['label'] }}</p>
-                            <p class="mt-3 text-3xl font-bold tracking-tight tabular-nums text-gray-950 dark:text-white">{{ number_format($metric['value'], 0, ',', ' ') }}</p>
+                            <p
+                                class="mt-3 text-3xl font-bold tracking-tight tabular-nums text-gray-950 dark:text-white">
+                                {{ number_format($metric['value'], 0, ',', ' ') }}</p>
                         </div>
-                        <span class="grid size-10 shrink-0 place-items-center rounded-xl {{ $tone['icon'] }}">
+                        <span class="grid size-10 shrink-0 place-items-center rounded-lg {{ $tone['icon'] }}">
                             @if ($metric['tone'] === 'emerald')
                                 <x-filament::icon icon="heroicon-o-bolt" class="size-5" />
                             @elseif ($metric['tone'] === 'sky')
@@ -145,163 +242,403 @@
             @endforeach
         </section>
 
-        <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-6" aria-labelledby="analytics-activity-heading">
+        <section
+            class="rounded-xl border border-gray-200/70 bg-white p-5 dark:border-gray-800/70 dark:bg-gray-900 sm:p-6"
+            aria-labelledby="analytics-activity-heading">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <h2 id="analytics-activity-heading" class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Audience et activité') }}</h2>
-                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Pages consultées et actions reçues pendant {{ strtolower($periodLabel) }}.</p>
+                    <h2 id="analytics-activity-heading" class="text-base font-semibold text-gray-950 dark:text-white">
+                        {{ __('Audience et activité') }}</h2>
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Pages consultées et actions reçues pendant
+                        {{ strtolower($periodLabel) }}.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-4 text-xs font-medium text-gray-600 dark:text-gray-300">
-                    <span class="inline-flex items-center gap-2"><span class="size-2.5 rounded-full bg-emerald-500"></span>{{ __('Pages vues') }}</span>
-                    <span class="inline-flex items-center gap-2"><span class="size-2.5 rounded-full bg-violet-500"></span>{{ __('Actions suivies') }}</span>
+                    <span class="inline-flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
+                        <x-filament::icon icon="heroicon-o-eye" class="size-4" aria-hidden="true" />
+                        <span>{{ __('Pages vues') }}</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2 text-violet-700 dark:text-violet-300">
+                        <x-filament::icon icon="heroicon-o-bolt" class="size-4" aria-hidden="true" />
+                        <span>{{ __('Actions suivies') }}</span>
+                    </span>
                 </div>
             </div>
-            <div
-                class="relative mt-6 h-64 min-w-0 sm:h-72"
-                data-portfolio-activity-chart="{{ json_encode($activityChartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}"
-            >
-                <canvas wire:ignore data-portfolio-activity-canvas class="block h-full w-full" role="img" aria-label="{{ __('Évolution des pages consultées et des actions suivies pendant la période sélectionnée') }}"></canvas>
+            <div class="relative mt-6 h-64 min-w-0 sm:h-72"
+                data-portfolio-activity-chart="{{ json_encode($activityChartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
+                <canvas wire:ignore data-portfolio-activity-canvas class="block h-full w-full" role="img"
+                    aria-label="{{ __('Évolution des pages consultées et des actions suivies pendant la période sélectionnée') }}"></canvas>
             </div>
         </section>
 
         <section class="grid gap-5 xl:grid-cols-4" aria-label="{{ __('Profil et provenance des visiteurs') }}">
-            @foreach ($analyticsSections as $section)
-                <article class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-                    <div class="min-h-14">
-                        <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ $section['title'] }}</h2>
-                        <p class="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">{{ $section['description'] }}</p>
-                    </div>
+            <?php foreach ($analyticsSections as $section) { ?>
+                <article
+                    class="rounded-xl border border-gray-200/70 bg-white p-5 dark:border-gray-800/70 dark:bg-gray-900">
+                    <header class="flex min-h-14 items-start gap-3">
+                        <span class="grid size-10 shrink-0 place-items-center rounded-lg {{ $section['iconTone'] }}">
+                            <x-filament::icon :icon="$section['icon']" class="size-5" aria-hidden="true" />
+                        </span>
+                        <div class="min-w-0">
+                            <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ $section['title'] }}
+                            </h2>
+                            <p class="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">
+                                {{ $section['description'] }}</p>
+                        </div>
+                    </header>
                     <div class="mt-4 space-y-4">
-                        @forelse ($section['items'] as $item)
-                            <div>
-                                <div class="flex items-center justify-between gap-3 text-xs">
-                                    <span class="truncate font-medium text-gray-700 dark:text-gray-200">{{ $item['label'] }}</span>
-                                    <span class="shrink-0 tabular-nums text-gray-500 dark:text-gray-400">{{ number_format($item['visitors'], 0, ',', ' ') }} · {{ $item['percentage'] }}%</span>
+                        <?php if ($section['items'] !== []) { foreach ($section['items'] as $item) { ?>
+                            <?php
+                                $itemKey = mb_strtolower((string) $item['label']);
+                                $itemIcon = match ($itemKey) {
+                                    'windows' => 'windows',
+                                    'macos', 'ios' => 'si-apple',
+                                    'android' => 'si-android',
+                                    'linux' => 'si-linux',
+                                    'chromeos' => 'heroicon-o-globe-alt',
+                                    'ordinateur' => 'heroicon-o-computer-desktop',
+                                    'mobile' => 'heroicon-o-device-phone-mobile',
+                                    'tablette' => 'heroicon-o-device-tablet',
+                                    'robots' => 'heroicon-o-cpu-chip',
+                                    'navigation interne' => 'heroicon-o-arrow-path-rounded-square',
+                                    'accès direct' => 'heroicon-o-cursor-arrow-rays',
+                                    'moteurs de recherche' => 'heroicon-o-magnifying-glass',
+                                    'sites référents' => 'heroicon-o-link',
+                                    'réseaux sociaux' => 'heroicon-o-share',
+                                    'facebook' => 'si-facebook',
+                                    'instagram' => 'si-instagram',
+                                    'linkedin' => 'linkedin',
+                                    'x' => 'si-x',
+                                    'youtube' => 'si-youtube',
+                                    'tiktok' => 'si-tiktok',
+                                    'discord' => 'si-discord',
+                                    'reddit' => 'si-reddit',
+                                    'pinterest' => 'si-pinterest',
+                                    'whatsapp' => 'si-whatsapp',
+                                    'threads' => 'si-threads',
+                                    default => 'heroicon-o-globe-alt',
+                                };
+                                $itemIconTone = match ($itemIcon) {
+                                    'windows' => 'text-sky-600 dark:text-sky-400',
+                                    'si-apple', 'si-x', 'si-tiktok', 'si-threads', 'linkedin' => 'text-gray-900 dark:text-white',
+                                    'si-android', 'si-whatsapp' => 'text-emerald-600 dark:text-emerald-400',
+                                    'si-linux', 'si-reddit' => 'text-amber-600 dark:text-amber-400',
+                                    'si-facebook' => 'text-blue-600',
+                                    'si-instagram' => 'text-pink-600',
+                                    'si-youtube', 'si-pinterest' => 'text-red-600',
+                                    'si-discord' => 'text-indigo-600',
+                                    'heroicon-o-share' => 'text-violet-600 dark:text-violet-400',
+                                    'heroicon-o-magnifying-glass' => 'text-blue-600 dark:text-blue-400',
+                                    'heroicon-o-link' => 'text-amber-600 dark:text-amber-400',
+                                    default => 'text-gray-600 dark:text-gray-300',
+                                };
+                            ?>
+                            <div class="group">
+                                <div class="flex items-center gap-2.5">
+                                    <span
+                                        class="grid size-8 shrink-0 place-items-center rounded-lg border border-gray-200/70 bg-gray-50 text-gray-600 dark:border-gray-700 dark:bg-gray-950/70 dark:text-gray-300"
+                                        aria-hidden="true">
+                                        <?php if ($itemIcon === 'windows') { ?>
+                                            <svg class="size-4 {{ $itemIconTone }}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3V5.5Zm8.5-1.3L21 2.8v8.7h-9.5V4.2ZM3 12.5h7.5v7.1L3 18.5v-6Zm8.5 0H21v8.7l-9.5-1.4v-7.3Z" /></svg>
+                                        <?php } elseif ($itemIcon === 'linkedin') { ?>
+                                            <svg class="size-4 {{ $itemIconTone }}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z" /></svg>
+                                        <?php } elseif (str_starts_with($itemIcon, 'si-')) { ?>
+                                            <x-dynamic-component :component="$itemIcon" class="size-4 {{ $itemIconTone }}" />
+                                        <?php } else { ?>
+                                            <x-filament::icon :icon="$itemIcon" class="size-4 {{ $itemIconTone }}" />
+                                        <?php } ?>
+                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="truncate text-xs font-semibold text-gray-800 dark:text-gray-100">
+                                            {{ $item['label'] }}</p>
+                                        <p class="mt-0.5 text-[11px] tabular-nums text-gray-500 dark:text-gray-400">
+                                            {{ number_format($item['visitors'], 0, ',', ' ') }}
+                                            {{ $item['visitors'] === 1 ? __('visiteur') : __('visiteurs') }}</p>
+                                    </div>
+                                    <span
+                                        class="shrink-0 rounded-full bg-gray-100 px-2 py-1 text-[11px] font-semibold tabular-nums text-gray-700 dark:bg-gray-800 dark:text-gray-200">{{ number_format($item['percentage'], 1, ',', ' ') }}
+                                        %
+                                    </span>
                                 </div>
-                                <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
-                                    <div class="h-full rounded-full {{ $section['color'] }}" style="width: {{ max(2, min(100, $item['percentage'])) }}%"></div>
+                                <div class="ml-10 mt-2 h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"
+                                    role="progressbar"
+                                    aria-label="{{ __('Part de :label', ['label' => $item['label']]) }}"
+                                    aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $item['percentage'] }}"
+                                    data-analytics-progress="{{ max(0, min(100, $item['percentage'])) }}">
+                                    <div data-analytics-progress-fill
+                                        class="h-full rounded-full {{ $section['color'] }} transition-[width] duration-1000 ease-out motion-reduce:transition-none"
+                                        style="width: 0%"></div>
                                 </div>
                             </div>
-                        @empty
-                            <div class="rounded-xl border border-dashed border-gray-200 px-3 py-5 text-center text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">{{ __('Les premières visites consenties apparaîtront ici.') }}</div>
-                        @endforelse
+                        <?php } } else { ?>
+                                <div role="status"
+                                    class="flex min-h-36 flex-col items-center justify-center rounded-lg border border-dashed border-gray-200/70 bg-gray-50/70 px-4 py-5 text-center dark:border-gray-700 dark:bg-gray-950/40">
+                                    <span
+                                        class="grid size-10 place-items-center rounded-lg bg-white text-gray-500 dark:bg-gray-900 dark:text-gray-300">
+                                        <x-filament::icon :icon="$section['icon']" class="size-5" aria-hidden="true" />
+                                    </span>
+                                    <p class="mt-3 text-xs font-semibold text-gray-800 dark:text-gray-100">
+                                        {{ $section['key'] === 'social' ? __('Aucune source sociale détectée') : __('Aucune donnée sur cette période') }}
+                                    </p>
+                                    <p class="mt-1 max-w-56 text-[11px] leading-5 text-gray-500 dark:text-gray-400">
+                                        {{ $section['key'] === 'social' ? __('Les visites issues de Facebook, Instagram et des autres réseaux apparaîtront après consentement analytique.') : __('Les premières visites consenties alimenteront cette répartition.') }}
+                                    </p>
+                                </div>
+                        <?php } ?>
+                    </div>
+                    </article>
+            <?php } ?>
+            </section>
+
+            <section class="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+                <article
+                    class="overflow-hidden rounded-xl border border-gray-200/70 bg-white dark:border-gray-800/70 dark:bg-gray-900">
+                    <header
+                        class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100/80 px-5 py-4 dark:border-gray-800/70 sm:px-6">
+                        <div class="flex items-center gap-3">
+                            <span
+                                class="grid size-10 place-items-center rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-400/10 dark:text-blue-300">
+                                <x-filament::icon icon="heroicon-o-globe-alt" class="size-5" aria-hidden="true" />
+                            </span>
+                            <div>
+                                <h2 class="text-sm font-semibold text-gray-950 dark:text-white">
+                                    {{ __('Pages les plus consultées') }}</h2>
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                    {{ __('Classement par visites consenties') }}</p>
+                            </div>
+                        </div>
+                        <span
+                            class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+                            <x-filament::icon icon="heroicon-o-bars-3-bottom-left" class="size-4" aria-hidden="true" />
+                            {{ count($topPages) }} / 10
+                        </span>
+                    </header>
+                    <div class="divide-y divide-gray-100 dark:divide-gray-800">
+                        <?php if ($topPages !== []) { foreach ($topPages as $topPageIndex => $topPage) {
+                                $rank = $topPageIndex + 1;
+                                $rankTone = match ($rank) {
+                                    1 => 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300',
+                                    2 => 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200',
+                                    3 => 'bg-orange-100 text-orange-800 dark:bg-orange-400/15 dark:text-orange-300',
+                                    default => 'bg-gray-50 text-gray-500 dark:bg-gray-950 dark:text-gray-400',
+                                };
+                        ?>
+                            <article
+                                class="flex items-center gap-3.5 px-5 py-4 transition-colors hover:bg-gray-50/70 dark:hover:bg-gray-800/30 sm:gap-4 sm:px-6">
+                                <span
+                                    class="grid size-9 shrink-0 place-items-center rounded-lg text-xs font-bold tabular-nums {{ $rankTone }}"
+                                    aria-label="{{ __('Rang :rank', ['rank' => $rank]) }}">{{ str_pad((string) $rank, 2, '0', STR_PAD_LEFT) }}</span>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex min-w-0 items-center gap-2">
+                                        <x-filament::icon icon="heroicon-o-link" class="size-4 shrink-0 text-gray-400"
+                                            aria-hidden="true" />
+                                        <flux:tooltip content="{{ $topPage['route'] }}" position="top">
+                                            <p class="truncate text-sm font-semibold text-gray-800 dark:text-gray-100">{{ $topPage['route'] }}</p>
+                                        </flux:tooltip>
+                                    </div>
+                                    <div class="ml-6 mt-2 h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"
+                                        role="progressbar"
+                                        aria-label="{{ __('Vues de :page', ['page' => $topPage['route']]) }}"
+                                        aria-valuemin="0" aria-valuemax="{{ $maxPageViews }}"
+                                        aria-valuenow="{{ $topPage['views'] }}"
+                                        data-analytics-progress="{{ min(100, ($topPage['views'] / $maxPageViews) * 100) }}">
+                                        <div data-analytics-progress-fill
+                                            class="h-full rounded-full bg-blue-500 transition-[width] duration-1000 ease-out motion-reduce:transition-none dark:bg-blue-400"
+                                            style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div class="w-16 shrink-0 text-right sm:w-20">
+                                    <p class="text-sm font-bold tabular-nums text-gray-950 dark:text-white">
+                                        {{ number_format($topPage['views'], 0, ',', ' ') }}</p>
+                                    <p class="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-gray-400">
+                                        {{ __('vues') }}</p>
+                                </div>
+                                <div
+                                    class="hidden w-20 shrink-0 border-l border-gray-100/80 pl-4 text-right dark:border-gray-800/70 sm:block">
+                                    <p class="text-sm font-semibold tabular-nums text-gray-700 dark:text-gray-200">
+                                        {{ number_format($topPage['visitors'], 0, ',', ' ') }}</p>
+                                    <p class="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-gray-400">
+                                        {{ __('visiteurs') }}</p>
+                                </div>
+                            </article>
+                        <?php } } else { ?>
+                            <div role="status"
+                                class="flex min-h-56 flex-col items-center justify-center px-6 py-8 text-center">
+                                <span
+                                    class="grid size-12 place-items-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-400/10 dark:text-blue-300">
+                                    <x-filament::icon icon="heroicon-o-document-magnifying-glass" class="size-6"
+                                        aria-hidden="true" />
+                                </span>
+                                <h3 class="mt-4 text-sm font-semibold text-gray-900 dark:text-white">
+                                    {{ __('Aucune page mesurée pour cette période') }}</h3>
+                                <p class="mt-1 max-w-sm text-xs leading-5 text-gray-500 dark:text-gray-400">
+                                    {{ __('Les pages apparaîtront ici après une visite enregistrée avec le consentement analytique.') }}
+                                </p>
+                            </div>
+                        <?php } ?>
                     </div>
                 </article>
-            @endforeach
-        </section>
 
-        <section class="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-            <article class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
-                <header class="flex items-end justify-between gap-3 border-b border-gray-100 px-5 py-4 dark:border-gray-800">
-                    <div>
-                        <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Pages les plus consultées') }}</h2>
-                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('Classement par visites consenties') }}</p>
+                <article
+                    class="rounded-xl border border-gray-200/70 bg-white p-5 dark:border-gray-800/70 dark:bg-gray-900 sm:p-6">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h2 class="text-sm font-semibold text-gray-950 dark:text-white">
+                                {{ __('Parcours des formations') }}</h2>
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                {{ __('Passage de la consultation à l’apprentissage') }}</p>
+                        </div>
+                        <x-filament::icon icon="heroicon-o-academic-cap"
+                            class="size-5 text-emerald-600 dark:text-emerald-300" />
                     </div>
-                    <span class="text-xs font-medium text-gray-400">{{ count($topPages) }} pages</span>
+                    <div class="mt-5 space-y-4">
+                        @foreach ($funnel as $step)
+                            <div class="rounded-lg bg-gray-50 p-3.5 dark:bg-gray-950/60">
+                                <div class="flex items-center justify-between gap-3">
+                                    <p class="text-xs font-medium text-gray-600 dark:text-gray-300">{{ $step['label'] }}
+                                    </p>
+                                    <p class="text-sm font-bold tabular-nums text-gray-950 dark:text-white">
+                                        {{ number_format($step['visitors'], 0, ',', ' ') }}</p>
+                                </div>
+                                @if ($step['rate'] !== null)
+                                    <div class="mt-2 flex items-center gap-3">
+                                        <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-800"
+                                            role="progressbar"
+                                            aria-label="{{ __('Taux de conversion :step', ['step' => $step['label']]) }}"
+                                            aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $step['rate'] }}"
+                                            data-analytics-progress="{{ max(0, min(100, $step['rate'])) }}">
+                                            <div data-analytics-progress-fill
+                                                class="h-full rounded-full bg-emerald-500 transition-[width] duration-1000 ease-out motion-reduce:transition-none"
+                                                style="width: 0%"></div>
+                                        </div>
+                                        <span
+                                            class="w-12 text-right text-[11px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">{{ number_format($step['rate'], 1, ',', ' ') }}%</span>
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </article>
+            </section>
+
+            <section
+                class="overflow-hidden rounded-xl border border-gray-200/70 bg-white dark:border-gray-800/70 dark:bg-gray-900"
+                aria-labelledby="analytics-events-heading">
+                <header
+                    class="flex flex-wrap items-end justify-between gap-3 border-b border-gray-100/80 px-5 py-4 dark:border-gray-800/70 sm:px-6">
+                    <div>
+                        <h2 id="analytics-events-heading" class="text-sm font-semibold text-gray-950 dark:text-white">
+                            {{ __('Journal des actions et visites') }}</h2>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            {{ __('Les formulaires, actions HTTP et appels Livewire sont enregistrés sans leur contenu.') }}
+                        </p>
+                    </div>
+                    <span class="text-xs font-medium text-gray-400">{{ __('24 événements récents') }}</span>
                 </header>
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
-                        <thead class="bg-gray-50/80 text-[11px] uppercase tracking-wide text-gray-500 dark:bg-gray-950/50 dark:text-gray-400">
-                            <tr><th class="px-5 py-3 font-semibold">{{ __('Route') }}</th><th class="px-5 py-3 text-right font-semibold">{{ __('Vues') }}</th><th class="px-5 py-3 text-right font-semibold">{{ __('Visiteurs') }}</th></tr>
+                    <table class="w-full min-w-[880px] text-left text-sm">
+                        <thead
+                            class="bg-gray-50/80 text-[11px] uppercase tracking-wide text-gray-500 dark:bg-gray-950/50 dark:text-gray-400">
+                            <tr>
+                                <th class="px-5 py-3 font-semibold">{{ __('Événement') }}</th>
+                                <th class="px-5 py-3 font-semibold">{{ __('Page / action') }}</th>
+                                <th class="px-5 py-3 font-semibold">{{ __('Visiteur') }}</th>
+                                <th class="px-5 py-3 font-semibold">{{ __('Appareil') }}</th>
+                                <th class="px-5 py-3 font-semibold">{{ __('Résultat') }}</th>
+                                <th class="px-5 py-3 text-right font-semibold">{{ __('Heure') }}</th>
+                            </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                            @forelse ($topPages as $page)
-                                <tr wire:key="analytics-page-{{ $page['route'] }}" class="hover:bg-gray-50/70 dark:hover:bg-gray-800/30">
-                                    <td class="px-5 py-3.5"><span class="font-medium text-gray-800 dark:text-gray-200">{{ $page['route'] }}</span></td>
-                                    <td class="px-5 py-3.5 text-right font-semibold tabular-nums">{{ number_format($page['views'], 0, ',', ' ') }}</td>
-                                    <td class="px-5 py-3.5 text-right tabular-nums text-gray-500 dark:text-gray-400">{{ number_format($page['visitors'], 0, ',', ' ') }}</td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="3" class="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">{{ __('Aucune page mesurée sur cette période.') }}</td></tr>
-                            @endforelse
+                            <?php if ($recentEvents->isNotEmpty()): ?>
+                            <?php foreach ($recentEvents as $recentEvent): ?>
+                            <?php
+                            $eventLabel = $recentEvent->event === 'user_action' && $recentEvent->action_name ? $recentEvent->action_name : $eventLabels[$recentEvent->event] ?? 'Activité';
+                            $eventIcon = $eventIcons[$recentEvent->event] ?? 'heroicon-o-bolt';
+                            $eventTone = $eventTones[$recentEvent->event] ?? 'bg-gray-100 text-gray-700 ring-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:ring-gray-700';
+                            $routeLabel = $recentEvent->route_name ?: ($recentEvent->subject_type ?: 'Interaction');
+                            $routeMeta = collect([$recentEvent->http_method ?: 'GET', $recentEvent->subject_type, $recentEvent->social_network ? ucfirst($recentEvent->social_network) : null])->filter()->implode(' · ');
+                            $statusIsError = $recentEvent->status_code !== null && $recentEvent->status_code >= 400;
+                            $deviceLabel = match ($recentEvent->device_type) {
+                                'desktop' => __('Ordinateur'),
+                                'mobile' => __('Mobile'),
+                                'tablet' => __('Tablette'),
+                                'bot' => __('Robot'),
+                                default => __('Non mesuré'),
+                            };
+                            $deviceIcon = match ($recentEvent->device_type) {
+                                'mobile' => 'heroicon-o-device-phone-mobile',
+                                'tablet' => 'heroicon-o-device-tablet',
+                                'bot' => 'heroicon-o-cpu-chip',
+                                default => 'heroicon-o-computer-desktop',
+                            };
+                            $platformLabel = in_array($recentEvent->platform, [null, 'not_collected'], true) ? __('Système non mesuré') : ucfirst($recentEvent->platform);
+                            $statusTone = $recentEvent->status_code === null
+                                ? 'bg-gray-50 text-gray-600 ring-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700'
+                                : ($statusIsError
+                                    ? 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-400/10 dark:text-rose-300 dark:ring-rose-400/20'
+                                    : 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-400/10 dark:text-emerald-300 dark:ring-emerald-400/20');
+                            ?>
+                            <tr id="analytics-event-<?= e($recentEvent->getKey()) ?>"
+                                class="hover:bg-gray-50/70 dark:hover:bg-gray-800/30">
+                                <td class="px-5 py-3.5">
+                                    <span class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold ring-1 ring-inset <?= e($eventTone) ?>">
+                                        <x-filament::icon :icon="$eventIcon" class="size-3.5" aria-hidden="true" />
+                                        <span><?= e($eventLabel) ?></span>
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3.5"><span class="font-medium text-gray-800 dark:text-gray-200"><?= e($routeLabel) ?></span><span class="mt-1 block text-xs text-gray-400"><?= e($routeMeta) ?></span></td>
+                                <td class="px-5 py-3.5 text-xs text-gray-600 dark:text-gray-300">
+                                    <?= e($recentEvent->user?->name ?: ($recentEvent->account_hash ? 'Compte · ' . substr($recentEvent->account_hash, 0, 8) : 'Visiteur')) ?>
+                                </td>
+                                <td class="px-5 py-3.5 text-xs text-gray-600 dark:text-gray-300">
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <x-filament::icon :icon="$deviceIcon" class="size-3.5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
+                                        <span><?= e($deviceLabel) ?></span>
+                                    </span>
+                                    <span class="mt-1 flex items-center gap-1.5 text-gray-400">
+                                        <x-filament::icon icon="heroicon-o-globe-alt" class="size-3.5" aria-hidden="true" />
+                                        <span><?= e($platformLabel) ?></span>
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3.5">
+                                    <?php if ($recentEvent->status_code !== null) { ?>
+                                        <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset <?= e($statusTone) ?>">
+                                            <x-filament::icon :icon="$statusIsError ? 'heroicon-o-x-circle' : 'heroicon-o-check-circle'" class="size-3.5" aria-hidden="true" />
+                                            <span><?= e(($statusIsError ? __('Erreur') : __('Réussi')).' · '.$recentEvent->status_code) ?></span>
+                                        </span>
+                                    <?php } else { ?>
+                                        <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset <?= e($statusTone) ?>">
+                                            <x-filament::icon icon="heroicon-o-check-circle" class="size-3.5" aria-hidden="true" />
+                                            <span><?= e(__('Événement enregistré')) ?></span>
+                                        </span>
+                                    <?php } ?>
+                                </td>
+                                <td class="px-5 py-3.5 text-right text-xs tabular-nums text-gray-500 dark:text-gray-400">
+                                    <flux:tooltip content="{{ $recentEvent->created_at?->format('d/m/Y H:i:s') }}"
+                                        position="top">
+                                        <span><?= e($recentEvent->created_at?->locale('fr')->diffForHumans()) ?></span>
+                                    </flux:tooltip>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                            <?php else: ?>
+                            <tr>
+                                <td colspan="6"
+                                    class="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                                    {{ __('Aucune donnée disponible. Les statistiques apparaîtront après les visites avec consentement analytique ou les actions d’un membre connecté.') }}
+                                </td>
+                            </tr>
+                            <?php endif; ?>
                         </tbody>
                     </table>
                 </div>
-            </article>
+            </section>
 
-            <article class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-6">
-                <div class="flex items-start justify-between gap-3">
-                    <div>
-                        <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Parcours des formations') }}</h2>
-                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('Passage de la consultation à l’apprentissage') }}</p>
-                    </div>
-                    <x-filament::icon icon="heroicon-o-academic-cap" class="size-5 text-emerald-600 dark:text-emerald-300" />
-                </div>
-                <div class="mt-5 space-y-4">
-                    @foreach ($funnel as $step)
-                        <div class="rounded-xl bg-gray-50 p-3.5 dark:bg-gray-950/60">
-                            <div class="flex items-center justify-between gap-3">
-                                <p class="text-xs font-medium text-gray-600 dark:text-gray-300">{{ $step['label'] }}</p>
-                                <p class="text-sm font-bold tabular-nums text-gray-950 dark:text-white">{{ number_format($step['visitors'], 0, ',', ' ') }}</p>
-                            </div>
-                            @if ($step['rate'] !== null)
-                                <div class="mt-2 flex items-center gap-3">
-                                    <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-800"><div class="h-full rounded-full bg-emerald-500" style="width: {{ min(100, $step['rate']) }}%"></div></div>
-                                    <span class="w-12 text-right text-[11px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">{{ number_format($step['rate'], 1, ',', ' ') }}%</span>
-                                </div>
-                            @endif
-                        </div>
-                    @endforeach
-                </div>
-            </article>
-        </section>
-
-        <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900" aria-labelledby="analytics-events-heading">
-            <header class="flex flex-wrap items-end justify-between gap-3 border-b border-gray-100 px-5 py-4 dark:border-gray-800 sm:px-6">
-                <div>
-                    <h2 id="analytics-events-heading" class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Journal des actions et visites') }}</h2>
-                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('Les formulaires, actions HTTP et appels Livewire sont enregistrés sans leur contenu.') }}</p>
-                </div>
-                <span class="text-xs font-medium text-gray-400">{{ __('24 événements récents') }}</span>
-            </header>
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[880px] text-left text-sm">
-                    <thead class="bg-gray-50/80 text-[11px] uppercase tracking-wide text-gray-500 dark:bg-gray-950/50 dark:text-gray-400">
-                        <tr>
-                            <th class="px-5 py-3 font-semibold">{{ __('Événement') }}</th>
-                            <th class="px-5 py-3 font-semibold">{{ __('Page / action') }}</th>
-                            <th class="px-5 py-3 font-semibold">{{ __('Visiteur') }}</th>
-                            <th class="px-5 py-3 font-semibold">{{ __('Appareil') }}</th>
-                            <th class="px-5 py-3 font-semibold">{{ __('Résultat') }}</th>
-                            <th class="px-5 py-3 text-right font-semibold">{{ __('Heure') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                        <?php if ($recentEvents->isNotEmpty()): ?>
-                            <?php foreach ($recentEvents as $recentEvent): ?>
-                            <?php
-                                $eventLabel = $recentEvent->event === 'user_action' && $recentEvent->action_name
-                                    ? $recentEvent->action_name
-                                    : ($eventLabels[$recentEvent->event] ?? 'Activité');
-                                $routeLabel = $recentEvent->route_name ?: ($recentEvent->subject_type ?: 'Interaction');
-                                $statusIsError = $recentEvent->status_code !== null && $recentEvent->status_code >= 400;
-                            ?>
-                            <tr id="analytics-event-<?= e($recentEvent->getKey()) ?>" class="hover:bg-gray-50/70 dark:hover:bg-gray-800/30">
-                                <td class="px-5 py-3.5"><span class="inline-flex rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-200"><?= e($eventLabel) ?></span></td>
-                                <td class="px-5 py-3.5"><span class="font-medium text-gray-800 dark:text-gray-200"><?= e($routeLabel) ?></span><span class="mt-1 block text-xs text-gray-400"><?= e($recentEvent->http_method ?: 'GET') ?><?= e($recentEvent->subject_type ? ' · '.$recentEvent->subject_type : '') ?></span></td>
-                                <td class="px-5 py-3.5 text-xs text-gray-600 dark:text-gray-300"><?= e($recentEvent->user?->name ?: ($recentEvent->account_hash ? 'Compte · '.substr($recentEvent->account_hash, 0, 8) : 'Visiteur')) ?></td>
-                                <td class="px-5 py-3.5 text-xs text-gray-600 dark:text-gray-300"><?= e(in_array($recentEvent->device_type, [null, 'not_collected'], true) ? 'Non mesuré' : ucfirst($recentEvent->device_type)) ?><span class="mt-1 block text-gray-400"><?= e(in_array($recentEvent->platform, [null, 'not_collected'], true) ? 'Non mesuré' : ucfirst($recentEvent->platform)) ?></span></td>
-                                <td class="px-5 py-3.5">
-                                    <?php if ($recentEvent->status_code): ?>
-                                        <span class="rounded-full px-2.5 py-1 text-[11px] font-semibold <?= e($statusIsError ? 'bg-rose-50 text-rose-700 dark:bg-rose-400/10 dark:text-rose-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300') ?>"><?= e($recentEvent->status_code) ?></span>
-                                    <?php else: ?>
-                                        <span class="text-xs text-gray-400"><?= e($recentEvent->social_network ? ucfirst($recentEvent->social_network) : '—') ?></span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="px-5 py-3.5 text-right text-xs tabular-nums text-gray-500 dark:text-gray-400" title="<?= e($recentEvent->created_at?->format('d/m/Y H:i:s')) ?>"><?= e($recentEvent->created_at?->locale('fr')->diffForHumans()) ?></td>
-                            </tr>
-                            <?php endforeach; ?>
-                        <?php else: ?>
-                            <tr><td colspan="6" class="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">{{ __('Aucune donnée disponible. Les statistiques apparaîtront après les visites avec consentement analytique ou les actions d’un membre connecté.') }}</td></tr>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <footer class="flex flex-col gap-2 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-xs leading-5 text-gray-500 dark:border-gray-800 dark:bg-gray-900/60 dark:text-gray-400 sm:flex-row sm:items-start sm:justify-between">
-            <p>Présence, pages, appareils, sources et journal d’actions sont mesurés uniquement après consentement analytique. Les comptes sont liés au journal ; aucune adresse IP, valeur de formulaire ou contenu Livewire n’est conservé.</p>
-            <p class="shrink-0">Mis à jour {{ $refreshedAt }} · Conservation 90 jours</p>
-        </footer>
-    </div>
-</x-filament-panels::page>
+            <footer
+                class="flex flex-col gap-2 rounded-lg border border-gray-200/70 bg-gray-50 px-4 py-3 text-xs leading-5 text-gray-500 dark:border-gray-800/70 dark:bg-gray-900/60 dark:text-gray-400 sm:flex-row sm:items-start sm:justify-between">
+                <p>Présence, pages, appareils, sources et journal d’actions sont mesurés uniquement après consentement
+                    analytique. Les comptes sont liés au journal ; aucune adresse IP, valeur de formulaire ou contenu
+                    Livewire n’est conservé.</p>
+                <p class="shrink-0">Mis à jour {{ $refreshedAt }} · Conservation 90 jours</p>
+            </footer>
+        </div>
+    </x-filament-panels::page>

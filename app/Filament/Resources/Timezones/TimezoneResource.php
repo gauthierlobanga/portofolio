@@ -10,15 +10,25 @@ use App\Filament\Resources\Timezones\Schemas\TimezoneForm;
 use App\Filament\Resources\Timezones\Tables\TimezonesTable;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Nnjeim\World\Models\Timezone;
-use UnitEnum;
 
 class TimezoneResource extends Resource
 {
-    protected static ?string $model = Timezone::class;
+    protected static ?string $navigationLabel = 'Fuseaux horaires';
 
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::World;
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::World;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;
+
+    protected static ?int $navigationSort = 6;
+
+    protected static ?string $modelLabel = 'fuseau horaire';
+
+    protected static ?string $pluralModelLabel = 'fuseaux horaires';
+
+    protected static ?string $model = Timezone::class;
 
     protected static ?string $recordTitleAttribute = 'name';
 

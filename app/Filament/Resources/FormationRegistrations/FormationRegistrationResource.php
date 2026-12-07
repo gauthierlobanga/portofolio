@@ -10,16 +10,20 @@ use App\Filament\Resources\FormationRegistrations\Tables\FormationRegistrationsT
 use App\Models\FormationRegistration;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use UnitEnum;
 
 class FormationRegistrationResource extends Resource
 {
-    protected static ?string $model = FormationRegistration::class;
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Content;
 
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Content;
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;
+
+    protected static ?int $navigationSort = 4;
+
+    protected static ?string $model = FormationRegistration::class;
 
     protected static ?string $recordTitleAttribute = 'id';
 
@@ -35,7 +39,7 @@ class FormationRegistrationResource extends Resource
 
     public static function getPluralModelLabel(): string
     {
-        return 'inscriptions';
+        return 'inscriptions aux formations';
     }
 
     public static function form(Schema $schema): Schema
@@ -71,7 +75,7 @@ class FormationRegistrationResource extends Resource
             ]);
     }
 
-    public static function getNavigationBadge(): null|string
+    public static function getNavigationBadge(): ?string
     {
         return static::getModel()::count();
     }

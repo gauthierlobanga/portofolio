@@ -30,9 +30,6 @@ class TakeAssessment extends Component
     #[Locked]
     public bool $showResults = false;
 
-    #[Locked]
-    public ?string $expandedAnswerId = null;
-
     public array $answers = [];
 
     public array $instantFeedback = [];
@@ -67,8 +64,6 @@ class TakeAssessment extends Component
         if ($this->attempt->status === 'completed' || $this->attempt->status === 'graded') {
             $this->showResults = true;
             $this->attempt->loadMissing('answers');
-            $firstAnswer = $this->attempt->answers->first();
-            $this->expandedAnswerId = $firstAnswer ? (string) $firstAnswer->getKey() : null;
 
             return;
         }
@@ -89,28 +84,6 @@ class TakeAssessment extends Component
     public function hydrate(): void
     {
         $this->loadAssessmentRelations();
-    }
-
-    public function toggleAnswer(string $answerId): void
-    {
-        $this->attempt->refresh();
-
-        abort_unless(
-            $this->showResults
-                && $this->attempt->user_id === auth()->id()
-                && $this->attempt->assessment_id === $this->assessment->getKey(),
-            403,
-        );
-
-        $this->attempt->loadMissing('answers');
-
-        $answerBelongsToAttempt = $this->attempt->answers->contains(
-            fn (UserAssessmentAnswer $answer): bool => (string) $answer->getKey() === $answerId,
-        );
-
-        abort_unless($answerBelongsToAttempt, 404);
-
-        $this->expandedAnswerId = $this->expandedAnswerId === $answerId ? null : $answerId;
     }
 
     public function submit(): void
@@ -309,10 +282,25 @@ class TakeAssessment extends Component
 
         Flux::toast(
             text: $passedRequiredAdmissionTest
-                ? 'Test réussi. Revenez à la formation pour finaliser votre inscription.'
+                ? 'Test réussi. Vous pouvez maintenant finaliser votre inscription.'
                 : 'Votre évaluation a été soumise avec succès.',
             variant: 'success',
         );
+
+        if ($passedRequiredAdmissionTest) {
+            $formation = $this->assessment->formation;
+
+            if ($this->attempt->user->hasActivePremiumSubscription()) {
+                $this->redirectRoute('formations.learn', ['formation' => $formation->slug], navigate: true);
+
+                return;
+            }
+
+            $this->redirectRoute('formations.registration', ['formation' => $formation->slug], navigate: true);
+
+            return;
+        }
+
         $this->redirectRoute('assessments.take', $this->assessment, navigate: true);
     }
 

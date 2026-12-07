@@ -1,10 +1,15 @@
 const selector = "[data-portfolio-activity-chart]";
+const progressSelector = "[data-analytics-progress]";
+const progressFillSelector = "[data-analytics-progress-fill]";
 const charts = new Map();
+const observedProgressBars = new Set();
+const revealedProgressBars = new WeakSet();
 const numberFormatter = new Intl.NumberFormat("fr-FR");
 let chartModulePromise;
 let mountFrame = null;
 let isNavigating = false;
 let livewireMorphHookRegistered = false;
+let progressObserver = null;
 
 window.filamentChartJsGlobalPlugins ??= [];
 window.filamentChartJsGlobalPlugins.push({
@@ -27,6 +32,102 @@ function loadChartModule() {
 
 function isDarkMode() {
     return document.documentElement.classList.contains("dark");
+}
+
+function progressTarget(element) {
+    const value = Number.parseFloat(element.dataset.analyticsProgress ?? "0");
+
+    return Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
+}
+
+function revealProgressBar(element) {
+    const fill = element.querySelector(progressFillSelector);
+
+    if (!(fill instanceof HTMLElement)) {
+        return;
+    }
+
+    const target = `${progressTarget(element)}%`;
+
+    if (revealedProgressBars.has(element)) {
+        fill.style.transition = "none";
+        fill.style.width = target;
+
+        return;
+    }
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
+        revealedProgressBars.add(element);
+        fill.style.width = target;
+
+        return;
+    }
+
+    if (!progressObserver) {
+        progressObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) {
+                    return;
+                }
+
+                const progressElement = entry.target;
+                const progressFill = progressElement.querySelector(progressFillSelector);
+
+                observer.unobserve(progressElement);
+                observedProgressBars.delete(progressElement);
+                revealedProgressBars.add(progressElement);
+
+                if (!(progressFill instanceof HTMLElement)) {
+                    return;
+                }
+
+                window.requestAnimationFrame(() => {
+                    if (!progressElement.isConnected) {
+                        return;
+                    }
+
+                    progressFill.style.width = `${progressTarget(progressElement)}%`;
+                    window.setTimeout(() => {
+                        if (progressElement.isConnected) {
+                            progressFill.style.transition = "none";
+                        }
+                    }, 1100);
+                });
+            });
+        }, { threshold: 0.15 });
+    }
+
+    if (!observedProgressBars.has(element)) {
+        observedProgressBars.add(element);
+        progressObserver.observe(element);
+    }
+}
+
+function mountProgressBars(root = document) {
+    observedProgressBars.forEach((element) => {
+        if (element.isConnected) {
+            return;
+        }
+
+        progressObserver?.unobserve(element);
+        observedProgressBars.delete(element);
+    });
+
+    const elements = [];
+
+    if (root instanceof Element && root.matches(progressSelector)) {
+        elements.push(root);
+    }
+
+    root.querySelectorAll?.(progressSelector).forEach((element) => elements.push(element));
+    elements.forEach(revealProgressBar);
+}
+
+function disposeProgressBars() {
+    observedProgressBars.forEach((element) => progressObserver?.unobserve(element));
+    observedProgressBars.clear();
+    progressObserver?.disconnect();
+    progressObserver = null;
 }
 
 function chartTheme() {
@@ -312,6 +413,8 @@ function attachLivewireMorphHook() {
 
     livewireMorphHookRegistered = true;
     livewire.hook("morphed", ({ el }) => {
+        mountProgressBars(el);
+
         if (el.matches?.(selector) || el.querySelector?.(selector)) {
             scheduleMountCharts();
         }
@@ -323,7 +426,10 @@ function observeChartContainers() {
         return;
     }
 
-    new MutationObserver(scheduleMountCharts).observe(document.body, {
+    new MutationObserver(() => {
+        scheduleMountCharts();
+        mountProgressBars();
+    }).observe(document.body, {
         childList: true,
         subtree: true,
     });
@@ -339,19 +445,23 @@ if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
         observeChartContainers();
         mountCharts();
+        mountProgressBars();
     }, { once: true });
 } else {
     observeChartContainers();
     mountCharts();
+    mountProgressBars();
 }
 
 document.addEventListener("livewire:navigating", () => {
     isNavigating = true;
     disposeCharts();
+    disposeProgressBars();
 });
 document.addEventListener("livewire:navigated", () => {
     isNavigating = false;
     mountCharts();
+    mountProgressBars();
 });
 document.addEventListener("livewire:init", attachLivewireMorphHook, { once: true });
 

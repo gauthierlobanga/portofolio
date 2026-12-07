@@ -8,26 +8,26 @@ use App\Filament\Resources\FormationModulePurchases\Pages\ListFormationModulePur
 use App\Filament\Resources\FormationModulePurchases\Schemas\FormationModulePurchaseForm;
 use App\Filament\Resources\FormationModulePurchases\Tables\FormationModulePurchasesTable;
 use App\Models\FormationModulePurchase;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class FormationModulePurchaseResource extends Resource
 {
-    protected static ?string $model = FormationModulePurchase::class;
-
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Content;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
-
     protected static ?string $navigationLabel = 'Achats de modules';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Content;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
+
+    protected static ?int $navigationSort = 5;
 
     protected static ?string $modelLabel = 'achat de module';
 
     protected static ?string $pluralModelLabel = 'achats de modules';
+
+    protected static ?string $model = FormationModulePurchase::class;
 
     protected static ?string $recordTitleAttribute = 'payment_reference';
 

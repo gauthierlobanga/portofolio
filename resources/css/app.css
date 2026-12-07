@@ -31,6 +31,28 @@
     overflow-x: clip;
 }
 
+ui-toast-group[position*="top"][position*="center"] {
+    z-index: 1000;
+    width: min(42rem, calc(100vw - 2rem));
+    margin: 1.25rem auto auto;
+}
+
+ui-toast-group[position*="top"][position*="center"] [data-flux-toast-dialog] {
+    width: min(42rem, calc(100vw - 2rem));
+    max-width: min(42rem, calc(100vw - 2rem));
+}
+
+ui-toast-group [data-flux-toast-dialog] > div {
+    border-radius: 1rem;
+    border-color: rgb(16 185 129 / 28%);
+    box-shadow: 0 22px 60px -24px rgb(5 46 32 / 48%), 0 8px 24px rgb(5 46 32 / 12%);
+}
+
+ui-toast-group [data-flux-toast-dialog][data-variant="danger"] > div {
+    border-color: rgb(244 63 94 / 36%);
+    box-shadow: 0 22px 60px -24px rgb(136 19 55 / 38%), 0 8px 24px rgb(5 46 32 / 12%);
+}
+
 @media (max-width: 63.999rem) {
     body.site-theme:has(>[data-flux-main]) {
         grid-template-columns: 0 minmax(0, 1fr) 0;

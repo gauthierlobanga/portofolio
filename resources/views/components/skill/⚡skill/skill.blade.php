@@ -61,7 +61,7 @@
                                 </p>
                             </div>
                         </div>
-                        <span class="mt-1 size-2 shrink-0 rounded-full" style="background: {{ $color }}"></span>
+                        <flux:icon.tag class="mt-1 size-4 shrink-0" style="color: {{ $color }}" aria-hidden="true" />
                     </div>
 
                     <ul class="mt-6 space-y-4">

@@ -5,10 +5,10 @@
     $faviconUrl = \App\Support\Branding\Favicon::currentUrl();
 
     // Paramètres de l'application
-$appSettings = app(\App\Settings\SettingApp::class);
-$aboutSettings = app(\App\Settings\AboutSettings::class);
+    $appSettings = app(\App\Settings\SettingApp::class);
+    $aboutSettings = app(\App\Settings\AboutSettings::class);
 
-// Logo de l'application (dynamique)
+    // Logo de l'application (dynamique)
     $appLogo = $appSettings->logoUrl() ?: asset('images/logo-app.svg');
 
     // Image SEO (utilisée à la fois pour Open Graph et le schéma)
@@ -24,139 +24,139 @@ $aboutSettings = app(\App\Settings\AboutSettings::class);
         $country = $firstAddress['country'] ?? 'CD';
     } else {
         // Fallback sur l'adresse de AboutSettings
-    $street = $aboutSettings->address ?? 'Kinshasa Ngaliema, République Démocratique du Congo';
-    $locality = 'Kinshasa';
-    $region = 'Kinshasa';
-    $country = 'CD';
-}
+        $street = $aboutSettings->address ?? 'Kinshasa Ngaliema, République Démocratique du Congo';
+        $locality = 'Kinshasa';
+        $region = 'Kinshasa';
+        $country = 'CD';
+    }
 
-// Construction du schéma Person par défaut
-if (!isset($schema)) {
-    $schema = [
-        '@context' => 'https://schema.org',
-        '@type' => 'Person',
-        'name' => $appSettings->name ?? config('app.name', 'Gauthier Lobanga'),
-        'jobTitle' => 'Développeur Web',
-        'url' => url('/'),
-        'image' => $appLogo,
-        'description' => 'GauDev présente les projets et formations de Gauthier Lobanga, développeur web passionné par les applications performantes et les expériences utilisateur de qualité.',
-        'address' => [
-            '@type' => 'PostalAddress',
-            'streetAddress' => $street,
-            'addressLocality' => $locality,
-            'addressRegion' => $region,
-            'addressCountry' => $country,
-        ],
-        'sameAs' => array_values(
-            array_filter([
-                $appSettings->facebook_url ?? null,
-                $appSettings->x_url ?? null,
-                $appSettings->linkedin_url ?? null,
-                $appSettings->youtube_url ?? null,
-                'https://github.com/gauthierlobanga'
-            ]),
-        ),
-    ];
-}
-
-$routeName = request()->route()?->getName();
-$breadcrumbConfig = match ($routeName) {
-    'formations.index' => ['current' => __('Formations')],
-    'formations.show' => ['section' => ['name' => __('Formations'), 'url' => route('formations.index')]],
-    'posts.index' => ['current' => __('Blog')],
-    'posts.show' => ['section' => ['name' => __('Blog'), 'url' => route('posts.index')]],
-    'projects.index' => ['current' => __('Projets')],
-    'projects.show' => ['section' => ['name' => __('Projets'), 'url' => route('projects.index')]],
-    'services.index' => ['current' => __('Services')],
-    'services.show' => ['section' => ['name' => __('Services'), 'url' => route('services.index')]],
-    'faq' => ['current' => __('FAQ')],
-    'learners.index' => ['current' => __('Apprenants')],
-    'learners.show' => ['section' => ['name' => __('Apprenants'), 'url' => route('learners.index')]],
-    'work-with-us' => ['current' => __('Travaillons ensemble')],
-    'premium.index' => ['current' => __('Premium')],
-    'assistant' => ['current' => __('Assistant carrière')],
-    default => null,
-};
-
-$breadcrumbSchema = null;
-
-if ($breadcrumbConfig !== null) {
-    $pageUrl = filled($seoUrl ?? null) ? $seoUrl : request()->url();
-    $currentBreadcrumbName = $breadcrumbConfig['current'] ?? ($title ?? config('app.name', 'GauDev'));
-    $breadcrumbItems = [[
-        '@type' => 'ListItem',
-        'position' => 1,
-        'name' => __('Accueil'),
-        'item' => route('home'),
-    ]];
-
-    if (isset($breadcrumbConfig['section'])) {
-        $breadcrumbItems[] = [
-            '@type' => 'ListItem',
-            'position' => count($breadcrumbItems) + 1,
-            'name' => $breadcrumbConfig['section']['name'],
-            'item' => $breadcrumbConfig['section']['url'],
+    // Construction du schéma Person par défaut
+    if (!isset($schema)) {
+        $schema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Person',
+            'name' => $appSettings->name ?? config('app.name', 'Gauthier Lobanga'),
+            'jobTitle' => 'Développeur Web',
+            'url' => url('/'),
+            'image' => $appLogo,
+            'description' =>
+                'GauDev présente les projets et formations de Gauthier Lobanga, développeur web passionné par les applications performantes et les expériences utilisateur de qualité.',
+            'address' => [
+                '@type' => 'PostalAddress',
+                'streetAddress' => $street,
+                'addressLocality' => $locality,
+                'addressRegion' => $region,
+                'addressCountry' => $country,
+            ],
+            'sameAs' => array_values(
+                array_filter([
+                    $appSettings->facebook_url ?? null,
+                    $appSettings->x_url ?? null,
+                    $appSettings->linkedin_url ?? null,
+                    $appSettings->youtube_url ?? null,
+                    'https://github.com/gauthierlobanga',
+                ]),
+            ),
         ];
     }
 
-    $breadcrumbItems[] = [
-        '@type' => 'ListItem',
-        'position' => count($breadcrumbItems) + 1,
-        'name' => $currentBreadcrumbName,
-        'item' => $pageUrl,
+    $routeName = request()->route()?->getName();
+    $breadcrumbConfig = match ($routeName) {
+        'formations.index' => ['current' => __('Formations')],
+        'formations.show' => ['section' => ['name' => __('Formations'), 'url' => route('formations.index')]],
+        'posts.index' => ['current' => __('Blog')],
+        'posts.show' => ['section' => ['name' => __('Blog'), 'url' => route('posts.index')]],
+        'projects.index' => ['current' => __('Projets')],
+        'projects.show' => ['section' => ['name' => __('Projets'), 'url' => route('projects.index')]],
+        'services.index' => ['current' => __('Services')],
+        'services.show' => ['section' => ['name' => __('Services'), 'url' => route('services.index')]],
+        'faq' => ['current' => __('FAQ')],
+        'learners.index' => ['current' => __('Apprenants')],
+        'learners.show' => ['section' => ['name' => __('Apprenants'), 'url' => route('learners.index')]],
+        'work-with-us' => ['current' => __('Travaillons ensemble')],
+        'premium.index' => ['current' => __('Premium')],
+        'assistant' => ['current' => __('Assistant carrière')],
+        default => null,
+    };
+
+    $breadcrumbSchema = null;
+
+    if ($breadcrumbConfig !== null) {
+        $pageUrl = filled($seoUrl ?? null) ? $seoUrl : request()->url();
+        $currentBreadcrumbName = $breadcrumbConfig['current'] ?? ($title ?? config('app.name', 'GauDev'));
+        $breadcrumbItems = [
+            [
+                '@type' => 'ListItem',
+                'position' => 1,
+                'name' => __('Accueil'),
+                'item' => route('home'),
+            ],
+        ];
+
+        if (isset($breadcrumbConfig['section'])) {
+            $breadcrumbItems[] = [
+                '@type' => 'ListItem',
+                'position' => count($breadcrumbItems) + 1,
+                'name' => $breadcrumbConfig['section']['name'],
+                'item' => $breadcrumbConfig['section']['url'],
+            ];
+        }
+
+        $breadcrumbItems[] = [
+            '@type' => 'ListItem',
+            'position' => count($breadcrumbItems) + 1,
+            'name' => $currentBreadcrumbName,
+            'item' => $pageUrl,
+        ];
+
+        $breadcrumbSchema = [
+            '@type' => 'BreadcrumbList',
+            '@id' => $pageUrl . '#breadcrumb',
+            'itemListElement' => $breadcrumbItems,
+        ];
+    }
+
+    $schemaData = is_string($schema) ? json_decode($schema, true) : $schema;
+    $schemaGraph = is_array($schemaData) ? [$schemaData] : [];
+
+    if ($breadcrumbSchema !== null) {
+        $schemaGraph[] = $breadcrumbSchema;
+    }
+
+    $structuredData = [
+        '@context' => 'https://schema.org',
+        '@graph' => array_map(static function (array $schemaNode): array {
+            unset($schemaNode['@context']);
+
+            return $schemaNode;
+        }, $schemaGraph),
     ];
-
-    $breadcrumbSchema = [
-        '@type' => 'BreadcrumbList',
-        '@id' => $pageUrl.'#breadcrumb',
-        'itemListElement' => $breadcrumbItems,
-    ];
-}
-
-$schemaGraph = is_array($schema) ? [$schema] : [];
-
-if ($breadcrumbSchema !== null) {
-    $schemaGraph[] = $breadcrumbSchema;
-}
-
-$structuredData = [
-    '@context' => 'https://schema.org',
-    '@graph' => array_map(static function (array $schemaNode): array {
-        unset($schemaNode['@context']);
-
-        return $schemaNode;
-    }, $schemaGraph),
-];
 @endphp
 
 <x-seo :title="$title ?? null" :description="$seoDescription ?? null" :image="$seoImage" :url="$seoUrl ?? null" :type="$seoType ?? 'website'" :keywords="$seoKeywords ?? null">
-    @if (is_string($schema))
-        {!! $schema !!}
-
-        @if ($breadcrumbSchema !== null)
-            <script type="application/ld+json">{!! json_encode($breadcrumbSchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
-        @endif
-    @else
-        <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
-    @endif
+    <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
 </x-seo>
 
 @include('feed::links')
 
-@if(app()->environment('production'))
-    <script defer data-domain="{{ parse_url(config('app.url'), PHP_URL_HOST) }}" src="https://plausible.io/js/script.js"></script>
+@if (app()->environment('production'))
+    <script defer data-domain="{{ parse_url(config('app.url'), PHP_URL_HOST) }}" src="https://plausible.io/js/script.js">
+    </script>
 @endif
 
 {{-- Favicon --}}
-<link id="favicon-svg" rel="icon" type="image/svg+xml" href="{{ $faviconUrl }}" data-favicon-href="{{ $faviconUrl }}">
-<link id="favicon-ico" rel="alternate icon" type="image/x-icon" href="{{ \App\Support\Branding\Favicon::centralIcoUrl() }}">
+<link id="favicon-svg" rel="icon" type="image/svg+xml" href="{{ $faviconUrl }}"
+    data-favicon-href="{{ $faviconUrl }}">
+<link id="favicon-ico" rel="alternate icon" type="image/x-icon"
+    href="{{ \App\Support\Branding\Favicon::centralIcoUrl() }}">
 <link id="apple-touch-icon" rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="{{ asset('fonts/filament/filament/inter/index.css') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&display=swap">
+<link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&display=swap">
 <style>
     /* removed overflow-x: hidden to allow position: sticky to work */
     .glass-panel {
@@ -173,55 +173,90 @@ $structuredData = [
         transition: none !important;
     }
 
-/* Livewire View Transition styles for `content` group and types forward/backward */
-::view-transition-old(content) {
-    animation: 300ms ease-out both slide-out-left;
-}
-
-::view-transition-new(content) {
-    animation: 300ms ease-in both slide-in-right;
-}
-
-html:active-view-transition-type(forward) {
-    &::view-transition-old(content) {
+    /* Livewire View Transition styles for `content` group and types forward/backward */
+    ::view-transition-old(content) {
         animation: 300ms ease-out both slide-out-left;
     }
-    &::view-transition-new(content) {
+
+    ::view-transition-new(content) {
         animation: 300ms ease-in both slide-in-right;
     }
-}
 
-html:active-view-transition-type(backward) {
-    &::view-transition-old(content) {
-        animation: 300ms ease-out both slide-out-right;
-    }
-    &::view-transition-new(content) {
-        animation: 300ms ease-in both slide-in-left;
-    }
-}
+    html:active-view-transition-type(forward) {
+        &::view-transition-old(content) {
+            animation: 300ms ease-out both slide-out-left;
+        }
 
-@keyframes slide-out-left {
-    from { transform: translateX(0); opacity: 1; }
-    to { transform: translateX(-100%); opacity: 0; }
-}
-@keyframes slide-in-right {
-    from { transform: translateX(100%); opacity: 0; }
-    to { transform: translateX(0); opacity: 1; }
-}
-@keyframes slide-out-right {
-    from { transform: translateX(0); opacity: 1; }
-    to { transform: translateX(100%); opacity: 0; }
-}
-@keyframes slide-in-left {
-    from { transform: translateX(-100%); opacity: 0; }
-    to { transform: translateX(0); opacity: 1; }
-}
+        &::view-transition-new(content) {
+            animation: 300ms ease-in both slide-in-right;
+        }
+    }
+
+    html:active-view-transition-type(backward) {
+        &::view-transition-old(content) {
+            animation: 300ms ease-out both slide-out-right;
+        }
+
+        &::view-transition-new(content) {
+            animation: 300ms ease-in both slide-in-left;
+        }
+    }
+
+    @keyframes slide-out-left {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        to {
+            transform: translateX(-100%);
+            opacity: 0;
+        }
+    }
+
+    @keyframes slide-in-right {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    @keyframes slide-out-right {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        to {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+    }
+
+    @keyframes slide-in-left {
+        from {
+            transform: translateX(-100%);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
 </style>
 
 @fonts
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,100..900;1,100..900&family=Outfit:wght@100..900&display=swap" rel="stylesheet">
+<link
+    href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,100..900;1,100..900&family=Outfit:wght@100..900&display=swap"
+    rel="stylesheet">
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 @fluxAppearance
 @livewireStyles
@@ -229,7 +264,8 @@ html:active-view-transition-type(backward) {
 
 <style>
     /* Disable page scroll when `.no-scroll` is applied */
-    .no-scroll, .no-scroll body {
+    .no-scroll,
+    .no-scroll body {
         overflow: hidden !important;
         height: 100% !important;
         width: 100% !important;
@@ -238,13 +274,13 @@ html:active-view-transition-type(backward) {
 </style>
 
 <script>
-    (function () {
+    (function() {
         const KEY = 'preserveScrollY';
 
         // Only act when the clicked actionable element (anchor/button) itself
         // has the data-preserve-scroll attribute. This avoids capturing clicks
         // inside sections that happen to carry the attribute on a parent.
-        document.addEventListener('click', function (e) {
+        document.addEventListener('click', function(e) {
             // Find the actionable element the user actually clicked (anchor or button)
             const actionable = e.target.closest('a[href], button[type="button"], [role="button"]');
             if (!actionable) return;
@@ -311,16 +347,22 @@ html:active-view-transition-type(backward) {
         }, true);
 
         // On page load, restore scroll position if present and remove the lock
-        window.addEventListener('DOMContentLoaded', function () {
+        window.addEventListener('DOMContentLoaded', function() {
             try {
                 const v = sessionStorage.getItem(KEY);
                 if (v !== null) {
                     const y = parseInt(v, 10) || 0;
                     // Use setTimeout to wait for layout to stabilize if needed
                     setTimeout(() => {
-                        window.scrollTo({ top: y, left: 0, behavior: 'auto' });
+                        window.scrollTo({
+                            top: y,
+                            left: 0,
+                            behavior: 'auto'
+                        });
                         window.dispatchEvent(new Event('scroll'));
-                        try { sessionStorage.removeItem(KEY); } catch (e) {}
+                        try {
+                            sessionStorage.removeItem(KEY);
+                        } catch (e) {}
                     }, 5);
                 }
             } catch (err) {
@@ -332,4 +374,3 @@ html:active-view-transition-type(backward) {
         });
     })();
 </script>
-

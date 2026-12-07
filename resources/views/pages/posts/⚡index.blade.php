@@ -191,7 +191,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                     @endif
                     <span
                         class="absolute left-5 top-5 inline-flex items-center gap-2 rounded-full bg-zinc-950/85 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white backdrop-blur-sm dark:bg-emerald-400 dark:text-zinc-950">
-                        <span class="size-2 rounded-full bg-emerald-400 dark:bg-zinc-950" aria-hidden="true"></span>
+                        <flux:icon.star class="size-4" aria-hidden="true" />
                         {{ __('À la une') }}
                     </span>
                 </div>

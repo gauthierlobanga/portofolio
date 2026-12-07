@@ -10,15 +10,25 @@ use App\Filament\Resources\States\Schemas\StateForm;
 use App\Filament\Resources\States\Tables\StatesTable;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Nnjeim\World\Models\State;
-use UnitEnum;
 
 class StateResource extends Resource
 {
-    protected static ?string $model = State::class;
+    protected static ?string $navigationLabel = 'Régions et États';
 
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::World;
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::World;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedMap;
+
+    protected static ?int $navigationSort = 5;
+
+    protected static ?string $modelLabel = 'région ou État';
+
+    protected static ?string $pluralModelLabel = 'régions et États';
+
+    protected static ?string $model = State::class;
 
     protected static ?string $recordTitleAttribute = 'name';
 

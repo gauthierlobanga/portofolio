@@ -50,10 +50,10 @@
                 @php
                     $formation = $registration->formation;
                     $statusConfig = match($registration->status) {
-                        'approved'   => ['dot' => 'bg-emerald-500', 'label' => 'Approuvée', 'text' => 'text-emerald-600 dark:text-emerald-400'],
-                        'pending'    => ['dot' => 'bg-yellow-400',  'label' => 'En attente', 'text' => 'text-yellow-600 dark:text-yellow-400'],
-                        'waitlisted' => ['dot' => 'bg-blue-400',    'label' => 'Liste d\'attente', 'text' => 'text-blue-600 dark:text-blue-400'],
-                        default      => ['dot' => 'bg-zinc-400',    'label' => ucfirst($registration->status), 'text' => 'text-zinc-500'],
+                        'approved'   => ['icon' => 'check-circle', 'label' => 'Approuvée', 'text' => 'text-emerald-600 dark:text-emerald-400'],
+                        'pending'    => ['icon' => 'clock', 'label' => 'En attente', 'text' => 'text-yellow-600 dark:text-yellow-400'],
+                        'waitlisted' => ['icon' => 'queue-list', 'label' => 'Liste d\'attente', 'text' => 'text-blue-600 dark:text-blue-400'],
+                        default      => ['icon' => 'information-circle', 'label' => ucfirst($registration->status), 'text' => 'text-zinc-500'],
                     };
 
                     // Calcul progression
@@ -95,7 +95,7 @@
                                 {{ $formation->title }}
                             </p>
                             <div class="mt-1 flex items-center gap-1.5">
-                                <span class="size-1.5 shrink-0 rounded-full {{ $statusConfig['dot'] }}"></span>
+                                <flux:icon :name="$statusConfig['icon']" class="size-4 shrink-0 {{ $statusConfig['text'] }}" aria-hidden="true" />
                                 <span class="text-xs {{ $statusConfig['text'] }}">{{ $statusConfig['label'] }}</span>
                             </div>
                         </div>
@@ -142,10 +142,7 @@
 
     {{-- Indicateur live --}}
     <div class="flex items-center gap-1.5 text-xs text-zinc-400 dark:text-zinc-500">
-        <span class="relative flex size-1.5">
-            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-            <span class="relative inline-flex size-1.5 rounded-full bg-emerald-500"></span>
-        </span>
+        <flux:icon.arrow-path class="size-3.5 animate-spin text-emerald-600 dark:text-emerald-400 motion-reduce:animate-none" aria-hidden="true" />
         {{ __('Mis à jour automatiquement toutes les 60s') }}
     </div>
 </div>

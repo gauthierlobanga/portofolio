@@ -1,3 +1,11 @@
+@php
+    $authTestimonial = null;
+    try {
+        $authTestimonial = \App\Models\Testimonial::query()->where('is_active', true)->latest()->first();
+    } catch (\Throwable) {
+        $authTestimonial = null;
+    }
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
 
@@ -5,39 +13,92 @@
     @include('partials.head')
 </head>
 
-<body class="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-    <div class="fixed right-4 top-4 z-20 sm:right-6 sm:top-6">
-        <x-language-switcher />
-    </div>
-
-    {{-- Fond décoratif subtil --}}
-    <div class="pointer-events-none fixed inset-0 z-0">
-        <div
-            class="absolute -top-40 right-0 h-150 w-150 rounded-full bg-gradient-to-br from-emerald-200/20 to-teal-100/0 blur-3xl dark:from-emerald-500/5 dark:to-transparent">
-        </div>
-        <div
-            class="absolute -bottom-20 -left-20 h-125 w-125 rounded-full bg-gradient-to-tr from-zinc-200/40 to-emerald-100/0 blur-3xl dark:from-zinc-900/50 dark:to-transparent">
-        </div>
-    </div>
-
-    <div class="relative z-10 flex min-h-screen flex-col items-center justify-center px-6 py-12 md:px-10">
-        <div class="flex w-full max-w-md flex-col gap-6">
-            {{-- Logo + Nom de l’application --}}
-            <a href="{{ route('home') }}" wire:navigate
-                class="group flex flex-col items-center gap-3 transition duration-300 hover:-translate-y-0.5">
-                <x-app-logo />
-            </a>
-
-            {{-- Carte de formulaire --}}
-            <div
-                class="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900">
-                <div class="px-8 py-10">{{ $slot }}</div>
+<body class="min-h-screen bg-zinc-50 text-zinc-900 antialiased dark:bg-[#050d0a] dark:text-zinc-100">
+    <div class="grid min-h-screen lg:grid-cols-2">
+        {{-- Colonne gauche : Vitrine GauDev Obsidian (Maquettes c66617aa / 00b34fd4) --}}
+        <aside class="relative hidden flex-col justify-between overflow-hidden bg-[#06120d] p-10 text-zinc-100 lg:flex xl:p-14">
+            <div aria-hidden="true" class="pointer-events-none absolute inset-0">
+                <div class="absolute -bottom-32 -right-24 size-[34rem] rounded-full border border-emerald-500/20"></div>
+                <div class="absolute -bottom-12 -right-4 size-[22rem] rounded-full border border-emerald-500/15"></div>
+                <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_25%_20%,rgba(16,185,129,0.14),transparent_50%)]"></div>
+                <div class="absolute inset-0 bg-[linear-gradient(to_right,rgba(16,185,129,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.04)_1px,transparent_1px)] bg-[size:40px_40px]"></div>
             </div>
 
-            {{-- Pied de carte --}}
-            <div class="text-center text-sm text-zinc-500 dark:text-zinc-400">
+            <div class="relative z-10">
+                <a href="{{ route('home') }}" wire:navigate class="inline-flex items-center gap-3 rounded-xl border border-emerald-500/25 bg-[#0a1c15] px-3 py-2 text-white shadow-sm transition hover:border-emerald-400">
+                    <span class="grid size-7 place-items-center rounded-lg bg-zinc-950 font-black text-white">G<span class="text-emerald-400">.</span></span>
+                    <span class="text-sm font-bold tracking-tight">{{ config('app.name', 'GauDev') }}</span>
+                </a>
+            </div>
+
+            <div class="relative z-10 my-auto max-w-md space-y-6 py-10">
+                <h2 class="text-balance text-3xl font-extrabold leading-tight tracking-tight text-white xl:text-4xl">
+                    {{ $heroHeadline ?? __('Apprenez et maîtrisez le développement moderne.') }}
+                </h2>
+                <p class="text-sm leading-6 text-zinc-400">
+                    {{ $heroDescription ?? __('Accédez à nos formations pratiques Laravel, Livewire & React, suivez votre progression et validez vos certificats officiels.') }}
+                </p>
+
+                @if (isset($heroPoints))
+                    <ul class="space-y-3 pt-1 text-sm text-zinc-200">
+                        {{ $heroPoints }}
+                    </ul>
+                @else
+                    <ul class="space-y-3 pt-1 text-sm text-zinc-200">
+                        <li class="flex items-center gap-3">
+                            <flux:icon.check class="size-4 shrink-0 text-emerald-400" />
+                            <span>{{ __('Progression enregistrée automatiquement') }}</span>
+                        </li>
+                        <li class="flex items-center gap-3">
+                            <flux:icon.check class="size-4 shrink-0 text-emerald-400" />
+                            <span>{{ __('Espace Q&R avec formateurs & Assistant GauDev') }}</span>
+                        </li>
+                        <li class="flex items-center gap-3">
+                            <flux:icon.check class="size-4 shrink-0 text-emerald-400" />
+                            <span>{{ __('Attestations téléchargeables et vérifiables') }}</span>
+                        </li>
+                    </ul>
+                @endif
+            </div>
+
+            <div class="relative z-10 max-w-md rounded-2xl border border-white/10 bg-[#081711]/90 p-5 backdrop-blur">
+                @if ($authTestimonial)
+                    <p class="text-xs leading-5 text-zinc-300">« {{ \Illuminate\Support\Str::limit(strip_tags((string) $authTestimonial->content), 160) }} »</p>
+                    <p class="mt-2.5 text-xs font-medium text-emerald-400/90">
+                        {{ $authTestimonial->name }}@if (filled($authTestimonial->company)) · {{ $authTestimonial->company }}@endif
+                    </p>
+                @else
+                    <p class="text-xs leading-5 text-zinc-300">« {{ __('Une plateforme conçue par Gauthier Lobanga pour transformer vos compétences techniques en projets concrets et certifiés.') }} »</p>
+                    <p class="mt-2.5 text-xs font-medium text-emerald-400/90">{{ __('Gauthier Lobanga · Fondateur GauDev') }}</p>
+                @endif
+            </div>
+        </aside>
+
+        {{-- Colonne droite : Panneau de formulaire --}}
+        <div class="flex min-h-screen flex-col justify-between bg-white px-5 py-6 dark:bg-[#050c09] sm:px-10 lg:px-14">
+            <header class="flex items-center justify-between gap-4">
+                <a href="{{ route('home') }}" wire:navigate class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 transition hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-300">
+                    <flux:icon.arrow-left class="size-3.5" />
+                    <span>{{ __('Retour au site') }}</span>
+                </a>
+                <div class="flex items-center gap-2">
+                    <x-language-switcher />
+                    <button type="button" x-data x-on:click="$flux.dark = !$flux.dark"
+                        aria-label="{{ __('Changer le thème') }}"
+                        class="grid size-9 place-items-center rounded-xl border border-zinc-200 bg-white text-zinc-700 transition hover:border-emerald-500 dark:border-zinc-800 dark:bg-[#0a1611] dark:text-zinc-300">
+                        <flux:icon.sun x-show="$flux.dark" class="size-4" />
+                        <flux:icon.moon x-show="!$flux.dark" class="size-4" />
+                    </button>
+                </div>
+            </header>
+
+            <main class="mx-auto my-auto w-full max-w-md py-8">
+                {{ $slot }}
+            </main>
+
+            <footer class="mx-auto w-full max-w-md pt-4 text-center text-xs text-zinc-500 dark:text-zinc-500">
                 @include('pages.auth._company-footer')
-            </div>
+            </footer>
         </div>
     </div>
 

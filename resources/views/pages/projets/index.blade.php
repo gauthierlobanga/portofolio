@@ -147,7 +147,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component
                     <p class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ __('Parcourez les projets de GauDev') }}</p>
                 </div>
                 <span class="inline-flex items-center gap-2 rounded-full border border-emerald-900/10 bg-white/80 px-3.5 py-2 text-xs font-semibold text-emerald-800 shadow-sm dark:border-emerald-300/15 dark:bg-zinc-900/80 dark:text-emerald-300">
-                    <span class="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
+                    <flux:icon.rectangle-stack class="size-3.5" aria-hidden="true" />
                     {{ number_format($projects->total(), 0, ',', ' ') }} réalisations
                 </span>
             </div>

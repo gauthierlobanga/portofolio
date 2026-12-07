@@ -15,17 +15,18 @@
                         @endif
                     </div>
                     <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                        <time pubdate datetime="{{ $comment->created_at?->toIso8601String() }}"
-                            title="{{ $comment->created_at?->format('d M Y, H:i') }}">
-                            {{ $comment->time_ago }}
-                        </time>
+                        <flux:tooltip content="{{ $comment->created_at?->format('d M Y, H:i') }}">
+                            <time pubdate datetime="{{ $comment->created_at?->toIso8601String() }}">
+                                {{ $comment->time_ago }}
+                            </time>
+                        </flux:tooltip>
                     </p>
                 </div>
             </div>
         </div>
     </footer>
 
-    <p class="text-zinc-500 dark:text-zinc-400">{!! $comment->content_html !!}</p>
+    <p class="text-zinc-500 dark:text-zinc-400">{!! str($comment->content_html)->sanitizeHtml() !!}</p>
 
     <div class="mt-4 flex items-center space-x-4">
         <button wire:click="like"

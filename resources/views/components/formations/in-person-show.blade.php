@@ -1,4 +1,4 @@
-@props(['formation', 'availableSeats', 'canRegister', 'existingRegistration', 'objectives', 'registrationSuccessMessage', 'isBookmarked', 'admissionRequired' => false, 'admissionPassed' => true, 'admissionAssessment' => null])
+@props(['formation', 'availableSeats', 'canRegister', 'canAccessLearningContent' => false, 'existingRegistration', 'objectives', 'registrationSuccessMessage', 'isBookmarked', 'admissionRequired' => false, 'admissionPassed' => true, 'admissionAssessment' => null])
 
 @php
     $metadata = is_array($formation->meta) ? $formation->meta : [];
@@ -48,7 +48,9 @@
                         <div class="flex items-start justify-between gap-4"><p class="text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">{{ (float) ($formation->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'EUR', locale: 'fr') : 'Gratuit' }}</p><span class="rounded-full border border-emerald-700/40 px-3 py-1.5 font-mono text-xs font-semibold text-emerald-800 dark:border-emerald-500/50 dark:text-emerald-300">{{ $formation->duration ? $formation->duration.' h' : 'Session' }}</span></div>
                         <div class="mt-6 flex items-center justify-between gap-4 text-sm"><span class="text-zinc-500 dark:text-zinc-400">{{ __('Places disponibles') }}</span><strong class="text-zinc-900 dark:text-zinc-100">{{ $availableSeats === null ? 'Inscriptions ouvertes' : ($availableSeats > 0 ? $availableSeats.' restantes' : 'Complet') }}</strong></div>
                         <div class="mt-3 h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"><span class="block h-full rounded-full bg-emerald-500" style="width: {{ $seatProgress }}%"></span></div>
-                        @if ($canRegister)
+                        @if ($canAccessLearningContent)
+                            <a href="{{ route('formations.learn', $formation) }}" wire:navigate class="mt-7 inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">{{ __('Accéder à la formation') }} <flux:icon.arrow-right class="size-4" /></a>
+                        @elseif ($canRegister)
                             <button type="button" wire:click="openRegistration" class="mt-7 inline-flex min-h-13 w-full items-center justify-center rounded-xl bg-emerald-600 px-5 font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">{{ __('Réserver ma place') }}</button>
                         @elseif ($existingRegistration?->isOpen())
                             <div class="mt-7 rounded-xl border border-emerald-700/20 bg-emerald-50 p-4 text-sm leading-6 text-emerald-950 dark:border-emerald-400/20 dark:bg-emerald-950/40 dark:text-emerald-100"><strong>{{ __('Votre demande est déjà enregistrée.') }}</strong><br>{{ __('Retrouvez son statut dans votre espace apprenant.') }}</div>
@@ -108,8 +110,12 @@
                                 <p class="mt-7 rounded-xl border border-amber-700/20 bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-amber-900 dark:border-amber-400/20 dark:bg-amber-950/30 dark:text-amber-200">{{ __('Test d’admission indisponible pour le moment.') }}</p>
                             @endif
                         @else
-                            <button type="button" wire:click="openRegistration" class="mt-7 inline-flex min-h-13 w-full items-center justify-center rounded-xl bg-emerald-600 px-5 font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">{{ __('Envoyer ma demande de réservation') }}</button>
-                            <p class="mt-3 text-center text-xs leading-5 text-zinc-500 dark:text-zinc-400">{{ __('Votre adresse e-mail vérifiée sera utilisée pour vous tenir informé. Aucun paiement n’est demandé à cette étape.') }}</p>
+                            @if ($canAccessLearningContent)
+                                <a href="{{ route('formations.learn', $formation) }}" wire:navigate class="mt-7 inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">{{ __('Accéder à la formation') }} <flux:icon.arrow-right class="size-4" /></a>
+                            @else
+                                <button type="button" wire:click="openRegistration" class="mt-7 inline-flex min-h-13 w-full items-center justify-center rounded-xl bg-emerald-600 px-5 font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">{{ __('Envoyer ma demande de réservation') }}</button>
+                                <p class="mt-3 text-center text-xs leading-5 text-zinc-500 dark:text-zinc-400">{{ __('Votre adresse e-mail vérifiée sera utilisée pour vous tenir informé. Aucun paiement n’est demandé à cette étape.') }}</p>
+                            @endif
                         @endif
                     @else
                         @if ($admissionRequired && ! $admissionPassed && $admissionAssessment?->is_active)

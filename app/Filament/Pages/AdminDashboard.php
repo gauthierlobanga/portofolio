@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Widgets\PlatformAssessmentRadarChartWidget;
 use App\Filament\Widgets\PlatformBlogPostsTrendChartWidget;
 use App\Filament\Widgets\PlatformContactInboxTableWidget;
@@ -20,6 +21,7 @@ use App\Filament\Widgets\PlatformRevenueTrendChartWidget;
 use App\Filament\Widgets\PlatformTrafficSourcesDoughnutChartWidget;
 use App\Filament\Widgets\PlatformTrendChartWidget;
 use App\Models\FormationRegistration;
+use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Pages\Dashboard;
@@ -27,6 +29,7 @@ use Filament\Pages\Dashboard\Concerns\HasFiltersForm;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 
 class AdminDashboard extends Dashboard
 {
@@ -36,7 +39,24 @@ class AdminDashboard extends Dashboard
 
     protected static ?string $navigationLabel = 'Vue d’ensemble';
 
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Pilotage;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedSquares2x2;
+
     protected static ?int $navigationSort = 1;
+
+    /** @return array<Action> */
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('trainerDashboard')
+                ->label(__('Dashboard formateur'))
+                ->icon(Heroicon::OutlinedAcademicCap)
+                ->color('gray')
+                ->url(route('dashboard'))
+                ->visible(fn (): bool => auth()->user()?->canAccessTrainerDashboard() ?? false),
+        ];
+    }
 
     /** @return array<class-string> */
     public function getWidgets(): array

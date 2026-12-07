@@ -109,7 +109,7 @@ new #[Layout('layouts::main')] class extends Component {
                 'posts' => $this->applySearchTerms(Post::published()->with('media'), $termGroups, ['title', 'content', 'excerpt', 'meta_keywords'])
                     ->latest('published_at')
                     ->limit(5)
-                    ->get(['id', 'title', 'slug', 'featured_image'])
+                    ->get(['id', 'title', 'slug'])
                     ->map(
                         fn(Post $post): object => (object) [
                             'title' => $post->title,
@@ -419,7 +419,7 @@ new #[Layout('layouts::main')] class extends Component {
                 </div>
                 <p
                     class="inline-flex w-fit items-center gap-2 rounded-full border border-zinc-200 bg-white px-4 py-2 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-                    <span class="size-2 rounded-full bg-emerald-500"></span>
+                    <flux:icon.magnifying-glass class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                     {{ $totalResults }} {{ $totalResults > 1 ? 'résultats' : 'résultat' }}
                 </p>
             </div>

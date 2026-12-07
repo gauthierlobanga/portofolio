@@ -209,27 +209,39 @@ new #[Title('Suivi des apprenants')] #[Layout('layouts::app.sidebar')] class ext
             </a>
         </header>
 
-        <section aria-label="{{ __('Indicateurs de cohorte') }}" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <article class="rounded-xl border border-[#d5e6df] bg-white p-4 dark:border-[#1b332b] dark:bg-[#0b1713] sm:p-5">
-                <p class="text-sm font-medium text-[#60766e] dark:text-[#a5b7b0]">{{ __('Inscriptions actives') }}</p>
-                <p class="mt-2 text-3xl font-semibold tabular-nums tracking-tight">{{ number_format((int) $summary->registration_count, 0, ',', ' ') }}</p>
-                <p class="mt-1 text-xs text-[#778a83] dark:text-[#8fa49b]">{{ number_format((int) $summary->learner_count, 0, ',', ' ') }} apprenants dans la cohorte</p>
-            </article>
-            <article class="rounded-xl border border-[#d5e6df] bg-white p-4 dark:border-[#1b332b] dark:bg-[#0b1713] sm:p-5">
-                <p class="text-sm font-medium text-[#60766e] dark:text-[#a5b7b0]">{{ __('Progression moyenne') }}</p>
-                <p class="mt-2 text-3xl font-semibold tabular-nums tracking-tight">{{ number_format((float) $summary->average_progress, 0, ',', ' ') }} <span class="text-lg text-[#778a83]">%</span></p>
-                <p class="mt-1 text-xs text-[#778a83] dark:text-[#8fa49b]">{{ __('Modules actifs terminés par inscription') }}</p>
-            </article>
-            <article class="rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/50 dark:bg-amber-950/20 sm:p-5">
-                <p class="text-sm font-medium text-amber-900 dark:text-amber-200">{{ __('À relancer') }}</p>
-                <p class="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-amber-950 dark:text-amber-100">{{ number_format((int) $summary->at_risk_count, 0, ',', ' ') }}</p>
-                <p class="mt-1 text-xs text-amber-800/80 dark:text-amber-200/75">Aucune activité depuis {{ $inactiveDays }} jours ou plus</p>
-            </article>
-            <article class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/20 sm:p-5">
-                <p class="text-sm font-medium text-emerald-900 dark:text-emerald-200">{{ __('Remises à examiner') }}</p>
-                <p class="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-emerald-950 dark:text-emerald-100">{{ number_format((int) $summary->pending_review_count, 0, ',', ' ') }}</p>
-                <p class="mt-1 text-xs text-emerald-800/80 dark:text-emerald-200/75">{{ __('Travaux transmis par la cohorte') }}</p>
-            </article>
+        <section aria-label="{{ __('Indicateurs de cohorte') }}" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <x-stat-card
+                :label="__('Inscriptions actives')"
+                :value="number_format((int) $summary->registration_count, 0, ',', ' ')"
+                :badge="number_format((int) $summary->learner_count, 0, ',', ' ').' '.__('apprenants')"
+                icon="user-group"
+                tone="emerald"
+                :series="[1, max(1, (int) $summary->learner_count), max(1, (int) $summary->registration_count)]"
+            />
+            <x-stat-card
+                :label="__('Progression moyenne')"
+                :value="number_format((float) $summary->average_progress, 0, ',', ' ').'%'"
+                :badge="__('Modules terminés')"
+                icon="chart-bar"
+                tone="blue"
+                :series="[10, max(15, (int) round($summary->average_progress * 0.7)), max(20, (int) $summary->average_progress)]"
+            />
+            <x-stat-card
+                :label="__('À relancer')"
+                :value="number_format((int) $summary->at_risk_count, 0, ',', ' ')"
+                :badge="$inactiveDays.'j+ '.__('inactifs')"
+                icon="clock"
+                tone="amber"
+                :series="[0, max(1, (int) $summary->at_risk_count), max(0, (int) $summary->at_risk_count)]"
+            />
+            <x-stat-card
+                :label="__('Remises à examiner')"
+                :value="number_format((int) $summary->pending_review_count, 0, ',', ' ')"
+                :badge="__('Travaux soumis')"
+                icon="clipboard-document-check"
+                tone="purple"
+                :series="[0, max(1, (int) $summary->pending_review_count), max(0, (int) $summary->pending_review_count)]"
+            />
         </section>
 
         <section class="rounded-xl border border-[#d5e6df] bg-white p-4 dark:border-[#1b332b] dark:bg-[#0b1713] sm:p-5" aria-label="{{ __('Filtres des apprenants') }}">

@@ -10,15 +10,25 @@ use App\Filament\Resources\Cities\Schemas\CityForm;
 use App\Filament\Resources\Cities\Tables\CitiesTable;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Nnjeim\World\Models\City;
-use UnitEnum;
 
 class CityResource extends Resource
 {
-    protected static ?string $model = City::class;
+    protected static ?string $navigationLabel = 'Villes';
 
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::World;
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::World;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedMapPin;
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $modelLabel = 'ville';
+
+    protected static ?string $pluralModelLabel = 'villes';
+
+    protected static ?string $model = City::class;
 
     protected static ?string $recordTitleAttribute = 'name';
 

@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Pages\AdminDashboard;
 use App\Filament\Pages\ManageAppSettings;
 use App\Filament\Pages\PortfolioAnalytics;
@@ -21,6 +22,7 @@ use Filament\PanelProvider;
 use Filament\Support\Assets\Js;
 use Filament\Support\Colors\Color;
 use Filament\Support\Icons\Heroicon;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance;
@@ -57,6 +59,7 @@ class AdminPanelProvider extends PanelProvider
             ->assets([
                 Js::make('portfolio-analytics-charts', Vite::asset('resources/js/portfolio-analytics-charts.js'))->module(),
             ])
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => app('flux')->scripts())
             ->colors([
                 'danger' => Color::Rose,
                 'gray' => [
@@ -85,32 +88,6 @@ class AdminPanelProvider extends PanelProvider
                 ManageAppSettings::class,
                 PortfolioAnalytics::class,
             ])
-            ->navigationGroups([
-                'Pilotage',
-                'Content',
-                'Shop',
-                'Utilisateurs',
-                'Portfolio',
-                'Blog',
-                'Share',
-                'Communication',
-                'CRM',
-                'Contact',
-                'Notification',
-                'Settings',
-                'World',
-                'Organisation',
-                'Vitrine',
-                'Profile',
-                'Shield',
-                'Sécurité',
-                'About',
-                'Help',
-                'SupportTechnique',
-                'SupportClient',
-                'Terms',
-                'PrivacyPolicy',
-            ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->middleware([
                 RedirectAdminLogin::class,
@@ -127,7 +104,7 @@ class AdminPanelProvider extends PanelProvider
             ->plugins([
                 FilamentShieldPlugin::make()
                     ->navigationLabel('Bouclier')
-                    ->navigationGroup('Sécurité')
+                    ->navigationGroup(NavigationGroup::Security)
                     ->navigationIcon(Heroicon::OutlinedShieldCheck)
                     ->activeNavigationIcon(Heroicon::ShieldCheck)
                     ->navigationSort(10)

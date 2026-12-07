@@ -43,7 +43,7 @@ new #[Title('Analytique des formations')] #[Layout('layouts::app.sidebar')] clas
             <div class="flex flex-col justify-between gap-7 xl:flex-row xl:items-end">
                 <div class="max-w-3xl">
                     <p class="inline-flex items-center gap-2 rounded-full border border-emerald-200/80 bg-emerald-50 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-800 dark:border-emerald-900/70 dark:bg-emerald-950/50 dark:text-emerald-300">
-                        <span class="relative flex size-2" aria-hidden="true"><span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span class="relative inline-flex size-2 rounded-full bg-emerald-600 dark:bg-emerald-400"></span></span>
+                        <flux:icon.arrow-path class="size-3.5 animate-spin text-emerald-700 dark:text-emerald-300 motion-reduce:animate-none" aria-hidden="true" />
                         {{ __('Suivi en direct') }}
                     </p>
                     <h1 class="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">{{ __('Analytique des formations') }}</h1>
@@ -69,28 +69,24 @@ new #[Title('Analytique des formations')] #[Layout('layouts::app.sidebar')] clas
             </div>
         </header>
 
-        <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="{{ __('Indicateurs de fréquentation') }}">
+        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" aria-label="{{ __('Indicateurs de fréquentation') }}">
             @foreach ($metrics as $metric)
                 @php
-                    $tone = match ($metric['tone']) {
-                        'sky' => ['icon' => 'bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300', 'value' => 'text-sky-800 dark:text-sky-300'],
-                        'violet' => ['icon' => 'bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300', 'value' => 'text-violet-800 dark:text-violet-300'],
-                        'blue' => ['icon' => 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300', 'value' => 'text-blue-800 dark:text-blue-300'],
-                        'amber' => ['icon' => 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300', 'value' => 'text-amber-800 dark:text-amber-300'],
-                        default => ['icon' => 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300', 'value' => 'text-emerald-800 dark:text-emerald-300'],
+                    $mappedTone = match ($metric['tone']) {
+                        'sky', 'blue' => 'blue',
+                        'violet' => 'purple',
+                        'amber' => 'amber',
+                        default => 'emerald',
                     };
                 @endphp
-                <article class="rounded-2xl border border-[#cfe3dc]/70 bg-white p-5 dark:border-[#1a332c]/80 dark:bg-[#0c1815]">
-                    <div class="flex items-start justify-between gap-3">
-                        <span class="flex size-10 items-center justify-center rounded-xl {{ $tone['icon'] }}" aria-hidden="true">
-                            <flux:icon :name="$metric['icon']" class="size-5" />
-                        </span>
-                        <span class="font-mono text-[10px] uppercase tracking-wider text-[#8aa198]">{{ $period }}</span>
-                    </div>
-                    <p class="mt-5 text-sm font-medium text-[#587068] dark:text-[#a6b9b1]">{{ $metric['label'] }}</p>
-                    <p class="mt-1 text-3xl font-semibold tracking-tight {{ $tone['value'] }}">{{ number_format($metric['value'], 0, ',', ' ') }}</p>
-                    <p class="mt-2 text-xs leading-5 text-[#71877f] dark:text-[#8ea39a]">{{ $metric['detail'] }}</p>
-                </article>
+                <x-stat-card
+                    :label="$metric['label']"
+                    :value="number_format($metric['value'], 0, ',', ' ')"
+                    :badge="$period"
+                    :icon="$metric['icon']"
+                    :tone="$mappedTone"
+                    :series="[0, max(1, (int) round($metric['value'] * 0.4)), max(1, (int) round($metric['value'] * 0.7)), max(1, (int) $metric['value'])]"
+                />
             @endforeach
         </section>
 
@@ -102,8 +98,8 @@ new #[Title('Analytique des formations')] #[Layout('layouts::app.sidebar')] clas
                         <h2 class="mt-2 text-xl font-semibold tracking-tight sm:text-2xl">{{ __('Pages et actions') }}</h2>
                     </div>
                     <div class="flex items-center gap-4 text-xs text-[#587068] dark:text-[#a6b9b1]">
-                        <span class="inline-flex items-center gap-2"><span class="size-2.5 rounded-full bg-emerald-600"></span>{{ __('Pages vues') }}</span>
-                        <span class="inline-flex items-center gap-2"><span class="size-2.5 rounded-full bg-sky-500"></span>{{ __('Actions') }}</span>
+                        <span class="inline-flex items-center gap-2"><flux:icon.chart-bar class="size-4 text-emerald-600" aria-hidden="true" />{{ __('Pages vues') }}</span>
+                        <span class="inline-flex items-center gap-2"><flux:icon.bolt class="size-4 text-sky-500" aria-hidden="true" />{{ __('Actions') }}</span>
                     </div>
                 </div>
                 @php
@@ -132,7 +128,7 @@ new #[Title('Analytique des formations')] #[Layout('layouts::app.sidebar')] clas
                         <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ __('Présence') }}</p>
                         <h2 class="mt-2 text-xl font-semibold tracking-tight">{{ __('En ligne maintenant') }}</h2>
                     </div>
-                    <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"><span class="size-2 rounded-full bg-emerald-500"></span>{{ number_format($metrics[0]['value'], 0, ',', ' ') }} actifs</span>
+                    <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"><flux:icon.users class="size-4" aria-hidden="true" />{{ number_format($metrics[0]['value'], 0, ',', ' ') }} actifs</span>
                 </div>
                 <div class="mt-5 divide-y divide-[#e8efeb] dark:divide-[#203a32]">
                     @forelse ($onlinePresence as $presence)
@@ -381,8 +377,10 @@ new #[Title('Analytique des formations')] #[Layout('layouts::app.sidebar')] clas
                                 <flux:table.cell>
                                     {{ $recentEvent->user?->name ?? 'Visiteur pseudonymisé' }}
                                 </flux:table.cell>
-                                <flux:table.cell class="max-w-72 truncate font-mono text-xs" title="{{ $eventContext }}">
-                                    {{ $eventContext }}
+                                <flux:table.cell class="max-w-72 truncate font-mono text-xs">
+                                    <flux:tooltip content="{{ $eventContext }}" position="top" align="start">
+                                        <span class="block truncate">{{ $eventContext }}</span>
+                                    </flux:tooltip>
                                 </flux:table.cell>
                                 <flux:table.cell class="text-xs">
                                     {{ $recentEvent->device_type ? ucfirst($recentEvent->device_type) : '—' }}{{ $recentEvent->platform ? ' · '.ucfirst($recentEvent->platform) : '' }}

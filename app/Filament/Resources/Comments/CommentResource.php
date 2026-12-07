@@ -11,18 +11,28 @@ use App\Filament\Resources\Comments\Tables\CommentsTable;
 use App\Models\Comment;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use UnitEnum;
 
 class CommentResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Commentaires';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Share;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleLeftRight;
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $modelLabel = 'commentaire';
+
+    protected static ?string $pluralModelLabel = 'commentaires';
+
     protected static ?string $model = Comment::class;
 
     protected static ?string $recordTitleAttribute = 'user_id';
-
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Share;
 
     public static function getNavigationBadge(): ?string
     {

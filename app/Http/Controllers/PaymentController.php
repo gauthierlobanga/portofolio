@@ -91,13 +91,14 @@ class PaymentController extends Controller
         $user = Auth::user();
         abort_unless($user instanceof User, 403);
 
-        [$title, $reference, $invoiceNumber, $amount, $discount, $currency, $statusLabel, $methodLabel, $issuedAt, $owner] = match ($type) {
+        [$title, $itemSubtitle, $reference, $invoiceNumber, $amount, $discount, $currency, $statusLabel, $methodLabel, $issuedAt, $owner, $couponCode, $isPaid] = match ($type) {
             'subscription' => (function () use ($id, $user): array {
-                $sub = UserSubscription::query()->with(['plan', 'user'])->findOrFail($id);
+                $sub = UserSubscription::query()->with(['plan', 'user', 'coupon'])->findOrFail($id);
                 abort_unless((string) $sub->user_id === (string) $user->getKey() || $user->canAccessTrainerDashboard(), 403);
 
                 return [
                     __('Abonnement Premium — :plan', ['plan' => $sub->plan?->name ?? __('GauDev Premium')]),
+                    __('Abonnement plateforme · Accès complet'),
                     $sub->payment_reference ?: '—',
                     $sub->invoice_number ?: 'INV-SUB-'.substr((string) $sub->getKey(), 0, 8),
                     (float) $sub->amount,
@@ -107,14 +108,17 @@ class PaymentController extends Controller
                     strtoupper((string) ($sub->payment_provider ?: $sub->payment_method)),
                     $sub->approved_at ?? $sub->created_at,
                     $sub->user,
+                    $sub->coupon?->code,
+                    $sub->status === UserSubscription::STATUS_ACTIVE,
                 ];
             })(),
             'formation' => (function () use ($id, $user): array {
-                $reg = FormationRegistration::query()->with(['formation', 'user'])->findOrFail($id);
+                $reg = FormationRegistration::query()->with(['formation', 'user', 'coupon'])->findOrFail($id);
                 abort_unless((string) $reg->user_id === (string) $user->getKey() || $user->canAccessTrainerDashboard(), 403);
 
                 return [
                     __('Formation — :title', ['title' => $reg->formation?->title ?? __('Formation GauDev')]),
+                    $reg->formation?->delivery_mode === 'presential' ? __('Session en présentiel') : __('Formation en ligne'),
                     $reg->payment_reference ?: '—',
                     $reg->invoice_number ?: 'INV-FRM-'.substr((string) $reg->getKey(), 0, 8),
                     (float) ($reg->amount ?? 0),
@@ -124,10 +128,12 @@ class PaymentController extends Controller
                     strtoupper((string) ($reg->payment_provider ?: $reg->payment_method ?: 'MANUAL')),
                     $reg->approved_at ?? $reg->created_at,
                     $reg->user,
+                    $reg->coupon?->code,
+                    $reg->payment_status === FormationRegistration::PAYMENT_PAID,
                 ];
             })(),
             'module' => (function () use ($id, $user): array {
-                $purchase = FormationModulePurchase::query()->with(['module.formation', 'user'])->findOrFail($id);
+                $purchase = FormationModulePurchase::query()->with(['module.formation', 'user', 'coupon'])->findOrFail($id);
                 abort_unless((string) $purchase->user_id === (string) $user->getKey() || $user->canAccessTrainerDashboard(), 403);
 
                 return [
@@ -135,6 +141,7 @@ class PaymentController extends Controller
                         'module' => $purchase->module?->title ?? __('Module'),
                         'formation' => $purchase->module?->formation?->title ?? '',
                     ]),
+                    __('Module individuel · Accès numérique'),
                     $purchase->payment_reference ?: '—',
                     $purchase->invoice_number ?: 'INV-MOD-'.substr((string) $purchase->getKey(), 0, 8),
                     (float) $purchase->amount,
@@ -144,6 +151,8 @@ class PaymentController extends Controller
                     strtoupper((string) ($purchase->payment_provider ?: $purchase->payment_method ?: 'MANUAL')),
                     $purchase->approved_at ?? $purchase->created_at,
                     $purchase->user,
+                    $purchase->coupon?->code,
+                    $purchase->status === FormationModulePurchase::STATUS_PAID,
                 ];
             })(),
             default => abort(404),
@@ -151,6 +160,7 @@ class PaymentController extends Controller
 
         return view('pages.payments.invoice', [
             'itemTitle' => $title,
+            'itemSubtitle' => $itemSubtitle,
             'reference' => $reference,
             'invoiceNumber' => $invoiceNumber,
             'amount' => $amount,
@@ -160,6 +170,8 @@ class PaymentController extends Controller
             'methodLabel' => $methodLabel,
             'issuedAt' => $issuedAt,
             'owner' => $owner,
+            'couponCode' => $couponCode,
+            'isPaid' => $isPaid,
         ]);
     }
 }

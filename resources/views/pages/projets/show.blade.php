@@ -198,7 +198,7 @@ new #[Layout('layouts::main')] class extends Component
                     {{-- Badges --}}
                     <div class="mb-4 flex flex-wrap items-center gap-2">
                         <span class="inline-flex items-center gap-2 rounded-full border border-emerald-800/15 bg-white/75 px-3 py-1.5 text-xs font-semibold text-emerald-900 shadow-sm backdrop-blur-sm dark:border-emerald-300/25 dark:bg-emerald-300/10 dark:text-emerald-100">
-                            <span class="size-1.5 rounded-full bg-emerald-700 dark:bg-emerald-300"></span>
+                            <flux:icon :name="$project->status === 'completed' ? 'check-circle' : ($project->status === 'ongoing' ? 'arrow-path' : 'calendar-days')" class="size-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
                             {{ $project->status === 'completed' ? 'Terminé' : ($project->status === 'ongoing' ? 'En cours' : 'Planifié') }}
                         </span>
 

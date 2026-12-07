@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Projects;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\Comments\RelationManagers\CommentsRelationManager;
 use App\Filament\Resources\Projects\Pages\CreateProject;
 use App\Filament\Resources\Projects\Pages\EditProject;
@@ -9,22 +10,28 @@ use App\Filament\Resources\Projects\Pages\ListProjects;
 use App\Filament\Resources\Projects\Schemas\ProjectForm;
 use App\Filament\Resources\Projects\Tables\ProjectsTable;
 use App\Models\Project;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use UnitEnum;
 
 class ProjectResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Projets';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Portfolio;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedRocketLaunch;
+
+    protected static ?int $navigationSort = 5;
+
+    protected static ?string $modelLabel = 'projet';
+
+    protected static ?string $pluralModelLabel = 'projets';
+
     protected static ?string $model = Project::class;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRocketLaunch;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Portofolio';
 
     public static function form(Schema $schema): Schema
     {

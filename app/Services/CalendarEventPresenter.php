@@ -119,34 +119,29 @@ class CalendarEventPresenter
     }
 
     /**
-     * @return array{pillClass: string, dotClass: string, textClass: string}
+     * @return array{pillClass: string, textClass: string}
      */
     private function stylesForType(string $type): array
     {
         return match ($type) {
             'mentorat' => [
                 'pillClass' => 'bg-violet-100 text-violet-900 dark:bg-violet-950/60 dark:text-violet-200',
-                'dotClass' => 'bg-violet-500',
                 'textClass' => 'text-violet-700 dark:text-violet-300',
             ],
             'atelier' => [
                 'pillClass' => 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200',
-                'dotClass' => 'bg-amber-500',
                 'textClass' => 'text-amber-700 dark:text-amber-300',
             ],
             'visioconference' => [
                 'pillClass' => 'bg-sky-100 text-sky-900 dark:bg-sky-950/60 dark:text-sky-200',
-                'dotClass' => 'bg-sky-500',
                 'textClass' => 'text-sky-700 dark:text-sky-300',
             ],
             'presentation' => [
                 'pillClass' => 'bg-rose-100 text-rose-900 dark:bg-rose-950/60 dark:text-rose-200',
-                'dotClass' => 'bg-rose-500',
                 'textClass' => 'text-rose-700 dark:text-rose-300',
             ],
             default => [
                 'pillClass' => 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200',
-                'dotClass' => 'bg-emerald-500',
                 'textClass' => 'text-emerald-700 dark:text-emerald-300',
             ],
         };

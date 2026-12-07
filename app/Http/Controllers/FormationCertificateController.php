@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Formations\GenerateFormationCertificatePdf;
 use App\Actions\Formations\GenerateFormationCertificateQrCode;
 use App\Models\FormationCertificate;
+use App\Models\UserAssessmentAttempt;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -17,10 +18,15 @@ class FormationCertificateController extends Controller
         GenerateFormationCertificateQrCode $qrCodeGenerator,
     ): View {
         $certificate->load([
+            'formation.user',
             'formation.modules' => fn (HasMany $modules): HasMany => $modules
                 ->without('projects')
                 ->where('is_active', true)
-                ->orderBy('sort_order'),
+                ->orderBy('sort_order')
+                ->with([
+                    'skills',
+                    'assessments' => fn (HasMany $assessments): HasMany => $assessments->where('is_active', true),
+                ]),
             'registration',
             'user',
         ]);
@@ -28,9 +34,74 @@ class FormationCertificateController extends Controller
 
         $isValid = $certificate->isValid();
         $downloadQrCode = $qrCodeGenerator->generateDownload($certificate);
-        $verificationUrl = $qrCodeGenerator->verificationUrl($certificate);
+        $verificationUrl = route('certificates.verify', ['code' => $certificate->certificate_number]);
 
-        return view('formations.certificate', compact('certificate', 'isValid', 'downloadQrCode', 'verificationUrl'));
+        $modules = $certificate->formation?->modules ?? collect();
+        $assessmentIds = $modules
+            ->flatMap(fn ($module) => $module->assessments->pluck('id'))
+            ->unique()
+            ->values();
+
+        $bestAttemptsByAssessment = $assessmentIds->isNotEmpty()
+            ? UserAssessmentAttempt::query()
+                ->where('user_id', $certificate->user_id)
+                ->whereIn('assessment_id', $assessmentIds)
+                ->where('status', 'graded')
+                ->orderByDesc('score')
+                ->get()
+                ->groupBy('assessment_id')
+                ->map(fn ($attempts) => $attempts->first())
+            : collect();
+
+        $transcriptRows = $modules->values()->map(function ($module, int $index) use ($bestAttemptsByAssessment): array {
+            $assessments = $module->assessments;
+            $scores = $assessments
+                ->map(fn ($assessment) => $bestAttemptsByAssessment->get($assessment->getKey())?->score)
+                ->filter(fn ($score): bool => $score !== null);
+
+            $moduleScore = $scores->isNotEmpty() ? round((float) $scores->avg(), 1) : null;
+            $evalLabel = $assessments->isEmpty()
+                ? __('Validation pratique')
+                : ($assessments->contains('type', 'exam') ? __('Examen & module') : __('Quiz et exercice'));
+
+            return [
+                'number' => str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT),
+                'title' => $module->title,
+                'evaluation' => $evalLabel,
+                'score' => $moduleScore,
+                'passing_score' => $assessments->isNotEmpty() ? round((float) $assessments->avg('passing_score'), 0) : 70,
+            ];
+        });
+
+        $gradedRows = $transcriptRows->filter(fn (array $row): bool => $row['score'] !== null);
+        $finalScore = $gradedRows->isNotEmpty() ? round((float) $gradedRows->avg('score'), 1) : 100.0;
+        $passingThreshold = $transcriptRows->isNotEmpty()
+            ? (int) round((float) $transcriptRows->avg('passing_score'))
+            : 70;
+
+        $mention = match (true) {
+            $finalScore >= 90 => __('Très bien'),
+            $finalScore >= 80 => __('Bien'),
+            $finalScore >= 70 => __('Assez bien'),
+            default => __('Validé'),
+        };
+
+        $validatedSkills = $modules
+            ->flatMap(fn ($module) => $module->skills)
+            ->unique('id')
+            ->values();
+
+        return view('formations.certificate', compact(
+            'certificate',
+            'isValid',
+            'downloadQrCode',
+            'verificationUrl',
+            'transcriptRows',
+            'finalScore',
+            'passingThreshold',
+            'mention',
+            'validatedSkills',
+        ));
     }
 
     public function download(

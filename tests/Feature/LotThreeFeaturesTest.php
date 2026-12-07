@@ -3,6 +3,7 @@
 use App\Actions\Formations\CompleteFormationModule;
 use App\Actions\Formations\RegisterForFormation;
 use App\Actions\Subscriptions\ActivateUserSubscription;
+use App\Exceptions\Formations\FormationRegistrationException;
 use App\Models\Assessment;
 use App\Models\AssessmentOption;
 use App\Models\AssessmentQuestion;
@@ -127,17 +128,36 @@ it('allows subscribing with a mobile money reference and coupon, and unlocks all
         ->assertOk()
         ->assertSee('Module Premium CQRS');
 
-    // RegisterForFormation also auto-approves at 0 cost with active Premium
-    $registration = app(RegisterForFormation::class)(
-        $paidFormation,
-        $user,
-        'Inscription via Premium',
-        true,
-    );
+    $admissionFormation = Formation::factory()->create([
+        'price' => 80,
+        'is_active' => true,
+        'published_at' => now()->subDay(),
+    ]);
+    $admissionTest = Assessment::factory()->create([
+        'formation_id' => $admissionFormation->getKey(),
+        'formation_module_id' => null,
+        'type' => 'admission',
+        'title' => 'Test d’admission Premium',
+        'passing_score' => 60,
+        'duration_minutes' => 20,
+        'is_active' => true,
+    ]);
+    $admissionFormation->forceFill([
+        'requires_admission_test' => true,
+        'admission_assessment_id' => $admissionTest->getKey(),
+    ])->save();
 
-    expect($registration->status)->toBe(FormationRegistration::STATUS_APPROVED)
-        ->and($registration->payment_status)->toBe(FormationRegistration::PAYMENT_PAID)
-        ->and((float) $registration->amount)->toBe(0.0);
+    expect($admissionFormation->canAccessLearningContent($user))->toBeTrue()
+        ->and(fn () => app(RegisterForFormation::class)(
+            $paidFormation,
+            $user,
+            'Inscription via Premium',
+            true,
+        ))->toThrow(FormationRegistrationException::class, 'Premium')
+        ->and(FormationRegistration::query()->where('user_id', $user->getKey())->exists())->toBeFalse();
+
+    get(route('formations.registration', $admissionFormation->slug))
+        ->assertRedirect(route('formations.learn', $admissionFormation->slug));
 });
 
 it('supports unified billing, coupon application, invoice access control, and stripe callback verification', function (): void {

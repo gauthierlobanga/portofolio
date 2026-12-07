@@ -94,7 +94,7 @@
                         @if ($courseHasCertificate)
                             <span
                                 class="rounded-full border border-zinc-300/80 bg-white/60 px-3.5 py-1.5 text-xs font-semibold text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900/60 dark:text-zinc-300">{{ __('Certificat
-                                inclus') }}</span>
+                                                                                                inclus') }}</span>
                         @endif
                     </div>
 
@@ -138,7 +138,8 @@
                         class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-zinc-600 dark:text-zinc-400">
                         <span class="inline-flex items-center gap-2">
                             <x-user-avatar :user="$formation->user" size="size-8" shape="rounded-lg" />
-                            <span>{{ __('Créée par') }} <strong class="text-emerald-800 dark:text-emerald-300">{{ $createdBy }}</strong></span>
+                            <span>{{ __('Créée par') }} <strong
+                                    class="text-emerald-800 dark:text-emerald-300">{{ $createdBy }}</strong></span>
                         </span>
                         <span class="inline-flex items-center gap-2"><flux:icon.globe-alt
                                 class="size-4" />{{ data_get($metadata, 'language', 'Français') }}</span>
@@ -152,16 +153,20 @@
                         @if ($canAccessLearningContent)
                             <a href="{{ route('formations.learn', $formation) }}" wire:navigate
                                 class="inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-emerald-700 px-5 font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">{{ __('Commencer
-                                la formation') }} <span
+                                                                                                la formation') }}
+                                <span
                                     class="grid size-7 place-items-center rounded-full bg-zinc-950/10"><flux:icon.arrow-right
                                         class="size-4" /></span></a>
-                        @elseif ($admissionRequired && ! $admissionPassed)
+                        @elseif ($admissionRequired && !$admissionPassed)
                             @if ($admissionAssessment?->is_active)
                                 <button type="button" wire:click="startAdmissionTest"
                                     class="inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-emerald-700 px-5 font-semibold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">{{ auth()->check() ? 'Passer le test d’admission' : 'Se connecter pour passer le test' }}
-                                    <span class="grid size-7 place-items-center rounded-full bg-zinc-950/10"><flux:icon.arrow-right class="size-4" /></span></button>
+                                    <span
+                                        class="grid size-7 place-items-center rounded-full bg-zinc-950/10"><flux:icon.arrow-right
+                                            class="size-4" /></span></button>
                             @else
-                                <span class="inline-flex min-h-12 items-center rounded-xl border border-amber-700/20 bg-amber-50 px-5 font-semibold text-amber-900 dark:border-amber-400/20 dark:bg-amber-950/30 dark:text-amber-200">{{ __('Test d’admission indisponible') }}</span>
+                                <span
+                                    class="inline-flex min-h-12 items-center rounded-xl border border-amber-700/20 bg-amber-50 px-5 font-semibold text-amber-900 dark:border-amber-400/20 dark:bg-amber-950/30 dark:text-amber-200">{{ __('Test d’admission indisponible') }}</span>
                             @endif
                         @elseif ($canRegister)
                             <button type="button" wire:click="openRegistration"
@@ -172,15 +177,15 @@
                         @elseif ($existingRegistration?->isOpen())
                             <span
                                 class="inline-flex min-h-12 items-center rounded-xl border border-emerald-700/30 bg-emerald-50 px-5 font-semibold text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:text-emerald-200">{{ __('Demande
-                                d’inscription en cours') }}</span>
+                                                                                                d’inscription en cours') }}</span>
                         @else
                             <span
                                 class="inline-flex min-h-12 items-center rounded-xl border border-zinc-300 px-5 font-semibold text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">{{ __('Inscriptions
-                                fermées') }}</span>
+                                                                                                fermées') }}</span>
                         @endif
                         <a href="#programme"
                             class="inline-flex min-h-12 items-center justify-center rounded-xl border border-zinc-300 bg-white/40 px-5 font-semibold text-zinc-800 transition hover:border-emerald-600 hover:text-emerald-800 dark:border-zinc-700 dark:bg-zinc-900/50 dark:text-zinc-100 dark:hover:border-emerald-500 dark:hover:text-emerald-300">{{ __('Voir
-                            le programme') }}</a>
+                                                                                    le programme') }}</a>
                     </div>
                 </div>
 
@@ -214,32 +219,35 @@
                         </a>
                         <span
                             class="absolute bottom-0 inset-x-0 bg-linear-to-t from-zinc-950/80 to-transparent px-5 pb-4 pt-10 text-center text-sm font-semibold">{{ __('Aperçu
-                            du programme') }}</span>
+                                                                                    du programme') }}</span>
                     </div>
 
                     <div class="p-5 sm:p-6">
                         <div class="flex items-baseline gap-2"><strong
                                 class="text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">{{ (float) ($formation->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'EUR', locale: 'fr') : 'Gratuit' }}</strong>
                             @if ((float) ($formation->price ?? 0) <= 0 && $modules->contains('is_paid', true))
-                                <span class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('options premium
-                                    disponibles') }}</span>
+                                <span
+                                    class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('options premium
+                                                                                                            disponibles') }}</span>
                             @endif
                         </div>
                         @if ($canAccessLearningContent)
                             <a href="{{ route('formations.learn', $formation) }}" wire:navigate
                                 class="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">{{ __('Continuer
-                                la formation') }}</a>
-                        @elseif ($admissionRequired && ! $admissionPassed)
+                                                                                                la formation') }}</a>
+                        @elseif ($admissionRequired && !$admissionPassed)
                             @if ($admissionAssessment?->is_active)
                                 <button type="button" wire:click="startAdmissionTest"
                                     class="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">{{ auth()->check() ? 'Passer le test d’admission' : 'Se connecter pour passer le test' }}</button>
                             @else
-                                <div class="mt-5 rounded-xl border border-amber-700/20 bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-amber-900 dark:border-amber-400/20 dark:bg-amber-950/30 dark:text-amber-200">{{ __('Test d’admission indisponible') }}</div>
+                                <div
+                                    class="mt-5 rounded-xl border border-amber-700/20 bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-amber-900 dark:border-amber-400/20 dark:bg-amber-950/30 dark:text-amber-200">
+                                    {{ __('Test d’admission indisponible') }}</div>
                             @endif
                         @elseif ($canRegister)
                             <button type="button" wire:click="openRegistration"
                                 class="mt-5 min-h-12 w-full rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">{{ __('S’inscrire
-                                maintenant') }}</button>
+                                                                                                maintenant') }}</button>
                         @else
                             <div
                                 class="mt-5 rounded-xl border border-zinc-200 px-4 py-3 text-center text-sm font-semibold text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
@@ -248,7 +256,8 @@
                         @endif
 
                         @auth
-                            <button type="button" wire:click="bookmark" wire:loading.attr="disabled" wire:target="bookmark"
+                            <button type="button" wire:click="bookmark" wire:loading.attr="disabled"
+                                wire:target="bookmark"
                                 class="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 px-4 text-sm font-semibold text-zinc-700 transition hover:border-emerald-600 hover:text-emerald-800 disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-200 dark:hover:border-emerald-500 dark:hover:text-emerald-300"
                                 aria-pressed="{{ $isBookmarked ? 'true' : 'false' }}">
                                 <flux:icon.heart
@@ -263,7 +272,8 @@
                         @endauth
 
                         <div class="mt-5 border-t border-zinc-200 pt-5 dark:border-zinc-800">
-                            <h2 class="text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Cette formation comprend') }}
+                            <h2 class="text-sm font-semibold text-zinc-900 dark:text-white">
+                                {{ __('Cette formation comprend') }}
                             </h2>
                             <ul class="mt-3 space-y-2.5 text-sm text-zinc-600 dark:text-zinc-300">
                                 <li class="flex items-start gap-2.5"><flux:icon.academic-cap
@@ -283,10 +293,12 @@
                                 @endif
                                 <li class="flex items-start gap-2.5"><flux:icon.device-phone-mobile
                                         class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />{{ __('Accessible
-                                    sur ordinateur et mobile') }}</li>
+                                                                                                                    sur ordinateur et mobile') }}
+                                </li>
                                 <li class="flex items-start gap-2.5"><flux:icon.arrow-path
                                         class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />{{ __('Progression
-                                    enregistrée dans votre espace') }}</li>
+                                                                                                                    enregistrée dans votre espace') }}
+                                </li>
                             </ul>
                         </div>
                     </div>
@@ -319,8 +331,9 @@
 
                 <section id="apercu" class="scroll-mt-20" aria-labelledby="outcomes-title">
                     <h2 id="outcomes-title"
-                        class="text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">{{ __('Ce que vous
-                        apprendrez') }}</h2>
+                        class="text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+                        {{ __('Ce que vous
+                                                                        apprendrez') }}</h2>
                     <div
                         class="mt-5 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-7">
                         @if ($objectives->isNotEmpty())
@@ -335,8 +348,10 @@
                                 @endforeach
                             </ul>
                         @else
-                            <p class="text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ __('Le contenu détaillé est
-                                présenté dans le programme ci-dessous.') }}</p>
+                            <p class="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                                {{ __('Le contenu détaillé est
+                                                                                                présenté dans le programme ci-dessous.') }}
+                            </p>
                         @endif
                     </div>
                 </section>
@@ -486,8 +501,10 @@
                         @if (count($audience) > 0)
                             <section
                                 class="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-                                <h2 class="font-semibold text-zinc-950 dark:text-white">{{ __('À qui s’adresse cette formation
-                                    ?') }}</h2>
+                                <h2 class="font-semibold text-zinc-950 dark:text-white">
+                                    {{ __('À qui s’adresse cette formation
+                                                                                                            ?') }}
+                                </h2>
                                 <ul class="mt-4 space-y-3">
                                     @foreach ($audience as $person)
                                         <li wire:key="online-course-audience-{{ $loop->index }}"
@@ -509,7 +526,8 @@
                         <p
                             class="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">
                             <span class="h-px w-8 bg-emerald-600 dark:bg-emerald-400"
-                                aria-hidden="true"></span>{{ __('Questions fréquentes') }}</p>
+                                aria-hidden="true"></span>{{ __('Questions fréquentes') }}
+                        </p>
                         <h2 id="faq-title"
                             class="mt-3 text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
                             {{ __('À propos de cette formation') }}</h2>
@@ -551,7 +569,8 @@
                 <section
                     class="h-fit rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"
                     aria-labelledby="details-title">
-                    <h2 id="details-title" class="font-semibold text-zinc-950 dark:text-white">{{ __('Détails de la formation') }}
+                    <h2 id="details-title" class="font-semibold text-zinc-950 dark:text-white">
+                        {{ __('Détails de la formation') }}
                     </h2>
                     <dl class="mt-4 divide-y divide-zinc-200 dark:divide-zinc-800">
                         @foreach ([['Niveau', $formation->niveau ?: 'Tous niveaux'], ['Durée', $durationLabel], ['Modules', $modules->count()], ['Langue', data_get($metadata, 'language', 'Français')], ['Certificat', $courseHasCertificate ? 'Inclus' : 'Non prévu'], ['Mise à jour', $formation->updated_at?->translatedFormat('M Y') ?? '—']] as [$label, $value])
@@ -568,12 +587,16 @@
                     <span
                         class="grid size-10 place-items-center rounded-xl border border-emerald-700/20 bg-emerald-100 text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-950/60 dark:text-emerald-300"><flux:icon.chat-bubble-left-right
                             class="size-5" /></span>
-                    <h2 class="mt-4 font-semibold text-zinc-950 dark:text-white">{{ __('Une question avant de vous inscrire ?') }}
+                    <h2 class="mt-4 font-semibold text-zinc-950 dark:text-white">
+                        {{ __('Une question avant de vous inscrire ?') }}
                     </h2>
-                    <p class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ __('Contactez-nous, nous vous
-                        répondrons dès que possible.') }}</p><a href="{{ route('contact') }}" wire:navigate
+                    <p class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                        {{ __('Contactez-nous, nous vous
+                                                                        répondrons dès que possible.') }}
+                    </p>
+                    <a href="{{ route('contact') }}" wire:navigate
                         class="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl border border-zinc-200 px-4 text-sm font-semibold text-zinc-800 hover:border-emerald-600 hover:text-emerald-800 dark:border-zinc-700 dark:text-zinc-200 dark:hover:border-emerald-500 dark:hover:text-emerald-300">{{ __('Me
-                        contacter') }}</a>
+                                                                        contacter') }}</a>
                 </section>
             </aside>
         </div>
@@ -586,8 +609,9 @@
             <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
                 <p class="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400">
                     {{ __('Formateur') }}</p>
-                <h2 id="instructor-title" class="mt-2 text-2xl font-bold text-zinc-950 dark:text-white">{{ __('Votre
-                    formateur') }}</h2>
+                <h2 id="instructor-title" class="mt-2 text-2xl font-bold text-zinc-950 dark:text-white">
+                    {{ __('Votre
+                                                            formateur') }}</h2>
                 <x-trainer-card :user="$formation->user" class="mt-5 max-w-3xl" />
                 <a href="{{ route('contact') }}" wire:navigate
                     class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-800 hover:underline dark:text-emerald-300">{{ __('Contacter le formateur') }}
@@ -605,8 +629,9 @@
                 <div>
                     <p class="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400">
                         {{ __('Avis') }}</p>
-                    <h2 id="reviews-title" class="mt-2 text-2xl font-bold text-zinc-950 dark:text-white">{{ __('Avis des
-                        apprenants') }}</h2>
+                    <h2 id="reviews-title" class="mt-2 text-2xl font-bold text-zinc-950 dark:text-white">
+                        {{ __('Avis des
+                                                                        apprenants') }}</h2>
                 </div>
                 @if ($ratedReviewCount > 0)
                     <p class="text-sm text-zinc-600 dark:text-zinc-400"><strong
@@ -631,11 +656,13 @@
                             class="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400">
                             {{ __('À suivre ensuite') }}</p>
                         <h2 id="related-title"
-                            class="mt-2 text-2xl font-bold text-zinc-950 dark:text-white sm:text-3xl">{{ __('Formations
-                            similaires') }}</h2>
+                            class="mt-2 text-2xl font-bold text-zinc-950 dark:text-white sm:text-3xl">
+                            {{ __('Formations
+                                                                                    similaires') }}
+                        </h2>
                     </div><a href="{{ route('formations.index', ['format' => 'online']) }}" wire:navigate
                         class="text-sm font-semibold text-emerald-800 hover:underline dark:text-emerald-300">{{ __('Voir
-                        toutes les formations →') }}</a>
+                                                                        toutes les formations →') }}</a>
                 </div>
                 <div class="mt-6 grid gap-4 md:grid-cols-3">
                     @foreach ($relatedFormations as $related)
@@ -661,7 +688,7 @@
                                         class="font-mono text-zinc-500 dark:text-zinc-400">{{ $related->chaptersCount() }}
                                         chapitre{{ $related->chaptersCount() > 1 ? 's' : '' }}</span><span
                                         class="font-semibold text-emerald-800 dark:text-emerald-300">{{ __('Découvrir
-                                        →') }}</span></span>
+                                                                                                                        →') }}</span></span>
                             </div>
                         </a>
                     @endforeach
@@ -689,19 +716,20 @@
                     @if ($canAccessLearningContent)
                         <a href="{{ route('formations.learn', $formation) }}" wire:navigate
                             class="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-700 px-5 font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">{{ __('Commencer
-                            la formation') }}</a>
-                    @elseif ($admissionRequired && ! $admissionPassed)
+                                                                                    la formation') }}</a>
+                    @elseif ($admissionRequired && !$admissionPassed)
                         @if ($admissionAssessment?->is_active)
-                            <button type="button" wire:click="startAdmissionTest" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-700 px-5 font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">{{ auth()->check() ? 'Passer le test d’admission' : 'Se connecter pour passer le test' }}</button>
+                            <button type="button" wire:click="startAdmissionTest"
+                                class="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-700 px-5 font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">{{ auth()->check() ? 'Passer le test d’admission' : 'Se connecter pour passer le test' }}</button>
                         @endif
                     @elseif ($canRegister)
                         <button type="button" wire:click="openRegistration"
                             class="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-700 px-5 font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">{{ __('S’inscrire
-                            maintenant') }}</button>
+                                                                                    maintenant') }}</button>
                     @endif
                     <a href="{{ route('formations.index', ['format' => 'online']) }}" wire:navigate
                         class="inline-flex min-h-11 items-center justify-center rounded-xl border border-zinc-300 px-5 font-semibold text-zinc-800 hover:border-emerald-600 dark:border-zinc-700 dark:text-zinc-100 dark:hover:border-emerald-500">{{ __('Parcourir
-                        le catalogue') }}</a>
+                                                                        le catalogue') }}</a>
                 </div>
             </div>
         </div>

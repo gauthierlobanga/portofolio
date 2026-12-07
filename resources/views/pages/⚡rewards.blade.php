@@ -119,27 +119,31 @@ new #[Layout('layouts::app.sidebar')] #[Title('Points & Récompenses — GauDev 
                 </p>
             </div>
 
-            <div class="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-3 lg:w-auto lg:shrink-0">
-                <div class="min-w-0 rounded-2xl border border-[#dce9e4] bg-[#f7fbf9] px-4 py-3 text-center dark:border-[#203a32] dark:bg-[#091410]">
-                    <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('Solde actuel') }}</p>
-                    <p class="mt-1 text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
-                        {{ number_format((int) ($this->user->getAttributes()['reward_points_balance'] ?? 0), 0, ',', ' ') }}
-                    </p>
-                    <p class="text-[11px] text-zinc-500">pts</p>
-                </div>
-                <div class="min-w-0 rounded-2xl border border-[#dce9e4] bg-[#f7fbf9] px-4 py-3 text-center dark:border-[#203a32] dark:bg-[#091410]">
-                    <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('Série') }}</p>
-                    <p class="mt-1 flex items-center justify-center gap-1 text-2xl font-bold tabular-nums text-amber-600 dark:text-amber-400">
-                        <flux:icon.fire class="size-5" />
-                        {{ (int) ($this->user->getAttributes()['learning_streak_days'] ?? 0) }}j
-                    </p>
-                    <p class="text-[11px] text-zinc-500">{{ __('Record :daysj', ['days' => (int) ($this->user->getAttributes()['longest_streak_days'] ?? 0)]) }}</p>
-                </div>
-                <div class="min-w-0 rounded-2xl border border-[#dce9e4] bg-[#f7fbf9] px-4 py-3 text-center dark:border-[#203a32] dark:bg-[#091410]">
-                    <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('Niveau') }}</p>
-                    <p class="mt-1 text-xl font-bold text-zinc-950 dark:text-white">{{ $this->tierSummary['current_label'] }}</p>
-                    <p class="text-[11px] text-zinc-500">{{ number_format((int) ($this->user->getAttributes()['reward_points_lifetime'] ?? 0), 0, ',', ' ') }} total</p>
-                </div>
+            <div class="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-3 lg:w-auto lg:min-w-[34rem] lg:shrink-0">
+                <x-stat-card
+                    :label="__('Solde actuel')"
+                    :value="number_format((int) ($this->user->getAttributes()['reward_points_balance'] ?? 0), 0, ',', ' ')"
+                    badge="pts"
+                    icon="trophy"
+                    tone="emerald"
+                    :series="[100, 220, 180, 320, max(100, (int) ($this->user->getAttributes()['reward_points_balance'] ?? 0))]"
+                />
+                <x-stat-card
+                    :label="__('Série')"
+                    :value="((int) ($this->user->getAttributes()['learning_streak_days'] ?? 0)).'j'"
+                    :badge="__('Record :daysj', ['days' => (int) ($this->user->getAttributes()['longest_streak_days'] ?? 0)])"
+                    icon="fire"
+                    tone="amber"
+                    :series="[1, 2, 1, 3, max(1, (int) ($this->user->getAttributes()['learning_streak_days'] ?? 0))]"
+                />
+                <x-stat-card
+                    :label="__('Niveau')"
+                    :value="$this->tierSummary['current_label']"
+                    :badge="number_format((int) ($this->user->getAttributes()['reward_points_lifetime'] ?? 0), 0, ',', ' ').' total'"
+                    icon="sparkles"
+                    tone="purple"
+                    :series="[1, 2, 4, 3, 5]"
+                />
             </div>
         </div>
 

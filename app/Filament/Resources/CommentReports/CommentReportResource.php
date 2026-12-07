@@ -11,16 +11,26 @@ use App\Filament\Resources\CommentReports\Tables\CommentReportsTable;
 use App\Models\CommentReport;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class CommentReportResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Signalements';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Share;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldExclamation;
+
+    protected static ?int $navigationSort = 6;
+
+    protected static ?string $modelLabel = 'signalement';
+
+    protected static ?string $pluralModelLabel = 'signalements';
+
     protected static ?string $model = CommentReport::class;
 
     protected static ?string $recordTitleAttribute = 'status';
-
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Share;
 
     public static function getNavigationBadge(): ?string
     {

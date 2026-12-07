@@ -9,24 +9,26 @@ use App\Filament\Resources\RewardCatalogItems\Pages\ListRewardCatalogItems;
 use App\Filament\Resources\RewardCatalogItems\Schemas\RewardCatalogItemForm;
 use App\Filament\Resources\RewardCatalogItems\Tables\RewardCatalogItemsTable;
 use App\Models\RewardCatalogItem;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class RewardCatalogItemResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Catalogue des récompenses';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Shop;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedGift;
+
+    protected static ?int $navigationSort = 3;
+
+    protected static ?string $modelLabel = 'récompense';
+
+    protected static ?string $pluralModelLabel = 'récompenses';
+
     protected static ?string $model = RewardCatalogItem::class;
-
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Shop;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedGift;
-
-    protected static ?string $modelLabel = 'Récompense';
-
-    protected static ?string $pluralModelLabel = 'Catalogue Récompenses';
 
     protected static ?string $recordTitleAttribute = 'title';
 

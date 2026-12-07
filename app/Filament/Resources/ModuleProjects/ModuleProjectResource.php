@@ -12,14 +12,24 @@ use App\Filament\Resources\ModuleProjects\Tables\ModuleProjectsTable;
 use App\Models\ModuleProject;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class ModuleProjectResource extends Resource
 {
-    protected static ?string $model = ModuleProject::class;
+    protected static ?string $navigationLabel = 'Projets de module';
 
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Content;
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Content;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedCodeBracketSquare;
+
+    protected static ?int $navigationSort = 6;
+
+    protected static ?string $modelLabel = 'projet de module';
+
+    protected static ?string $pluralModelLabel = 'projets de module';
+
+    protected static ?string $model = ModuleProject::class;
 
     protected static ?string $recordTitleAttribute = 'title';
 

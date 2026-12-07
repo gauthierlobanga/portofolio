@@ -243,7 +243,7 @@ document.addEventListener("alpine:init", () => {
 const learnerDashboardChartSelector = "[data-learning-dashboard-charts]";
 let learnerDashboardMorphHookRegistered = false;
 let learnerDashboardChartClass = null;
-let learnerDashboardRenderCycle = 0;
+const learnerDashboardSectionRenderTokens = new WeakMap();
 
 function attachLearnerDashboardMorphHook() {
     const livewire = window.Livewire;
@@ -256,23 +256,34 @@ function attachLearnerDashboardMorphHook() {
     livewire.hook("morphed", ({ el }) => renderLearnerDashboardCharts(el));
 }
 
-function renderLearnerDashboardCharts(root = document) {
-    const renderCycle = ++learnerDashboardRenderCycle;
+function renderLearnerDashboardCharts(root = document, retry = 0) {
     const sections = [];
-    const hasTrainerSections = (root instanceof Element && root.matches("[data-trainer-dashboard-charts]"))
-        || (typeof root.querySelectorAll === "function" && root.querySelectorAll("[data-trainer-dashboard-charts]").length > 0);
+    const trainerSections = [];
 
     if (root instanceof Element && root.matches(learnerDashboardChartSelector)) {
         sections.push(root);
     }
+    if (root instanceof Element && root.matches("[data-trainer-dashboard-charts]")) {
+        trainerSections.push(root);
+    }
 
     if (typeof root.querySelectorAll === "function") {
         sections.push(...root.querySelectorAll(learnerDashboardChartSelector));
+        trainerSections.push(...root.querySelectorAll("[data-trainer-dashboard-charts]"));
     }
 
-    if (sections.length === 0 && !hasTrainerSections) {
+    const renderTargets = [...new Set([...sections, ...trainerSections])];
+
+    if (renderTargets.length === 0) {
         return;
     }
+
+    const renderTokens = new Map();
+    renderTargets.forEach((section) => {
+        const token = (learnerDashboardSectionRenderTokens.get(section) ?? 0) + 1;
+        learnerDashboardSectionRenderTokens.set(section, token);
+        renderTokens.set(section, token);
+    });
 
     window.requestAnimationFrame(async () => {
         let Chart;
@@ -281,12 +292,15 @@ function renderLearnerDashboardCharts(root = document) {
             ({ default: Chart } = await loadChartModule());
         } catch (error) {
             console.error("Impossible de charger les graphiques du tableau de bord.", error);
+
+            if (retry < 2) {
+                window.setTimeout(() => renderLearnerDashboardCharts(document, retry + 1), 350 * (retry + 1));
+            }
+
             return;
         }
 
-        if (renderCycle !== learnerDashboardRenderCycle) {
-            return;
-        }
+        await new Promise((resolve) => window.requestAnimationFrame(resolve));
 
         learnerDashboardChartClass = Chart;
 
@@ -306,6 +320,10 @@ function renderLearnerDashboardCharts(root = document) {
         document.body.classList.remove("dashboard-chart-reveal-ready");
 
         sections.forEach((section) => {
+            if (!section.isConnected || learnerDashboardSectionRenderTokens.get(section) !== renderTokens.get(section)) {
+                return;
+            }
+
             let chartData;
 
             try {
@@ -422,19 +440,21 @@ function renderLearnerDashboardCharts(root = document) {
                     new Chart(canvas, config);
                 }
 
+                window.requestAnimationFrame(() => {
+                    if (canvas.isConnected) {
+                        Chart.getChart(canvas)?.resize();
+                    }
+                });
+
                 canvas.closest("[data-dashboard-chart-card]")?.classList.add("is-chart-visible");
             });
         });
 
-        const trainerSections = [];
-        if (root instanceof Element && root.matches("[data-trainer-dashboard-charts]")) {
-            trainerSections.push(root);
-        }
-        if (typeof root.querySelectorAll === "function") {
-            trainerSections.push(...root.querySelectorAll("[data-trainer-dashboard-charts]"));
-        }
-
         trainerSections.forEach((section) => {
+            if (!section.isConnected || learnerDashboardSectionRenderTokens.get(section) !== renderTokens.get(section)) {
+                return;
+            }
+
             let trainerData;
             try {
                 trainerData = JSON.parse(section.dataset.chartData || "{}");
@@ -512,22 +532,39 @@ function renderLearnerDashboardCharts(root = document) {
                 } else {
                     new Chart(canvas, config);
                 }
+
+                window.requestAnimationFrame(() => {
+                    if (canvas.isConnected) {
+                        Chart.getChart(canvas)?.resize();
+                    }
+                });
             });
         });
     });
 }
 
-document.addEventListener("DOMContentLoaded", () => renderLearnerDashboardCharts());
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => renderLearnerDashboardCharts(), { once: true });
+} else {
+    renderLearnerDashboardCharts();
+}
+
 document.addEventListener("livewire:navigated", () => renderLearnerDashboardCharts());
 document.addEventListener("livewire:navigating", () => {
+    document.querySelectorAll(`${learnerDashboardChartSelector}, [data-trainer-dashboard-charts]`).forEach((section) => {
+        learnerDashboardSectionRenderTokens.set(section, (learnerDashboardSectionRenderTokens.get(section) ?? 0) + 1);
+    });
+
     document.querySelectorAll(`${learnerDashboardChartSelector} canvas[data-dashboard-chart], [data-trainer-dashboard-charts] canvas[data-trainer-chart]`).forEach((canvas) => {
         learnerDashboardChartClass?.getChart(canvas)?.destroy();
     });
 });
+window.addEventListener("pageshow", () => renderLearnerDashboardCharts());
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+        renderLearnerDashboardCharts();
+    }
+});
 document.addEventListener("livewire:init", attachLearnerDashboardMorphHook, { once: true });
-
-if (document.readyState !== "loading") {
-    renderLearnerDashboardCharts();
-}
 
 attachLearnerDashboardMorphHook();

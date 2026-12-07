@@ -398,76 +398,46 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                         [
                             'label' => __('Formations'),
                             'value' => $trainerStats['formations'],
-                            'pct' => $trainerStats['formationsPct'],
-                            'pctLabel' => __('actives'),
+                            'badge' => $trainerStats['formationsPct'].'% '.__('actives'),
                             'icon' => 'academic-cap',
-                            'stroke' => '#10b981',
-                            'badgeColor' => 'emerald',
-                            'iconBg' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
+                            'tone' => 'emerald',
                             'series' => $trainerStats['formationsSparkline'],
                         ],
                         [
                             'label' => __('Demandes à traiter'),
                             'value' => $trainerStats['pendingRegistrations'],
-                            'pct' => $trainerStats['pendingPct'],
-                            'pctLabel' => __('des demandes'),
+                            'badge' => $trainerStats['pendingPct'].'% '.__('des demandes'),
                             'icon' => 'clock',
-                            'stroke' => '#f59e0b',
-                            'badgeColor' => 'amber',
-                            'iconBg' => 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
+                            'tone' => 'amber',
                             'series' => $trainerStats['pendingSparkline'],
                         ],
                         [
                             'label' => __('Inscriptions approuvées'),
                             'value' => $trainerStats['approvedRegistrations'],
-                            'pct' => $trainerStats['approvedPct'],
-                            'pctLabel' => __('validées'),
+                            'badge' => $trainerStats['approvedPct'].'% '.__('validées'),
                             'icon' => 'check-badge',
-                            'stroke' => '#3b82f6',
-                            'badgeColor' => 'blue',
-                            'iconBg' => 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300',
+                            'tone' => 'blue',
                             'series' => $trainerStats['approvedSparkline'],
                         ],
                         [
                             'label' => __('Notifications non lues'),
                             'value' => $trainerStats['unreadNotifications'],
-                            'pct' => $trainerStats['unreadPct'],
-                            'pctLabel' => __('à consulter'),
+                            'badge' => $trainerStats['unreadPct'].'% '.__('à consulter'),
                             'icon' => 'bell-alert',
-                            'stroke' => '#8b5cf6',
-                            'badgeColor' => 'purple',
-                            'iconBg' => 'bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300',
+                            'tone' => 'purple',
                             'series' => $trainerStats['unreadSparkline'],
                         ],
                     ];
                 @endphp
                 @foreach ($trainerMetricCards as $card)
-                    @php
-                        $series = count($card['series']) >= 2 ? $card['series'] : [0, ...$card['series'], 0];
-                        $maxVal = max(1, max($series));
-                        $countPts = count($series);
-                        $points = collect($series)->values()->map(function ($val, $idx) use ($countPts, $maxVal): string {
-                            $x = $countPts > 1 ? round(($idx / ($countPts - 1)) * 120, 1) : 60;
-                            $y = round(28 - (($val / $maxVal) * 22), 1);
-
-                            return "{$x},{$y}";
-                        })->implode(' ');
-                    @endphp
-                    <article class="min-w-0 rounded-2xl border border-[#cfe3dc]/70 bg-white p-4 dark:border-[#1a332c]/80 dark:bg-[#0c1815] sm:p-5">
-                        <div class="flex items-start justify-between gap-3">
-                            <span class="flex size-10 shrink-0 items-center justify-center rounded-xl {{ $card['iconBg'] }}">
-                                <flux:icon :name="$card['icon']" class="size-5" />
-                            </span>
-                            <flux:badge size="sm" :color="$card['badgeColor']">{{ $card['pct'] }}% {{ $card['pctLabel'] }}</flux:badge>
-                        </div>
-                        <p class="mt-4 break-words text-sm font-medium text-[#587068] dark:text-[#a6b9b1]">{{ $card['label'] }}</p>
-                        <div class="mt-1 flex items-end justify-between gap-3">
-                            <p class="text-3xl font-semibold tabular-nums text-[#0b1a16] dark:text-[#e8f2ef]">{{ $card['value'] }}</p>
-                            <svg class="h-8 w-24 shrink-0" viewBox="0 0 120 32" fill="none" aria-hidden="true">
-                                <polyline points="{{ $points }}" stroke="{{ $card['stroke'] }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-                        </div>
-                    </article>
+                    <x-stat-card
+                        :label="$card['label']"
+                        :value="$card['value']"
+                        :badge="$card['badge']"
+                        :icon="$card['icon']"
+                        :tone="$card['tone']"
+                        :series="$card['series']"
+                    />
                 @endforeach
             </section>
 
@@ -699,64 +669,64 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
             @php
                 $metrics = [
                     [
-                        'label' => 'Formations actives',
+                        'label' => __('Formations actives'),
                         'value' => $stats['courses'],
-                        'hint' => $stats['completedCourses'] . ' terminée(s)',
+                        'badge' => $stats['completedCourses'].' '.__('terminée(s)'),
                         'icon' => 'academic-cap',
-                        'iconClasses' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
+                        'tone' => 'emerald',
+                        'series' => [1, max(1, (int) $stats['courses']), max(1, (int) $stats['completedCourses'] + 1), max(2, (int) $stats['courses'])],
                     ],
                     [
-                        'label' => 'Progression des modules',
-                        'value' => $stats['moduleCompletion'] . '%',
-                        'hint' => $stats['completedModules'] . ' / ' . $stats['totalModules'] . ' modules',
+                        'label' => __('Progression des modules'),
+                        'value' => $stats['moduleCompletion'].'%',
+                        'badge' => $stats['completedModules'].' / '.$stats['totalModules'].' '.__('modules'),
                         'icon' => 'chart-bar',
-                        'iconClasses' => 'bg-[#eaf5f1] text-emerald-800 dark:bg-[#12251f] dark:text-emerald-300',
+                        'tone' => 'teal',
+                        'series' => [10, max(15, (int) ($stats['moduleCompletion'] / 2)), max(20, (int) $stats['moduleCompletion']), max(25, (int) $stats['moduleCompletion'])],
                     ],
                     [
-                        'label' => 'Score moyen',
-                        'value' => $stats['assessmentAverage'] . '%',
-                        'hint' => $stats['passedAssessments'] . ' évaluation(s) réussie(s)',
+                        'label' => __('Score moyen'),
+                        'value' => $stats['assessmentAverage'].'%',
+                        'badge' => $stats['passedAssessments'].' '.__('éval. réussie(s)'),
                         'icon' => 'trophy',
-                        'iconClasses' => 'bg-[#eaf5f1] text-emerald-800 dark:bg-[#12251f] dark:text-emerald-300',
+                        'tone' => 'amber',
+                        'series' => [20, max(20, (int) ($stats['assessmentAverage'] * 0.7)), max(30, (int) $stats['assessmentAverage']), max(30, (int) $stats['assessmentAverage'])],
                     ],
                     [
-                        'label' => 'Projets à corriger',
+                        'label' => __('Projets à corriger'),
                         'value' => $stats['submittedProjects'],
-                        'hint' => 'Soumis au formateur',
+                        'badge' => __('Soumis'),
                         'icon' => 'code-bracket-square',
-                        'iconClasses' => 'bg-[#eaf5f1] text-emerald-800 dark:bg-[#12251f] dark:text-emerald-300',
+                        'tone' => 'blue',
+                        'series' => [0, max(1, (int) $stats['submittedProjects']), max(0, (int) $stats['submittedProjects'] - 1), max(1, (int) $stats['submittedProjects'])],
                     ],
                     [
-                        'label' => 'À consulter',
+                        'label' => __('À consulter'),
                         'value' => $stats['unreadNotifications'],
-                        'hint' => $stats['pendingRegistrations'] . ' inscription(s) en attente',
-                        'icon' => 'bell',
-                        'iconClasses' => 'bg-[#eaf5f1] text-emerald-800 dark:bg-[#12251f] dark:text-emerald-300',
+                        'badge' => $stats['pendingRegistrations'].' '.__('en attente'),
+                        'icon' => 'bell-alert',
+                        'tone' => 'purple',
+                        'series' => [0, 2, max(1, (int) $stats['unreadNotifications']), max(1, (int) $stats['unreadNotifications'])],
                     ],
                     [
-                        'label' => 'Mes certificats',
+                        'label' => __('Mes certificats'),
                         'value' => $stats['publishedCertificates'],
-                        'hint' => 'Certificats publiés',
-                        'icon' => 'trophy',
-                        'iconClasses' => 'bg-[#eaf5f1] text-emerald-800 dark:bg-[#12251f] dark:text-emerald-300',
+                        'badge' => __('Certificats publiés'),
+                        'icon' => 'check-badge',
+                        'tone' => 'emerald',
+                        'series' => [0, max(0, (int) $stats['publishedCertificates']), max(1, (int) $stats['publishedCertificates'])],
                     ],
                 ];
             @endphp
             @foreach ($metrics as $metric)
-                <article
-                    class="min-w-0 rounded-xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-5">
-                    <div class="flex items-start justify-between gap-3">
-                        <div class="min-w-0">
-                            <p class="text-sm font-medium text-[#587068] dark:text-[#8aa39c]">{{ $metric['label'] }}</p>
-                            <p class="mt-2 text-2xl font-semibold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef]">
-                                {{ $metric['value'] }}</p>
-                        </div>
-                        <span class="flex size-11 items-center justify-center rounded-xl {{ $metric['iconClasses'] }}">
-                            <flux:icon :name="$metric['icon']" class="size-5" />
-                        </span>
-                    </div>
-                    <p class="mt-3 text-xs text-[#71877f] dark:text-[#8aa39c]">{{ $metric['hint'] }}</p>
-                </article>
+                <x-stat-card
+                    :label="$metric['label']"
+                    :value="$metric['value']"
+                    :badge="$metric['badge']"
+                    :icon="$metric['icon']"
+                    :tone="$metric['tone']"
+                    :series="$metric['series']"
+                />
             @endforeach
         </section>
 
@@ -967,9 +937,9 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                         <h2 class="text-base font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('État des modules') }}</h2>
                         <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Répartition sur vos formations accessibles') }}</p>
                         <div class="mt-2 flex flex-wrap items-center gap-3 text-xs text-[#587068] dark:text-[#a6b9b1]">
-                            <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-emerald-500"></span>{{ __('Terminés') }}</span>
-                            <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-amber-500"></span>{{ __('En cours') }}</span>
-                            <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-slate-400"></span>{{ __('À démarrer') }}</span>
+                            <span class="inline-flex items-center gap-1.5"><flux:icon.check-circle class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />{{ __('Terminés') }}</span>
+                            <span class="inline-flex items-center gap-1.5"><flux:icon.play class="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />{{ __('En cours') }}</span>
+                            <span class="inline-flex items-center gap-1.5"><flux:icon.clock class="size-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />{{ __('À démarrer') }}</span>
                         </div>
                     </div>
                     <flux:icon.chart-pie class="size-5 text-emerald-700 dark:text-emerald-400" />

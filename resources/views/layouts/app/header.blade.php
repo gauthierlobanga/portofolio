@@ -12,41 +12,45 @@
         class="site-header border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 [&>div]:max-w-[90rem] [&>div]:px-4 sm:[&>div]:px-5 lg:[&>div]:px-6">
         <flux:sidebar.toggle variant="ghost" class="lg:hidden mr-4 hover:bg-emerald-50! dark:hover:bg-emerald-900/20!"
             icon="bars-3" inset="left" />
-        <a href="{{ route('home') }}" wire:navigate
-            @if (request()->routeIs('home')) aria-current="page" @endif
+        <a href="{{ route('home') }}" wire:navigate @if (request()->routeIs('home')) aria-current="page" @endif
             class="hidden lg:inline-flex group items-center gap-3  py-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50
           focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900">
             <x-app-logo :animated="true" intro="none" />
         </a>
 
         <flux:navbar class="-mb-px max-lg:hidden ml-8">
-            <flux:navbar.item :href="route('services.index')" :current="request()->routeIs('services.*')" icon="briefcase" wire:navigate
+            <flux:navbar.item :href="route('services.index')" :current="request()->routeIs('services.*')"
+                icon="briefcase" wire:navigate
                 class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
                 {{ __('Services') }}
             </flux:navbar.item>
-            <flux:navbar.item :href="route('projects.index')" :current="request()->routeIs('projects.*')" icon="rectangle-stack" wire:navigate
+            <flux:navbar.item :href="route('projects.index')" :current="request()->routeIs('projects.*')"
+                icon="rectangle-stack" wire:navigate
                 class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
                 {{ __('Projets') }}
-            </flux:navbar.item>
-            <flux:navbar.item :href="route('skill')" :current="request()->routeIs('skill')" icon="cpu-chip" wire:navigate
-                class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
-                {{ __('Compétences') }}
             </flux:navbar.item>
             <flux:navbar.item :href="route('formations.index')" :current="request()->routeIs('formations.index')"
                 icon="academic-cap" wire:navigate
                 class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
                 {{ __('Formations') }}
             </flux:navbar.item>
-            <flux:navbar.item :href="route('premium.index')" :current="request()->routeIs('premium.*')"
-                icon="sparkles" wire:navigate
-                class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
-                {{ __('Premium') }}
-            </flux:navbar.item>
-            <flux:navbar.item :href="route('posts.index')" :current="request()->routeIs('posts.index')" icon="newspaper" wire:navigate
+            <a href="{{ route('premium.index') }}" wire:navigate
+                @if (request()->routeIs('premium.*')) aria-current="page" @endif
+                class="group relative mx-1 inline-flex h-8 shrink-0 items-center gap-1.5 overflow-hidden rounded-full border border-emerald-500/30 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 px-3.5 text-sm font-semibold leading-none whitespace-nowrap text-white shadow-sm shadow-emerald-600/25 transition-all duration-300 hover:-translate-y-px hover:shadow-md hover:shadow-emerald-500/35 hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-emerald-400/40 dark:from-emerald-500/25 dark:via-teal-500/20 dark:to-amber-500/20 dark:text-emerald-100 dark:shadow-[0_0_18px_-4px_rgba(16,185,129,0.45)] dark:hover:border-amber-300/60 dark:hover:from-emerald-500/35 dark:hover:via-teal-500/30 dark:hover:to-amber-500/25 dark:hover:text-white dark:hover:shadow-[0_0_22px_-3px_rgba(251,191,36,0.35)] dark:focus-visible:ring-offset-zinc-900 @if (request()->routeIs('premium.*')) ring-2 ring-amber-400/75 ring-offset-2 ring-offset-white dark:ring-amber-300/70 dark:ring-offset-[#0b1713] @endif">
+                <span aria-hidden="true"
+                    class="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full motion-reduce:hidden"></span>
+                <flux:icon.sparkles variant="mini"
+                    class="relative size-4 shrink-0 text-amber-300 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12 motion-reduce:transition-none" />
+                <span class="relative">{{ __('Premium') }}</span>
+            </a>
+            <flux:navbar.item :href="route('posts.index')" :current="request()->routeIs('posts.index')" icon="newspaper"
+                wire:navigate
                 class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
                 {{ __('Blog') }}
             </flux:navbar.item>
-            <flux:navbar.item :href="route('help.center')" :current="request()->routeIs('help.center', 'faq', 'support', 'community')" icon="question-mark-circle" wire:navigate
+            <flux:navbar.item :href="route('help.center')"
+                :current="request()->routeIs('help.center', 'faq', 'support', 'community')" icon="question-mark-circle"
+                wire:navigate
                 class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
                 {{ __('Aide') }}
             </flux:navbar.item>
@@ -163,6 +167,13 @@
                              @if (request()->routeIs($link['pattern'])) translate-x-3 @endif">
                             {{ $link['label'] }}
                         </span>
+                        @if ($link['route'] === 'premium.index')
+                            <span
+                                class="ml-auto inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white shadow-xs dark:border-emerald-400/40 dark:from-emerald-500/25 dark:via-teal-500/20 dark:to-amber-500/20 dark:text-emerald-100">
+                                <flux:icon.sparkles variant="micro" class="size-3 text-amber-300" />
+                                {{ __('Pass') }}
+                            </span>
+                        @endif
                     </a>
                 @endforeach
             </flux:sidebar.group>
@@ -172,7 +183,8 @@
 
         <flux:sidebar.nav>
             <flux:sidebar.group class="grid">
-                <div class="flex items-center justify-between gap-3 rounded-lg border border-zinc-200/70 bg-white/70 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950/50 mb-2">
+                <div
+                    class="flex items-center justify-between gap-3 rounded-lg border border-zinc-200/70 bg-white/70 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950/50 mb-2">
                     <span class="text-xs font-medium text-zinc-600 dark:text-zinc-400">{{ __('Langue') }}</span>
                     <x-language-switcher />
                 </div>
@@ -182,8 +194,8 @@
                     <div class="flex flex-col gap-3">
                         {{-- Sélecteur de thème --}}
                         <flux:radio.group x-data variant="segmented" :accent="false" x-model="$flux.appearance"
-                            class="!border !border-emerald-200 !rounded !bg-transparent !shadow-none
-               dark:!border-emerald-800 dark:!bg-transparent
+                            class="border! border-emerald-200! rounded! bg-transparent! !shadow-none
+               dark:border-emerald-800! dark:bg-transparent!
                [&>ui-radio]:!text-zinc-500 [&>ui-radio]:hover:!bg-emerald-50 [&>ui-radio]:hover:!text-emerald-600
                dark:[&>ui-radio]:!text-zinc-400 dark:[&>ui-radio]:hover:!bg-emerald-900/20 dark:[&>ui-radio]:hover:!text-emerald-400
                [&>ui-radio]:data-checked:!bg-transparent [&>ui-radio]:data-checked:!text-emerald-600 dark:[&>ui-radio]:data-checked:!text-emerald-400
@@ -197,7 +209,7 @@
                         <flux:sidebar.item href="{{ route('login') }}" icon="arrow-right-start-on-rectangle"
                             :accent="false"
                             class="text-zinc-600! hover:bg-emerald-50! hover:text-emerald-600! dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
-                            {{ __('Connexion') }}
+                            {{ __('Se connecter') }}
                         </flux:sidebar.item>
                     </div>
                 @endauth
@@ -216,8 +228,8 @@
     <livewire:scroll-to-top />
 
     @persist('toast')
-        <flux:toast.group>
-            <flux:toast />
+        <flux:toast.group position="top center">
+            <flux:toast class="w-[min(94vw,42rem)]! max-w-[min(94vw,42rem)]! rounded!" />
         </flux:toast.group>
     @endpersist
 

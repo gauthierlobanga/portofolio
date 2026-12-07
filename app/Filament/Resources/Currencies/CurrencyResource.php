@@ -10,17 +10,27 @@ use App\Filament\Resources\Currencies\Schemas\CurrencyForm;
 use App\Filament\Resources\Currencies\Tables\CurrenciesTable;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Nnjeim\World\Models\Currency;
-use UnitEnum;
 
 class CurrencyResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Devises';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::World;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedCurrencyDollar;
+
+    protected static ?int $navigationSort = 3;
+
+    protected static ?string $modelLabel = 'devise';
+
+    protected static ?string $pluralModelLabel = 'devises';
+
     protected static ?string $model = Currency::class;
 
     protected static ?string $recordTitleAttribute = 'name';
-
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::World;
 
     public static function getNavigationBadge(): ?string
     {

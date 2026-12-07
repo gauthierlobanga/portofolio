@@ -9,6 +9,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Pages\SettingsPage;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Tiptap\Editor;
 use UnitEnum;
 
@@ -18,11 +19,13 @@ class ManageLegalSettingsPage extends SettingsPage
 
     protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Settings;
 
-    protected static ?string $navigationLabel = 'Mentions Légales';
+    protected static ?string $navigationLabel = 'Mentions légales';
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
     protected static ?string $slug = 'mentions-legales';
 
-    protected static ?int $navigationSort = 11;
+    protected static ?int $navigationSort = 3;
 
     protected function mutateFormDataBeforeFill(array $data): array
     {

@@ -2,6 +2,7 @@
 
 @source '../../../../vendor/awcodes/filament-quick-create/resources/**/*.blade.php';
 @source "../../../../vendor/relaticle/flowforge/resources/views/**/*.blade.php";
+@source '../../../../vendor/livewire/flux/stubs/resources/views/flux/**/*.blade.php';
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
 

@@ -14,16 +14,26 @@ use App\Filament\Resources\Formations\Tables\FormationsTable;
 use App\Models\Formation;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use UnitEnum;
 
 class FormationResource extends Resource
 {
-    protected static ?string $model = Formation::class;
+    protected static ?string $navigationLabel = 'Formations';
 
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Content;
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Content;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;
+
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $modelLabel = 'formation';
+
+    protected static ?string $pluralModelLabel = 'formations';
+
+    protected static ?string $model = Formation::class;
 
     protected static ?string $recordTitleAttribute = 'title';
 

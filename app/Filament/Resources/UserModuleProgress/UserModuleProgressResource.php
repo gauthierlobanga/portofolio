@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources\UserModuleProgress;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\UserModuleProgress\Pages\CreateUserModuleProgress;
 use App\Filament\Resources\UserModuleProgress\Pages\EditUserModuleProgress;
 use App\Filament\Resources\UserModuleProgress\Pages\ListUserModuleProgress;
 use App\Filament\Resources\UserModuleProgress\Schemas\UserModuleProgressForm;
 use App\Filament\Resources\UserModuleProgress\Tables\UserModuleProgressTable;
 use App\Models\UserModuleProgress;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -16,11 +16,19 @@ use Filament\Tables\Table;
 
 class UserModuleProgressResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Progression des modules';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Users;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
+
+    protected static ?int $navigationSort = 3;
+
+    protected static ?string $modelLabel = 'progression de module';
+
+    protected static ?string $pluralModelLabel = 'progressions de modules';
+
     protected static ?string $model = UserModuleProgress::class;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
-
-    protected static string|\UnitEnum|null $navigationGroup = 'Utilisateurs';
 
     protected static ?string $recordTitleAttribute = 'id';
 

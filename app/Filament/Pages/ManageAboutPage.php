@@ -29,9 +29,11 @@ class ManageAboutPage extends SettingsPage
 
     protected static ?string $navigationLabel = 'Page À propos';
 
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedInformationCircle;
+
     protected static ?string $slug = 'about-page';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 2;
 
     /**
      * Anciennes images.
@@ -195,20 +197,28 @@ class ManageAboutPage extends SettingsPage
                                     ->schema([
                                         TextInput::make('hero_badge')
                                             ->label('Badge hero')
-                                            ->maxLength(100),
+                                            ->maxLength(100)
+                                            ->placeholder(__('ex. Portfolio 2024 · Disponible'))
+                                            ->helperText(__('Petit libellé affiché au-dessus du titre principal (pastille, statut, année…).')),
                                         TextInput::make('author_home')
                                             ->label('Titre / Nom affiché (accueil)')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Jean Dupont'))
+                                            ->helperText(__('Nom ou titre principal affiché en gros sur la page d’accueil.')),
                                     ]),
                                 Group::make()
                                     ->columns(2)
                                     ->schema([
                                         TextInput::make('hero_title')
                                             ->label('Titre principal')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Développeur Full-Stack & Formateur'))
+                                            ->helperText(__('Phrase d’accroche principale de la page d’accueil.')),
                                         TextInput::make('hero_subtitle')
                                             ->label('Sous‑titre')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Je conçois des applications web modernes et performantes.'))
+                                            ->helperText(__('Courte description sous le titre principal (une phrase).')),
                                     ]),
                                 Group::make()
                                     ->columns(2)
@@ -221,7 +231,8 @@ class ManageAboutPage extends SettingsPage
                                             ->directory('about')
                                             ->visibility('public')
                                             ->moveFiles()
-                                            ->preserveFilenames(),
+                                            ->preserveFilenames()
+                                            ->helperText(__('Image principale affichée à côté du titre hero (format paysage recommandé).')),
                                         FileUpload::make('about_image_url')
                                             ->label('Image secondaire (À propos)')
                                             ->image()
@@ -230,7 +241,8 @@ class ManageAboutPage extends SettingsPage
                                             ->directory('about')
                                             ->visibility('public')
                                             ->moveFiles()
-                                            ->preserveFilenames(),
+                                            ->preserveFilenames()
+                                            ->helperText(__('Image d’illustration utilisée dans la section À propos.')),
                                     ]),
                             ]),
 
@@ -244,7 +256,9 @@ class ManageAboutPage extends SettingsPage
                             ->schema([
                                 TextInput::make('auteur_about')
                                     ->label('Auteur page À propos')
-                                    ->maxLength(255),
+                                    ->maxLength(255)
+                                    ->placeholder(__('ex. Jean Dupont'))
+                                    ->helperText(__('Nom de l’auteur affiché sur la page À propos (facultatif).')),
 
                                 Builder::make('about_blocks')
                                     ->label('Blocs À propos')
@@ -253,7 +267,8 @@ class ManageAboutPage extends SettingsPage
                                     ->blockLabels(true)
                                     ->blockIcons(false)
                                     ->blocks([$this->contentBlock('about')])
-                                    ->columnSpanFull(),
+                                    ->columnSpanFull()
+                                    ->helperText(__('Chaque bloc représente un paragraphe avec titre, texte enrichi et image optionnelle.')),
 
                                 Builder::make('vision_blocks')
                                     ->label('Blocs Vision')
@@ -262,7 +277,8 @@ class ManageAboutPage extends SettingsPage
                                     ->blockLabels(true)
                                     ->blockIcons(false)
                                     ->blocks([$this->contentBlock('vision')])
-                                    ->columnSpanFull(),
+                                    ->columnSpanFull()
+                                    ->helperText(__('Blocs décrivant la vision (affichés dans la section Vision de la page À propos).')),
 
                                 Builder::make('mission_blocks')
                                     ->label('Blocs Mission')
@@ -271,7 +287,8 @@ class ManageAboutPage extends SettingsPage
                                     ->blockLabels(true)
                                     ->blockIcons(false)
                                     ->blocks([$this->contentBlock('mission')])
-                                    ->columnSpanFull(),
+                                    ->columnSpanFull()
+                                    ->helperText(__('Blocs décrivant la mission (affichés dans la section Mission de la page À propos).')),
                             ]),
 
                         // ══════════════════════════════════════════
@@ -287,10 +304,14 @@ class ManageAboutPage extends SettingsPage
                                     ->schema([
                                         TextInput::make('service_title')
                                             ->label('Titre section Services')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Mes services'))
+                                            ->helperText(__('Titre affiché en haut de la section Services.')),
                                         TextInput::make('service_subtitle')
                                             ->label('Sous-titre section Services')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Ce que je propose pour vous accompagner.'))
+                                            ->helperText(__('Phrase d’introduction sous le titre Services.')),
                                     ]),
                             ]),
 
@@ -307,13 +328,19 @@ class ManageAboutPage extends SettingsPage
                                     ->schema([
                                         TextInput::make('skill_badge')
                                             ->label('Badge section Compétences')
-                                            ->maxLength(100),
+                                            ->maxLength(100)
+                                            ->placeholder(__('ex. Expertise'))
+                                            ->helperText(__('Petit libellé affiché au-dessus du titre Compétences.')),
                                         TextInput::make('skill_title')
                                             ->label('Titre section Compétences')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Mes compétences'))
+                                            ->helperText(__('Titre de la section Compétences.')),
                                         TextInput::make('skill_subtitle')
                                             ->label('Sous-titre section Compétences')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Technologies et outils que je maîtrise.'))
+                                            ->helperText(__('Phrase d’introduction sous le titre Compétences.')),
                                     ]),
                             ]),
 
@@ -330,33 +357,47 @@ class ManageAboutPage extends SettingsPage
                                     ->schema([
                                         TextInput::make('project_hero_badge')
                                             ->label('Badge')
-                                            ->maxLength(100),
+                                            ->maxLength(100)
+                                            ->placeholder(__('ex. Réalisations'))
+                                            ->helperText(__('Badge affiché dans le hero de la page Projets.')),
                                         TextInput::make('project_hero_title')
                                             ->label('Titre hero')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Mes projets'))
+                                            ->helperText(__('Titre principal de la page Projets.')),
                                         TextInput::make('project_hero_subtitle')
                                             ->label('Sous-titre hero')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Une sélection de réalisations récentes.'))
+                                            ->helperText(__('Phrase d’accroche sous le titre Projets.')),
                                     ]),
                                 Group::make()
                                     ->columns(2)
                                     ->schema([
                                         TextInput::make('project_content_title')
                                             ->label('Titre du contenu')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Découvrez mes réalisations'))
+                                            ->helperText(__('Titre affiché au-dessus de la grille de projets.')),
                                         TextInput::make('project_content_subtitle')
                                             ->label('Sous-titre du contenu')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Des projets web, mobile et open source.'))
+                                            ->helperText(__('Sous-titre accompagnant la grille de projets.')),
                                     ]),
                                 Group::make()
                                     ->columns(2)
                                     ->schema([
                                         TextInput::make('project_banner_title')
                                             ->label('Titre bannière')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Un projet en tête ?'))
+                                            ->helperText(__('Titre de la bannière d’appel à l’action en bas de page.')),
                                         TextInput::make('project_banner_subtitle')
                                             ->label('Sous-titre bannière')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Discutons de votre prochain projet.'))
+                                            ->helperText(__('Sous-titre de la bannière d’appel à l’action.')),
                                     ]),
                             ]),
 
@@ -373,33 +414,47 @@ class ManageAboutPage extends SettingsPage
                                     ->schema([
                                         TextInput::make('blog_hero_badge')
                                             ->label('Badge')
-                                            ->maxLength(100),
+                                            ->maxLength(100)
+                                            ->placeholder(__('ex. Blog'))
+                                            ->helperText(__('Badge affiché dans le hero de la page Blog.')),
                                         TextInput::make('blog_hero_title')
                                             ->label('Titre hero')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Le blog'))
+                                            ->helperText(__('Titre principal de la page Blog.')),
                                         TextInput::make('blog_hero_subtitle')
                                             ->label('Sous-titre hero')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Articles, tutoriels et retours d’expérience.'))
+                                            ->helperText(__('Phrase d’accroche sous le titre Blog.')),
                                     ]),
                                 Group::make()
                                     ->columns(2)
                                     ->schema([
                                         TextInput::make('blog_content_title')
                                             ->label('Titre du contenu')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Derniers articles'))
+                                            ->helperText(__('Titre affiché au-dessus de la liste des articles.')),
                                         TextInput::make('blog_content_subtitle')
                                             ->label('Sous-titre du contenu')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Mes publications les plus récentes.'))
+                                            ->helperText(__('Sous-titre accompagnant la liste des articles.')),
                                     ]),
                                 Group::make()
                                     ->columns(2)
                                     ->schema([
                                         TextInput::make('blog_banner_title')
                                             ->label('Titre bannière')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Ne manquez aucun article'))
+                                            ->helperText(__('Titre de la bannière d’appel à l’action en bas de page Blog.')),
                                         TextInput::make('blog_banner_subtitle')
                                             ->label('Sous-titre bannière')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Abonnez-vous à la newsletter.'))
+                                            ->helperText(__('Sous-titre de la bannière Blog.')),
                                     ]),
                             ]),
 
@@ -416,20 +471,28 @@ class ManageAboutPage extends SettingsPage
                                     ->schema([
                                         TextInput::make('formation_title')
                                             ->label('Titre section Formations')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Formations'))
+                                            ->helperText(__('Titre principal de la section Formations.')),
                                         TextInput::make('formation_subtitle')
                                             ->label('Sous-titre section Formations')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Apprenez à coder avec des experts.'))
+                                            ->helperText(__('Phrase d’introduction sous le titre Formations.')),
                                     ]),
                                 Group::make()
                                     ->columns(2)
                                     ->schema([
                                         TextInput::make('formation_banner_title')
                                             ->label('Titre bannière')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Prêt à vous former ?'))
+                                            ->helperText(__('Titre de la bannière d’appel à l’action Formations.')),
                                         TextInput::make('formation_banner_subtitle')
                                             ->label('Sous-titre bannière')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Découvrez notre catalogue complet.'))
+                                            ->helperText(__('Sous-titre de la bannière Formations.')),
                                     ]),
                             ]),
 
@@ -446,10 +509,14 @@ class ManageAboutPage extends SettingsPage
                                     ->schema([
                                         TextInput::make('team_title')
                                             ->label('Titre section Équipe')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Notre équipe'))
+                                            ->helperText(__('Titre principal de la section Équipe.')),
                                         TextInput::make('team_subtitle')
                                             ->label('Sous-titre section Équipe')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Des passionnés à votre service.'))
+                                            ->helperText(__('Phrase d’introduction sous le titre Équipe.')),
                                     ]),
                             ]),
 
@@ -466,10 +533,14 @@ class ManageAboutPage extends SettingsPage
                                     ->schema([
                                         TextInput::make('partner_title')
                                             ->label('Titre section Partenaires')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Nos partenaires'))
+                                            ->helperText(__('Titre principal de la section Partenaires.')),
                                         TextInput::make('partner_subtitle')
                                             ->label('Sous-titre section Partenaires')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Ils nous font confiance.'))
+                                            ->helperText(__('Phrase d’introduction sous le titre Partenaires.')),
                                     ]),
                             ]),
 
@@ -489,10 +560,14 @@ class ManageAboutPage extends SettingsPage
                                     ->schema([
                                         TextInput::make('impact_heading')
                                             ->label('Titre de la section impact')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Notre impact'))
+                                            ->helperText(__('Titre affiché dans la section Impact.')),
                                         TextInput::make('impact_subtitle')
                                             ->label('Sous-titre')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Des chiffres qui parlent d’eux-mêmes.'))
+                                            ->helperText(__('Phrase d’introduction sous le titre Impact.')),
                                         RichEditor::make('impact_description')
                                             ->label('Description détaillée')
                                             ->columnSpanFull()
@@ -502,10 +577,13 @@ class ManageAboutPage extends SettingsPage
                                             ->uploadingFileMessage(__('Téléversement en cours...'))
                                             ->preventFileAttachmentPathTampering(true)
                                             ->textColors($this->richEditorTextColors())
-                                            ->customTextColors(),
+                                            ->customTextColors()
+                                            ->helperText(__('Description complète de la section Impact (mise en forme enrichie).')),
                                         TextInput::make('impact_highlight_heading')
                                             ->label('Titre du bloc secondaire')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. Ensemble, allons plus loin'))
+                                            ->helperText(__('Titre du bloc d’appel à l’action à droite de l’impact.')),
                                         RichEditor::make('impact_highlight_text')
                                             ->label('Texte du bloc secondaire')
                                             ->columnSpanFull()
@@ -517,13 +595,18 @@ class ManageAboutPage extends SettingsPage
                                             ->toolbarButtons($this->richEditorToolbarButtons())
                                             ->floatingToolbars($this->richEditorFloatingToolbars())
                                             ->textColors($this->richEditorTextColors())
-                                            ->customTextColors(),
+                                            ->customTextColors()
+                                            ->helperText(__('Texte du bloc d’appel à l’action.')),
                                         TextInput::make('impact_highlight_cta_label')
                                             ->label('Libellé du bouton')
-                                            ->maxLength(100),
+                                            ->maxLength(100)
+                                            ->placeholder(__('ex. Nous contacter'))
+                                            ->helperText(__('Texte affiché sur le bouton d’appel à l’action.')),
                                         TextInput::make('impact_highlight_cta_url')
                                             ->label('URL du bouton')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. /contact ou https://exemple.com'))
+                                            ->helperText(__('Lien cible du bouton (chemin relatif ou URL absolue).')),
                                     ])
                                     ->defaultItems(1)
                                     ->minItems(1)
@@ -561,13 +644,19 @@ class ManageAboutPage extends SettingsPage
                                             ->schema([
                                                 TextInput::make('value')
                                                     ->label('Valeur principale')
-                                                    ->required(),
+                                                    ->required()
+                                                    ->placeholder(__('ex. 250+'))
+                                                    ->helperText(__('Chiffre ou valeur mise en avant (ex. 250+, 98 %, 12 ans).')),
                                                 TextInput::make('label')
                                                     ->label('Titre')
-                                                    ->required(),
+                                                    ->required()
+                                                    ->placeholder(__('ex. Projets livrés'))
+                                                    ->helperText(__('Libellé de la statistique (ex. Projets livrés, Clients satisfaits).')),
                                                 TextInput::make('description')
                                                     ->label('Description courte')
-                                                    ->maxLength(255),
+                                                    ->maxLength(255)
+                                                    ->placeholder(__('ex. Depuis 2018'))
+                                                    ->helperText(__('Précision optionnelle affichée sous le titre.')),
                                                 FileUpload::make('image_url')
                                                     ->label('Image d\'impact')
                                                     ->image()
@@ -576,13 +665,16 @@ class ManageAboutPage extends SettingsPage
                                                     ->directory('about/impact')
                                                     ->visibility('public')
                                                     ->moveFiles()
-                                                    ->preserveFilenames(),
+                                                    ->preserveFilenames()
+                                                    ->helperText(__('Image illustrant la carte d’impact (facultative).')),
                                                 TextInput::make('icon')
                                                     ->label('Icône (chemin SVG)')
+                                                    ->placeholder(__('ex. heroicon-o-rocket-launch'))
                                                     ->helperText('Laisser vide pour utiliser une icône par défaut.'),
                                             ]),
                                     ])
-                                    ->columnSpanFull(),
+                                    ->columnSpanFull()
+                                    ->helperText(__('Chaque carte affiche une valeur et un titre dans la grille Impact.')),
                             ]),
 
                         // ══════════════════════════════════════════
@@ -599,13 +691,19 @@ class ManageAboutPage extends SettingsPage
                                         TextInput::make('contact_email')
                                             ->label('Email de contact')
                                             ->email()
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. contact@exemple.com'))
+                                            ->helperText(__('Adresse e-mail affichée publiquement pour vous contacter.')),
                                         TextInput::make('contact_phone')
                                             ->label('Téléphone')
-                                            ->maxLength(50),
+                                            ->maxLength(50)
+                                            ->placeholder(__('ex. +33 6 12 34 56 78'))
+                                            ->helperText(__('Numéro de téléphone affiché publiquement.')),
                                         TextInput::make('address')
                                             ->label('Adresse')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->placeholder(__('ex. 12 rue de la Paix, 75002 Paris'))
+                                            ->helperText(__('Adresse postale affichée sur le site.')),
                                     ]),
                             ]),
 
@@ -619,14 +717,18 @@ class ManageAboutPage extends SettingsPage
                             ->schema([
                                 TextInput::make('citation_footer')
                                     ->label('Citation du footer')
-                                    ->maxLength(255),
+                                    ->maxLength(255)
+                                    ->placeholder(__('ex. « Codez avec passion. »'))
+                                    ->helperText(__('Courte citation ou slogan affiché dans le pied de page.')),
                                 TextInput::make('footer_copyright')
                                     ->label('Texte copyright')
                                     ->maxLength(255)
+                                    ->placeholder(__('ex. Tous droits réservés.'))
                                     ->helperText('Ex. : "Tous droits réservés."'),
                                 TextInput::make('footer_text')
                                     ->label('Texte personnalisé du footer')
                                     ->maxLength(500)
+                                    ->placeholder(__('ex. Fait avec ❤️ à Paris.'))
                                     ->helperText('Vous pouvez utiliser du HTML simple.'),
                             ]),
                     ]),
@@ -641,7 +743,11 @@ class ManageAboutPage extends SettingsPage
         return Block::make('content')
             ->label('Bloc contenu')
             ->schema([
-                TextInput::make('title')->label('Titre')->maxLength(255),
+                TextInput::make('title')
+                    ->label('Titre')
+                    ->maxLength(255)
+                    ->placeholder(__('ex. Mon histoire'))
+                    ->helperText(__('Titre du bloc de contenu (facultatif).')),
                 RichEditor::make('description')
                     ->label('Description')
                     ->columnSpanFull()
@@ -653,7 +759,8 @@ class ManageAboutPage extends SettingsPage
                     ->textColors($this->richEditorTextColors())
                     ->toolbarButtons($this->richEditorToolbarButtons())
                     ->floatingToolbars($this->richEditorFloatingToolbars())
-                    ->customTextColors(),
+                    ->customTextColors()
+                    ->helperText(__('Contenu enrichi du bloc (texte, listes, images, tableaux…).')),
                 FileUpload::make('image_url')
                     ->label('Image')
                     ->image()
@@ -662,7 +769,8 @@ class ManageAboutPage extends SettingsPage
                     ->directory('about/'.$dir)
                     ->visibility('public')
                     ->moveFiles()
-                    ->preserveFilenames(),
+                    ->preserveFilenames()
+                    ->helperText(__('Illustration optionnelle affichée à côté du contenu.')),
             ]);
     }
 

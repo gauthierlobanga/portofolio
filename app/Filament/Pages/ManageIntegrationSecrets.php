@@ -33,13 +33,13 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
 
     protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Settings;
 
-    protected static ?string $navigationLabel = 'Secrets & intégrations';
+    protected static ?string $navigationLabel = 'Secrets et intégrations';
 
     protected static ?string $title = 'Secrets & intégrations';
 
     protected static ?string $slug = 'integration-secrets';
 
-    protected static ?int $navigationSort = 25;
+    protected static ?int $navigationSort = 8;
 
     protected string $view = 'filament.pages.manage-integration-secrets';
 
@@ -140,20 +140,25 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
                                 ->label(__('Adresse d’expédition (MAIL_FROM_ADDRESS)'))
                                 ->email()
                                 ->maxLength(255)
-                                ->placeholder(__('MAIL_FROM_ADDRESS · ex. contact@exemple.com')),
+                                ->placeholder(__('MAIL_FROM_ADDRESS · ex. contact@exemple.com'))
+                                ->helperText(__('Adresse qui apparaît comme expéditeur dans les e-mails envoyés.')),
                             TextInput::make('configuration.mail.from.name')
                                 ->label(__('Nom d’expédition (MAIL_FROM_NAME)'))
-                                ->maxLength(255),
+                                ->maxLength(255)
+                                ->placeholder(__('MAIL_FROM_NAME · ex. Mon Application'))
+                                ->helperText(__('Nom affiché à côté de l’adresse d’expédition dans les clients de messagerie.')),
                             TextInput::make('configuration.mail.mailers.smtp.host')
                                 ->label(__('Hôte SMTP (MAIL_HOST)'))
                                 ->maxLength(255)
-                                ->placeholder(__('MAIL_HOST · smtp.gmail.com')),
+                                ->placeholder(__('MAIL_HOST · smtp.gmail.com'))
+                                ->helperText(__('Nom de domaine du serveur SMTP de votre fournisseur (Gmail, OVH, Brevo, etc.).')),
                             TextInput::make('configuration.mail.mailers.smtp.port')
                                 ->label(__('Port SMTP (MAIL_PORT)'))
                                 ->numeric()
                                 ->minValue(1)
                                 ->maxValue(65535)
-                                ->placeholder(__('MAIL_PORT · 587')),
+                                ->placeholder(__('MAIL_PORT · 587'))
+                                ->helperText(__('587 pour STARTTLS, 465 pour SSL/TLS, 25 en relais non chiffré.')),
                             Select::make('configuration.mail.mailers.smtp.scheme')
                                 ->label(__('Sécurité SMTP (MAIL_SCHEME)'))
                                 ->options([
@@ -170,7 +175,8 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
                                     'pusher' => 'pusher',
                                     'ably' => 'ably',
                                 ])
-                                ->native(false),
+                                ->native(false)
+                                ->helperText(__('Service utilisé pour pousser les événements en temps réel vers le navigateur (notifications, présence, etc.).')),
                             Select::make('configuration.ai.default')
                                 ->label(__('Fournisseur IA par défaut'))
                                 ->options([
@@ -187,99 +193,111 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
                                     'openrouter' => 'OpenRouter',
                                     'xai' => 'xAI',
                                 ])
-                                ->native(false),
+                                ->native(false)
+                                ->helperText(__('Fournisseur d’IA utilisé par défaut pour les résumés, la traduction, les embeddings, etc.')),
                             TextInput::make('configuration.broadcasting.connections.reverb.options.host')
                                 ->label(__('Hôte Reverb'))
-                                ->maxLength(255),
+                                ->maxLength(255)
+                                ->placeholder(__('REVERB_HOST · ex. ws.exemple.com'))
+                                ->helperText(__('Nom d’hôte public du serveur Reverb accessible par le navigateur.')),
                             TextInput::make('configuration.broadcasting.connections.reverb.options.port')
                                 ->label(__('Port Reverb'))
                                 ->numeric()
                                 ->minValue(1)
-                                ->maxValue(65535),
+                                ->maxValue(65535)
+                                ->placeholder(__('REVERB_PORT · ex. 8080'))
+                                ->helperText(__('Port d’écoute du serveur Reverb (8080 par défaut, 443 derrière un reverse proxy).')),
                             Select::make('configuration.broadcasting.connections.reverb.options.scheme')
                                 ->label(__('Protocole Reverb'))
                                 ->options([
                                     'http' => 'http',
                                     'https' => 'https',
                                 ])
-                                ->native(false),
+                                ->native(false)
+                                ->helperText(__('http en développement, https en production (obligatoire si le site est servi en HTTPS).')),
                             TextInput::make('configuration.broadcasting.connections.pusher.options.cluster')
                                 ->label(__('Cluster Pusher'))
-                                ->maxLength(30),
+                                ->maxLength(30)
+                                ->placeholder(__('PUSHER_CLUSTER · ex. eu'))
+                                ->helperText(__('Cluster Pusher de votre application (visible dans le tableau de bord Pusher).')),
                             TextInput::make('configuration.broadcasting.connections.pusher.options.host')
                                 ->label(__('Hôte Pusher personnalisé'))
-                                ->maxLength(255),
+                                ->maxLength(255)
+                                ->placeholder(__('PUSHER_HOST · ex. ws.exemple.com'))
+                                ->helperText(__('Uniquement si vous hébergez votre propre passerelle compatible Pusher.')),
                             TextInput::make('configuration.broadcasting.connections.pusher.options.port')
                                 ->label(__('Port Pusher'))
                                 ->numeric()
                                 ->minValue(1)
-                                ->maxValue(65535),
+                                ->maxValue(65535)
+                                ->placeholder(__('PUSHER_PORT · ex. 443'))
+                                ->helperText(__('Port du serveur Pusher personnalisé (443 en standard).')),
                         ]),
                     ]),
                 Section::make('Fournisseurs IA')
                     ->collapsible()
                     ->schema([
                         Grid::make(2)->schema([
-                            $this->secretField('ai.providers.openai.key', __('Clé API OpenAI'), $storedCredentials),
-                            $this->secretField('ai.providers.anthropic.key', __('Clé API Anthropic'), $storedCredentials),
-                            $this->secretField('ai.providers.gemini.key', __('Clé API Gemini'), $storedCredentials),
-                            $this->secretField('ai.providers.azure.key', __('Clé API Azure OpenAI'), $storedCredentials),
-                            $this->secretField('ai.providers.mistral.key', __('Clé API Mistral'), $storedCredentials),
-                            $this->secretField('ai.providers.deepseek.key', __('Clé API DeepSeek'), $storedCredentials),
-                            $this->secretField('ai.providers.groq.key', __('Clé API Groq'), $storedCredentials),
-                            $this->secretField('ai.providers.cohere.key', __('Clé API Cohere'), $storedCredentials),
-                            $this->secretField('ai.providers.eleven.key', __('Clé API ElevenLabs'), $storedCredentials),
-                            $this->secretField('ai.providers.jina.key', __('Clé API Jina'), $storedCredentials),
-                            $this->secretField('ai.providers.openrouter.key', __('Clé API OpenRouter'), $storedCredentials),
-                            $this->secretField('ai.providers.voyageai.key', __('Clé API VoyageAI'), $storedCredentials),
-                            $this->secretField('ai.providers.xai.key', __('Clé API xAI'), $storedCredentials),
-                            $this->secretField('ai.providers.ollama.key', __('Clé API Ollama'), $storedCredentials),
-                            $this->secretField('ai.providers.openai-compatible.key', __('Clé API OpenAI Compatible'), $storedCredentials),
-                            $this->secretField('ai.providers.bedrock.key', __('Jeton Bedrock'), $storedCredentials),
+                            $this->secretField('ai.providers.openai.key', __('Clé API OpenAI'), $storedCredentials, __('OPENAI_API_KEY · ex. sk-...'), __('Nécessaire pour ChatGPT, GPT-4, embeddings, DALL·E et Whisper.')),
+                            $this->secretField('ai.providers.anthropic.key', __('Clé API Anthropic'), $storedCredentials, __('ANTHROPIC_API_KEY · ex. sk-ant-...'), __('Nécessaire pour les modèles Claude (Opus, Sonnet, Haiku).')),
+                            $this->secretField('ai.providers.gemini.key', __('Clé API Gemini'), $storedCredentials, __('GEMINI_API_KEY · ex. AIza...'), __('Nécessaire pour les modèles Google Gemini.')),
+                            $this->secretField('ai.providers.azure.key', __('Clé API Azure OpenAI'), $storedCredentials, __('AZURE_OPENAI_API_KEY · ex. 32 caractères hexadécimaux'), __('Clé d’une ressource Azure OpenAI (endpoint à configurer séparément).')),
+                            $this->secretField('ai.providers.mistral.key', __('Clé API Mistral'), $storedCredentials, __('MISTRAL_API_KEY · ex. xxxxxxxx'), __('Nécessaire pour les modèles Mistral (Mistral Large, Codestral).')),
+                            $this->secretField('ai.providers.deepseek.key', __('Clé API DeepSeek'), $storedCredentials, __('DEEPSEEK_API_KEY · ex. sk-...'), __('Nécessaire pour les modèles DeepSeek Chat et Coder.')),
+                            $this->secretField('ai.providers.groq.key', __('Clé API Groq'), $storedCredentials, __('GROQ_API_KEY · ex. gsk_...'), __('Nécessaire pour l’inférence rapide Groq (Llama, Mixtral, Gemma).')),
+                            $this->secretField('ai.providers.cohere.key', __('Clé API Cohere'), $storedCredentials, __('COHERE_API_KEY · ex. xxxxxxxx'), __('Nécessaire pour les modèles Cohere (Command, Embed).')),
+                            $this->secretField('ai.providers.eleven.key', __('Clé API ElevenLabs'), $storedCredentials, __('ELEVENLABS_API_KEY · ex. xxxxxxxx'), __('Nécessaire pour la synthèse vocale ElevenLabs.')),
+                            $this->secretField('ai.providers.jina.key', __('Clé API Jina'), $storedCredentials, __('JINA_API_KEY · ex. jina_...'), __('Nécessaire pour les embeddings et rerankers Jina.')),
+                            $this->secretField('ai.providers.openrouter.key', __('Clé API OpenRouter'), $storedCredentials, __('OPENROUTER_API_KEY · ex. sk-or-...'), __('Passerelle unifiée vers de nombreux fournisseurs d’IA.')),
+                            $this->secretField('ai.providers.voyageai.key', __('Clé API VoyageAI'), $storedCredentials, __('VOYAGEAI_API_KEY · ex. pa-...'), __('Nécessaire pour les embeddings VoyageAI.')),
+                            $this->secretField('ai.providers.xai.key', __('Clé API xAI'), $storedCredentials, __('XAI_API_KEY · ex. xai-...'), __('Nécessaire pour les modèles Grok.')),
+                            $this->secretField('ai.providers.ollama.key', __('Clé API Ollama'), $storedCredentials, __('OLLAMA_API_KEY · (facultatif en local)'), __('Facultatif pour une instance Ollama locale (souvent non requise).')),
+                            $this->secretField('ai.providers.openai-compatible.key', __('Clé API OpenAI Compatible'), $storedCredentials, __('OPENAI_COMPATIBLE_API_KEY · ex. sk-...'), __('Pour tout fournisseur exposant une API compatible OpenAI.')),
+                            $this->secretField('ai.providers.bedrock.key', __('Jeton Bedrock'), $storedCredentials, __('AWS_BEARER_TOKEN_BEDROCK · facultatif si IAM'), __('Jeton Bearer pour AWS Bedrock. Facultatif si vous utilisez l’authentification IAM.')),
                         ]),
                     ]),
                 Section::make('E-mail, AWS & Diffusion')
                     ->collapsible()
                     ->schema([
                         Grid::make(2)->schema([
-                            $this->secretField('mail.smtp_username', __('Identifiant SMTP'), $storedCredentials),
-                            $this->secretField('mail.smtp_password', __('Mot de passe SMTP'), $storedCredentials),
-                            $this->secretField('mail.smtp_url', __('URL SMTP'), $storedCredentials),
-                            $this->secretField('mail.postmark_api_key', __('Clé API Postmark'), $storedCredentials),
-                            $this->secretField('mail.resend_api_key', __('Clé API Resend'), $storedCredentials),
-                            $this->secretField('aws.access_key_id', __('AWS Access Key ID'), $storedCredentials),
-                            $this->secretField('aws.secret_access_key', __('AWS Secret Access Key'), $storedCredentials),
-                            $this->secretField('aws.session_token', __('AWS Session Token'), $storedCredentials),
-                            $this->secretField('reverb.app_id', __('Reverb App ID'), $storedCredentials),
-                            $this->secretField('reverb.app_key', __('Reverb App Key'), $storedCredentials),
-                            $this->secretField('reverb.app_secret', __('Reverb App Secret'), $storedCredentials),
-                            $this->secretField('broadcasting.pusher.app_id', __('Pusher App ID'), $storedCredentials),
-                            $this->secretField('broadcasting.pusher.key', __('Pusher App Key'), $storedCredentials),
-                            $this->secretField('broadcasting.pusher.secret', __('Pusher App Secret'), $storedCredentials),
-                            $this->secretField('broadcasting.ably.key', __('Clé Ably'), $storedCredentials),
+                            $this->secretField('mail.smtp_username', __('Identifiant SMTP'), $storedCredentials, __('MAIL_USERNAME · ex. user@exemple.com'), __('Identifiant de connexion au serveur SMTP (souvent l’adresse e-mail complète).')),
+                            $this->secretField('mail.smtp_password', __('Mot de passe SMTP'), $storedCredentials, __('MAIL_PASSWORD · mot de passe ou mot de passe d’application'), __('Mot de passe ou mot de passe d’application du compte SMTP.')),
+                            $this->secretField('mail.smtp_url', __('URL SMTP'), $storedCredentials, __('MAIL_URL · ex. smtp://user:pass@smtp.exemple.com:587'), __('URL SMTP complète, alternative à la configuration hôte/port/identifiants.')),
+                            $this->secretField('mail.postmark_api_key', __('Clé API Postmark'), $storedCredentials, __('POSTMARK_API_KEY · ex. xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'), __('Clé d’API serveur Postmark pour l’envoi d’e-mails.')),
+                            $this->secretField('mail.resend_api_key', __('Clé API Resend'), $storedCredentials, __('RESEND_API_KEY · ex. re_...'), __('Clé d’API Resend pour l’envoi d’e-mails transactionnels.')),
+                            $this->secretField('aws.access_key_id', __('AWS Access Key ID'), $storedCredentials, __('AWS_ACCESS_KEY_ID · ex. AKIA...'), __('Identifiant de la paire de clés IAM pour AWS (SES, S3, Bedrock).')),
+                            $this->secretField('aws.secret_access_key', __('AWS Secret Access Key'), $storedCredentials, __('AWS_SECRET_ACCESS_KEY · 40 caractères'), __('Secret associé à l’Access Key ID.')),
+                            $this->secretField('aws.session_token', __('AWS Session Token'), $storedCredentials, __('AWS_SESSION_TOKEN · jeton temporaire (STS)'), __('Uniquement pour les identifiants temporaires STS.')),
+                            $this->secretField('reverb.app_id', __('Reverb App ID'), $storedCredentials, __('REVERB_APP_ID · ex. 123456'), __('Identifiant de l’application Reverb (généré par `php artisan reverb:start`).')),
+                            $this->secretField('reverb.app_key', __('Reverb App Key'), $storedCredentials, __('REVERB_APP_KEY · ex. abcdef123456'), __('Clé publique utilisée par le client JS Reverb.')),
+                            $this->secretField('reverb.app_secret', __('Reverb App Secret'), $storedCredentials, __('REVERB_APP_SECRET · chaîne aléatoire'), __('Clé privée utilisée côté serveur, ne jamais exposer au client.')),
+                            $this->secretField('broadcasting.pusher.app_id', __('Pusher App ID'), $storedCredentials, __('PUSHER_APP_ID · ex. 123456'), __('Identifiant de votre application dans le tableau de bord Pusher.')),
+                            $this->secretField('broadcasting.pusher.key', __('Pusher App Key'), $storedCredentials, __('PUSHER_APP_KEY · ex. abcdef123456'), __('Clé publique Pusher utilisée par le client.')),
+                            $this->secretField('broadcasting.pusher.secret', __('Pusher App Secret'), $storedCredentials, __('PUSHER_APP_SECRET · chaîne aléatoire'), __('Clé secrète Pusher pour signer les requêtes serveur.')),
+                            $this->secretField('broadcasting.ably.key', __('Clé Ably'), $storedCredentials, __('ABLY_KEY · ex. xxxxxxxx.xxxxxxxx:xxxxxxxx'), __('Clé complète Ably au format `app.key:secret`.')),
                         ]),
                     ]),
                 Section::make('OAuth, services tiers & infrastructure')
                     ->collapsible()
                     ->schema([
                         Grid::make(2)->schema([
-                            $this->secretField('socialite.providers.google.client_id', __('Google Client ID'), $storedCredentials),
-                            $this->secretField('socialite.providers.google.client_secret', __('Google Client Secret'), $storedCredentials),
-                            $this->secretField('socialite.providers.github.client_id', __('GitHub Client ID'), $storedCredentials),
-                            $this->secretField('socialite.providers.github.client_secret', __('GitHub Client Secret'), $storedCredentials),
-                            $this->secretField('socialite.providers.facebook.client_id', __('Facebook Client ID'), $storedCredentials),
-                            $this->secretField('socialite.providers.facebook.client_secret', __('Facebook Client Secret'), $storedCredentials),
-                            $this->secretField('socialite.providers.instagram.client_id', __('Instagram Client ID'), $storedCredentials),
-                            $this->secretField('socialite.providers.instagram.client_secret', __('Instagram Client Secret'), $storedCredentials),
-                            $this->secretField('socialite.providers.microsoft.client_id', __('Microsoft Client ID'), $storedCredentials),
-                            $this->secretField('socialite.providers.microsoft.client_secret', __('Microsoft Client Secret'), $storedCredentials),
-                            $this->secretField('judge0.api_key', __('Clé API Judge0'), $storedCredentials),
-                            $this->secretField('slack.bot_user_oauth_token', __('Jeton Bot Slack'), $storedCredentials),
-                            $this->secretField('maxmind.license_key', __('Clé de licence MaxMind'), $storedCredentials),
-                            $this->secretField('infrastructure.redis_url', __('URL Redis'), $storedCredentials),
-                            $this->secretField('infrastructure.redis_password', __('Mot de passe Redis'), $storedCredentials),
-                            $this->secretField('infrastructure.memcached_username', __('Utilisateur Memcached'), $storedCredentials),
-                            $this->secretField('infrastructure.memcached_password', __('Mot de passe Memcached'), $storedCredentials),
+                            $this->secretField('socialite.providers.google.client_id', __('Google Client ID'), $storedCredentials, __('GOOGLE_CLIENT_ID · ex. xxxxxxxx.apps.googleusercontent.com'), __('Identifiant OAuth 2.0 pour Google Sign-In (console Google Cloud).')),
+                            $this->secretField('socialite.providers.google.client_secret', __('Google Client Secret'), $storedCredentials, __('GOOGLE_CLIENT_SECRET · ex. GOCSPX-...'), __('Secret OAuth 2.0 associé au Client ID Google.')),
+                            $this->secretField('socialite.providers.github.client_id', __('GitHub Client ID'), $storedCredentials, __('GITHUB_CLIENT_ID · ex. Iv1.xxxxxxxx'), __('Identifiant OAuth 2.0 GitHub (Settings → Developer settings → OAuth Apps).')),
+                            $this->secretField('socialite.providers.github.client_secret', __('GitHub Client Secret'), $storedCredentials, __('GITHUB_CLIENT_SECRET · chaîne aléatoire'), __('Secret OAuth 2.0 GitHub.')),
+                            $this->secretField('socialite.providers.facebook.client_id', __('Facebook Client ID'), $storedCredentials, __('FACEBOOK_CLIENT_ID · ex. 1234567890'), __('App ID Facebook pour Facebook Login.')),
+                            $this->secretField('socialite.providers.facebook.client_secret', __('Facebook Client Secret'), $storedCredentials, __('FACEBOOK_CLIENT_SECRET · chaîne aléatoire'), __('App Secret Facebook.')),
+                            $this->secretField('socialite.providers.instagram.client_id', __('Instagram Client ID'), $storedCredentials, __('INSTAGRAM_CLIENT_ID · ex. 1234567890'), __('App ID Instagram Basic Display.')),
+                            $this->secretField('socialite.providers.instagram.client_secret', __('Instagram Client Secret'), $storedCredentials, __('INSTAGRAM_CLIENT_SECRET · chaîne aléatoire'), __('App Secret Instagram.')),
+                            $this->secretField('socialite.providers.microsoft.client_id', __('Microsoft Client ID'), $storedCredentials, __('MICROSOFT_CLIENT_ID · ex. xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'), __('Application (client) ID dans Azure AD.')),
+                            $this->secretField('socialite.providers.microsoft.client_secret', __('Microsoft Client Secret'), $storedCredentials, __('MICROSOFT_CLIENT_SECRET · chaîne aléatoire'), __('Secret client Azure AD.')),
+                            $this->secretField('judge0.api_key', __('Clé API Judge0'), $storedCredentials, __('JUDGE0_API_KEY · ex. xxxxxxxx'), __('Clé d’API Judge0 pour l’exécution de code en sandbox.')),
+                            $this->secretField('slack.bot_user_oauth_token', __('Jeton Bot Slack'), $storedCredentials, __('SLACK_BOT_TOKEN · ex. xoxb-...'), __('Token bot Slack commençant par `xoxb-`.')),
+                            $this->secretField('maxmind.license_key', __('Clé de licence MaxMind'), $storedCredentials, __('MAXMIND_LICENSE_KEY · ex. xxxxxxxx'), __('Clé de licence MaxMind pour GeoIP2.')),
+                            $this->secretField('infrastructure.redis_url', __('URL Redis'), $storedCredentials, __('REDIS_URL · ex. redis://user:pass@host:6379'), __('URL complète de connexion Redis (alternative aux paramètres séparés).')),
+                            $this->secretField('infrastructure.redis_password', __('Mot de passe Redis'), $storedCredentials, __('REDIS_PASSWORD · mot de passe du serveur Redis'), __('Mot de passe Redis si `requirepass` est activé.')),
+                            $this->secretField('infrastructure.memcached_username', __('Utilisateur Memcached'), $storedCredentials, __('MEMCACHED_USERNAME · ex. memcached'), __('Utilisateur SASL Memcached (rarement utilisé).')),
+                            $this->secretField('infrastructure.memcached_password', __('Mot de passe Memcached'), $storedCredentials, __('MEMCACHED_PASSWORD · mot de passe SASL'), __('Mot de passe SASL Memcached.')),
                         ]),
                     ]),
             ]);
@@ -329,9 +347,18 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
     /**
      * @param  array<string, mixed>  $storedCredentials
      */
-    private function secretField(string $path, string $label, array $storedCredentials): Group
-    {
+    private function secretField(
+        string $path,
+        string $label,
+        array $storedCredentials,
+        string $placeholder = '',
+        string $helperText = '',
+    ): Group {
         $hasValue = filled(data_get($storedCredentials, $path));
+
+        $helper = $hasValue
+            ? '✓ '.__('Valeur enregistrée.').($helperText !== '' ? ' '.$helperText : '')
+            : $helperText;
 
         return Group::make([
             TextInput::make("secrets.{$path}")
@@ -340,7 +367,8 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
                 ->revealable()
                 ->autocomplete('new-password')
                 ->prefixIcon($this->secretFieldIcon($path))
-                ->helperText($hasValue ? __('Valeur enregistrée.') : null)
+                ->placeholder($placeholder)
+                ->helperText($helper !== '' ? $helper : null)
                 ->dehydrateStateUsing(fn (mixed $state): string => trim((string) $state)),
             Toggle::make("clear.{$path}")
                 ->label(__('Supprimer le secret enregistré'))

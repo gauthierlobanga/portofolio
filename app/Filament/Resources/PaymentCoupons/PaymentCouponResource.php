@@ -9,24 +9,26 @@ use App\Filament\Resources\PaymentCoupons\Pages\ListPaymentCoupons;
 use App\Filament\Resources\PaymentCoupons\Schemas\PaymentCouponForm;
 use App\Filament\Resources\PaymentCoupons\Tables\PaymentCouponsTable;
 use App\Models\PaymentCoupon;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class PaymentCouponResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Coupons et réductions';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Shop;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $modelLabel = 'coupon';
+
+    protected static ?string $pluralModelLabel = 'coupons';
+
     protected static ?string $model = PaymentCoupon::class;
-
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Shop;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;
-
-    protected static ?string $modelLabel = 'Coupon promo';
-
-    protected static ?string $pluralModelLabel = 'Coupons & Réductions';
 
     protected static ?string $recordTitleAttribute = 'code';
 

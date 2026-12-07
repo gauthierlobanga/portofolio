@@ -1,11 +1,13 @@
 <?php
 
+use App\Actions\Formations\IssueFormationCertificate;
 use App\Actions\Questions\GenerateQuestionAssistantAnswer;
 use App\Models\Announcement;
 use App\Models\Assessment;
 use App\Models\AssessmentOption;
 use App\Models\AssessmentQuestion;
 use App\Models\Formation;
+use App\Models\FormationCertificate;
 use App\Models\FormationModule;
 use App\Models\FormationQuestion;
 use App\Models\FormationQuestionReply;
@@ -218,7 +220,7 @@ it('displays clear admission test verdict, criteria, and safe return link for ca
         ->assertSee(route('formations.show', $formation->slug))
         ->set("answers.{$question->getKey()}", $correctOption->getKey())
         ->call('submit')
-        ->assertRedirect(route('assessments.take', $admissionTest));
+        ->assertRedirect(route('formations.registration', $formation->slug));
 
     Livewire::test('assessments.take-assessment', ['assessment' => $admissionTest])
         ->assertSet('showResults', true)
@@ -305,4 +307,236 @@ it('modernizes pro cookie consent without the floating bottom-left button', func
         ->assertSet('showBanner', false)
         ->assertSet('showPreferences', false)
         ->assertDontSee('Gérer mes préférences de cookies');
+});
+
+it('renders full-width video stage on formation learn page and modernized VIP pass on announcement registration', function (): void {
+    $trainer = User::factory()->create();
+    $trainer->assignRole(Role::findOrCreate('formateur', 'web'));
+
+    $learner = User::factory()->create(['email_verified_at' => now()]);
+
+    $formation = Formation::factory()->create([
+        'user_id' => $trainer->getKey(),
+        'price' => 0,
+        'delivery_mode' => 'online',
+        'is_active' => true,
+        'published_at' => now()->subDay(),
+        'requires_admission_test' => false,
+    ]);
+
+    $module = FormationModule::factory()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Modèle relationnel avancé',
+        'is_active' => true,
+        'is_paid' => false,
+        'prerequisite_module_id' => null,
+    ]);
+
+    FormationRegistration::query()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $learner->getKey(),
+        'status' => 'approved',
+        'payment_status' => FormationRegistration::PAYMENT_FREE,
+        'approved_at' => now(),
+    ]);
+
+    actingAs($learner)
+        ->get(route('formations.learn', ['formation' => $formation->slug, 'module' => $module->slug]))
+        ->assertOk()
+        ->assertSee('Modèle relationnel avancé')
+        ->assertSee('aspect-video w-full')
+        ->assertDontSee('mx-auto max-w-4xl');
+
+    $announcement = Announcement::query()->create([
+        'target_audience' => 'all',
+        'type' => 'info',
+        'event_type' => 'atelier',
+        'event_format' => 'online',
+        'event_starts_at' => now()->addDays(3),
+        'event_ends_at' => now()->addDays(3)->addHours(2),
+        'requires_paid_registration' => true,
+        'price' => 0,
+        'currency' => 'USD',
+        'title' => 'Masterclass Architecture Laravel',
+        'message' => 'Session live interactive avec exercices.',
+        'is_active' => true,
+    ]);
+
+    $redirectResponse = get(route('announcements.registration.start', $announcement));
+    $redirectResponse->assertRedirect();
+
+    get($redirectResponse->headers->get('Location'))
+        ->assertOk()
+        ->assertSee('Masterclass Architecture Laravel')
+        ->assertSee('GauDev Pass · Aperçu billet nominatif')
+        ->assertSee('Réserver une place');
+});
+
+it('renders certificate suite templates, transcript annex, and public verification portal', function (): void {
+    $trainer = User::factory()->create(['name' => 'Gauthier Formateur']);
+    $trainer->assignRole(Role::findOrCreate('formateur', 'web'));
+
+    $learner = User::factory()->create([
+        'name' => 'Clarisse Mbongo',
+        'email_verified_at' => now(),
+    ]);
+
+    $formation = Formation::factory()->create([
+        'user_id' => $trainer->getKey(),
+        'title' => 'Laravel de A à Z',
+        'delivery_mode' => 'online',
+        'price' => 0,
+        'is_active' => true,
+        'published_at' => now()->subDay(),
+    ]);
+
+    $module = FormationModule::factory()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Eloquent ORM et bases de données',
+        'is_active' => true,
+    ]);
+
+    $exam = Assessment::query()->create([
+        'formation_id' => $formation->getKey(),
+        'formation_module_id' => $module->getKey(),
+        'title' => 'Examen Final Laravel',
+        'type' => 'final_exam',
+        'passing_score' => 70,
+        'is_active' => true,
+        'is_mandatory' => true,
+    ]);
+
+    $registration = FormationRegistration::query()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $learner->getKey(),
+        'status' => FormationRegistration::STATUS_APPROVED,
+        'payment_status' => FormationRegistration::PAYMENT_FREE,
+        'approved_at' => now()->subDays(5),
+    ]);
+
+    UserModuleProgress::query()->create([
+        'user_id' => $learner->getKey(),
+        'formation_module_id' => $module->getKey(),
+        'status' => 'completed',
+        'completed_at' => now()->subDay(),
+    ]);
+
+    UserAssessmentAttempt::query()->create([
+        'user_id' => $learner->getKey(),
+        'assessment_id' => $exam->getKey(),
+        'status' => 'graded',
+        'score' => 88,
+        'passed' => true,
+        'completed_at' => now(),
+    ]);
+
+    $certificate = app(IssueFormationCertificate::class)($registration);
+
+    expect($certificate)->toBeInstanceOf(FormationCertificate::class);
+
+    get(route('formations.certificates.show', $certificate->certificate_number))
+        ->assertOk()
+        ->assertSee('Clarisse Mbongo')
+        ->assertSee('Laravel de A à Z')
+        ->assertSee('Classique officiel')
+        ->assertSee('Moderne émeraude')
+        ->assertSee('Édition sombre')
+        ->assertSee('Relevé de résultats et de compétences')
+        ->assertSee('Eloquent ORM et bases de données');
+
+    get(route('certificates.verify', ['code' => $certificate->certificate_number]))
+        ->assertOk()
+        ->assertSee('Certificat authentique et valide')
+        ->assertSee('Clarisse Mbongo')
+        ->assertSee($certificate->certificate_number);
+
+    get(route('certificates.verify', ['code' => 'GDV-INCONNU-0000']))
+        ->assertOk()
+        ->assertSee('Aucun certificat trouvé pour ce code');
+});
+
+it('renders split obsidian auth pages and master-detail billing layout with printable receipt', function (): void {
+    get(route('login'))
+        ->assertOk()
+        ->assertSee('Heureux de vous revoir')
+        ->assertSee('Retour au site');
+
+    get(route('register'))
+        ->assertOk()
+        ->assertSee('Créer mon compte')
+        ->assertSee('Au moins 8 caractères');
+
+    get(route('password.request'))
+        ->assertOk()
+        ->assertSee('Mot de passe oublié ?');
+
+    $learner = User::factory()->create(['email_verified_at' => now()]);
+    $formation = Formation::factory()->create([
+        'title' => 'Architecture API Laravel',
+        'price' => 150.00,
+        'currency' => 'USD',
+        'is_active' => true,
+        'published_at' => now()->subDay(),
+    ]);
+
+    $registration = FormationRegistration::factory()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $learner->getKey(),
+        'status' => FormationRegistration::STATUS_APPROVED,
+        'payment_status' => FormationRegistration::PAYMENT_PAID,
+        'payment_method' => 'mobile_money',
+        'payment_provider' => 'mpesa',
+        'payment_reference' => 'MP-990011',
+        'invoice_number' => 'REC-2026-0042',
+        'amount' => 150.00,
+        'currency' => 'USD',
+        'approved_at' => now(),
+    ]);
+
+    actingAs($learner)
+        ->get(route('dashboard.billing'))
+        ->assertOk()
+        ->assertSee('Total réglé')
+        ->assertSee('Reçus disponibles')
+        ->assertSee('Architecture API Laravel')
+        ->assertSee('Télécharger le reçu')
+        ->assertSee('Une facture au nom d’une entreprise ?');
+
+    Livewire::actingAs($learner)
+        ->test('pages::billing')
+        ->call('setStatusFilter', 'pending')
+        ->assertSet('statusFilter', 'pending')
+        ->call('setStatusFilter', 'all')
+        ->assertSet('statusFilter', 'all')
+        ->assertSee('REC-2026-0042');
+
+    actingAs($learner)
+        ->get(route('payments.invoice', ['type' => 'formation', 'id' => $registration->getKey()]))
+        ->assertOk()
+        ->assertSee('Reçu de paiement')
+        ->assertSee('REC-2026-0042')
+        ->assertSee('MP-990011')
+        ->assertSee('PAYÉ');
+});
+
+it('opens a requested checkout without keeping its launch parameters in the refresh URL', function (): void {
+    $learner = User::factory()->create();
+    $registration = FormationRegistration::factory()->create([
+        'user_id' => $learner->getKey(),
+        'payment_status' => FormationRegistration::PAYMENT_PENDING,
+        'amount' => 75.00,
+    ]);
+
+    Livewire::withQueryParams([
+        'checkout' => 'formation',
+        'record' => (string) $registration->getKey(),
+        'coupon' => 'RWD-MRRMDQ',
+    ])
+        ->actingAs($learner)
+        ->test('pages::billing')
+        ->assertSet('showPaymentModal', true)
+        ->assertSet('checkoutTargetType', 'formation')
+        ->assertSet('couponCode', 'RWD-MRRMDQ')
+        ->assertSee('history.replaceState', false)
+        ->assertSee('searchParams.delete', false);
 });

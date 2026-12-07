@@ -9,6 +9,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Pages\SettingsPage;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use UnitEnum;
 
 class ManageErrorPagesSettings extends SettingsPage
@@ -19,9 +20,11 @@ class ManageErrorPagesSettings extends SettingsPage
 
     protected static ?string $navigationLabel = 'Pages d\'erreur';
 
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedExclamationTriangle;
+
     protected static ?string $title = 'Gestion des pages d\'erreur';
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 7;
 
     /**
      * @return array<string, mixed>

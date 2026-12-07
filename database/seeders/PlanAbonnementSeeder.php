@@ -33,6 +33,29 @@ class PlanAbonnementSeeder extends Seeder
         );
 
         PlanAbonnement::query()->updateOrCreate(
+            ['slug' => 'premium-semestriel'],
+            [
+                'name' => 'Pass Premium Semestriel',
+                'tagline' => 'Accès illimité pendant 6 mois',
+                'description' => 'Profitez de six mois d’accès illimité aux formations, modules, projets et supports GauDev.',
+                'billing_cycle' => PlanAbonnement::CYCLE_SEMIANNUAL,
+                'price' => 174.00,
+                'currency' => 'USD',
+                'discount_percent' => 0,
+                'badge_label' => '6 mois',
+                'features' => [
+                    'Accès complet à toutes les formations actives',
+                    'Déblocage automatique des modules payants',
+                    'Téléchargement des supports PDF officiels',
+                    'Correction des évaluations & certificats vérifiables',
+                ],
+                'is_featured' => false,
+                'is_active' => true,
+                'sort_order' => 2,
+            ],
+        );
+
+        PlanAbonnement::query()->updateOrCreate(
             ['slug' => 'premium-annuel'],
             [
                 'name' => 'Pass Premium Annuel',
@@ -51,7 +74,7 @@ class PlanAbonnementSeeder extends Seeder
                 ],
                 'is_featured' => true,
                 'is_active' => true,
-                'sort_order' => 2,
+                'sort_order' => 3,
             ],
         );
     }

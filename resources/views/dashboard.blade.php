@@ -374,11 +374,8 @@
                                         Str::contains($icon, 'fa-') ||
                                         Str::contains($icon, 'fi-') ||
                                         Str::contains($icon, 'bx-');
-                                    $isSvg = Str::startsWith($icon, '<svg');
                                 @endphp
                                 @if ($isFa) <i class="{{ $icon }} text-2xl text-zinc-700 dark:text-zinc-300"></i>
-                    @elseif ($isSvg)
-                        {!! $icon !!}
                     @else
                         <img src="{{ $icon }}" alt="{{ $skill->name }}" class="max-h-8 max-w-8 object-contain"> @endif
                             </div>

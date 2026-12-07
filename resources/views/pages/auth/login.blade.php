@@ -1,52 +1,61 @@
 <x-layouts::auth :title="__('Se connecter')">
+    <x-slot:heroHeadline>{{ __('Retrouvez votre espace d’apprentissage.') }}</x-slot:heroHeadline>
+    <x-slot:heroDescription>{{ __('Reprenez vos modules exactement là où vous vous êtes arrêté, consultez vos évaluations et suivez vos certificats.') }}</x-slot:heroDescription>
+    <x-slot:heroPoints>
+        <li class="flex items-center gap-3"><flux:icon.check class="size-4 shrink-0 text-emerald-400" /><span>{{ __('Reprise directe sur votre dernier module en cours') }}</span></li>
+        <li class="flex items-center gap-3"><flux:icon.check class="size-4 shrink-0 text-emerald-400" /><span>{{ __('Assistant GauDev intelligent inclus en temps réel') }}</span></li>
+        <li class="flex items-center gap-3"><flux:icon.check class="size-4 shrink-0 text-emerald-400" /><span>{{ __('Notifications, récompenses et certificats vérifiés') }}</span></li>
+    </x-slot:heroPoints>
+
     <div class="flex flex-col gap-6">
-        {{-- En‑tête --}}
-        <div class="text-center">
-            <h1 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+        <div class="space-y-2">
+            <span class="inline-flex size-11 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <flux:icon.arrow-right-end-on-rectangle class="size-5" />
+            </span>
+            <h1 class="text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
                 {{ __('Heureux de vous revoir') }}
             </h1>
-            <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                {{ __('Connectez‑vous pour accéder à votre espace') }}
+            <p class="text-sm leading-6 text-zinc-500 dark:text-zinc-400">
+                {{ __('Connectez-vous avec votre compte pour accéder à votre tableau de bord.') }}
             </p>
         </div>
 
-        <!-- Session Status -->
-        <x-auth-session-status class="text-center" :status="session('status')" />
+        <x-auth-session-status :status="session('status')" />
 
-        {{-- Passkey (si activé) --}}
         <x-passkey-verify />
 
         @php($socialProviders = app(\App\Services\SocialiteService::class)->getEnabledProviders())
         @if ($socialProviders !== [])
-            <div class="space-y-4">
+            <div class="space-y-3">
                 @foreach ($socialProviders as $provider => $configuration)
                     <x-social-provider-button :provider="$provider" />
                 @endforeach
-                <flux:text class="text-center text-xs text-zinc-500 dark:text-zinc-400">{{ __('ou avec votre adresse e-mail') }}</flux:text>
+                <div class="relative flex items-center py-1">
+                    <div class="flex-grow border-t border-zinc-200 dark:border-zinc-800"></div>
+                    <span class="mx-3 shrink-0 text-xs text-zinc-400">{{ __('ou par e-mail') }}</span>
+                    <div class="flex-grow border-t border-zinc-200 dark:border-zinc-800"></div>
+                </div>
             </div>
         @endif
 
         @error('social')
-            <flux:text role="alert" class="text-center text-sm text-red-600 dark:text-red-400">{{ $message }}</flux:text>
+            <flux:text role="alert" class="text-sm text-rose-600 dark:text-rose-400">{{ $message }}</flux:text>
         @enderror
 
-        <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-5">
+        <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-4">
             @csrf
 
-            <!-- Email -->
             <flux:input
                 name="email"
-                :label="__('Adresse email')"
+                :label="__('Adresse e-mail')"
                 :value="old('email')"
                 type="email"
                 required
                 autofocus
                 autocomplete="email"
                 placeholder="vous@exemple.com"
-                class="rounded-xl border-zinc-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
             />
 
-            <!-- Mot de passe -->
             <div class="relative">
                 <flux:input
                     name="password"
@@ -56,31 +65,27 @@
                     autocomplete="current-password"
                     :placeholder="__('Votre mot de passe')"
                     viewable
-                    class="rounded-xl border-zinc-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                 />
 
                 @if (Route::has('password.request'))
-                    <flux:link class="absolute top-0 right-0 text-sm font-medium text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300" :href="route('password.request')" wire:navigate>
+                    <flux:link class="absolute right-0 top-0 text-xs font-semibold text-emerald-700 hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-300" :href="route('password.request')" wire:navigate>
                         {{ __('Mot de passe oublié ?') }}
                     </flux:link>
                 @endif
             </div>
 
-            <!-- Se souvenir de moi -->
-            <flux:checkbox name="remember" :label="__('Se souvenir de moi')" :checked="old('remember')" />
+            <flux:checkbox name="remember" :label="__('Rester connecté sur cet appareil')" :checked="old('remember')" />
 
-            <!-- Bouton de connexion -->
-            <flux:button type="submit" class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 transition">
+            <button type="submit" class="mt-1 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-500 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">
                 {{ __('Se connecter') }}
-            </flux:button>
+            </button>
         </form>
 
-        {{-- Lien vers l'inscription --}}
-        <div class="text-center text-sm text-zinc-500 dark:text-zinc-400">
-            <span>{{ __('Pas encore de compte ?') }}</span>
-            <flux:link :href="route('register')" wire:navigate class="font-semibold text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300 ml-1">
-                {{ __('Créer un compte') }}
+        <p class="text-center text-sm text-zinc-500 dark:text-zinc-400">
+            {{ __('Pas encore de compte ?') }}
+            <flux:link :href="route('register')" wire:navigate class="ml-1 font-semibold text-emerald-700 hover:text-emerald-600 dark:text-emerald-400">
+                {{ __('Créer mon compte') }}
             </flux:link>
-        </div>
+        </p>
     </div>
 </x-layouts::auth>

@@ -37,7 +37,19 @@ class NewsletterSubscribe extends Component
         $this->email = Str::lower(trim($this->email));
         $this->validate();
 
-        $subscribeToNewsletter($this->email, $this->source, $this->origin);
+        $confirmationSent = $subscribeToNewsletter($this->email, $this->source, $this->origin);
+
+        if (! $confirmationSent) {
+            Flux::toast(
+                heading: 'E-mail non envoyé',
+                text: 'Votre demande est enregistrée, mais le courriel de confirmation n’a pas pu être envoyé. Réessayez dans quelques instants.',
+                variant: 'danger',
+                duration: 6500,
+                position: 'top center',
+            );
+
+            return;
+        }
 
         $this->reset('email');
         $this->subscribed = true;
@@ -46,6 +58,8 @@ class NewsletterSubscribe extends Component
             heading: 'Demande prise en compte',
             text: 'Si cette adresse peut être inscrite, un courriel de confirmation sera envoyé.',
             variant: 'success',
+            duration: 5000,
+            position: 'top center',
         );
     }
 

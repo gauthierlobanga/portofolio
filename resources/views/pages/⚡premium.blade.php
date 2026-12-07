@@ -51,7 +51,7 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
     {
         $query = PlanAbonnement::query()->active();
 
-        if (in_array($this->billingCycle, [PlanAbonnement::CYCLE_MONTHLY, PlanAbonnement::CYCLE_YEARLY], true)) {
+        if (in_array($this->billingCycle, [PlanAbonnement::CYCLE_MONTHLY, PlanAbonnement::CYCLE_SEMIANNUAL, PlanAbonnement::CYCLE_YEARLY], true)) {
             $query->where('billing_cycle', $this->billingCycle);
         }
 
@@ -366,7 +366,7 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
 
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div class="inline-flex max-w-full flex-wrap rounded-xl border border-[#cfe3dc] bg-white p-1 dark:border-[#1a332c] dark:bg-[#0c1815]">
-                @foreach (['all' => __('Tous les plans'), \App\Models\PlanAbonnement::CYCLE_MONTHLY => __('Mensuels'), \App\Models\PlanAbonnement::CYCLE_YEARLY => __('Annuels')] as $cycle => $label)
+                @foreach (['all' => __('Tous les plans'), \App\Models\PlanAbonnement::CYCLE_MONTHLY => __('Mensuels'), \App\Models\PlanAbonnement::CYCLE_SEMIANNUAL => __('Semestriels'), \App\Models\PlanAbonnement::CYCLE_YEARLY => __('Annuels')] as $cycle => $label)
                     <button type="button" wire:click="$set('billingCycle', '{{ $cycle }}')"
                         class="rounded-lg px-3.5 py-1.5 text-xs font-medium transition sm:px-4 sm:text-sm {{ $billingCycle === $cycle ? 'bg-emerald-600 text-white' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white' }}">
                         {{ $label }}

@@ -25,13 +25,14 @@
                 @else
                     <a href="#programme" class="hover:text-[#10251d] focus-visible:text-[#10251d] dark:text-zinc-400 dark:hover:text-white dark:focus-visible:text-white">{{ __('L’événement') }}</a>
                     <a href="#reservation" class="hover:text-[#10251d] focus-visible:text-[#10251d] dark:text-zinc-400 dark:hover:text-white dark:focus-visible:text-white">{{ __('Inscription') }}</a>
-                    <button type="button" x-cloak x-data x-on:click="$flux.dark = !$flux.dark"
-                        x-bind:aria-label="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'"
-                        x-bind:title="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'"
-                        class="inline-flex size-11 items-center justify-center rounded-xl border border-[#d7e3dc] bg-white text-[#40594d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/10 dark:bg-[#0c1815] dark:text-zinc-200 dark:focus-visible:ring-emerald-400">
-                        <flux:icon.sun x-show="!$flux.dark" class="size-5" />
-                        <flux:icon.moon x-show="$flux.dark" class="size-5" />
-                    </button>
+                    <flux:tooltip content="{{ __('Changer le thème') }}">
+                        <button type="button" x-cloak x-data x-on:click="$flux.dark = !$flux.dark"
+                            x-bind:aria-label="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'"
+                            class="inline-flex size-11 items-center justify-center rounded-xl border border-[#d7e3dc] bg-white text-[#40594d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/10 dark:bg-[#0c1815] dark:text-zinc-200 dark:focus-visible:ring-emerald-400">
+                            <flux:icon.sun x-show="!$flux.dark" class="size-5" />
+                            <flux:icon.moon x-show="$flux.dark" class="size-5" />
+                        </button>
+                    </flux:tooltip>
                     <a href="#reservation" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-600 px-5 font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#042016] dark:hover:bg-emerald-400">{{ __('Réserver ma place') }}</a>
                 @endif
             </nav>
@@ -42,13 +43,14 @@
                 @if (request()->routeIs('announcements.registration.complete'))
                     <a href="{{ session('announcement-registration-ticket.announcement.url') ?: route('home') }}" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-emerald-600 px-3.5 text-sm font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#042016] dark:hover:bg-emerald-400">{{ __('Voir l’événement') }}</a>
                 @else
-                    <button type="button" x-cloak x-data x-on:click="$flux.dark = !$flux.dark"
-                        x-bind:aria-label="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'"
-                        x-bind:title="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'"
-                        class="inline-flex size-10 items-center justify-center rounded-lg border border-[#d7e3dc] bg-white text-[#40594d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/10 dark:bg-[#0c1815] dark:text-zinc-200 dark:focus-visible:ring-emerald-400">
-                        <flux:icon.sun x-show="!$flux.dark" class="size-4.5" />
-                        <flux:icon.moon x-show="$flux.dark" class="size-4.5" />
-                    </button>
+                    <flux:tooltip content="{{ __('Changer le thème') }}">
+                        <button type="button" x-cloak x-data x-on:click="$flux.dark = !$flux.dark"
+                            x-bind:aria-label="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'"
+                            class="inline-flex size-10 items-center justify-center rounded-lg border border-[#d7e3dc] bg-white text-[#40594d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/10 dark:bg-[#0c1815] dark:text-zinc-200 dark:focus-visible:ring-emerald-400">
+                            <flux:icon.sun x-show="!$flux.dark" class="size-4.5" />
+                            <flux:icon.moon x-show="$flux.dark" class="size-4.5" />
+                        </button>
+                    </flux:tooltip>
                     <a href="#reservation" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-emerald-600 px-3.5 text-sm font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#042016] dark:hover:bg-emerald-400">{{ __('Réserver') }}</a>
                 @endif
             </div>

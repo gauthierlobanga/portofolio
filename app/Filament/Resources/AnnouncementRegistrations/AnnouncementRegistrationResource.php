@@ -21,23 +21,22 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class AnnouncementRegistrationResource extends Resource
 {
-    protected static ?string $model = AnnouncementRegistration::class;
+    protected static ?string $navigationLabel = 'Inscriptions aux annonces';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Announcements;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;
+
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $modelLabel = 'inscription à une annonce';
 
     protected static ?string $pluralModelLabel = 'inscriptions aux annonces';
 
-    protected static ?string $navigationLabel = 'Inscriptions aux annonces';
-
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Content;
-
-    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;
-
-    protected static ?int $navigationSort = 5;
+    protected static ?string $model = AnnouncementRegistration::class;
 
     public static function form(Schema $schema): Schema
     {

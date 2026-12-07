@@ -6,26 +6,24 @@ use App\Models\AnnouncementRegistrationLink;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
 
 class RegistrationLinksRelationManager extends RelationManager
 {
     protected static string $relationship = 'registrationLinks';
 
-    protected static ?string $title = 'Liens d’accès générés';
-
     public function table(Table $table): Table
     {
         return $table
+            ->recordTitleAttribute('id')
             ->columns([
                 TextColumn::make('status')
                     ->label(__('État du lien'))
                     ->state(fn (AnnouncementRegistrationLink $record): string => $record->statusLabel())
                     ->badge()
-                    ->color(fn (string $state): string => match ($state) {
+                    ->color(fn (AnnouncementRegistrationLink $record): string => match ($record->statusLabel()) {
                         'Actif' => 'success',
                         'Expiré' => 'warning',
                         default => 'gray',
@@ -44,47 +42,26 @@ class RegistrationLinksRelationManager extends RelationManager
                     ->placeholder(__('Non utilisé'))
                     ->sortable(),
             ])
-            ->filters([
-                TernaryFilter::make('used_at')
-                    ->label(__('Utilisation'))
-                    ->placeholder(__('Tous les liens'))
-                    ->trueLabel(__('Utilisés'))
-                    ->falseLabel(__('Non utilisés'))
-                    ->queries(
-                        true: fn (Builder $query): Builder => $query->whereNotNull('used_at'),
-                        false: fn (Builder $query): Builder => $query->whereNull('used_at'),
-                        blank: fn (Builder $query): Builder => $query,
-                    ),
-                TernaryFilter::make('expired')
-                    ->label(__('Expiration'))
-                    ->placeholder(__('Tous les états'))
-                    ->trueLabel(__('Expirés'))
-                    ->falseLabel(__('Valides'))
-                    ->queries(
-                        true: fn (Builder $query): Builder => $query->where('expires_at', '<=', now()),
-                        false: fn (Builder $query): Builder => $query->where('expires_at', '>', now()),
-                        blank: fn (Builder $query): Builder => $query,
-                    ),
-            ])
             ->recordActions([
                 Action::make('revoke')
                     ->label(__('Révoquer le lien'))
-                    ->icon('heroicon-o-no-symbol')
+                    ->icon(Heroicon::OutlinedNoSymbol)
                     ->color('danger')
                     ->requiresConfirmation()
                     ->modalHeading(__('Révoquer ce lien d’accès ?'))
                     ->modalDescription(__('Le lien cessera immédiatement de fonctionner.'))
                     ->visible(fn (AnnouncementRegistrationLink $record): bool => $record->canBeRevoked())
                     ->action(function (AnnouncementRegistrationLink $record): void {
-                        $record->update(['expires_at' => now()]);
+                        $record->delete();
 
                         Notification::make()
-                            ->title(__('Lien révoqué.'))
+                            ->title(__('Le lien d’accès a été révoqué.'))
                             ->success()
                             ->send();
                     }),
             ])
             ->defaultSort('created_at', 'desc')
-            ->paginated([10, 25, 50]);
+            ->emptyStateHeading(__('Aucun lien d’inscription'))
+            ->emptyStateDescription(__('Les liens privés générés pour cette annonce apparaîtront ici.'));
     }
 }

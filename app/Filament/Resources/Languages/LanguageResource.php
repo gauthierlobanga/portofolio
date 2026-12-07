@@ -10,15 +10,25 @@ use App\Filament\Resources\Languages\Schemas\LanguageForm;
 use App\Filament\Resources\Languages\Tables\LanguagesTable;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Nnjeim\World\Models\Language;
-use UnitEnum;
 
 class LanguageResource extends Resource
 {
-    protected static ?string $model = Language::class;
+    protected static ?string $navigationLabel = 'Langues';
 
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::World;
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::World;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedLanguage;
+
+    protected static ?int $navigationSort = 4;
+
+    protected static ?string $modelLabel = 'langue';
+
+    protected static ?string $pluralModelLabel = 'langues';
+
+    protected static ?string $model = Language::class;
 
     protected static ?string $recordTitleAttribute = 'name';
 

@@ -26,6 +26,10 @@ final class RegisterForFormation
             throw new FormationRegistrationException('Votre adresse email doit être vérifiée avant l’inscription.');
         }
 
+        if ($user->hasActivePremiumSubscription()) {
+            throw new FormationRegistrationException('Votre abonnement Premium vous donne déjà accès à toutes les formations.');
+        }
+
         return DB::transaction(function () use ($formation, $user, $message, $paymentReference, $details): FormationRegistration {
             $lockedFormation = Formation::query()
                 ->lockForUpdate()
@@ -55,11 +59,10 @@ final class RegisterForFormation
 
             $isFull = $lockedFormation->capacity !== null
                 && $occupiedSeats >= $lockedFormation->capacity;
-            $hasPremiumPass = $user->hasActivePremiumSubscription();
-            $requiresPayment = ! $hasPremiumPass && (float) ($lockedFormation->price ?? 0) > 0;
-            $status = $isFull && ! $hasPremiumPass
+            $requiresPayment = (float) ($lockedFormation->price ?? 0) > 0;
+            $status = $isFull
                 ? FormationRegistration::STATUS_WAITLISTED
-                : ($requiresPayment || (! $hasPremiumPass && $lockedFormation->requires_registration_approval)
+                : ($requiresPayment || $lockedFormation->requires_registration_approval
                     ? FormationRegistration::STATUS_PENDING
                     : FormationRegistration::STATUS_APPROVED);
 
@@ -67,15 +70,13 @@ final class RegisterForFormation
                 'formation_id' => $lockedFormation->getKey(),
                 'user_id' => $user->getKey(),
                 'status' => $status,
-                'payment_status' => $hasPremiumPass
-                    ? FormationRegistration::PAYMENT_PAID
-                    : ($requiresPayment
-                        ? FormationRegistration::PAYMENT_PENDING
-                        : FormationRegistration::PAYMENT_FREE),
-                'amount' => $hasPremiumPass ? 0 : $lockedFormation->price,
+                'payment_status' => $requiresPayment
+                    ? FormationRegistration::PAYMENT_PENDING
+                    : FormationRegistration::PAYMENT_FREE,
+                'amount' => $lockedFormation->price,
                 'currency' => $lockedFormation->currency ?: 'EUR',
-                'payment_method' => $hasPremiumPass ? 'subscription' : null,
-                'payment_provider' => $hasPremiumPass ? 'premium' : null,
+                'payment_method' => null,
+                'payment_provider' => null,
                 'attendance_status' => FormationRegistration::ATTENDANCE_REGISTERED,
                 'terms_accepted_at' => now(),
                 'approved_at' => $status === FormationRegistration::STATUS_APPROVED ? now() : null,
@@ -84,7 +85,7 @@ final class RegisterForFormation
                 'access_expiry_reminded_at' => null,
                 'in_person_session_reminded_at' => null,
                 'message' => trim($message) ?: null,
-                'payment_reference' => $hasPremiumPass ? 'PREMIUM-PASS' : (trim((string) $paymentReference) ?: null),
+                'payment_reference' => trim((string) $paymentReference) ?: null,
                 'registration_details' => $details,
                 'admin_notes' => null,
             ];

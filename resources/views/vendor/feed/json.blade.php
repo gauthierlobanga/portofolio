@@ -37,7 +37,7 @@
                 }
             ],
 @endif
-            "tags": [ {!! implode(',', array_map(fn($c) => '"'.$c.'"', $item->category)) !!} ]
+            "tags": {!! json_encode(array_values($item->category), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}
         }@if(! $loop->last),
 @endif
         @endforeach

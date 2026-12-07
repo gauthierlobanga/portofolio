@@ -9,13 +9,13 @@ return new class extends Migration
     {
         $replacements = [
             'L\'ensemble des éléments composant le Site (textes, photographies, vidéos, logos, marques, etc.) sont la propriété exclusive de GauDev ASBL, sauf mention contraire.' => 'Les contenus du Site sont publiés par GauDev ou leurs auteurs respectifs, sauf mention contraire.',
-            'L\'ensemble des éléments composant le Site (textes, photographies, vidéos, logos, marques, etc.) sont la propriété exclusive de CADERSA ASBL, sauf mention contraire.' => 'Les contenus du Site sont publiés par GauDev ou leurs auteurs respectifs, sauf mention contraire.',
-            'Les photographies utilisées sur le Site sont la propriété de GauDev ASBL ou proviennent de sources libres de droits.' => 'Les crédits des images figurent auprès des contenus concernés ou dans leurs sources.',
-            'Les photographies utilisées sur le Site sont la propriété de CADERSA ASBL ou proviennent de sources libres de droits.' => 'Les crédits des images figurent auprès des contenus concernés ou dans leurs sources.',
+            'L\'ensemble des éléments composant le Site (textes, photographies, vidéos, logos, marques, etc.) sont la propriété exclusive de Gaudev, sauf mention contraire.' => 'Les contenus du Site sont publiés par GauDev ou leurs auteurs respectifs, sauf mention contraire.',
+            'Les photographies utilisées sur le Site sont la propriété de GauDev ou proviennent de sources libres de droits.' => 'Les crédits des images figurent auprès des contenus concernés ou dans leurs sources.',
+            'Les photographies utilisées sur le Site sont la propriété de Gaudev ou proviennent de sources libres de droits.' => 'Les crédits des images figurent auprès des contenus concernés ou dans leurs sources.',
             'CADERSA est une ASBL de droit congolais, régie par la Loi n° 004/2001 du 20 juillet 2001.' => '[Le nom légal, la forme juridique et le pays d’établissement de l’éditeur sont à préciser.]',
             'GauDev est une ASBL de droit congolais, régie par la Loi n° 004/2001 du 20 juillet 2001.' => '[Le nom légal, la forme juridique et le pays d’établissement de l’éditeur sont à préciser.]',
-            'GauDev ASBL' => 'GauDev',
-            'CADERSA ASBL' => 'GauDev',
+            'GauDev' => 'GauDev',
+            'GauDev ' => 'GauDev',
             'Centre d\'Appui au Développement Rural et à la Sécurité Alimentaire' => 'Services de développement web et de formation en informatique',
             'si vous effectuez un don en ligne, nous collectons les informations nécessaires au traitement de la transaction (nom, montant, moyen de paiement). Les données bancaires sont traitées par notre prestataire de paiement sécurisé et ne sont pas conservées par GauDev.' => 'les informations utiles au suivi des demandes de formation et des paiements éventuels sont traitées par les prestataires concernés.',
             'traiter et suivre vos dons, émettre des reçus fiscaux.' => 'suivre les demandes d’inscription, les parcours pédagogiques et les paiements éventuels.',

@@ -25,24 +25,25 @@
         </div>
 
         <div class="flex w-full shrink-0 items-center justify-end gap-2 sm:w-auto">
-            <button
-                type="button"
-                x-data
-                aria-label="{{ __('Changer le thème clair ou sombre') }}"
-                title="{{ __('Changer le thème') }}"
-                x-on:click="$flux.dark = !$flux.dark"
-                class="relative inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[#cfe3dc] bg-white text-[#20362f] transition hover:border-emerald-700 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#1a332c] dark:bg-[#0c1815] dark:text-[#d5e1dc] dark:hover:border-emerald-500 dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400"
-            >
-                <flux:icon.sun x-show="!$flux.dark" class="size-4" />
-                <flux:icon.moon x-show="$flux.dark" class="size-4" />
-            </button>
+            <flux:tooltip content="{{ __('Changer le thème') }}">
+                <button
+                    type="button"
+                    x-data
+                    aria-label="{{ __('Changer le thème clair ou sombre') }}"
+                    x-on:click="$flux.dark = !$flux.dark"
+                    class="relative inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[#cfe3dc] bg-white text-[#20362f] transition hover:border-emerald-700 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#1a332c] dark:bg-[#0c1815] dark:text-[#d5e1dc] dark:hover:border-emerald-500 dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400"
+                >
+                    <flux:icon.sun x-show="!$flux.dark" class="size-4" />
+                    <flux:icon.moon x-show="$flux.dark" class="size-4" />
+                </button>
+            </flux:tooltip>
 
+            <flux:tooltip content="{{ __('Notifications') }}">
             <flux:modal.trigger name="dashboard-notifications">
                 <button
                     type="button"
                     aria-haspopup="dialog"
                     aria-label="Notifications{{ $unreadCount > 0 ? ', '.$unreadCount.' non lue(s)' : '' }}"
-                    title="{{ __('Notifications') }}"
                     class="relative inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[#cfe3dc] bg-white text-[#20362f] transition hover:border-emerald-700 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#1a332c] dark:bg-[#0c1815] dark:text-[#d5e1dc] dark:hover:border-emerald-500 dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400"
                 >
                     <flux:icon.bell class="size-4" />
@@ -53,6 +54,7 @@
                     @endif
                 </button>
             </flux:modal.trigger>
+            </flux:tooltip>
 
             <flux:modal
                 name="dashboard-notifications"
@@ -99,7 +101,7 @@
                                 <span class="relative mt-0.5 grid size-11 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
                                     <flux:icon :name="$notification['icon']" class="size-5" />
                                     @if ($notification['unread'])
-                                        <span class="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#0c1815]" aria-label="{{ __('Non lue') }}"></span>
+                                        <span class="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-white text-emerald-700 ring-2 ring-white dark:bg-[#0c1815] dark:text-emerald-300 dark:ring-[#0c1815]" aria-label="{{ __('Non lue') }}"><flux:icon.envelope class="size-3.5" /></span>
                                     @endif
                                 </span>
                                 <div class="min-w-0 flex-1">

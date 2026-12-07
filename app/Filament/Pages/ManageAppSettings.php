@@ -23,6 +23,10 @@ class ManageAppSettings extends SettingsPage
 
     protected static ?string $navigationLabel = 'Paramètres';
 
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
+
+    protected static ?int $navigationSort = 1;
+
     protected static ?string $title = 'Paramètres de l’application';
 
     protected function mutateFormDataBeforeFill(array $data): array
