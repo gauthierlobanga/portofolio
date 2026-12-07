@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\HasLocalizedContent;
 use App\Support\ExternalUrl;
 use App\Traits\HasComments;
 use Filament\Forms\Components\RichEditor\Models\Concerns\InteractsWithRichContent;
@@ -35,6 +36,7 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
 {
     use HasComments, HasUuids;
     use HasFactory, HasTags, InteractsWithMedia, Searchable, SoftDeletes;
+    use HasLocalizedContent;
     use InteractsWithRichContent;
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\HasLocalizedContent;
 use App\Settings\SettingApp;
 use App\Traits\HasComments;
 use Filament\Forms\Components\RichEditor\Models\Concerns\InteractsWithRichContent;
@@ -28,7 +29,7 @@ use Tiptap\Nodes\Image;
 
 class Project extends Model implements Feedable, HasMedia, HasRichContent, Sitemapable
 {
-    use HasComments, HasFactory, HasTags, HasUuids, InteractsWithMedia, InteractsWithRichContent, Searchable, SoftDeletes;
+    use HasComments, HasFactory, HasLocalizedContent, HasTags, HasUuids, InteractsWithMedia, InteractsWithRichContent, Searchable, SoftDeletes;
 
     public function setUpRichContent(): void
     {

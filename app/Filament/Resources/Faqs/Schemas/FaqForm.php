@@ -2,9 +2,12 @@
 
 namespace App\Filament\Resources\Faqs\Schemas;
 
+use App\Models\LocalizedContentTranslation;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TextColor;
 use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
@@ -19,7 +22,7 @@ class FaqForm
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Contenu de la FAQ')
+                Section::make(__('Contenu de la FAQ'))
                     ->icon('heroicon-o-question-mark-circle')
                     ->schema([
                         TextInput::make('question')
@@ -39,13 +42,65 @@ class FaqForm
                             ->floatingToolbars(self::richEditorFloatingToolbars()),
                     ]),
 
-                Section::make('Paramètres')
+                Section::make(__('Traductions par langue'))
+                    ->description(__('Publiez une traduction après l’avoir relue. Sans traduction publiée, le contenu français reste affiché.'))
+                    ->icon('heroicon-o-language')
+                    ->schema([
+                        Repeater::make('localizedContentTranslations')
+                            ->label(__('Versions traduites'))
+                            ->relationship()
+                            ->defaultItems(0)
+                            ->maxItems(2)
+                            ->schema([
+                                Grid::make(2)
+                                    ->schema([
+                                        Select::make('locale')
+                                            ->label(__('Langue'))
+                                            ->options([
+                                                'fr' => __('Français'),
+                                                'en' => __('Anglais'),
+                                            ])
+                                            ->disableOptionsWhenSelectedInSiblingRepeaterItems()
+                                            ->native(false)
+                                            ->required(),
+                                        Select::make('status')
+                                            ->label(__('Statut de publication'))
+                                            ->options([
+                                                LocalizedContentTranslation::STATUS_DRAFT => __('Brouillon'),
+                                                LocalizedContentTranslation::STATUS_PUBLISHED => __('Publié'),
+                                            ])
+                                            ->default(LocalizedContentTranslation::STATUS_DRAFT)
+                                            ->native(false)
+                                            ->required(),
+                                    ]),
+                                TextInput::make('data.question')
+                                    ->label(__('Question traduite'))
+                                    ->maxLength(255)
+                                    ->columnSpanFull(),
+                                RichEditor::make('data.answer')
+                                    ->label(__('Réponse traduite'))
+                                    ->columnSpanFull()
+                                    ->fileAttachmentsDisk('public')
+                                    ->fileAttachmentsDirectory('faqs')
+                                    ->textColors(self::richEditorTextColors())
+                                    ->toolbarButtons(self::richEditorToolbarButtons())
+                                    ->floatingToolbars(self::richEditorFloatingToolbars()),
+                            ])
+                            ->columns(1)
+                            ->reorderable(false)
+                            ->collapsible()
+                            ->itemLabel(fn (array $state): ?string => isset($state['locale'])
+                                ? strtoupper((string) $state['locale']).' · '.(($state['status'] ?? 'draft') === 'published' ? __('Publié') : __('Brouillon'))
+                                : null),
+                    ]),
+
+                Section::make(__('Paramètres'))
                     ->icon('heroicon-o-cog-6-tooth')
                     ->schema([
                         Grid::make(2)
                             ->schema([
                                 Toggle::make('is_active')
-                                    ->label('Actif')
+                                    ->label(__('Actif'))
                                     ->default(true)
                                     ->onColor('success')
                                     ->offColor('danger'),
@@ -54,13 +109,13 @@ class FaqForm
                                     ->numeric()
                                     ->default(0)
                                     ->minValue(0)
-                                    ->label('Ordre d’affichage'),
+                                    ->label(__('Ordre d’affichage')),
                             ]),
                     ]),
             ]);
     }
 
-    private function richEditorTextColors(): array
+    private static function richEditorTextColors(): array
     {
         return [
             // Nuances de gris modernes (ardoise, gris, zinc)
@@ -92,7 +147,7 @@ class FaqForm
         ];
     }
 
-    private function richEditorToolbarButtons(): array
+    private static function richEditorToolbarButtons(): array
     {
         return [
             ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link'],
@@ -106,7 +161,7 @@ class FaqForm
         ];
     }
 
-    private function richEditorFloatingToolbars(): array
+    private static function richEditorFloatingToolbars(): array
     {
         return [
             'paragraph' => ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link', 'textColor'],

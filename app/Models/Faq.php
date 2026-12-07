@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\HasLocalizedContent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,7 +13,7 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 class Faq extends Model
 {
-    use HasFactory, HasUuids, SoftDeletes;
+    use HasFactory, HasLocalizedContent, HasUuids, SoftDeletes;
 
     protected $fillable = ['question', 'answer', 'is_active', 'sort_order'];
 
@@ -52,7 +53,7 @@ class Faq extends Model
      */
     public function getFormattedQuestionAttribute(): string
     {
-        return ucfirst($this->question);
+        return ucfirst((string) $this->localized('question'));
     }
 
     /**
@@ -60,7 +61,7 @@ class Faq extends Model
      */
     public function getFormattedAnswerAttribute(): string
     {
-        $answer = (string) $this->answer;
+        $answer = (string) $this->localized('answer');
 
         if (preg_match('/<\s*[a-z][^>]*>/i', $answer) === 1) {
             $config = (new HtmlSanitizerConfig)->allowSafeElements();

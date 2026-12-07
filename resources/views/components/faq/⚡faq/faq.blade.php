@@ -118,7 +118,7 @@
                                 aria-controls="contact-faq-answer-{{ $faq->id }}"
                             >
                                 <span class="text-sm font-semibold leading-6 text-zinc-900 transition-colors group-hover:text-emerald-800 dark:text-white dark:group-hover:text-emerald-300 sm:text-base">
-                                    {{ $faq->question }}
+                                    {{ $faq->formatted_question }}
                                 </span>
                                 <span
                                     class="grid size-9 shrink-0 place-items-center rounded-full border border-zinc-200 text-emerald-700 transition-transform duration-300 dark:border-zinc-700 dark:text-emerald-300"

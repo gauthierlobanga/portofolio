@@ -35,6 +35,7 @@ new class extends Component
     {
         $search = trim($this->search);
         $query = Faq::query()
+            ->with('localizedContentTranslations')
             ->active()
             ->ordered();
 

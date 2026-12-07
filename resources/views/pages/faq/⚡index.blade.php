@@ -6,11 +6,10 @@ use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-new #[Title('Questions fréquentes')] #[Layout('layouts::main')] class extends Component
+new #[Layout('layouts::main')] class extends Component
 {
     private const TOPICS = [
         'Présentiel' => ['présentiel', 'session', 'réservation', 'réserver', 'premier jour', 'annuler', 'reporter', 'lieu'],
@@ -50,6 +49,7 @@ new #[Title('Questions fréquentes')] #[Layout('layouts::main')] class extends C
         $search = Str::ascii(mb_strtolower(trim($this->search)));
 
         return Faq::query()
+            ->with('localizedContentTranslations')
             ->active()
             ->ordered()
             ->get()
@@ -62,7 +62,7 @@ new #[Title('Questions fréquentes')] #[Layout('layouts::main')] class extends C
                     return true;
                 }
 
-                $content = Str::ascii(mb_strtolower($faq->question.' '.strip_tags($faq->answer)));
+                $content = Str::ascii(mb_strtolower($faq->formatted_question.' '.strip_tags((string) $faq->localized('answer'))));
 
                 return Str::contains($content, $search);
             })
@@ -79,7 +79,7 @@ new #[Title('Questions fréquentes')] #[Layout('layouts::main')] class extends C
             $counts[$topic] = 0;
         }
 
-        foreach (Faq::query()->active()->ordered()->get(['id', 'question', 'answer']) as $faq) {
+        foreach (Faq::query()->with('localizedContentTranslations')->active()->ordered()->get(['id', 'question', 'answer']) as $faq) {
             $counts['Toutes']++;
             $counts[$this->categoryFor($faq)]++;
         }
@@ -89,7 +89,7 @@ new #[Title('Questions fréquentes')] #[Layout('layouts::main')] class extends C
 
     private function categoryFor(Faq $faq): string
     {
-        $question = Str::ascii(mb_strtolower($faq->question));
+        $question = Str::ascii(mb_strtolower($faq->formatted_question));
 
         foreach (self::TOPICS as $topic => $keywords) {
             foreach ($keywords as $keyword) {
@@ -104,9 +104,10 @@ new #[Title('Questions fréquentes')] #[Layout('layouts::main')] class extends C
 
     public function rendering(View $view): void
     {
-        $view->title('Questions fréquentes');
+        $view->title(__('Questions fréquentes'));
 
         $mainEntities = Faq::query()
+            ->with('localizedContentTranslations')
             ->active()
             ->ordered()
             ->get()
@@ -127,7 +128,7 @@ new #[Title('Questions fréquentes')] #[Layout('layouts::main')] class extends C
             ->all();
 
         $view->layoutData([
-            'seoDescription' => 'Retrouvez les réponses aux questions fréquentes sur les formations, les évaluations, les paiements et votre compte.',
+            'seoDescription' => __('Retrouvez les réponses aux questions fréquentes sur les formations, les évaluations, les paiements et votre compte.'),
             'seoType' => 'website',
             'schema' => $mainEntities === [] ? null : [
                 '@context' => 'https://schema.org',
@@ -153,7 +154,7 @@ new #[Title('Questions fréquentes')] #[Layout('layouts::main')] class extends C
             <div class="max-w-3xl">
                 <p class="inline-flex items-center gap-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400"><span class="h-px w-8 bg-emerald-600 dark:bg-emerald-400" aria-hidden="true"></span>{{ __('Foire aux questions') }}</p>
                 <h1 class="mt-5 text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-zinc-950 dark:text-white sm:text-6xl">{{ __('Les réponses à') }} <span class="text-emerald-600 dark:text-emerald-400">{{ __('vos questions.') }}</span></h1>
-                <p class="mt-5 max-w-2xl text-base leading-8 text-zinc-600 dark:text-[#9aada5] sm:text-lg">Formations, évaluations, paiements, compte&nbsp;: trouvez rapidement des réponses claires aux questions que vous vous posez.</p>
+                <p class="mt-5 max-w-2xl text-base leading-8 text-zinc-600 dark:text-[#9aada5] sm:text-lg">{{ __('Formations, évaluations, paiements, compte : trouvez rapidement des réponses claires aux questions que vous vous posez.') }}</p>
                 <div class="relative mt-7 max-w-2xl">
                     <svg aria-hidden="true" class="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-zinc-400 dark:text-[#8ea39a]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-4-4"/></svg>
                     <input id="faq-search-input" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('Rechercher une question ou un sujet…') }}" autocomplete="off" class="h-14 w-full rounded-2xl border border-zinc-200 bg-zinc-50 pl-12 pr-12 text-sm text-zinc-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-[#23332c] dark:bg-[#0c1712] dark:text-white dark:placeholder:text-[#73867e] sm:text-base" aria-label="{{ __('Rechercher dans la FAQ') }}">
@@ -177,7 +178,7 @@ new #[Title('Questions fréquentes')] #[Layout('layouts::main')] class extends C
             <div class="mt-2 space-y-1">
                 @foreach ($this->topicCounts as $topic => $count)
                     <button type="button" wire:click="selectCategory(@js($topic))" @if ($category === $topic) aria-current="true" @endif class="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition {{ $category === $topic ? 'bg-emerald-50 text-zinc-950 dark:bg-[#11251c] dark:text-white' : 'text-zinc-600 hover:bg-zinc-100 dark:text-[#9aada5] dark:hover:bg-[#111d17]' }}">
-                        <span>{{ $topic }}</span><span class="font-mono text-xs {{ $category === $topic ? 'text-emerald-700 dark:text-emerald-400' : 'text-zinc-400 dark:text-[#71877d]' }}">{{ $count }}</span>
+                        <span>{{ __($topic) }}</span><span class="font-mono text-xs {{ $category === $topic ? 'text-emerald-700 dark:text-emerald-400' : 'text-zinc-400 dark:text-[#71877d]' }}">{{ $count }}</span>
                     </button>
                 @endforeach
             </div>
@@ -204,9 +205,9 @@ new #[Title('Questions fréquentes')] #[Layout('layouts::main')] class extends C
         <section class="min-w-0" aria-labelledby="faq-list-heading" wire:loading.class="opacity-60" wire:target="search,selectCategory">
             <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <p class="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">{{ $category === 'Toutes' ? 'Base de connaissances' : $category }}</p>
-                    <h2 id="faq-list-heading" class="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{{ $search === '' ? 'Toutes les questions' : 'Résultats de recherche' }}</h2>
-                    <p class="mt-2 text-sm text-zinc-500 dark:text-[#8ea39a]">{{ $this->faqs->count() }} {{ $this->faqs->count() === 1 ? 'réponse disponible' : 'réponses disponibles' }}</p>
+                    <p class="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">{{ $category === 'Toutes' ? __('Base de connaissances') : __($category) }}</p>
+                    <h2 id="faq-list-heading" class="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{{ $search === '' ? __('Toutes les questions') : __('Résultats de recherche') }}</h2>
+                    <p class="mt-2 text-sm text-zinc-500 dark:text-[#8ea39a]">{{ $this->faqs->count() }} {{ __($this->faqs->count() === 1 ? 'réponse disponible' : 'réponses disponibles') }}</p>
                 </div>
                 @if ($this->faqs->isNotEmpty())
                     <button type="button" x-data @click="$dispatch('faq-close-all')" class="rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-[#23332c] dark:bg-[#0b1511] dark:text-[#c8d8d0] dark:hover:text-emerald-300">{{ __('Tout replier') }}</button>
@@ -218,7 +219,7 @@ new #[Title('Questions fréquentes')] #[Layout('layouts::main')] class extends C
                     <article wire:key="faq-{{ $faq->getKey() }}" class="py-1">
                         <h3>
                             <button type="button" class="group flex w-full items-center justify-between gap-5 py-5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-inset" @click="open = open === '{{ $faq->getKey() }}' ? null : '{{ $faq->getKey() }}'" :aria-expanded="open === '{{ $faq->getKey() }}' ? 'true' : 'false'" aria-controls="faq-answer-{{ $faq->getKey() }}">
-                                <span class="font-semibold text-zinc-900 transition-colors group-hover:text-emerald-800 dark:text-white dark:group-hover:text-emerald-300 sm:text-lg">{{ $faq->question }}</span>
+                                <span class="font-semibold text-zinc-900 transition-colors group-hover:text-emerald-800 dark:text-white dark:group-hover:text-emerald-300 sm:text-lg">{{ $faq->formatted_question }}</span>
                                 <span class="grid size-9 shrink-0 place-items-center rounded-full border border-zinc-200 text-emerald-700 transition-transform dark:border-zinc-700 dark:text-emerald-300" :class="open === '{{ $faq->getKey() }}' ? 'rotate-180' : ''" aria-hidden="true"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg></span>
                             </button>
                         </h3>

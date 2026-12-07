@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use App\Concerns\Traits\HasTiptapContent;
+use App\Concerns\HasLocalizedContent;
 use App\Traits\HasComments;
 use Carbon\Carbon;
 use Database\Factories\PostFactory;
@@ -64,6 +65,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
     /** @use HasFactory<PostFactory> */
     use HasFactory;
 
+    use HasLocalizedContent;
     use HasTags;
     use HasUuids;
     use InteractsWithMedia;

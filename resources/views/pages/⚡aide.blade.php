@@ -6,15 +6,15 @@ use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Centre d’aide')] #[Layout('layouts::main')] class extends Component
+new #[Layout('layouts::main')] class extends Component
 {
     #[Computed]
     public function faqs(): Collection
     {
         return Faq::query()
+            ->with('localizedContentTranslations')
             ->active()
             ->ordered()
             ->limit(4)
@@ -29,9 +29,9 @@ new #[Title('Centre d’aide')] #[Layout('layouts::main')] class extends Compone
 
     public function rendering(View $view): void
     {
-        $view->title('Centre d’aide');
+        $view->title(__('Centre d’aide'));
         $view->layoutData([
-            'seoDescription' => 'Trouvez un guide, une réponse ou le bon canal pour obtenir de l’aide sur les formations GauDev.',
+            'seoDescription' => __('Trouvez un guide, une réponse ou le bon canal pour obtenir de l’aide sur les formations GauDev.'),
             'seoType' => 'website',
         ]);
     }
@@ -60,7 +60,7 @@ new #[Title('Centre d’aide')] #[Layout('layouts::main')] class extends Compone
                     {{ __('Centre d’aide') }}
                 </p>
                 <h1 class="mt-5 text-balance text-4xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-6xl">
-                    {{ __('Comment pouvons-nous') }} <span class="text-emerald-600 dark:text-emerald-400">vous aider&nbsp;?</span>
+                    {{ __('Comment pouvons-nous') }} <span class="text-emerald-600 dark:text-emerald-400">{{ __('vous aider ?') }}</span>
                 </h1>
                 <p class="mt-5 max-w-2xl text-base leading-8 text-zinc-600 dark:text-[#9aada5] sm:text-lg">
                     {{ __('Consultez nos guides et les réponses aux questions fréquentes, ou contactez notre équipe si vous avez besoin d’aide.') }}
@@ -72,7 +72,7 @@ new #[Title('Centre d’aide')] #[Layout('layouts::main')] class extends Compone
                     <input id="help-search" name="q" type="search" placeholder="{{ __('Rechercher une question ou un sujet…') }}" class="h-12 min-w-0 flex-1 bg-transparent text-sm text-zinc-900 outline-none placeholder:text-zinc-400 dark:text-white dark:placeholder:text-[#73867e] sm:text-base">
                     <button type="submit" class="shrink-0 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500">{{ __('Rechercher') }}</button>
                 </form>
-                <p class="mt-3 text-xs text-zinc-500 dark:text-[#71877d]">{{ $this->faqCount }} {{ $this->faqCount === 1 ? 'réponse disponible' : 'réponses disponibles' }} dans la FAQ</p>
+                <p class="mt-3 text-xs text-zinc-500 dark:text-[#71877d]">{{ $this->faqCount }} {{ __($this->faqCount === 1 ? 'réponse disponible' : 'réponses disponibles') }} {{ __('dans la FAQ') }}</p>
             </div>
         </div>
     </section>
@@ -90,19 +90,19 @@ new #[Title('Centre d’aide')] #[Layout('layouts::main')] class extends Compone
             <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
                     <p class="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">{{ __('Parcourir par sujet') }}</p>
-                    <h2 id="help-topics-title" class="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">De quoi avez-vous besoin&nbsp;?</h2>
+                    <h2 id="help-topics-title" class="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{{ __('De quoi avez-vous besoin ?') }}</h2>
                 </div>
                 <a href="{{ route('faq') }}" wire:navigate class="text-sm font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300">{{ __('Toutes les questions') }} <span aria-hidden="true">→</span></a>
             </div>
 
             @php
                 $topics = [
-                    ['icon' => '↗', 'title' => 'Démarrer', 'description' => 'Créer un compte et trouver ses premiers repères.', 'query' => 'compte'],
-                    ['icon' => '▤', 'title' => 'Formations en ligne', 'description' => 'Inscription, accès aux cours et suivi du parcours.', 'query' => 'formation'],
-                    ['icon' => '⌖', 'title' => 'Sessions en présentiel', 'description' => 'Réservation, lieu et préparation de la session.', 'query' => 'présentiel'],
-                    ['icon' => '✓', 'title' => 'Évaluations', 'description' => 'Quiz, exercices, corrections et attestations.', 'query' => 'évaluation'],
-                    ['icon' => '€', 'title' => 'Paiements et factures', 'description' => 'Règlements, justificatifs et remboursements.', 'query' => 'paiement'],
-                    ['icon' => '◉', 'title' => 'Compte et sécurité', 'description' => 'Connexion, mot de passe et paramètres du compte.', 'query' => 'mot de passe'],
+                    ['icon' => '↗', 'title' => __('Démarrer'), 'description' => __('Créer un compte et trouver ses premiers repères.'), 'query' => 'compte'],
+                    ['icon' => '▤', 'title' => __('Formations en ligne'), 'description' => __('Inscription, accès aux cours et suivi du parcours.'), 'query' => 'formation'],
+                    ['icon' => '⌖', 'title' => __('Sessions en présentiel'), 'description' => __('Réservation, lieu et préparation de la session.'), 'query' => 'présentiel'],
+                    ['icon' => '✓', 'title' => __('Évaluations'), 'description' => __('Quiz, exercices, corrections et attestations.'), 'query' => 'évaluation'],
+                    ['icon' => '€', 'title' => __('Paiements et factures'), 'description' => __('Règlements, justificatifs et remboursements.'), 'query' => 'paiement'],
+                    ['icon' => '◉', 'title' => __('Compte et sécurité'), 'description' => __('Connexion, mot de passe et paramètres du compte.'), 'query' => 'mot de passe'],
                 ];
             @endphp
 
@@ -129,10 +129,10 @@ new #[Title('Centre d’aide')] #[Layout('layouts::main')] class extends Compone
                 </div>
                 <div class="mt-5 divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white dark:divide-[#1d2a25] dark:border-[#1d2a25] dark:bg-[#0b1511]">
                     @forelse ($this->faqs as $faq)
-                        <a wire:key="help-faq-{{ $faq->getKey() }}" href="{{ route('faq', ['q' => $faq->question]) }}" wire:navigate class="group flex items-start justify-between gap-5 p-5 transition hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20">
+                        <a wire:key="help-faq-{{ $faq->getKey() }}" href="{{ route('faq', ['q' => $faq->formatted_question]) }}" wire:navigate class="group flex items-start justify-between gap-5 p-5 transition hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20">
                             <div>
-                                <h3 class="font-semibold text-zinc-900 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">{{ $faq->question }}</h3>
-                                <p class="mt-2 text-sm leading-6 text-zinc-600 dark:text-[#91a69d]">{{ Str::limit(strip_tags($faq->answer), 145) }}</p>
+                                <h3 class="font-semibold text-zinc-900 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">{{ $faq->formatted_question }}</h3>
+                                <p class="mt-2 text-sm leading-6 text-zinc-600 dark:text-[#91a69d]">{{ Str::limit(strip_tags((string) $faq->localized('answer')), 145) }}</p>
                             </div>
                             <span class="mt-1 shrink-0 text-emerald-700 transition-transform group-hover:translate-x-1 dark:text-emerald-400" aria-hidden="true">→</span>
                         </a>
@@ -144,7 +144,7 @@ new #[Title('Centre d’aide')] #[Layout('layouts::main')] class extends Compone
 
             <aside class="h-fit rounded-2xl border border-emerald-800/20 bg-emerald-50 p-6 dark:border-emerald-500/20 dark:bg-[#0c1913]">
                 <span class="grid size-11 place-items-center rounded-xl bg-emerald-100 text-xl text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" aria-hidden="true">?</span>
-                <h2 class="mt-5 text-lg font-semibold">Vous n’avez pas trouvé votre réponse&nbsp;?</h2>
+                <h2 class="mt-5 text-lg font-semibold">{{ __('Vous n’avez pas trouvé votre réponse ?') }}</h2>
                 <p class="mt-2 text-sm leading-6 text-zinc-600 dark:text-[#91a69d]">{{ __('Expliquez-nous votre situation et nous vous aiderons à avancer.') }}</p>
                 <a href="{{ route('support') }}" wire:navigate class="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700">{{ __('Poser une question') }}</a>
                 <a href="{{ route('community') }}" wire:navigate class="mt-4 inline-flex w-full items-center justify-center rounded-xl border border-zinc-300 px-4 py-3 text-sm font-semibold text-zinc-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-[#31443b] dark:text-[#d3e1da] dark:hover:text-emerald-300">{{ __('Rejoindre la communauté') }}</a>

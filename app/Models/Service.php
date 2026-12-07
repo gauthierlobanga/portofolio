@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\HasLocalizedContent;
 use App\Traits\HasComments;
 use Filament\Forms\Components\RichEditor\Models\Concerns\InteractsWithRichContent;
 use Filament\Forms\Components\RichEditor\Models\Contracts\HasRichContent;
@@ -27,6 +28,7 @@ class Service extends Model implements HasMedia, HasRichContent, Sitemapable
 {
     use HasComments, HasUuids;
     use HasFactory;
+    use HasLocalizedContent;
     use HasTags;
     use InteractsWithMedia;
     use InteractsWithRichContent;
