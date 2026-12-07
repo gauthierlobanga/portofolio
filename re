@@ -6,8 +6,6 @@ FORMATION COMPLÈTE SQL — LMD & LCT/LCD sur MySQL 8
 
 **Durée indicative** : 40 à 60 heures de travail effectif (lecture + exercices).
 
----
-
 ## Table des matières
 
 - [Comment utiliser ce document](#comment-utiliser-ce-document)
