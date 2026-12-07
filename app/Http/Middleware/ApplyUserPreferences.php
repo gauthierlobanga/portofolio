@@ -4,10 +4,12 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\ValueObjects\UserPreferences;
+use Carbon\Carbon;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Number;
 use Symfony\Component\HttpFoundation\Response;
 
 class ApplyUserPreferences
@@ -39,6 +41,14 @@ class ApplyUserPreferences
         }
 
         App::setLocale($locale);
+        Carbon::setLocale($locale);
+
+        $country = session('country');
+        $numberLocale = is_string($country) && preg_match('/^[A-Za-z]{2}$/', $country) === 1
+            ? $locale.'_'.strtoupper($country)
+            : $locale;
+
+        Number::useLocale($numberLocale);
 
         return $next($request);
     }
