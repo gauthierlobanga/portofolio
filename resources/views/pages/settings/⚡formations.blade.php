@@ -341,8 +341,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                 </div>
                 <div x-ref="paymentChart" class="flex justify-center min-h-80">
                     @if (!$this->chartData['payments']['hasData'])
-                        <div class="flex items-center justify-center h-full text-sm text-zinc-400">{{ __('Aucune donnée
-                            financière') }}</div>
+                        <div class="flex items-center justify-center h-full text-sm text-zinc-400">{{ __('Aucune donnée financière') }}</div>
                     @endif
                 </div>
             </div>
@@ -379,8 +378,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                 </div>
                 <div x-ref="progressChart" class="min-h-80">
                     @if (!$this->chartData['attendance']['hasData'])
-                        <div class="flex items-center justify-center h-80 text-sm text-zinc-400">{{ __('Aucune donnée de
-                            progression') }}</div>
+                        <div class="flex items-center justify-center h-80 text-sm text-zinc-400">{{ __('Aucune donnée de progression') }}</div>
                     @endif
                 </div>
             </div>
@@ -400,8 +398,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                         class="flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-4 py-1.5 dark:border-zinc-700 dark:bg-zinc-900">
                         <flux:icon.academic-cap class="size-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
                         <span
-                            class="text-xs font-semibold tracking-widest text-zinc-500 uppercase dark:text-zinc-400">{{ __('Progression
-                            pédagogique') }}</span>
+                            class="text-xs font-semibold tracking-widest text-zinc-500 uppercase dark:text-zinc-400">{{ __('Progression pédagogique') }}</span>
                     </div>
                     <div
                         class="h-px flex-1 bg-linear-to-r from-transparent via-zinc-200 to-transparent dark:via-zinc-800">
@@ -430,7 +427,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                                 hollow: { margin: 0, size: '68%' },
                                                 track: { background: isDark ? '#27272a' : '#f4f4f5', strokeWidth: '100%', margin: 0 },
                                                 dataLabels: {
-                                                    name: { show: true, color: isDark ? '#a1a1aa' : '#71717a', fontSize: '13px', offsetY: 28, formatter: () => 'Modules terminés' },
+                                                    name: { show: true, color: isDark ? '#a1a1aa' : '#71717a', fontSize: '13px', offsetY: 28, formatter: () => @js(__('Modules terminés')) },
                                                     value: { show: true, color: isDark ? '#f4f4f5' : '#18181b', fontSize: '36px', fontWeight: 700, offsetY: -14, formatter: v => `${v}%` }
                                                 }
                                             }
@@ -440,7 +437,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                             gradient: { shade: 'dark', type: 'horizontal', gradientToColors: ['#8b5cf6'], stops: [0, 100], colorStops: [{ offset: 0, color: '#6366f1', opacity: 1 }, { offset: 100, color: '#8b5cf6', opacity: 1 }] }
                                         },
                                         stroke: { lineCap: 'round' },
-                                        labels: ['Modules terminés'],
+                                        labels: [@js(__('Modules terminés'))],
                                     };
                                     new window.ApexCharts(this.$refs.radialChart, opts).render();
                                 };
@@ -453,7 +450,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                 <p class="text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Achèvement des modules') }}
                                 </p>
                                 <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                                    {{ $mcd['completedModules'] }}/{{ $mcd['totalModules'] }} modules validés</p>
+                                    {{ __(':completed of :total modules completed', ['completed' => $mcd['completedModules'], 'total' => $mcd['totalModules']]) }}</p>
                             </div>
                             <div
                                 class="flex size-9 items-center justify-center rounded-xl bg-violet-50 dark:bg-violet-950/40">
@@ -551,7 +548,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                     <flux:icon :icon="$item['icon']" class="size-4 shrink-0 {{ $item['text'] }}" />
                                     <div class="min-w-0 flex-1">
                                         <p class="text-xs text-zinc-500 dark:text-zinc-400 truncate">
-                                            {{ $item['label'] }}</p>
+                                            {{ __($item['label']) }}</p>
                                         <div class="mt-1 flex items-center gap-2">
                                             <div
                                                 class="h-1 flex-1 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
@@ -609,8 +606,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                             <div>
                                 <p class="text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Avancement par formation') }}
                                 </p>
-                                <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Modules terminés versus restants par
-                                    cours') }}</p>
+                                <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Modules terminés versus restants par cours') }}</p>
                             </div>
                             <div
                                 class="flex size-9 items-center justify-center rounded-xl bg-violet-50 dark:bg-violet-950/40">

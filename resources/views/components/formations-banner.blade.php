@@ -36,13 +36,12 @@
                     @if (filled($about?->formation_banner_title))
                         {{ $about->formation_banner_title }}
                     @else
-                        Apprenez l’informatique,<br><span class="text-emerald-700 dark:text-emerald-400">{{ __('pas à
-                            pas.') }}</span>
+                        {{ __('Apprenez l’informatique,') }}<br><span class="text-emerald-700 dark:text-emerald-400">{{ __('pas à pas.') }}</span>
                     @endif
                 </h1>
 
                 <p class="mt-6 max-w-2xl text-base leading-8 text-zinc-600 dark:text-zinc-300 sm:text-lg">
-                    {{ $about?->formation_banner_subtitle ?: 'Des parcours structurés, de la théorie à la pratique, pour passer de débutant à développeur autonome.' }}
+                    {{ $about?->formation_banner_subtitle ?: __('Des parcours structurés, de la théorie à la pratique, pour passer de débutant à développeur autonome.') }}
                 </p>
 
                 <div class="mt-8 flex flex-wrap items-center gap-3">
