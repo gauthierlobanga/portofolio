@@ -101,7 +101,7 @@ new class extends Component
         }
 
         try {
-            return Carbon::parse($this->consentUpdatedAt)->locale('fr')->translatedFormat('d M Y · H:i');
+            return Carbon::parse($this->consentUpdatedAt)->translatedFormat('d M Y · H:i');
         } catch (Throwable) {
             return null;
         }

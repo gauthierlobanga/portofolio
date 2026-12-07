@@ -156,7 +156,7 @@ class BuildPortfolioAnalyticsDashboard
             'period' => $period,
             'periodLabel' => self::PERIOD_LABELS[$period],
             'periodOptions' => self::PERIOD_LABELS,
-            'refreshedAt' => $now->locale('fr')->translatedFormat('d M Y · H:i'),
+            'refreshedAt' => $now->translatedFormat('d M Y · H:i'),
             'isGlobalViewer' => $isGlobalViewer,
             'scopeDescription' => $isGlobalViewer
                 ? 'Vue globale des parcours et de la fréquentation consentie de GauDev.'
@@ -296,7 +296,7 @@ class BuildPortfolioAnalyticsDashboard
             $views = (int) ($count?->page_views ?? 0);
             $actions = (int) ($count?->user_actions ?? 0);
             $buckets[] = [
-                'label' => $isHourly ? $bucket->format('H\\h') : $bucket->locale('fr')->translatedFormat('d M'),
+                'label' => $isHourly ? $bucket->format('H\\h') : $bucket->translatedFormat('d M'),
                 'views' => $views,
                 'actions' => $actions,
                 'title' => $bucket->translatedFormat('d M Y').': '.$views.' vues · '.$actions.' actions',

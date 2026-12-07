@@ -135,7 +135,7 @@ new #[Layout('layouts::main')] class extends Component
                                 </div>
                                 <div>
                                     <dt class="text-xs text-zinc-400">{{ __('Date de délivrance') }}</dt>
-                                    <dd class="font-semibold text-white">{{ $cert->issued_at?->locale('fr')->translatedFormat('d F Y') }}</dd>
+                                    <dd class="font-semibold text-white">{{ $cert->issued_at?->translatedFormat('d F Y') }}</dd>
                                 </div>
                                 <div>
                                     <dt class="text-xs text-zinc-400">{{ __('Numéro') }}</dt>
@@ -187,7 +187,7 @@ new #[Layout('layouts::main')] class extends Component
                         </span>
                         <h2 class="text-xl font-bold text-white">{{ __('Cette attestation n’est plus active') }}</h2>
                         <p class="text-sm text-zinc-300">
-                            {{ $cert->revoked_at ? __('Révoquée le :date.', ['date' => $cert->revoked_at->locale('fr')->translatedFormat('d F Y')]) : __('Le dossier associé n’est plus actif.') }}
+                            {{ $cert->revoked_at ? __('Révoquée le :date.', ['date' => $cert->revoked_at->translatedFormat('d F Y')]) : __('Le dossier associé n’est plus actif.') }}
                         </p>
                     </div>
                 @else

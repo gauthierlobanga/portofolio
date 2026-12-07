@@ -200,7 +200,7 @@
                         </div>
                         <flux:tooltip content="{{ $presence->last_seen_at?->format('d/m/Y H:i:s') }}" position="top">
                             <span
-                                class="shrink-0 text-[11px] tabular-nums text-gray-400">{{ $presence->last_seen_at?->locale('fr')->diffForHumans() }}</span>
+                                class="shrink-0 text-[11px] tabular-nums text-gray-400">{{ $presence->last_seen_at?->diffForHumans() }}</span>
                         </flux:tooltip>
                     </article>
                 @empty
@@ -615,7 +615,7 @@
                                 <td class="px-5 py-3.5 text-right text-xs tabular-nums text-gray-500 dark:text-gray-400">
                                     <flux:tooltip content="{{ $recentEvent->created_at?->format('d/m/Y H:i:s') }}"
                                         position="top">
-                                        <span><?= e($recentEvent->created_at?->locale('fr')->diffForHumans()) ?></span>
+                                        <span><?= e($recentEvent->created_at?->diffForHumans()) ?></span>
                                     </flux:tooltip>
                                 </td>
                             </tr>

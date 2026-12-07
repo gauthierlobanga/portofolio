@@ -35,7 +35,7 @@
         ]);
         $applicationHost = parse_url(config('app.url'), PHP_URL_HOST) ?: config('app.name', 'Gaudev');
         $trainerName = $certificate->formation?->user?->name ?: __('Direction GauDev');
-        $issuedFormatted = $certificate->issued_at?->locale('fr')->translatedFormat('d/m/Y') ?: now()->format('d/m/Y');
+        $issuedFormatted = $certificate->issued_at?->translatedFormat('d/m/Y') ?: now()->translatedFormat('d/m/Y');
         $startedFormatted = $certificate->registration?->created_at?->format('d/m/Y') ?: $issuedFormatted;
         $deliveryLabel = $certificate->formation?->delivery_mode_label ?: __('En ligne');
         $durationLabel = $certificate->formation?->duration ?: __('Parcours complet');
@@ -104,7 +104,7 @@
                 class="mb-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200 print:hidden">
                 @if ($certificate->revoked_at)
                     Ce certificat a été révoqué le
-                    {{ $certificate->revoked_at?->locale('fr')->translatedFormat('j F Y') }}.
+                    {{ $certificate->revoked_at?->translatedFormat('j F Y') }}.
                 @else
                     Ce certificat n’est plus valide car l’inscription associée n’est plus active ou son paiement n’est
                     plus confirmé.

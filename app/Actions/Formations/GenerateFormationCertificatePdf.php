@@ -22,7 +22,7 @@ class GenerateFormationCertificatePdf
         $applicationName = trim((string) config('app.name', 'Gaudev')) ?: 'Gaudev';
         $formationTitle = $certificate->formation?->title ?: 'Formation';
         $learnerName = $certificate->user?->name ?: 'Apprenant';
-        $issuedAt = $certificate->issued_at?->locale('fr')->translatedFormat('d F Y') ?: 'Date indisponible';
+        $issuedAt = $certificate->issued_at?->translatedFormat('d F Y') ?: 'Date indisponible';
         $verificationUrl = $this->qrCodeGenerator->verificationUrl($certificate);
         $downloadUrl = $this->qrCodeGenerator->downloadUrl($certificate);
         $isValid = $certificate->isValid();

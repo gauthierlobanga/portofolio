@@ -52,7 +52,7 @@ class CalendarEventPresenter
             'hour' => (int) $start->format('G'),
             'time' => $start->format('H:i'),
             'timeRange' => $start->format('H:i').' – '.$end->format('H:i'),
-            'dateLabel' => $start->locale('fr')->translatedFormat('l j F Y'),
+            'dateLabel' => $start->translatedFormat('l j F Y'),
             'location' => $hasAccess ? $announcement->event_location : null,
             'statusLabel' => $registration ? $this->registrationStatusLabel($registration) : null,
             'actionUrl' => $safeActionUrl ?: ($registration === null ? route('announcements.registration.start', $announcement) : null),
@@ -101,7 +101,7 @@ class CalendarEventPresenter
             'timeRange' => $formation->end_date && ! $formation->end_date->isSameDay($formation->start_date)
                 ? 'Du '.$start->format('d/m').' au '.$end->format('d/m')
                 : '09:00 – 17:00',
-            'dateLabel' => $start->locale('fr')->translatedFormat('l j F Y'),
+            'dateLabel' => $start->translatedFormat('l j F Y'),
             'location' => $formation->location,
             'statusLabel' => __('Parcours inscrit'),
             'actionUrl' => route('formations.show', $formation),

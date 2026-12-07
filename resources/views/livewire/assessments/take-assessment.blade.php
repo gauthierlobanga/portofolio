@@ -8,7 +8,7 @@
         $earnedPoints = $attempt->answers->sum(fn ($answer): float => (float) ($answer->points_awarded ?? 0));
         $availablePoints = $assessment->questions->sum('points');
         $correctAnswers = $attempt->answers->where('is_correct', true)->count();
-        $submittedAt = $attempt->completed_at?->locale('fr')->translatedFormat('d F Y');
+        $submittedAt = $attempt->completed_at?->translatedFormat('d F Y');
         $durationMinutes = $attempt->started_at && $attempt->completed_at
             ? (int) $attempt->completed_at->diffInMinutes($attempt->started_at)
             : null;
