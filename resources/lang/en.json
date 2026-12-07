@@ -8,7 +8,7 @@
     "Sombre": "Dark",
     "Système": "System",
     "Langue de l’interface": "Interface language",
-    "Cette préférence s’applique aux libellés traduits et aux notifications. Le contenu des formations reste dans la langue publiée par le formateur.": "This preference applies to translated interface labels and notifications. Course content remains in the language published by the instructor.",
+    "Cette préférence s’applique aux libellés, aux notifications et aux contenus dont une traduction a été publiée. Si aucune traduction n’est disponible, le contenu d’origine reste affiché.": "This preference applies to interface labels, notifications, and content with a published translation. If no translation is available, the original content remains visible.",
     "Langue": "Language",
     "Passer au contenu principal": "Skip to main content",
     "Enregistrer la langue": "Save language",

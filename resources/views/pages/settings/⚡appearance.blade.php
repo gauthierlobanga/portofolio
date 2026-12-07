@@ -54,7 +54,7 @@ new #[Title('Préférences d’apparence')] class extends Component {
 
     <form wire:submit="saveLanguage" class="mt-4 rounded-xl bg-zinc-50/50 p-4 dark:bg-zinc-900/40 sm:p-5">
         <h2 class="text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Langue de l’interface') }}</h2>
-        <p class="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ __('Cette préférence s’applique aux libellés traduits et aux notifications. Le contenu des formations reste dans la langue publiée par le formateur.') }}</p>
+        <p class="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ __('Cette préférence s’applique aux libellés, aux notifications et aux contenus dont une traduction a été publiée. Si aucune traduction n’est disponible, le contenu d’origine reste affiché.') }}</p>
 
         <label for="language" class="mt-4 block text-sm font-medium text-zinc-800 dark:text-zinc-200">{{ __('Langue') }}</label>
         <select id="language" wire:model="language" class="mt-2 min-h-11 w-full max-w-md rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white">
