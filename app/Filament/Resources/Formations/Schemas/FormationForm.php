@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Formations\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
 use App\Models\Formation;
 use App\Models\FormationCategory;
 use Filament\Forms\Components\ColorPicker;
@@ -104,6 +105,9 @@ class FormationForm
                             ->floatingToolbars(self::richEditorFloatingToolbars()),
 
                     ]),
+
+                LocalizedContentTranslationsSection::make(Formation::class)
+                    ->columnSpanFull(),
 
                 Section::make('Médias')
                     ->description('Image de couverture et galerie.')
@@ -387,7 +391,7 @@ class FormationForm
             ]);
     }
 
-    private function richEditorTextColors(): array
+    private static function richEditorTextColors(): array
     {
         return [
             // Nuances de gris modernes (ardoise, gris, zinc)
@@ -419,7 +423,7 @@ class FormationForm
         ];
     }
 
-    private function richEditorToolbarButtons(): array
+    private static function richEditorToolbarButtons(): array
     {
         return [
             ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link'],
@@ -433,7 +437,7 @@ class FormationForm
         ];
     }
 
-    private function richEditorFloatingToolbars(): array
+    private static function richEditorFloatingToolbars(): array
     {
         return [
             'paragraph' => ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link', 'textColor'],

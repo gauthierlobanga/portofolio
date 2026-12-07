@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Services\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
+use App\Models\Service;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TextColor;
@@ -65,6 +67,8 @@ class ServiceForm
                             ->toolbarButtons(self::richEditorToolbarButtons())
                             ->floatingToolbars(self::richEditorFloatingToolbars()),
                     ]),
+
+                LocalizedContentTranslationsSection::make(Service::class),
 
                 Section::make('Média')
                     ->icon('heroicon-o-photo')
@@ -239,7 +243,7 @@ class ServiceForm
             ]);
     }
 
-    private function richEditorTextColors(): array
+    private static function richEditorTextColors(): array
     {
         return [
             // Nuances de gris modernes (ardoise, gris, zinc)
@@ -271,7 +275,7 @@ class ServiceForm
         ];
     }
 
-    private function richEditorToolbarButtons(): array
+    private static function richEditorToolbarButtons(): array
     {
         return [
             ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link'],
@@ -285,7 +289,7 @@ class ServiceForm
         ];
     }
 
-    private function richEditorFloatingToolbars(): array
+    private static function richEditorFloatingToolbars(): array
     {
         return [
             'paragraph' => ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link', 'textColor'],

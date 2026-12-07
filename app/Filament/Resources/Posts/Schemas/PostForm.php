@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Posts\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
 use App\Models\Post;
 use App\Models\PostCategory;
 use App\Models\User;
@@ -93,11 +94,10 @@ class PostForm
                                             ->label('Extrait')
                                             ->maxLength(500)
                                             ->columnSpanFull()
-                                            ->json()
                                             ->textColors(self::richEditorTextColors())
                                             ->toolbarButtons(self::richEditorToolbarButtons())
                                             ->floatingToolbars(self::richEditorFloatingToolbars())
-
+                                            ->json()
                                             ->helperText('Court résumé du post (optionnel)'),
                                     ]),
 
@@ -351,12 +351,17 @@ class PostForm
                             ]),
 
                     ]),
+
+                LocalizedContentTranslationsSection::make(Post::class)
+                    ->columnSpanFull(),
             ]);
     }
 
-    private function richEditorTextColors(): array
+    private static function richEditorTextColors(): array
     {
         return [
+            ...TextColor::getDefaults(),
+
             // Nuances de gris modernes (ardoise, gris, zinc)
             'slate' => TextColor::make('Ardoise', '#475569', darkColor: '#94a3b8'),
             'gray' => TextColor::make('Gris', '#6b7280', darkColor: '#9ca3af'),
@@ -382,11 +387,10 @@ class PostForm
             'fuchsia' => TextColor::make('Fuchsia', '#d946ef', darkColor: '#e879f9'),
             'pink' => TextColor::make('Rose', '#ec4899', darkColor: '#f472b6'),
             'rose' => TextColor::make('Rose foncé', '#e11d48', darkColor: '#fb7185'),
-            ...TextColor::getDefaults(),
         ];
     }
 
-    private function richEditorToolbarButtons(): array
+    private static function richEditorToolbarButtons(): array
     {
         return [
             ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link'],
@@ -400,7 +404,7 @@ class PostForm
         ];
     }
 
-    private function richEditorFloatingToolbars(): array
+    private static function richEditorFloatingToolbars(): array
     {
         return [
             'paragraph' => ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link', 'textColor'],

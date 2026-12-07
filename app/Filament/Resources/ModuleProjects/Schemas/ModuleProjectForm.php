@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\ModuleProjects\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
+use App\Models\ModuleProject;
 // use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TextColor;
@@ -84,6 +86,8 @@ class ModuleProjectForm
                                     ->fileAttachmentsDirectory('module-projects/descriptions')
                                     ->columnSpanFull(),
 
+                                LocalizedContentTranslationsSection::make(ModuleProject::class),
+
                                 // FileUpload::make('documents')
                                 //     ->label('Documents ressources')
                                 //     ->multiple()
@@ -108,7 +112,7 @@ class ModuleProjectForm
             ]);
     }
 
-    private function richEditorTextColors(): array
+    private static function richEditorTextColors(): array
     {
         return [
             // Nuances de gris modernes (ardoise, gris, zinc)
@@ -140,7 +144,7 @@ class ModuleProjectForm
         ];
     }
 
-    private function richEditorToolbarButtons(): array
+    private static function richEditorToolbarButtons(): array
     {
         return [
             ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link'],
@@ -154,7 +158,7 @@ class ModuleProjectForm
         ];
     }
 
-    private function richEditorFloatingToolbars(): array
+    private static function richEditorFloatingToolbars(): array
     {
         return [
             'paragraph' => ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link', 'textColor'],

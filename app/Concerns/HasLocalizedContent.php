@@ -5,12 +5,22 @@ namespace App\Concerns;
 use App\Models\LocalizedContentTranslation;
 use App\Models\User;
 use App\ValueObjects\UserPreferences;
+use Filament\Forms\Components\RichEditor\RichContentAttribute;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 trait HasLocalizedContent
 {
+    protected static function bootHasLocalizedContent(): void
+    {
+        static::addGlobalScope('localizedContentTranslations', function (Builder $query): void {
+            $query->with('localizedContentTranslations');
+        });
+    }
+
     public function initializeHasLocalizedContent(): void
     {
         $this->makeHidden('localizedContentTranslations');
@@ -47,6 +57,42 @@ trait HasLocalizedContent
         }
 
         return $this->getAttribute($attribute);
+    }
+
+    public function renderLocalizedRichContent(string $attribute): string
+    {
+        if (! method_exists($this, 'getRichContentAttribute')) {
+            return nl2br(e((string) $this->localized($attribute)));
+        }
+
+        $richContentAttribute = $this->getRichContentAttribute($attribute);
+
+        if (! $richContentAttribute instanceof RichContentAttribute) {
+            return nl2br(e((string) $this->localized($attribute)));
+        }
+
+        return $richContentAttribute
+            ->getRenderer()
+            ->content($this->localized($attribute))
+            ->toHtml();
+    }
+
+    public function localizedPlainText(string $attribute, ?int $limit = null): string
+    {
+        if (method_exists($this, 'getRichContentAttribute')
+            && $this->getRichContentAttribute($attribute) instanceof RichContentAttribute) {
+            $text = Str::squish($this->getRichContentAttribute($attribute)
+                ->getRenderer()
+                ->content($this->localized($attribute))
+                ->toText());
+
+            return $limit === null ? $text : Str::limit($text, $limit, '');
+        }
+
+        $value = $this->localized($attribute);
+        $text = is_scalar($value) ? Str::squish(strip_tags((string) $value)) : '';
+
+        return $limit === null ? $text : Str::limit($text, $limit, '');
     }
 
     /**
@@ -105,6 +151,6 @@ trait HasLocalizedContent
     {
         $models = config('localized_content.models', []);
 
-        return $models[static::class] ?? [];
+        return array_keys($models[static::class] ?? []);
     }
 }

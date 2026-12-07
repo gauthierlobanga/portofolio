@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\HasLocalizedContent;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,7 +21,7 @@ use Illuminate\Support\Str;
  */
 class ModuleProject extends Model
 {
-    use HasFactory, HasUuids;
+    use HasFactory, HasLocalizedContent, HasUuids;
 
     protected $fillable = [
         'formation_module_id',

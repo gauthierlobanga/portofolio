@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Projects\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
+use App\Models\Project;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TextColor;
@@ -64,6 +66,8 @@ class ProjectForm
                             ->toolbarButtons(self::richEditorToolbarButtons())
                             ->floatingToolbars(self::richEditorFloatingToolbars()),
                     ]),
+
+                LocalizedContentTranslationsSection::make(Project::class),
 
                 Section::make('Média')
                     ->icon('heroicon-o-photo')
@@ -257,7 +261,7 @@ class ProjectForm
             ]);
     }
 
-    private function richEditorTextColors(): array
+    private static function richEditorTextColors(): array
     {
         return [
             // Nuances de gris modernes (ardoise, gris, zinc)
@@ -289,7 +293,7 @@ class ProjectForm
         ];
     }
 
-    private function richEditorToolbarButtons(): array
+    private static function richEditorToolbarButtons(): array
     {
         return [
             ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link'],
@@ -303,7 +307,7 @@ class ProjectForm
         ];
     }
 
-    private function richEditorFloatingToolbars(): array
+    private static function richEditorFloatingToolbars(): array
     {
         return [
             'paragraph' => ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link', 'textColor'],

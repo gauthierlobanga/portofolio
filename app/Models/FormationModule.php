@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\HasLocalizedContent;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -31,7 +32,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  */
 class FormationModule extends Model implements HasMedia
 {
-    use HasFactory, HasUuids, InteractsWithMedia, Searchable;
+    use HasFactory, HasLocalizedContent, HasUuids, InteractsWithMedia, Searchable;
 
     public const VIDEO_MIME_TYPES = ['video/mp4', 'video/webm', 'video/ogg'];
 

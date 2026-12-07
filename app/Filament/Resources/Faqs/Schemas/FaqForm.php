@@ -2,12 +2,11 @@
 
 namespace App\Filament\Resources\Faqs\Schemas;
 
-use App\Models\LocalizedContentTranslation;
-use Filament\Forms\Components\Repeater;
+use App\Filament\Components\LocalizedContentTranslationsSection;
+use App\Models\Faq;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TextColor;
 use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
@@ -42,57 +41,7 @@ class FaqForm
                             ->floatingToolbars(self::richEditorFloatingToolbars()),
                     ]),
 
-                Section::make(__('Traductions par langue'))
-                    ->description(__('Publiez une traduction après l’avoir relue. Sans traduction publiée, le contenu français reste affiché.'))
-                    ->icon('heroicon-o-language')
-                    ->schema([
-                        Repeater::make('localizedContentTranslations')
-                            ->label(__('Versions traduites'))
-                            ->relationship()
-                            ->defaultItems(0)
-                            ->maxItems(2)
-                            ->schema([
-                                Grid::make(2)
-                                    ->schema([
-                                        Select::make('locale')
-                                            ->label(__('Langue'))
-                                            ->options([
-                                                'fr' => __('Français'),
-                                                'en' => __('Anglais'),
-                                            ])
-                                            ->disableOptionsWhenSelectedInSiblingRepeaterItems()
-                                            ->native(false)
-                                            ->required(),
-                                        Select::make('status')
-                                            ->label(__('Statut de publication'))
-                                            ->options([
-                                                LocalizedContentTranslation::STATUS_DRAFT => __('Brouillon'),
-                                                LocalizedContentTranslation::STATUS_PUBLISHED => __('Publié'),
-                                            ])
-                                            ->default(LocalizedContentTranslation::STATUS_DRAFT)
-                                            ->native(false)
-                                            ->required(),
-                                    ]),
-                                TextInput::make('data.question')
-                                    ->label(__('Question traduite'))
-                                    ->maxLength(255)
-                                    ->columnSpanFull(),
-                                RichEditor::make('data.answer')
-                                    ->label(__('Réponse traduite'))
-                                    ->columnSpanFull()
-                                    ->fileAttachmentsDisk('public')
-                                    ->fileAttachmentsDirectory('faqs')
-                                    ->textColors(self::richEditorTextColors())
-                                    ->toolbarButtons(self::richEditorToolbarButtons())
-                                    ->floatingToolbars(self::richEditorFloatingToolbars()),
-                            ])
-                            ->columns(1)
-                            ->reorderable(false)
-                            ->collapsible()
-                            ->itemLabel(fn (array $state): ?string => isset($state['locale'])
-                                ? strtoupper((string) $state['locale']).' · '.(($state['status'] ?? 'draft') === 'published' ? __('Publié') : __('Brouillon'))
-                                : null),
-                    ]),
+                LocalizedContentTranslationsSection::make(Faq::class),
 
                 Section::make(__('Paramètres'))
                     ->icon('heroicon-o-cog-6-tooth')

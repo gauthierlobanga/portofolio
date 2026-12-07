@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\FormationModules\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
+use App\Models\FormationModule;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TextColor;
 use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
@@ -67,10 +69,12 @@ class FormationModuleForm
                             ->floatingToolbars(self::richEditorFloatingToolbars())
                             ->columnSpanFull(),
                     ]),
+
+                LocalizedContentTranslationsSection::make(FormationModule::class),
             ]);
     }
 
-    private function richEditorTextColors(): array
+    private static function richEditorTextColors(): array
     {
         return [
             // Nuances de gris modernes (ardoise, gris, zinc)
@@ -102,7 +106,7 @@ class FormationModuleForm
         ];
     }
 
-    private function richEditorToolbarButtons(): array
+    private static function richEditorToolbarButtons(): array
     {
         return [
             ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link'],
@@ -116,7 +120,7 @@ class FormationModuleForm
         ];
     }
 
-    private function richEditorFloatingToolbars(): array
+    private static function richEditorFloatingToolbars(): array
     {
         return [
             'paragraph' => ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link', 'textColor'],

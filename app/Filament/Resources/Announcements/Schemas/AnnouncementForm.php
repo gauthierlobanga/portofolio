@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Announcements\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
 use App\Models\Announcement;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
@@ -213,6 +214,8 @@ class AnnouncementForm
                                     ->columnSpanFull(),
                             ]),
                     ]),
+
+                LocalizedContentTranslationsSection::make(Announcement::class),
             ]);
     }
 }
