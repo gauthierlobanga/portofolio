@@ -64,7 +64,7 @@
 
                         <span class="rounded-2xl border border-emerald-400/30 bg-emerald-400/15 px-3.5 py-2 text-right font-mono text-xs font-bold text-emerald-200">
                             @if ($requiresPayment)
-                                {{ number_format((float) $announcement->price, 2, ',', ' ') }} {{ $announcement->currency }}
+                                {{ \Illuminate\Support\Number::currency((float) $announcement->price, $announcement->currency ?: 'USD') }}
                             @else
                                 {{ __('ACCÈS GRATUIT') }}
                             @endif
@@ -209,7 +209,7 @@
                         <div class="min-w-0 rounded-2xl border border-[#dce8e2] bg-[#f7fbf9] px-3.5 py-3 dark:border-white/10 dark:bg-[#08120e]">
                             <dt class="text-[11px] font-medium uppercase tracking-wide text-[#61746a] dark:text-zinc-400">{{ __('Tarif') }}</dt>
                             <dd class="mt-1 break-words text-sm font-semibold text-[#14251d] dark:text-white">
-                                {{ $requiresPayment ? number_format((float) $announcement->price, 2, ',', ' ').' '.$announcement->currency : __('Gratuit') }}
+                                {{ $requiresPayment ? \Illuminate\Support\Number::currency((float) $announcement->price, $announcement->currency ?: 'USD') : __('Gratuit') }}
                             </dd>
                         </div>
                     </dl>
@@ -243,7 +243,14 @@
                                 {{ __('Téléphone ou WhatsApp') }}
                                 <span class="font-normal text-zinc-500">· {{ $remindersOptIn && $reminderChannel !== 'email' ? __('requis pour ce canal') : __('facultatif') }}</span>
                             </flux:label>
-                            <flux:input id="registration-phone" type="tel" wire:model="phone" autocomplete="tel" maxlength="40" placeholder="+243 903 150 020" />
+                            <x-phone-input
+                                number-model="phone"
+                                country-model="phoneCountry"
+                                :number="$phone"
+                                :country="$phoneCountry"
+                                id="registration-phone"
+                                :placeholder="__('Saisir un numéro')"
+                            />
                             <flux:error name="phone" />
                             @if ($remindersOptIn && $reminderChannel !== 'email')
                                 <p class="mt-1 text-xs text-[#61746a] dark:text-zinc-400">{{ __('Format international requis, par exemple +243903150020.') }}</p>

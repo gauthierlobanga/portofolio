@@ -5,6 +5,7 @@
 @source '../../../../vendor/livewire/flux/stubs/resources/views/flux/**/*.blade.php';
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
+@source '../../../../resources/views/components/phone-input.blade.php';
 
 @theme {
     --font-sans: "Albert Sans", ui-sans-serif, system-ui, sans-serif;
@@ -117,18 +118,18 @@
     border-inline-end: 1px solid #18362b;
 }
 
-.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+.dark .fi-sidebar-item.fi-active>.fi-sidebar-item-btn {
     background-color: rgb(0 201 154 / 12%);
 }
 
-.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
-.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon,
-.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-sidebar-item-label {
+.dark .fi-sidebar-item.fi-active>.fi-sidebar-item-btn,
+.dark .fi-sidebar-item.fi-active>.fi-sidebar-item-btn>.fi-icon,
+.dark .fi-sidebar-item.fi-active>.fi-sidebar-item-btn>.fi-sidebar-item-label {
     color: #45e0b4;
 }
 
-.dark .fi-sidebar-item-has-url > .fi-sidebar-item-btn:hover,
-.dark .fi-sidebar-item-has-url > .fi-sidebar-item-btn:focus-visible,
+.dark .fi-sidebar-item-has-url>.fi-sidebar-item-btn:hover,
+.dark .fi-sidebar-item-has-url>.fi-sidebar-item-btn:focus-visible,
 .dark .fi-topbar-item-btn:hover,
 .dark .fi-topbar-item-btn:focus-visible {
     background-color: rgb(0 201 154 / 8%);

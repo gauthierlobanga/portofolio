@@ -4,7 +4,10 @@ namespace App\Filament\Resources\Announcements\Schemas;
 
 use App\Filament\Components\LocalizedContentTranslationsSection;
 use App\Models\Announcement;
+use App\Models\Assessment;
+use App\Models\CompetitionSeason;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -254,6 +257,69 @@ class AnnouncementForm
                                             ->seconds(false)
                                             ->timezone('Europe/Paris'),
 
+                                        Select::make('competition_season_id')
+                                            ->label('Saison')
+                                            ->options(fn (): array => CompetitionSeason::query()->orderByDesc('starts_at')->pluck('title', 'id')->all())
+                                            ->searchable()
+                                            ->nullable(),
+
+                                        Select::make('competition_assessment_id')
+                                            ->label('Épreuve chronométrée')
+                                            ->helperText('Choisissez une évaluation indépendante d’une formation.')
+                                            ->options(fn (): array => Assessment::query()->where('is_active', true)->whereNull('formation_id')->whereNull('formation_module_id')->orderBy('title')->pluck('title', 'id')->all())
+                                            ->searchable()
+                                            ->nullable(),
+
+                                        TextInput::make('competition_question_count')
+                                            ->label('Questions tirées au sort')
+                                            ->numeric()
+                                            ->minValue(1)
+                                            ->maxValue(100)
+                                            ->default(5),
+
+                                        TextInput::make('competition_duration_minutes')
+                                            ->label('Durée de l’épreuve (minutes)')
+                                            ->numeric()
+                                            ->minValue(1)
+                                            ->maxValue(240)
+                                            ->default(30),
+
+                                        TextInput::make('competition_max_participants')
+                                            ->label('Nombre maximal de participants')
+                                            ->numeric()
+                                            ->minValue(1)
+                                            ->nullable(),
+
+                                        TextInput::make('competition_max_laureates')
+                                            ->label('Lauréats maximum')
+                                            ->numeric()
+                                            ->minValue(1)
+                                            ->maxValue(3)
+                                            ->default(3),
+
+                                        TextInput::make('competition_finalist_places')
+                                            ->label('Places finalistes')
+                                            ->helperText('Les participants classés après les lauréats et jusqu’à cette place reçoivent le coupon défini ci-dessous.')
+                                            ->numeric()
+                                            ->minValue(1)
+                                            ->maxValue(25)
+                                            ->rules(['gte:competition_max_laureates'])
+                                            ->default(5),
+
+                                        TextInput::make('competition_finalist_discount_percent')
+                                            ->label('Réduction des finalistes (%)')
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->maxValue(100)
+                                            ->default(0),
+
+                                        TextInput::make('competition_reward_sessions')
+                                            ->label('Séances offertes')
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->maxValue(50)
+                                            ->default(4),
+
                                         Textarea::make('competition_prize')
                                             ->label('Récompense (facultatif)')
                                             ->rows(2)
@@ -264,6 +330,33 @@ class AnnouncementForm
                                             ->label('Critères d’évaluation')
                                             ->rows(2)
                                             ->maxLength(3000),
+
+                                        Repeater::make('competition_rubric')
+                                            ->label('Barème détaillé')
+                                            ->schema([
+                                                TextInput::make('label')->label('Critère')->required()->maxLength(120),
+                                                TextInput::make('max_points')->label('Points')->required()->numeric()->minValue(1)->maxValue(100),
+                                            ])
+                                            ->columns(2)
+                                            ->default([
+                                                ['label' => 'Exactitude fonctionnelle', 'max_points' => 40],
+                                                ['label' => 'Qualité du code', 'max_points' => 30],
+                                                ['label' => 'Efficacité', 'max_points' => 15],
+                                                ['label' => 'Clarté de l’explication', 'max_points' => 15],
+                                            ])
+                                            ->minItems(1)
+                                            ->maxItems(10)
+                                            ->columnSpanFull()
+                                            ->rules([
+                                                function () {
+                                                    return function (string $attribute, mixed $value, \Closure $fail): void {
+                                                        $total = collect($value)->sum(fn (array $criterion): int => (int) ($criterion['max_points'] ?? 0));
+                                                        if ($total !== 100) {
+                                                            $fail('Le total des points du barème doit être égal à 100.');
+                                                        }
+                                                    };
+                                                },
+                                            ]),
 
                                         Textarea::make('competition_rules')
                                             ->label('Règlement et consignes')

@@ -42,6 +42,19 @@ use Illuminate\Validation\Rules\Password;
 use Laravel\Passkeys\Passkeys;
 use Laravel\Pulse\Contracts\Storage as PulseStorage;
 use Laravel\Reverb\ApplicationManager;
+use Spatie\Health\Checks\Checks\BackupsCheck;
+use Spatie\Health\Checks\Checks\CacheCheck;
+use Spatie\Health\Checks\Checks\DatabaseCheck;
+use Spatie\Health\Checks\Checks\DatabaseConnectionCountCheck;
+use Spatie\Health\Checks\Checks\DatabaseTableSizeCheck;
+use Spatie\Health\Checks\Checks\DebugModeCheck;
+use Spatie\Health\Checks\Checks\EnvironmentCheck;
+use Spatie\Health\Checks\Checks\OptimizedAppCheck;
+use Spatie\Health\Checks\Checks\QueueCheck;
+use Spatie\Health\Checks\Checks\ReverbCheck;
+use Spatie\Health\Checks\Checks\ScheduleCheck;
+use Spatie\Health\Checks\Checks\UsedDiskSpaceCheck;
+use Spatie\Health\Facades\Health;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -135,6 +148,21 @@ class AppServiceProvider extends ServiceProvider
                     ->get(),
             ]);
         });
+
+        Health::checks([
+            OptimizedAppCheck::new(),
+            DebugModeCheck::new(),
+            EnvironmentCheck::new(),
+            DatabaseCheck::new(),
+            DatabaseTableSizeCheck::new(),
+            DatabaseConnectionCountCheck::new(),
+            QueueCheck::new(),
+            ReverbCheck::new(),
+            UsedDiskSpaceCheck::new(),
+            ScheduleCheck::new(),
+            CacheCheck::new(),
+            BackupsCheck::new(),
+        ]);
     }
 
     /**

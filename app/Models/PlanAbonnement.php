@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\HasLocalizedContent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PlanAbonnement extends Model
 {
-    use HasFactory, HasUuids, SoftDeletes;
+    use HasFactory, HasLocalizedContent, HasUuids, SoftDeletes;
 
     public const CYCLE_MONTHLY = 'monthly';
 

@@ -305,7 +305,7 @@
                         </div>
                         <div class="min-w-0">
                             <div class="flex items-center justify-between gap-2"><strong
-                                    class="text-lg font-bold text-zinc-950 dark:text-white">{{ (float) ($session->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $session->price, $session->currency ?: 'EUR', locale: 'fr') : 'Gratuit' }}</strong><span
+                                    class="text-lg font-bold text-zinc-950 dark:text-white">{{ (float) ($session->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $session->price, $session->currency ?: 'EUR') : __('Gratuit') }}</strong><span
                                     class="text-xs text-zinc-500 dark:text-zinc-400">{{ $remainingSeats === null ? 'Places ouvertes' : $remainingSeats . ' restantes' }}</span>
                             </div>
                             <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"><span

@@ -25,6 +25,9 @@ class LearningSearch extends Component
 
     public int $unreadCount = 0;
 
+    /** @var array<int, array<string, mixed>> */
+    public array $recentNotifications = [];
+
     public string $context = 'learning';
 
     public function updatedSearch(string $search): void
@@ -46,6 +49,8 @@ class LearningSearch extends Component
         $this->context = in_array($context, ['learning', 'notifications', 'favorites'], true)
             ? $context
             : 'learning';
+
+        $this->refreshNotificationCount();
     }
 
     public function closeResults(): void
@@ -59,6 +64,14 @@ class LearningSearch extends Component
         $this->unreadCount = $user instanceof User
             ? $user->unreadNotifications()->count()
             : 0;
+        $this->recentNotifications = $user instanceof User
+            ? $user->notifications()
+                ->latest()
+                ->limit(6)
+                ->get()
+                ->map(fn (DatabaseNotification $notification): array => $this->formatNotification($notification))
+                ->all()
+            : [];
     }
 
     public function markNotificationAsRead(string $notificationId): void
@@ -78,7 +91,7 @@ class LearningSearch extends Component
         abort_unless($user instanceof User, 401);
 
         $user->unreadNotifications()->update(['read_at' => now()]);
-        $this->unreadCount = 0;
+        $this->refreshNotificationCount();
     }
 
     public function render(): View
@@ -90,19 +103,7 @@ class LearningSearch extends Component
         $courses = collect();
         $modules = collect();
         $notifications = collect();
-        $recentNotifications = $user instanceof User
-            ? $user->notifications()
-                ->latest()
-                ->limit(6)
-                ->get()
-                ->map(fn (DatabaseNotification $notification): array => $this->formatNotification($notification))
-            : collect();
-
-        $this->unreadCount = $user instanceof User
-            ? $user->unreadNotifications()->count()
-            : 0;
-
-        if ($user instanceof User && $this->context === 'notifications' && $this->showResults && mb_strlen($search) >= 1) {
+        if ($user instanceof User && $this->context === 'notifications' && $this->showResults && mb_strlen($search) >= 2) {
             $notifications = $user->notifications()
                 ->latest()
                 ->limit(100)
@@ -148,11 +149,11 @@ class LearningSearch extends Component
                     ];
                 })
                 ->values();
-        } elseif ($user instanceof User && $this->context === 'learning' && $this->showResults && mb_strlen($search) >= 1) {
+        } elseif ($user instanceof User && $this->context === 'learning' && $this->showResults && mb_strlen($search) >= 2) {
             $courses = $this->searchCourses($search, $user, $isTrainer, $canManageAllFormations)
                 ->map(fn (Formation $formation): array => [
-                    'title' => $formation->title,
-                    'detail' => filled($formation->subtitle) ? $formation->subtitle : 'Formation publiée',
+                    'title' => $formation->localized('title'),
+                    'detail' => filled($formation->localized('subtitle')) ? $formation->localized('subtitle') : __('Formation publiée'),
                     'href' => route('formations.show', ['formation' => $formation->slug]),
                     'icon' => 'academic-cap',
                     'type' => 'Formation',
@@ -161,7 +162,7 @@ class LearningSearch extends Component
             $modules = $this->searchModules($search, $user, $isTrainer, $canManageAllFormations)
                 ->filter(fn (FormationModule $module): bool => $module->formation instanceof Formation)
                 ->map(fn (FormationModule $module): array => [
-                    'title' => $module->title,
+                    'title' => $module->localized('title'),
                     'detail' => $module->formation->title,
                     'href' => route('formations.show', [
                         'formation' => $module->formation->slug,
@@ -176,7 +177,7 @@ class LearningSearch extends Component
             'courses' => $courses,
             'modules' => $modules,
             'notifications' => $notifications,
-            'recentNotifications' => $recentNotifications,
+            'recentNotifications' => $this->recentNotifications,
             'searchTerm' => $search,
             'searchContext' => $this->context,
             'searchPlaceholder' => match ($this->context) {

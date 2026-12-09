@@ -3,8 +3,20 @@
     "name": "laravel/livewire-starter-kit",
     "type": "project",
     "description": "The official Laravel starter kit for Livewire.",
-    "keywords": ["laravel", "framework"],
+    "keywords": [
+        "laravel",
+        "framework"
+    ],
     "license": "MIT",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "packages/gaudev/filament-phone-input",
+            "options": {
+                "symlink": false
+            }
+        }
+    ],
     "require": {
         "php": "^8.3",
         "aureuserp/progress-stepper": "^1.0",
@@ -14,6 +26,7 @@
         "endroid/qr-code": "5.1",
         "fakerphp/faker": "^1.24",
         "filament/filament": "~5.0",
+        "gaudev/filament-phone-input": "^1.0",
         "filament/spatie-laravel-media-library-plugin": "~5.0",
         "filament/spatie-laravel-settings-plugin": "~5.0",
         "filament/spatie-laravel-tags-plugin": "~5.0",
@@ -32,9 +45,10 @@
         "livewire/livewire": "^4.1",
         "livewire/volt": "^1.10",
         "mallardduck/blade-lucide-icons": "^1.26",
-        "nnjeim/world": "^1.1",
+        "nnjeim/world": "^2.0",
         "php-ffmpeg/php-ffmpeg": "^1.4",
         "propaganistas/laravel-phone": "*",
+        "shuvroroy/filament-spatie-laravel-health": "^3.5",
         "spatie/laravel-data": "^4.23",
         "spatie/laravel-feed": "^4.5",
         "spatie/laravel-sitemap": "^8.2",

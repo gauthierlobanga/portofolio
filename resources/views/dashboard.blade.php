@@ -377,7 +377,7 @@
                                 @endphp
                                 @if ($isFa) <i class="{{ $icon }} text-2xl text-zinc-700 dark:text-zinc-300"></i>
                     @else
-                        <img src="{{ $icon }}" alt="{{ $skill->name }}" class="max-h-8 max-w-8 object-contain"> @endif
+                        <img src="{{ $icon }}" alt="{{ $skill->localized('name') }}" class="max-h-8 max-w-8 object-contain"> @endif
                             </div>
                         @else
                             <div
@@ -391,7 +391,7 @@
                         @endif
                         {{-- Nom de la compétence : masqué sur mobile, affiché à partir de sm --}}
                         <span class="hidden sm:inline truncate text-sm font-medium text-zinc-900 dark:text-white">
-                            {{ $skill->name }}
+                            {{ $skill->localized('name') }}
                         </span>
                     </div>
                 @empty

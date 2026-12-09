@@ -45,11 +45,24 @@ class Announcement extends Model
         'competition_prize',
         'competition_judging_criteria',
         'competition_show_leaderboard',
+        'competition_season_id',
+        'competition_assessment_id',
+        'competition_rubric',
+        'competition_question_count',
+        'competition_duration_minutes',
+        'competition_max_participants',
+        'competition_max_laureates',
+        'competition_finalist_places',
+        'competition_finalist_discount_percent',
+        'competition_reward_sessions',
+        'competition_results_published_at',
+        'competition_reward_claim_deadline',
         'requires_paid_registration',
         'price',
         'currency',
         'payment_instructions',
         'formation_id',
+        'created_by',
         'title',
         'message',
         'action_url',
@@ -69,6 +82,16 @@ class Announcement extends Model
             'event_ends_at' => 'datetime',
             'competition_registration_deadline' => 'datetime',
             'competition_submission_deadline' => 'datetime',
+            'competition_rubric' => 'array',
+            'competition_question_count' => 'integer',
+            'competition_duration_minutes' => 'integer',
+            'competition_max_participants' => 'integer',
+            'competition_max_laureates' => 'integer',
+            'competition_finalist_places' => 'integer',
+            'competition_finalist_discount_percent' => 'integer',
+            'competition_reward_sessions' => 'integer',
+            'competition_results_published_at' => 'datetime',
+            'competition_reward_claim_deadline' => 'datetime',
             'notifications_dispatched_at' => 'datetime',
             'is_active' => 'boolean',
             'requires_paid_registration' => 'boolean',
@@ -106,6 +129,11 @@ class Announcement extends Model
         return $this->event_type === 'competition';
     }
 
+    public function isPaidEvent(): bool
+    {
+        return $this->requires_paid_registration || (float) ($this->price ?? 0) > 0;
+    }
+
     public static function eventFormats(): array
     {
         return [
@@ -118,6 +146,26 @@ class Announcement extends Model
     public function formation(): BelongsTo
     {
         return $this->belongsTo(Formation::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function competitionSeason(): BelongsTo
+    {
+        return $this->belongsTo(CompetitionSeason::class, 'competition_season_id');
+    }
+
+    public function competitionAssessment(): BelongsTo
+    {
+        return $this->belongsTo(Assessment::class, 'competition_assessment_id');
+    }
+
+    public function rewardClaims(): HasMany
+    {
+        return $this->hasMany(CompetitionRewardClaim::class);
     }
 
     public function registrations(): HasMany

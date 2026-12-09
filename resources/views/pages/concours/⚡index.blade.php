@@ -153,7 +153,7 @@ new #[Title('Concours de programmation | GauDev')] #[Layout('layouts::main')] cl
                             @if ($competition->price === null || (float) $competition->price === 0.0)
                                 <span class="rounded-full border border-emerald-600/20 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-400/20 dark:text-emerald-300">{{ __('Gratuit') }}</span>
                             @else
-                                <span class="rounded-full border border-[#dce9e4] px-2.5 py-1 text-xs font-semibold text-[#597068] dark:border-[#243b34] dark:text-[#a4b9b1]">{{ number_format((float) $competition->price, 2, ',', ' ') }} {{ $competition->currency }}</span>
+                                <span class="rounded-full border border-[#dce9e4] px-2.5 py-1 text-xs font-semibold text-[#597068] dark:border-[#243b34] dark:text-[#a4b9b1]">{{ \Illuminate\Support\Number::currency((float) $competition->price, $competition->currency ?: 'USD') }}</span>
                             @endif
                         </div>
 

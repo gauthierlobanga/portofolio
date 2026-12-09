@@ -856,7 +856,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                     <p class="text-xs font-semibold {{ $paymentConfig['class'] }}">
                                         {{ $paymentConfig['label'] }}
                                         @if ($registration->amount && $registration->payment_status !== 'free')
-                                            · {{ number_format((float) $registration->amount, 0, ',', ' ') }}
+                                            · {{ \Illuminate\Support\Number::currency((float) $registration->amount, $registration->currency ?: 'EUR') }}
                                             {{ $registration->currency }}
                                         @endif
                                     </p>

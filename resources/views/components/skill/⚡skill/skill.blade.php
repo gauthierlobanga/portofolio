@@ -72,7 +72,7 @@
                             <li>
                                 <div class="mb-2 flex items-center justify-between gap-3">
                                     <span class="truncate text-sm font-medium text-zinc-700 dark:text-zinc-200">
-                                        {{ $skill->name }}
+                                        {{ $skill->localized('name') }}
                                     </span>
                                     <span class="shrink-0 font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
                                         {{ $level }}%
@@ -81,7 +81,7 @@
                                 <div
                                     class="h-1.5 overflow-hidden rounded-full bg-emerald-950/5 dark:bg-white/10"
                                     role="meter"
-                                    aria-label="Niveau {{ $skill->name }}"
+                                    aria-label="{{ __('Niveau :skill', ['skill' => $skill->localized('name')]) }}"
                                     aria-valuemin="0"
                                     aria-valuemax="100"
                                     aria-valuenow="{{ $level }}"

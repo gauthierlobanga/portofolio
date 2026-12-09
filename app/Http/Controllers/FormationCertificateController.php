@@ -66,7 +66,7 @@ class FormationCertificateController extends Controller
 
             return [
                 'number' => str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT),
-                'title' => $module->title,
+                'title' => $module->localized('title'),
                 'evaluation' => $evalLabel,
                 'score' => $moduleScore,
                 'passing_score' => $assessments->isNotEmpty() ? round((float) $assessments->avg('passing_score'), 0) : 70,

@@ -38,6 +38,11 @@
 
 select:not([multiple]) {
     appearance: none;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    min-height: 2.75rem;
     border: 1px solid var(--app-control-border);
     border-radius: 0.75rem;
     background-color: var(--app-control-background);
@@ -47,7 +52,9 @@ select:not([multiple]) {
     background-size: 1rem;
     padding-right: 2.75rem;
     color: var(--app-control-text);
+    font-size: clamp(0.8125rem, 2.4vw, 0.9375rem);
     font-family: inherit;
+    text-overflow: ellipsis;
     transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
 }
 
@@ -1493,27 +1500,6 @@ html:has(body.announcement-registration)::view-transition-new(*) {
     color: #34d399;
 }
 
-body.dashboard-chart-reveal-ready [data-dashboard-chart-card] {
-    opacity: 0;
-    transform: translate3d(0, 18px, 0);
-    transition:
-        opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
-        transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-body.dashboard-chart-reveal-ready [data-dashboard-chart-card].is-chart-visible {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    body.dashboard-chart-reveal-ready [data-dashboard-chart-card] {
-        opacity: 1;
-        transform: none;
-        transition: none;
-    }
-}
-
 [data-flux-modal] > dialog[data-modal="dashboard-notifications"] {
     opacity: 0;
     transform: scale(1) var(--flux-flyout-translate, var(--fx-flyout-translate, translateX(50px)));
@@ -1853,12 +1839,200 @@ body.site-theme :is(
     padding-inline-start: 1.25rem;
 }
 
+/* Rich editor code uses typography, not the global inline badge treatment. */
+.fi-prose pre,
+.prose pre,
+.fi-fo-rich-editor-content .tiptap pre {
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e5e0e9;
+    border-radius: 0.875rem;
+    background: #f7f5fa;
+    color: #302c35;
+    padding: 1rem 1.125rem;
+    font-size: 0.875rem;
+    line-height: 1.75;
+    white-space: pre;
+}
+
+.dark .fi-prose pre,
+.dark .prose pre,
+.dark .fi-fo-rich-editor-content .tiptap pre {
+    border-color: #403842;
+    background: #23262e;
+    color: #d5ced9;
+}
+
+.fi-prose pre code,
+.prose pre code,
+.fi-fo-rich-editor-content .tiptap pre code {
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+    font-weight: 400;
+    white-space: inherit;
+}
+
+/* Andromeda-inspired syntax colors for Highlight.js output. */
+:is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-comment, .hljs-quote, .hljs-doctag) {
+    color: #76717c;
+    font-style: italic;
+}
+
+:is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-section) {
+    color: #8f29aa;
+    font-weight: 600;
+}
+
+:is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-string, .hljs-attr, .hljs-template-tag, .hljs-template-variable, .hljs-addition) {
+    color: #39752a;
+}
+
+:is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-number, .hljs-symbol, .hljs-bullet, .hljs-regexp) {
+    color: #9b5a00;
+}
+
+:is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-title, .hljs-function, .hljs-built_in, .hljs-type) {
+    color: #826200;
+}
+
+:is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-selector-class, .hljs-selector-id, .hljs-selector-pseudo, .hljs-variable, .hljs-template-variable, .hljs-params) {
+    color: #007a6c;
+}
+
+:is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-tag, .hljs-name, .hljs-meta, .hljs-deletion) {
+    color: #c7185f;
+}
+
+:is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-attribute, .hljs-property, .hljs-params) {
+    color: #bd3829;
+}
+
+:is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-link) {
+    color: #386fae;
+    text-decoration: underline;
+}
+
+:is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-emphasis) {
+    font-style: italic;
+}
+
+:is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-strong) {
+    font-weight: 700;
+}
+
+.dark :is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-comment, .hljs-quote, .hljs-doctag) {
+    color: #a0a1a7;
+}
+
+.dark :is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-section) {
+    color: #c74ded;
+}
+
+.dark :is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-string, .hljs-attr, .hljs-template-tag, .hljs-template-variable, .hljs-addition) {
+    color: #96e072;
+}
+
+.dark :is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-number, .hljs-symbol, .hljs-bullet, .hljs-regexp) {
+    color: #f39c12;
+}
+
+.dark :is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-title, .hljs-function, .hljs-built_in, .hljs-type) {
+    color: #ffe66d;
+}
+
+.dark :is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-selector-class, .hljs-selector-id, .hljs-selector-pseudo, .hljs-variable, .hljs-template-variable, .hljs-params) {
+    color: #00e8c6;
+}
+
+.dark :is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-tag, .hljs-name, .hljs-meta, .hljs-deletion) {
+    color: #f92672;
+}
+
+.dark :is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-attribute, .hljs-property) {
+    color: #ee5d43;
+}
+
+.dark :is(.fi-prose, .prose, .fi-fo-rich-editor-content .tiptap) pre :is(.hljs-link) {
+    color: #7cb7ff;
+}
+
+.fi-prose code:not(pre code),
+.prose code:not(pre code),
+.fi-fo-rich-editor-content .tiptap code:not(pre code) {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--color-emerald-700);
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    font-weight: 500;
+}
+
+.fi-prose code::before,
+.fi-prose code::after,
+.prose code::before,
+.prose code::after,
+.fi-fo-rich-editor-content .tiptap code::before,
+.fi-fo-rich-editor-content .tiptap code::after {
+    content: none;
+}
+
+.dark .fi-prose code:not(pre code),
+.dark .prose code:not(pre code),
+.dark .fi-fo-rich-editor-content .tiptap code:not(pre code) {
+    background: transparent;
+    color: var(--color-emerald-300);
+}
+
 .question-rich-content pre {
     overflow-x: auto;
     border-radius: 0.75rem;
-    background: #1f2937;
+    border: 1px solid #e5e0e9;
+    background: #f7f5fa;
+    color: #302c35;
     padding: 0.875rem 1rem;
-    color: #f3f4f6;
+}
+
+.dark .question-rich-content pre {
+    border-color: #403842;
+    background: #23262e;
+    color: #d5ced9;
+}
+
+.question-rich-content pre code {
+    display: block;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    color: inherit;
+    font-size: inherit;
+    font-weight: 400;
+    white-space: inherit;
+}
+
+.question-rich-content code:not(pre code) {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent !important;
+    color: #047857;
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    font-weight: 500;
+}
+
+.dark .question-rich-content code:not(pre code) {
+    background: transparent !important;
+    color: #6ee7b7;
 }
 
 .dark .question-rich-editor__field {
@@ -1894,4 +2068,30 @@ body.site-theme :is(
 
 .dark .question-rich-editor__field .fi-fo-rich-editor-content {
     color: #d8e6e0;
+}
+
+.competition-interface :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #047857;
+    outline-offset: 3px;
+}
+
+.dark .competition-interface :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline-color: #34d399;
+}
+
+.competition-interface :is(button, [role="button"]) {
+    min-height: 2.75rem;
+    touch-action: manipulation;
+}
+
+@media (pointer: coarse) {
+    :is(button, [role="button"], select, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea) {
+        min-height: 2.75rem;
+        touch-action: manipulation;
+    }
+
+    :is(input[type="checkbox"], input[type="radio"]) {
+        min-height: 1.25rem;
+        min-width: 1.25rem;
+    }
 }

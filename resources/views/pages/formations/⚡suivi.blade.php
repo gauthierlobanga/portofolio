@@ -10,9 +10,12 @@ use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class extends Component
 {
+    use WithPagination;
+
     /** @return array<string, mixed> */
     public function with(): array
     {
@@ -39,6 +42,23 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
 
         $accessibleRegistrations = $registrations->filter(fn (FormationRegistration $registration): bool => $registration->hasActiveAccess() && $registration->formation !== null
         )->values();
+        $completedRegistrations = $registrations->filter(function (FormationRegistration $registration): bool {
+            $formation = $registration->formation;
+            if ($formation === null) {
+                return false;
+            }
+
+            $certificate = $registration->certificate;
+            $hasPublishedCertificate = $certificate?->published_at !== null && $certificate?->revoked_at === null;
+            $moduleCount = (int) ($formation->active_modules_count ?? 0);
+            $completedModuleCount = (int) ($formation->completed_modules_count ?? 0);
+            $hasCompletedCourse = $registration->status === FormationRegistration::STATUS_APPROVED
+                && $registration->hasEligiblePayment()
+                && $moduleCount > 0
+                && $completedModuleCount >= $moduleCount;
+
+            return $hasPublishedCertificate || $hasCompletedCourse;
+        })->values();
         $formationIds = $accessibleRegistrations->pluck('formation_id')->all();
         $totalModules = (int) $accessibleRegistrations->sum(fn (FormationRegistration $registration): int => (int) ($registration->formation?->active_modules_count ?? 0)
         );
@@ -65,15 +85,44 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
             ->groupBy(fn (UserModuleProgress $progress): string => $progress->updated_at->toDateString());
         $weekDays = collect(range(0, 6))->map(fn (int $day): CarbonImmutable => $activityStart->addDays($day));
 
-        $gradedAttempts = UserAssessmentAttempt::query()
-            ->with('assessment:id,type')
+        $gradedAttemptsQuery = UserAssessmentAttempt::query()
             ->where('user_id', $user->id)
-            ->where('status', 'graded')
-            ->get(['id', 'assessment_id', 'score', 'passed']);
-        $scoreByType = $gradedAttempts
-            ->filter(fn (UserAssessmentAttempt $attempt): bool => $attempt->assessment !== null)
-            ->groupBy(fn (UserAssessmentAttempt $attempt): string => $attempt->assessment->type)
-            ->map(fn ($attempts): float => round((float) $attempts->avg('score')));
+            ->where('status', 'graded');
+        $assessmentMetrics = (clone $gradedAttemptsQuery)
+            ->selectRaw('COUNT(*) as attempts_count, SUM(CASE WHEN passed = 1 THEN 1 ELSE 0 END) as passed_count, AVG(score) as average_score')
+            ->first();
+        $scoreByType = UserAssessmentAttempt::query()
+            ->join('assessments', 'assessments.id', '=', 'user_assessment_attempts.assessment_id')
+            ->where('user_assessment_attempts.user_id', $user->id)
+            ->where('user_assessment_attempts.status', 'graded')
+            ->whereNull('user_assessment_attempts.competition_announcement_id')
+            ->where(function (Builder $assessments): void {
+                $assessments->whereNotNull('assessments.formation_id')
+                    ->orWhereNotNull('assessments.formation_module_id');
+            })
+            ->selectRaw('assessments.type as type, AVG(user_assessment_attempts.score) as average_score')
+            ->groupBy('assessments.type')
+            ->get()
+            ->pluck('average_score', 'type')
+            ->map(fn (mixed $average): float => round((float) $average));
+        $assessmentHistory = UserAssessmentAttempt::query()
+            ->with(['assessment.module.formation', 'assessment.formation'])
+            ->where('user_id', $user->id)
+            ->whereIn('status', ['started', 'completed', 'graded'])
+            ->whereNull('competition_announcement_id')
+            ->whereHas('assessment', fn (Builder $assessments): Builder => $assessments
+                ->where(fn (Builder $formationAssessments): Builder => $formationAssessments
+                    ->whereNotNull('formation_id')
+                    ->orWhereNotNull('formation_module_id')))
+            ->latest('started_at')
+            ->simplePaginate(10, ['id', 'assessment_id', 'status', 'score', 'passed', 'started_at', 'completed_at'], 'assessment-history-page');
+        $moduleHistory = UserModuleProgress::query()
+            ->with(['module.formation'])
+            ->where('user_id', $user->id)
+            ->whereIn('status', ['completed', 'failed'])
+            ->whereHas('module')
+            ->latest('completed_at')
+            ->simplePaginate(10, ['id', 'formation_module_id', 'status', 'score', 'completed_at', 'updated_at'], 'module-history-page');
         $courseProgress = $accessibleRegistrations->map(function (FormationRegistration $registration): array {
             $formation = $registration->formation;
             $moduleCount = (int) ($formation?->active_modules_count ?? 0);
@@ -95,12 +144,13 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
         return [
             'registrations' => $registrations,
             'accessibleRegistrations' => $accessibleRegistrations,
+            'completedRegistrations' => $completedRegistrations,
+            'assessmentHistory' => $assessmentHistory,
+            'moduleHistory' => $moduleHistory,
             'notifications' => $user->unreadNotifications()->latest()->limit(4)->get(),
             'stats' => [
                 'courses' => $accessibleRegistrations->count(),
-                'completedCourses' => $accessibleRegistrations->filter(fn (FormationRegistration $registration): bool => (int) ($registration->formation?->active_modules_count ?? 0) > 0
-                    && (int) ($registration->formation?->completed_modules_count ?? 0) >= (int) $registration->formation->active_modules_count
-                )->count(),
+                'completedCourses' => $completedRegistrations->count(),
                 'pendingRegistrations' => $registrations->filter(fn (FormationRegistration $registration): bool => in_array($registration->status, [FormationRegistration::STATUS_PENDING, FormationRegistration::STATUS_WAITLISTED], true)
                     || ($registration->status === FormationRegistration::STATUS_APPROVED && $registration->payment_status === FormationRegistration::PAYMENT_PENDING)
                 )->count(),
@@ -108,11 +158,11 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
                 'completedModules' => $completedModules,
                 'inProgressModules' => $inProgressModules,
                 'moduleCompletion' => $totalModules > 0 ? (int) round(($completedModules / $totalModules) * 100) : 0,
-                'assessmentAverage' => $gradedAttempts->isNotEmpty() ? (int) round((float) $gradedAttempts->avg('score')) : 0,
-                'gradedAssessments' => $gradedAttempts->count(),
-                'passedAssessments' => $gradedAttempts->where('passed', true)->count(),
+                'assessmentAverage' => (int) round((float) ($assessmentMetrics?->average_score ?? 0)),
+                'gradedAssessments' => (int) ($assessmentMetrics?->attempts_count ?? 0),
+                'passedAssessments' => (int) ($assessmentMetrics?->passed_count ?? 0),
                 'unreadNotifications' => $unreadNotifications,
-                'certificateCount' => $accessibleRegistrations->filter(fn (FormationRegistration $registration): bool => $registration->certificate !== null)->count(),
+                'certificateCount' => $completedRegistrations->filter(fn (FormationRegistration $registration): bool => $registration->certificate?->published_at !== null && $registration->certificate?->revoked_at === null)->count(),
             ],
             'lastProgress' => $lastProgress,
             'moduleScoreAverages' => $moduleScoreAverages,
@@ -168,7 +218,7 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
                 </div>
                 <div class="flex items-center gap-3 border-t border-zinc-200/80 px-6 py-4 sm:border-s sm:border-t-0 sm:px-9 dark:border-zinc-800">
                     <span class="flex size-10 items-center justify-center rounded-xl bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200"><flux:icon.chart-bar class="size-5" /></span>
-                    <div class="min-w-0 flex-1"><div class="flex items-center justify-between gap-3 text-xs"><span class="text-zinc-500 dark:text-zinc-400">{{ __('Progression globale') }}</span><span class="font-semibold tabular-nums text-zinc-900 dark:text-white">{{ $stats['moduleCompletion'] }}%</span></div><div class="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"><div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-400" style="width: {{ $stats['moduleCompletion'] }}%"></div></div></div>
+                    <div class="min-w-0 flex-1"><div class="flex items-center justify-between gap-3 text-xs"><span class="text-zinc-500 dark:text-zinc-400">{{ __('Progression globale') }}</span><span class="font-semibold tabular-nums text-zinc-900 dark:text-white">{{ $stats['moduleCompletion'] }}%</span></div><div x-data="progressReveal({{ $stats['moduleCompletion'] }})" x-intersect.once="reveal()" class="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"><div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-[width] duration-1000 ease-out motion-reduce:transition-none" x-bind:style="{ width: animatedWidth }"></div></div></div>
                 </div>
                 <div class="flex items-center gap-3 border-t border-zinc-200/80 px-6 py-4 sm:border-s sm:border-t-0 sm:px-9 dark:border-zinc-800">
                     <span class="flex size-10 items-center justify-center rounded-xl bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200"><flux:icon.trophy class="size-5" /></span>
@@ -202,7 +252,7 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
         @if ($lastProgress?->module?->formation)
             <section class="relative overflow-hidden rounded-xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-white to-cyan-50 p-5 dark:border-emerald-900/60 dark:from-emerald-950/40 dark:via-zinc-900 dark:to-cyan-950/20 sm:p-6">
                 <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-                    <div class="flex items-start gap-4"><span class="flex size-11 shrink-0 items-center justify-center rounded-lg bg-white text-emerald-700 dark:bg-zinc-800 dark:text-emerald-300"><flux:icon.play class="size-5" /></span><div><p class="text-xs font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">{{ __('Reprendre votre apprentissage') }}</p><h2 class="mt-1 text-lg font-semibold text-zinc-950 dark:text-white">{{ $lastProgress->module->title }}</h2><p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ $lastProgress->module->formation->title }}<span class="mx-2 text-zinc-300">·</span>Consulté {{ $lastProgress->last_accessed_at?->diffForHumans() }}</p></div></div>
+                    <div class="flex items-start gap-4"><span class="flex size-11 shrink-0 items-center justify-center rounded-lg bg-white text-emerald-700 dark:bg-zinc-800 dark:text-emerald-300"><flux:icon.play class="size-5" /></span><div><p class="text-xs font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">{{ __('Reprendre votre apprentissage') }}</p><h2 class="mt-1 text-lg font-semibold text-zinc-950 dark:text-white">{{ $lastProgress->module->localized('title') }}</h2><p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ $lastProgress->module->formation->localized('title') }}<span class="mx-2 text-zinc-300">·</span>{{ __('Consulté :date', ['date' => $lastProgress->last_accessed_at?->diffForHumans()]) }}</p></div></div>
                     <a href="{{ route('formations.show', $lastProgress->module->formation) }}" wire:navigate class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white  hover:bg-emerald-800 dark:bg-emerald-300 dark:text-emerald-950 dark:hover:bg-emerald-200">{{ __('Continuer') }} <flux:icon.arrow-right class="size-4" /></a>
                 </div>
             </section>
@@ -321,7 +371,7 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
                                         </div>
                                     @endif
                                     @if ($canAccess && $moduleCount > 0)
-                                        <div class="mt-4 flex flex-col gap-2"><div class="flex items-center justify-between gap-3 text-xs"><span class="font-medium text-zinc-700 dark:text-zinc-300">{{ $moduleProgressLabel }}</span><span class="font-semibold tabular-nums text-zinc-950 dark:text-white">{{ $progress }} %</span></div><div class="h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800" role="progressbar" aria-label="Progression de {{ $formation->localized('title') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progress }}"><div class="h-full rounded-full bg-emerald-600 dark:bg-emerald-400" style="width: {{ $progress }}%"></div></div>@if ($moduleScoreAverages->has((string) $formation->getKey()))<p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Moyenne des notes des modules :') }} <span class="font-semibold tabular-nums text-zinc-800 dark:text-zinc-200">{{ number_format($moduleScoreAverages->get((string) $formation->getKey()), 2, ',', ' ') }} %</span></p>@endif</div>
+                                        <div class="mt-4 flex flex-col gap-2"><div class="flex items-center justify-between gap-3 text-xs"><span class="font-medium text-zinc-700 dark:text-zinc-300">{{ $moduleProgressLabel }}</span><span class="font-semibold tabular-nums text-zinc-950 dark:text-white">{{ $progress }} %</span></div><div x-data="progressReveal({{ $progress }})" x-intersect.once="reveal()" class="h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800" role="progressbar" aria-label="Progression de {{ $formation->localized('title') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progress }}"><div class="h-full rounded-full bg-emerald-600 transition-[width] duration-1000 ease-out dark:bg-emerald-400 motion-reduce:transition-none" x-bind:style="{ width: animatedWidth }"></div></div>@if ($moduleScoreAverages->has((string) $formation->getKey()))<p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Moyenne des notes des modules :') }} <span class="font-semibold tabular-nums text-zinc-800 dark:text-zinc-200">{{ number_format($moduleScoreAverages->get((string) $formation->getKey()), 2, ',', ' ') }} %</span></p>@endif</div>
                                     @elseif ($canAccess)
                                         <p class="mt-4 rounded-xl bg-emerald-50 px-3.5 py-3 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">{{ __('Votre accès est actif. Les ressources du cours sont disponibles.') }}</p>
                                     @else
@@ -362,17 +412,106 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
             </aside>
         </div>
 
-        @php
-            $completedFormations = $accessibleRegistrations->filter(function (\App\Models\FormationRegistration $registration): bool {
-                $total = (int) ($registration->formation?->active_modules_count ?? 0);
-                $done = (int) ($registration->formation?->completed_modules_count ?? 0);
+        @if ($moduleHistory->isNotEmpty())
+            <section class="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6" aria-labelledby="module-history-title">
+                <div class="flex flex-wrap items-end justify-between gap-3 border-b border-zinc-100 pb-4 dark:border-zinc-800">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">{{ __('Progression conservée') }}</p>
+                        <h2 id="module-history-title" class="mt-1 text-xl font-semibold text-zinc-950 dark:text-white">{{ __('Historique des modules') }}</h2>
+                        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ __('Les modules terminés restent visibles même après la fin de l’accès à une formation.') }}</p>
+                    </div>
+                    <span class="rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">{{ $moduleHistory->count() }} {{ __('module(s) affiché(s)') }}</span>
+                </div>
 
-                return ($total > 0 && $done >= $total)
-                    || ($registration->certificate?->published_at !== null && $registration->certificate?->revoked_at === null);
-            })->values();
-        @endphp
+                <ol class="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
+                    @foreach ($moduleHistory as $progress)
+                        @php
+                            $moduleStatus = match ($progress->status) {
+                                'completed' => [__('Terminé'), 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200'],
+                                default => [__('À reprendre'), 'bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200'],
+                            };
+                        @endphp
+                        <li wire:key="module-history-{{ $progress->getKey() }}" class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-semibold text-zinc-950 dark:text-white">{{ $progress->module?->localized('title') ?? __('Module') }}</p>
+                                <p class="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{{ $progress->module?->formation?->localized('title') ?? __('Formation') }}</p>
+                            </div>
+                            <div class="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+                                <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $moduleStatus[1] }}">{{ $moduleStatus[0] }}</span>
+                                @if ($progress->score !== null)
+                                    <span class="font-mono text-sm font-semibold tabular-nums text-zinc-800 dark:text-zinc-200">{{ number_format((float) $progress->score, 0, ',', ' ') }}%</span>
+                                @endif
+                                <time class="w-full text-xs text-zinc-500 dark:text-zinc-400 sm:w-auto" datetime="{{ ($progress->completed_at ?? $progress->updated_at)?->toIso8601String() }}">{{ ($progress->completed_at ?? $progress->updated_at)?->translatedFormat('j M Y · H:i') }}</time>
+                            </div>
+                        </li>
+                    @endforeach
+                </ol>
+                <div class="mt-4 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+                    {{ $moduleHistory->links() }}
+                </div>
+            </section>
+        @endif
 
-        @if ($completedFormations->isNotEmpty())
+        @if ($assessmentHistory->isNotEmpty())
+            <section class="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6" aria-labelledby="assessment-history-title">
+                <div class="flex flex-wrap items-end justify-between gap-3 border-b border-zinc-100 pb-4 dark:border-zinc-800">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-sky-700 dark:text-sky-300">{{ __('Résultats détaillés') }}</p>
+                        <h2 id="assessment-history-title" class="mt-1 text-xl font-semibold text-zinc-950 dark:text-white">{{ __('Historique des exercices et examens') }}</h2>
+                        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ __('Retrouvez les évaluations terminées, les réussites et les tentatives à reprendre.') }}</p>
+                    </div>
+                    <span class="rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">{{ $assessmentHistory->count() }} {{ __('résultat(s) affiché(s)') }}</span>
+                </div>
+
+                <ol class="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
+                    @foreach ($assessmentHistory as $attempt)
+                        @php
+                            $assessment = $attempt->assessment;
+                            $assessmentFormation = $assessment?->module?->formation ?? $assessment?->formation;
+                            $assessmentTypeLabel = match ($assessment?->type) {
+                                'tp' => 'TP',
+                                'td' => 'TD',
+                                'exam' => __('Examen'),
+                                'quiz' => __('Quiz'),
+                                default => Str::headline((string) $assessment?->type),
+                            };
+                            $assessmentStatus = match (true) {
+                                $attempt->status === 'started' => [__('En cours'), 'bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-200'],
+                                $attempt->status === 'completed' => [__('Correction en cours'), 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200'],
+                                $attempt->passed => [__('Réussie'), 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200'],
+                                default => [__('Échec · à retenter'), 'bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200'],
+                            };
+                        @endphp
+                        <li wire:key="assessment-history-{{ $attempt->getKey() }}" class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-semibold text-zinc-950 dark:text-white">{{ $assessment?->localized('title') ?? __('Évaluation') }}</p>
+                                <p class="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                                    {{ $assessmentTypeLabel }}
+                                    @if ($assessment?->module)
+                                        · {{ $assessment->module->localized('title') }}
+                                    @endif
+                                    @if ($assessmentFormation)
+                                        · {{ $assessmentFormation->localized('title') }}
+                                    @endif
+                                </p>
+                            </div>
+                            <div class="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+                                <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $assessmentStatus[1] }}">{{ $assessmentStatus[0] }}</span>
+                                @if ($attempt->score !== null)
+                                    <span class="font-mono text-sm font-semibold tabular-nums text-zinc-800 dark:text-zinc-200">{{ number_format((float) $attempt->score, 0, ',', ' ') }}%</span>
+                                @endif
+                                <time class="w-full text-xs text-zinc-500 dark:text-zinc-400 sm:w-auto" datetime="{{ ($attempt->completed_at ?? $attempt->started_at)?->toIso8601String() }}">{{ ($attempt->completed_at ?? $attempt->started_at)?->translatedFormat('j M Y · H:i') }}</time>
+                            </div>
+                        </li>
+                    @endforeach
+                </ol>
+                <div class="mt-4 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+                    {{ $assessmentHistory->links() }}
+                </div>
+            </section>
+        @endif
+
+        @if ($completedRegistrations->isNotEmpty())
             <section class="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6" aria-labelledby="completed-certificates-title">
                 <div class="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-100 pb-4 dark:border-zinc-800">
                     <div>
@@ -380,12 +519,12 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
                         <h2 id="completed-certificates-title" class="mt-1 text-xl font-semibold text-zinc-950 dark:text-white">{{ __('Formations terminées & Certificats obtenus') }}</h2>
                     </div>
                     <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                        <flux:icon.trophy class="size-4" /> {{ $completedFormations->count() }} {{ __('accomplissement(s)') }}
+                        <flux:icon.trophy class="size-4" /> {{ $completedRegistrations->count() }} {{ __('accomplissement(s)') }}
                     </span>
                 </div>
 
                 <div class="mt-5 grid gap-4 md:grid-cols-2">
-                    @foreach ($completedFormations as $completedRegistration)
+                    @foreach ($completedRegistrations as $completedRegistration)
                         @php
                             $cert = $completedRegistration->certificate;
                         @endphp
@@ -395,7 +534,7 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
                                     <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                                         <flux:icon.check-circle class="size-3.5" /> {{ __('Parcours terminé') }}
                                     </span>
-                                    <h3 class="mt-2 truncate font-semibold text-zinc-950 dark:text-white">{{ $completedRegistration->formation?->title }}</h3>
+                                    <h3 class="mt-2 truncate font-semibold text-zinc-950 dark:text-white">{{ $completedRegistration->formation?->localized('title') }}</h3>
                                     @if ($cert?->published_at !== null && $cert?->revoked_at === null)
                                         <p class="mt-1 text-xs text-zinc-600 dark:text-zinc-400">Certificat N° {{ $cert->certificate_number }}@if ($cert->issued_at) · {{ $cert->issued_at->translatedFormat('d M Y') }}@endif</p>
                                     @else

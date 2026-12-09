@@ -8,6 +8,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Number;
 
 final class AnnouncementRegistrationPaid extends Notification implements ShouldQueue
 {
@@ -33,34 +34,34 @@ final class AnnouncementRegistrationPaid extends Notification implements ShouldQ
     {
         $announcement = $this->registration->announcement;
         $mail = (new MailMessage)
-            ->subject('Reçu de paiement · '.$announcement->title)
-            ->greeting('Bonjour '.$this->registration->full_name.' !')
-            ->line('Votre paiement a été vérifié et votre inscription est confirmée.')
-            ->line('Événement : '.$announcement->title)
-            ->line('Montant confirmé : '.number_format((float) $this->registration->amount, 2, ',', ' ').' '.$this->registration->currency);
+            ->subject(__('Reçu de paiement · :title', ['title' => $announcement->localized('title')]))
+            ->greeting(__('Bonjour :name !', ['name' => $this->registration->full_name]))
+            ->line(__('Votre paiement a été vérifié et votre inscription est confirmée.'))
+            ->line(__('Événement : :title', ['title' => $announcement->localized('title')]))
+            ->line(__('Montant confirmé : :amount', ['amount' => Number::currency((float) $this->registration->amount, $this->registration->currency, locale: app()->getLocale())]));
 
         if (filled($this->registration->payment_reference)) {
-            $mail->line('Référence de paiement : '.$this->registration->payment_reference);
+            $mail->line(__('Référence de paiement : :reference', ['reference' => $this->registration->payment_reference]));
         }
 
         if ($this->registration->paid_at !== null) {
-            $mail->line('Paiement confirmé le '.$this->registration->paid_at->timezone('Africa/Kinshasa')->translatedFormat('j F Y à H:i').' (heure de Kinshasa).');
+            $mail->line(__('Paiement confirmé le :date (heure de Kinshasa).', ['date' => $this->registration->paid_at->timezone('Africa/Kinshasa')->translatedFormat('j F Y à H:i')]));
         }
 
         if ($announcement->event_starts_at) {
-            $mail->line('Date : '.$announcement->event_starts_at->timezone('Africa/Kinshasa')->translatedFormat('l j F Y à H:i'));
+            $mail->line(__('Date : :date', ['date' => $announcement->event_starts_at->timezone('Africa/Kinshasa')->translatedFormat('l j F Y à H:i')]));
         }
 
         if (filled($announcement->event_location)) {
-            $mail->line('Lieu ou plateforme : '.$announcement->event_location);
+            $mail->line(__('Lieu ou plateforme : :location', ['location' => $announcement->localized('event_location')]));
         }
 
         if (filled($announcement->action_url)) {
-            $mail->action($announcement->action_text ?: 'Accéder à l’événement', $announcement->action_url);
+            $mail->action($announcement->localized('action_text') ?: __('Accéder à l’événement'), $announcement->action_url);
         }
 
-        return $mail->line('Conservez ce message : il contient les informations réservées aux participants inscrits.')
-            ->salutation('L’équipe '.config('app.name'));
+        return $mail->line(__('Conservez ce message : il contient les informations réservées aux participants inscrits.'))
+            ->salutation(__('L’équipe :app', ['app' => config('app.name')]));
     }
 
     /** @return array<string, mixed> */
@@ -71,8 +72,8 @@ final class AnnouncementRegistrationPaid extends Notification implements ShouldQ
 
         return [
             'type' => 'announcement_registration_paid',
-            'title' => 'Paiement confirmé · '.$announcement->title,
-            'message' => 'Votre paiement de '.number_format((float) $this->registration->amount, 2, ',', ' ').' '.$this->registration->currency.' a été confirmé.',
+            'title' => __('Paiement confirmé · :title', ['title' => $announcement->localized('title')]),
+            'message' => __('Votre paiement de :amount a été confirmé.', ['amount' => Number::currency((float) $this->registration->amount, $this->registration->currency, locale: app()->getLocale())]),
             'announcement_id' => $announcement->getKey(),
             'registration_id' => $this->registration->getKey(),
             'amount' => $this->registration->amount,

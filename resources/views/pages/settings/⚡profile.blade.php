@@ -1,11 +1,13 @@
 <?php
 
 use App\Concerns\ProfileValidationRules;
+use App\Services\PhoneInputService;
 use App\ValueObjects\UserPreferences;
 use Flux\Flux;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
+use Propaganistas\LaravelPhone\Rules\Phone;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -22,6 +24,8 @@ new #[Title('Paramètres du profil')] class extends Component {
     public string $lastName = '';
 
     public string $telephone = '';
+
+    public string $telephoneCountry = 'CD';
 
     public string $professionalTitle = '';
 
@@ -55,6 +59,9 @@ new #[Title('Paramètres du profil')] class extends Component {
         $this->firstName = (string) ($user->getAttributes()['first_name'] ?? '');
         $this->lastName = (string) ($user->getAttributes()['last_name'] ?? '');
         $this->telephone = (string) ($user->getAttributes()['telephone'] ?? '');
+        $phoneParts = app(PhoneInputService::class)->split($this->telephone, session('country'));
+        $this->telephone = $phoneParts['number'];
+        $this->telephoneCountry = $phoneParts['country'];
         $this->email = (string) $user->email;
         $this->professionalTitle = (string) ($user->getAttributes()['professional_title'] ?? '');
         $this->bio = (string) ($user->getAttributes()['bio'] ?? '');
@@ -80,7 +87,7 @@ new #[Title('Paramètres du profil')] class extends Component {
         $user = Auth::user();
 
         $validated = $this->validate(
-            [...$this->profileRules($user->id), 'firstName' => ['nullable', 'string', 'max:100'], 'lastName' => ['nullable', 'string', 'max:100'], 'telephone' => ['nullable', 'string', 'max:30'], 'professionalTitle' => ['nullable', 'string', 'max:120'], 'bio' => ['nullable', 'string', 'max:600'], 'githubUrl' => ['nullable', 'url:http,https', 'max:255'], 'linkedinUrl' => ['nullable', 'url:http,https', 'max:255'], 'xUrl' => ['nullable', 'url:http,https', 'max:255'], 'websiteUrl' => ['nullable', 'url:http,https', 'max:255'], 'careerGoal' => ['nullable', 'string', 'max:200'], 'emailFrequency' => ['required', 'in:immediate,daily,weekly,never'], 'publicLearningProfile' => ['required', 'boolean'], 'avatarUpload' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']],
+            [...$this->profileRules($user->id), 'firstName' => ['nullable', 'string', 'max:100'], 'lastName' => ['nullable', 'string', 'max:100'], 'telephone' => ['nullable', 'string', 'max:30', new Phone()->countryField('telephoneCountry')], 'telephoneCountry' => app(PhoneInputService::class)->countryRules('telephone'), 'professionalTitle' => ['nullable', 'string', 'max:120'], 'bio' => ['nullable', 'string', 'max:600'], 'githubUrl' => ['nullable', 'url:http,https', 'max:255'], 'linkedinUrl' => ['nullable', 'url:http,https', 'max:255'], 'xUrl' => ['nullable', 'url:http,https', 'max:255'], 'websiteUrl' => ['nullable', 'url:http,https', 'max:255'], 'careerGoal' => ['nullable', 'string', 'max:200'], 'emailFrequency' => ['required', 'in:immediate,daily,weekly,never'], 'publicLearningProfile' => ['required', 'boolean'], 'avatarUpload' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']],
             [],
             [
                 'professionalTitle' => __('titre professionnel'),
@@ -105,7 +112,7 @@ new #[Title('Paramètres du profil')] class extends Component {
             $user->last_name = $lastName !== '' ? $lastName : null;
         }
 
-        $user->telephone = trim((string) ($validated['telephone'] ?? '')) ?: null;
+        $user->telephone = app(PhoneInputService::class)->normalize($validated['telephone'] ?? null, $validated['telephoneCountry'] ?? null);
 
         if ($user->canAccessTrainerDashboard()) {
             $user->professional_title = trim((string) ($validated['professionalTitle'] ?? '')) ?: null;
@@ -238,8 +245,12 @@ new #[Title('Paramètres du profil')] class extends Component {
                 autocomplete="name" class="sm:col-span-2" />
             <flux:input wire:model="firstName" :label="__('Prénom')" type="text" autocomplete="given-name" />
             <flux:input wire:model="lastName" :label="__('Nom de famille')" type="text" autocomplete="family-name" />
-            <flux:input wire:model="telephone" :label="__('Téléphone / WhatsApp')" type="tel" autocomplete="tel"
-                placeholder="+243..." />
+            <flux:field>
+                <flux:label for="profile-telephone">{{ __('Téléphone / WhatsApp') }}</flux:label>
+                <x-phone-input number-model="telephone" country-model="telephoneCountry" :number="$telephone"
+                    :country="$telephoneCountry" id="profile-telephone" :placeholder="__('Saisir un numéro')" />
+                <flux:error name="telephone" />
+            </flux:field>
         </div>
         @if ($this->isTrainer)
             {{-- Fiche formateur : titre, bio et réseaux sociaux --}}

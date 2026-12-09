@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\PlanAbonnements\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
 use App\Models\Formation;
 use App\Models\PlanAbonnement;
 use Filament\Forms\Components\Select;
@@ -92,6 +93,7 @@ class PlanAbonnementForm
                             ->numeric()
                             ->default(0),
                     ]),
+                LocalizedContentTranslationsSection::make(PlanAbonnement::class),
             ]);
     }
 }

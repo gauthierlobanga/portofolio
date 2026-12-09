@@ -9,6 +9,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Number;
 
 final class FormationRegistrationAdminAlert extends Notification implements ShouldQueue
 {
@@ -48,7 +49,7 @@ final class FormationRegistrationAdminAlert extends Notification implements Shou
             ->line('Paiement : '.(FormationRegistration::paymentStatusOptions()[$registration->payment_status] ?? $registration->payment_status));
 
         if ($registration->amount !== null && (float) $registration->amount > 0) {
-            $details->line('Montant : '.number_format((float) $registration->amount, 2, ',', ' ').' '.$registration->currency);
+            $details->line(__('Montant : :amount', ['amount' => Number::currency((float) $registration->amount, $registration->currency, locale: app()->getLocale())]));
         }
 
         if (filled($registration->message)) {

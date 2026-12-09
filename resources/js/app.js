@@ -216,6 +216,59 @@ document.addEventListener("alpine:init", () => {
         init() {},
     }));
 
+    Alpine.data("phoneInput", (config) => ({
+        countries: config.countries,
+        numberModel: config.numberModel,
+        countryModel: config.countryModel,
+        number: config.number,
+        selectedIso: config.country,
+        disabled: config.disabled,
+        search: "",
+        open: false,
+        activeIndex: 0,
+        get selectedCountry() {
+            return this.countries.find((country) => country.iso2 === this.selectedIso) ?? this.countries[0] ?? null;
+        },
+        get filteredCountries() {
+            const query = this.normalize(this.search.trim());
+            if (!query) return this.countries;
+
+            return this.countries.filter((country) =>
+                [country.name, country.iso2, country.calling_code].some((value) =>
+                    this.normalize(value).includes(query),
+                ),
+            );
+        },
+        normalize(value) {
+            return String(value ?? "")
+                .toLocaleLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "");
+        },
+        choose(country) {
+            this.selectedIso = country.iso2;
+            this.open = false;
+            this.search = "";
+            this.activeIndex = 0;
+        },
+        moveActive(direction) {
+            const count = this.filteredCountries.length;
+            if (count === 0) return;
+
+            this.activeIndex = Math.max(0, Math.min(count - 1, this.activeIndex + direction));
+            this.$nextTick(() => this.$el.querySelector('[data-phone-option-active="true"]')?.scrollIntoView({ block: "nearest" }));
+        },
+        openMenu() {
+            if (this.disabled) return;
+
+            this.open = true;
+            this.search = "";
+            const selectedIndex = this.filteredCountries.findIndex((country) => country.iso2 === this.selectedIso);
+            this.activeIndex = Math.max(0, selectedIndex);
+            this.$nextTick(() => this.$refs.search?.focus());
+        },
+    }));
+
     // fileUploadFormComponent (utilisé par les champs d'upload de fichiers)
     Alpine.data("fileUploadFormComponent", (config) => ({
         state: config.state,
@@ -530,6 +583,27 @@ document.addEventListener("alpine:init", () => {
                 passive: true,
             });
             updateProgress();
+        },
+    }));
+
+    Alpine.data("progressReveal", (targetValue = 0) => ({
+        target: Math.min(100, Math.max(0, Number(targetValue) || 0)),
+        visible: false,
+        init() {
+            this.visible = userPrefersReducedMotion();
+        },
+        reveal() {
+            this.visible = true;
+        },
+        get animatedWidth() {
+            return `${this.visible ? this.target : 0}%`;
+        },
+    }));
+
+    Alpine.data("viewportReveal", () => ({
+        visible: userPrefersReducedMotion(),
+        reveal() {
+            this.visible = true;
         },
     }));
 

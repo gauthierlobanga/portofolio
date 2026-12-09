@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\HasLocalizedContent;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -17,7 +18,7 @@ use Spatie\Sitemap\Tags\Url;
 #[Table('posts_categories')]
 class PostCategory extends Model implements Sitemapable
 {
-    use SoftDeletes;
+    use HasLocalizedContent, SoftDeletes;
 
     protected $table = 'posts_categories';
 
@@ -110,10 +111,10 @@ class PostCategory extends Model implements Sitemapable
 
     public function getFullPathAttribute(): string
     {
-        $path = [$this->nom];
+        $path = [$this->localized('nom')];
         $parent = $this->parent;
         while ($parent) {
-            array_unshift($path, $parent->nom);
+            array_unshift($path, $parent->localized('nom'));
             $parent = $parent->parent;
         }
 

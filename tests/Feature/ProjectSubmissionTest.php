@@ -5,9 +5,11 @@ use App\Models\Formation;
 use App\Models\FormationModule;
 use App\Models\FormationRegistration;
 use App\Models\ModuleProject;
+use App\Models\PlanAbonnement;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\UserProjectSubmission;
+use App\Models\UserSubscription;
 use App\Notifications\ProjectSubmissionReviewed;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\DatabaseNotification;
@@ -60,10 +62,9 @@ it('lets an approved verified learner submit a project and prevents duplicate su
         ->and($submission->submitted_at)->not->toBeNull();
 
     Livewire::actingAs($user)
-        ->test('pages::formations.show', ['formation' => $formation])
-        ->call('setProject', $project->getKey())
-        ->assertSee('Remettre mon projet')
-        ->assertSee('Votre projet a été envoyé');
+        ->test('pages::formations.project', ['formation' => $formation, 'project' => $project])
+        ->assertSee('Soumis · correction en attente')
+        ->assertSee('Historique des remises');
 
     Livewire::actingAs($user)
         ->test(SubmitModuleProject::class, ['project' => $project])
@@ -72,6 +73,59 @@ it('lets an approved verified learner submit a project and prevents duplicate su
         ->assertHasErrors('submissionUrl');
 
     expect(UserProjectSubmission::query()->count())->toBe(1);
+});
+
+it('lets an active Premium subscriber submit a project without a separate formation registration', function (): void {
+    $formation = Formation::factory()->create([
+        'is_active' => true,
+        'price' => 150,
+        'published_at' => now()->subMinute(),
+    ]);
+    $module = FormationModule::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Projet Premium',
+        'sort_order' => 1,
+        'is_active' => true,
+    ]);
+    $project = ModuleProject::query()->create([
+        'formation_module_id' => $module->getKey(),
+        'title' => 'Application annuelle',
+        'points' => 100,
+        'is_mandatory' => true,
+    ]);
+    $user = User::factory()->create(['email_verified_at' => now()]);
+    $plan = PlanAbonnement::query()->create([
+        'name' => 'Premium annuel',
+        'slug' => 'premium-annuel-projet',
+        'billing_cycle' => PlanAbonnement::CYCLE_YEARLY,
+        'price' => 120,
+        'currency' => 'EUR',
+        'features' => ['Accès aux formations et remises de projets'],
+        'is_active' => true,
+        'sort_order' => 1,
+    ]);
+    UserSubscription::query()->create([
+        'user_id' => $user->getKey(),
+        'plan_abonnement_id' => $plan->getKey(),
+        'status' => UserSubscription::STATUS_ACTIVE,
+        'amount' => 120,
+        'currency' => 'EUR',
+        'starts_at' => now()->subDay(),
+        'ends_at' => now()->addYear(),
+        'approved_at' => now()->subDay(),
+    ]);
+
+    expect($user->hasActivePremiumSubscription())->toBeTrue()
+        ->and(FormationRegistration::query()->where('user_id', $user->getKey())->exists())->toBeFalse();
+
+    Livewire::actingAs($user)
+        ->test(SubmitModuleProject::class, ['project' => $project])
+        ->assertSee('Envoyer au formateur')
+        ->set('submissionUrl', 'https://github.com/example/premium-project')
+        ->call('submit')
+        ->assertHasNoErrors();
+
+    expect(UserProjectSubmission::query()->where('user_id', $user->getKey())->exists())->toBeTrue();
 });
 
 it('does not allow project submission without a verified account and approved enrollment', function (): void {
@@ -307,7 +361,7 @@ it('publishes the grade for a resubmitted project from the notification page and
     expect($notificationPage->html())->toContain('trainer-submission-review');
 
     Livewire::actingAs($trainer)
-        ->test('trainer-submission-review', [
+        ->test('pages::trainer-submission-review', [
             'submission' => (string) $submission->getKey(),
             'embedded' => true,
         ])

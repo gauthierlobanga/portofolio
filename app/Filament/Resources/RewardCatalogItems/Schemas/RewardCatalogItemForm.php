@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\RewardCatalogItems\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
 use App\Models\RewardCatalogItem;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -96,6 +97,7 @@ class RewardCatalogItemForm
                             ->numeric()
                             ->default(0),
                     ]),
+                LocalizedContentTranslationsSection::make(RewardCatalogItem::class),
             ]);
     }
 }

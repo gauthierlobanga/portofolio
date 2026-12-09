@@ -279,7 +279,7 @@ new #[Layout('layouts::main')] class extends Component
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
-                        {{ \Illuminate\Support\Number::format($post->views_count, locale: 'fr') }} vues
+                        {{ \Illuminate\Support\Number::format($post->views_count) }} {{ __('vues') }}
                     </span>
                     <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/15 bg-white/75 px-3 py-1 text-xs font-medium text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-950/40 dark:text-emerald-300">
                         <flux:icon.clock class="size-3.5" /> {{ $readingMinutes }} min de lecture
@@ -427,7 +427,6 @@ new #[Layout('layouts::main')] class extends Component
                 @endif
 
                 @assets
-                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
                 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
                 @endassets
 

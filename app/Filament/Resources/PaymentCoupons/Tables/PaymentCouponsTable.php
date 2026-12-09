@@ -9,6 +9,7 @@ use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Number;
 
 class PaymentCouponsTable
 {
@@ -29,7 +30,7 @@ class PaymentCouponsTable
                     ->label(__('Remise'))
                     ->formatStateUsing(fn (mixed $state, PaymentCoupon $record): string => $record->discount_type === PaymentCoupon::TYPE_PERCENT
                         ? number_format((float) $state, 0).' %'
-                        : number_format((float) $state, 2, ',', ' ').' '.($record->currency ?: 'USD')),
+                        : Number::currency((float) $state, $record->currency ?: 'USD')),
 
                 TextColumn::make('applies_to')
                     ->label(__('Cible'))

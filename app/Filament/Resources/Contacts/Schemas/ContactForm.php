@@ -2,8 +2,11 @@
 
 namespace App\Filament\Resources\Contacts\Schemas;
 
+use App\Filament\Forms\Components\PhoneInput;
 use App\Models\Contact;
+use App\Services\PhoneInputService;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\MarkdownEditor;
 use Filament\Forms\Components\Select;
@@ -14,6 +17,7 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Propaganistas\LaravelPhone\Rules\Phone;
 
 class ContactForm
 {
@@ -50,12 +54,16 @@ class ContactForm
                                             ->placeholder('jean.dupont@exemple.com')
                                             ->prefixIcon('heroicon-m-envelope'),
 
-                                        TextInput::make('telephone')
+                                        PhoneInput::make('telephone')
                                             ->label('Téléphone')
-                                            ->tel()
-                                            ->maxLength(20)
-                                            ->placeholder('+33 1 23 45 67 89')
-                                            ->prefixIcon('heroicon-m-phone'),
+                                            ->countryField('telephone_country')
+                                            ->maxLength(40)
+                                            ->rules(['nullable', (new Phone)->countryField('telephone_country')]),
+
+                                        Hidden::make('telephone_country')
+                                            ->default(fn (): string => app(PhoneInputService::class)->defaultCountry(session('country')))
+                                            ->rules(app(PhoneInputService::class)->countryRules('telephone'))
+                                            ->dehydrated(false),
                                     ]),
 
                                 TextInput::make('sujet')

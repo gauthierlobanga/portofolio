@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\FormationCategories\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
+use App\Models\FormationCategory;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
@@ -43,6 +45,7 @@ class FormationCategoryForm
                             ->default(0)
                             ->minValue(0),
                     ])->columnSpanFull(),
+                LocalizedContentTranslationsSection::make(FormationCategory::class),
             ]);
     }
 }

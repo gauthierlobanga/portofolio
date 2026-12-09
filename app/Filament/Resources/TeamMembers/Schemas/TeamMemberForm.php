@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\TeamMembers\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
+use App\Models\TeamMember;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TextColor;
@@ -100,6 +102,7 @@ class TeamMemberForm
                                     ->minValue(0),
                             ]),
                     ]),
+                LocalizedContentTranslationsSection::make(TeamMember::class),
             ]);
     }
 

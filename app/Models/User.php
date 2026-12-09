@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -51,8 +52,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'first_name', 'last_name', 'professional_title', 'bio', 'social_links', 'telephone', 'email_verified_at', 'email', 'password', 'is_active', 'public_learning_profile', 'preferences', 'trainer_calendar_settings', 'campus_university', 'campus_faculty', 'campus_program', 'campus_promotion', 'campus_email', 'campus_status', 'campus_semester_goal', 'campus_consent_at', 'campus_verified_at'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'campus_university', 'campus_faculty', 'campus_program', 'campus_promotion', 'campus_email', 'campus_status', 'campus_semester_goal', 'campus_consent_at', 'campus_verified_at'])]
+#[Fillable(['name', 'first_name', 'last_name', 'professional_title', 'bio', 'social_links', 'telephone', 'email_verified_at', 'email', 'password', 'is_active', 'public_learning_profile', 'preferences', 'trainer_calendar_settings', 'campus_university', 'campus_faculty', 'campus_program', 'campus_promotion', 'campus_email', 'campus_status', 'campus_semester_goal', 'campus_consent_at', 'campus_verified_at', 'campus_verification_proof_path', 'campus_rejection_reason', 'campus_verified_by', 'campus_show_in_directory', 'campus_share_progress'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'campus_university', 'campus_faculty', 'campus_program', 'campus_promotion', 'campus_email', 'campus_status', 'campus_semester_goal', 'campus_consent_at', 'campus_verified_at', 'campus_verification_proof_path', 'campus_rejection_reason', 'campus_verified_by', 'campus_show_in_directory', 'campus_share_progress'])]
 class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocalePreference, HasMedia, HasName, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -106,6 +107,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             'trainer_calendar_settings' => 'array',
             'campus_consent_at' => 'datetime',
             'campus_verified_at' => 'datetime',
+            'campus_show_in_directory' => 'boolean',
+            'campus_share_progress' => 'boolean',
             'reward_points_balance' => 'integer',
             'reward_points_lifetime' => 'integer',
             'learning_streak_days' => 'integer',
@@ -130,6 +133,38 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
     public function isCampusVerified(): bool
     {
         return $this->campus_status === 'verified' && $this->campus_verified_at !== null;
+    }
+
+    public function campusProject(): HasOne
+    {
+        return $this->hasOne(CampusProject::class);
+    }
+
+    public function campusMeetings(): HasMany
+    {
+        return $this->hasMany(CampusMeeting::class, 'student_id');
+    }
+
+    public function campusJournalEntries(): HasMany
+    {
+        return $this->hasMany(CampusJournalEntry::class, 'student_id');
+    }
+
+    public function campusGroups(): BelongsToMany
+    {
+        return $this->belongsToMany(CampusGroup::class, 'campus_group_members')
+            ->withPivot(['status', 'joined_at'])
+            ->withTimestamps();
+    }
+
+    public function campusPrivacyRequests(): HasMany
+    {
+        return $this->hasMany(CampusPrivacyRequest::class);
+    }
+
+    public function campusAccessLogs(): HasMany
+    {
+        return $this->hasMany(CampusAccessLog::class, 'student_id');
     }
 
     /**

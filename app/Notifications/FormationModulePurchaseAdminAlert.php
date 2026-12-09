@@ -32,7 +32,7 @@ final class FormationModulePurchaseAdminAlert extends Notification implements Sh
             ->greeting('Nouvelle demande de module premium')
             ->line($this->purchase->user->name.' a transmis une référence pour « '.$this->purchase->module->title.' ».')
             ->line('Référence : '.$this->purchase->payment_reference)
-            ->line('Montant : '.Number::currency((float) $this->purchase->amount, $this->purchase->currency, locale: 'fr'))
+            ->line(__('Montant : :amount', ['amount' => Number::currency((float) $this->purchase->amount, $this->purchase->currency, locale: app()->getLocale())]))
             ->action('Vérifier les paiements de modules', route('filament.admin.resources.formation-module-purchases.index'));
     }
 

@@ -124,7 +124,7 @@ new #[Layout('layouts::main')] #[Title('Profil apprenant')] class extends Compon
         $skills = $formationSkills
             ->merge($pinnedProjects->flatMap(fn (Project $project): Collection => $project->skills))
             ->unique('id')
-            ->sortBy(fn (Skill $skill): string => Str::lower($skill->name))
+            ->sortBy(fn (Skill $skill): string => Str::lower((string) $skill->localized('name')))
             ->take(18)
             ->values();
 
@@ -307,7 +307,7 @@ new #[Layout('layouts::main')] #[Title('Profil apprenant')] class extends Compon
                 @if ($skills->isNotEmpty())
                     <ul class="mt-4 flex flex-wrap gap-2" aria-label="{{ __('Compétences associées aux formations et projets publics') }}">
                         @foreach ($skills as $skill)
-                            <li wire:key="public-profile-skill-{{ $skill->getKey() }}" class="max-w-full rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-950 dark:border-emerald-900/70 dark:bg-emerald-950/30 dark:text-emerald-200">{{ $skill->name }}</li>
+                            <li wire:key="public-profile-skill-{{ $skill->getKey() }}" class="max-w-full rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-950 dark:border-emerald-900/70 dark:bg-emerald-950/30 dark:text-emerald-200">{{ $skill->localized('name') }}</li>
                         @endforeach
                     </ul>
                 @else
@@ -376,7 +376,7 @@ new #[Layout('layouts::main')] #[Title('Profil apprenant')] class extends Compon
                                 @if ($project->skills->isNotEmpty())
                                     <ul class="mt-3 flex flex-wrap gap-1.5" aria-label="{{ __('Compétences du projet') }}">
                                         @foreach ($project->skills->take(4) as $skill)
-                                            <li wire:key="public-project-{{ $project->getKey() }}-skill-{{ $skill->getKey() }}" class="rounded-full bg-white px-2 py-1 text-xs text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">{{ $skill->name }}</li>
+                                            <li wire:key="public-project-{{ $project->getKey() }}-skill-{{ $skill->getKey() }}" class="rounded-full bg-white px-2 py-1 text-xs text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">{{ $skill->localized('name') }}</li>
                                         @endforeach
                                     </ul>
                                 @endif

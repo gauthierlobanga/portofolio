@@ -463,7 +463,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                         <span>{{ $selectedModuleAccessible ? 'Leçon guidée' : 'Accès au module' }}</span>
                     </div>
                     <div class="mt-3 flex flex-wrap items-start justify-between gap-4">
-                        <h2 id="module-title" class="max-w-3xl text-2xl font-semibold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-[1.8rem]">{{ $selectedModule->title }}</h2>
+                        <h2 id="module-title" class="max-w-3xl text-2xl font-semibold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-[1.8rem]">{{ $selectedModule->localized('title') }}</h2>
                         <button type="button" data-share-url="{{ route('formations.learn', ['formation' => $formation->slug, 'module' => $selectedModule->slug]) }}" x-data="{ copied: false, async copy() { try { await navigator.clipboard.writeText(this.$el.dataset.shareUrl); this.copied = true; } catch { this.copied = false; } } }" x-on:click="copy" class="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 hover:border-emerald-300 hover:text-emerald-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:text-emerald-300">
                             <flux:icon.share class="size-4" /> <span x-text="copied ? 'Lien copié' : 'Partager'">{{ __('Partager') }}</span>
                         </button>
@@ -485,7 +485,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                         </div>
                     @else
                         @php
-                            $moduleDescription = $this->sanitizedModuleDescription($selectedModule->description);
+                            $moduleDescription = $this->sanitizedModuleDescription($selectedModule->localized('description'));
                         @endphp
 
                         @if ($moduleVideo && $selectedModule->slug)
@@ -494,7 +494,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                                     <source src="{{ route('formations.modules.media', [$formation->slug, $selectedModule->slug, $moduleVideo->getKey()]) }}" type="{{ $moduleVideo->mime_type }}">
                                     {{ __('Votre navigateur ne prend pas en charge la lecture vidéo.') }}
                                 </video>
-                                <figcaption class="px-4 py-3 text-xs text-slate-300">Tutoriel vidéo · {{ $selectedModule->title }}</figcaption>
+                                <figcaption class="px-4 py-3 text-xs text-slate-300">{{ __('Tutoriel vidéo · :title', ['title' => $selectedModule->localized('title')]) }}</figcaption>
                             </figure>
                         @elseif ($formationVideos->isNotEmpty())
                             @php
@@ -505,7 +505,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                                     <source src="{{ route('formations.media', [$formation->slug, $featuredFormationVideo->getKey()]) }}" type="{{ $featuredFormationVideo->mime_type }}">
                                     {{ __('Votre navigateur ne prend pas en charge la lecture vidéo.') }}
                                 </video>
-                                <figcaption class="px-4 py-3 text-xs text-slate-300">{{ $featuredFormationVideo->name ?: $selectedModule->title }}</figcaption>
+                                <figcaption class="px-4 py-3 text-xs text-slate-300">{{ $featuredFormationVideo->name ?: $selectedModule->localized('title') }}</figcaption>
                             </figure>
                         @else
                             <figure class="relative mt-8 grid aspect-video w-full overflow-hidden rounded-2xl border border-zinc-800 bg-[#07120e] text-white">
@@ -515,7 +515,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                                     <span class="grid size-16 place-items-center rounded-full border border-emerald-400/30 bg-emerald-500/10 text-emerald-300"><flux:icon.play class="size-7" /></span>
                                     <div><p class="font-semibold text-white">{{ __('Vidéo de la leçon') }}</p><p class="mt-1 text-sm text-zinc-400">{{ __('Le formateur ajoutera cette ressource prochainement.') }}</p></div>
                                 </div>
-                                <figcaption class="absolute bottom-0 left-0 right-0 border-t border-white/10 px-4 py-3 text-xs text-zinc-400">{{ $selectedModule->title }}</figcaption>
+                                <figcaption class="absolute bottom-0 left-0 right-0 border-t border-white/10 px-4 py-3 text-xs text-zinc-400">{{ $selectedModule->localized('title') }}</figcaption>
                             </figure>
                         @endif
 
@@ -550,7 +550,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                                 <h3 id="module-skills-title" class="text-base font-semibold text-slate-950 dark:text-white">{{ __('Compétences travaillées') }}</h3>
                                 <ul class="mt-3 flex flex-wrap gap-2">
                                     @foreach ($selectedModule->skills as $skill)
-                                        <li wire:key="learning-skill-{{ $selectedModule->getKey() }}-{{ $skill->getKey() }}" class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">{{ $skill->name }}</li>
+                                        <li wire:key="learning-skill-{{ $selectedModule->getKey() }}-{{ $skill->getKey() }}" class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">{{ $skill->localized('name') }}</li>
                                     @endforeach
                                 </ul>
                             </section>
@@ -648,7 +648,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                                     @endphp
                                     <article wire:key="learning-assessment-{{ $assessment->getKey() }}" class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
                                         <div class="min-w-0">
-                                            <h4 class="text-sm font-semibold text-slate-950 dark:text-white">{{ $assessment->title }}</h4>
+                                            <h4 class="text-sm font-semibold text-slate-950 dark:text-white">{{ $assessment->localized('title') }}</h4>
                                             <p class="mt-1 text-xs text-slate-500 dark:text-zinc-400">
                                                 {{ ucfirst($assessment->type) }} · seuil de réussite {{ number_format((float) $assessment->passing_score, 0) }}%
                                                 <?php if ($assessment->duration_minutes): ?> · {{ $assessment->duration_minutes }} min<?php endif; ?>
@@ -673,7 +673,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                         </section>
 
                         @if ($nextModule && ! $this->isModuleLocked($nextModule))
-                            <div class="mt-7 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-100 px-4 py-4 dark:bg-zinc-900"><div class="min-w-0"><p class="text-xs font-medium text-slate-500 dark:text-zinc-400">{{ __('Étape suivante') }}</p><p class="mt-1 truncate text-sm font-semibold text-slate-900 dark:text-white">{{ $nextModule->title }}</p></div><button type="button" wire:click="selectModule('{{ $nextModule->getKey() }}')" class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 ring-1 ring-slate-200 hover:ring-emerald-300 dark:bg-zinc-800 dark:text-white dark:ring-zinc-700"><flux:icon.arrow-right class="size-4" /> {{ __('Continuer') }}</button></div>
+                            <div class="mt-7 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-100 px-4 py-4 dark:bg-zinc-900"><div class="min-w-0"><p class="text-xs font-medium text-slate-500 dark:text-zinc-400">{{ __('Étape suivante') }}</p><p class="mt-1 truncate text-sm font-semibold text-slate-900 dark:text-white">{{ $nextModule->localized('title') }}</p></div><button type="button" wire:click="selectModule('{{ $nextModule->getKey() }}')" class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 ring-1 ring-slate-200 hover:ring-emerald-300 dark:bg-zinc-800 dark:text-white dark:ring-zinc-700"><flux:icon.arrow-right class="size-4" /> {{ __('Continuer') }}</button></div>
                         @endif
                     @endif
                 </div>

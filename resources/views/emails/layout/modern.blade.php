@@ -107,7 +107,7 @@
                                             <td style="padding:2px 0 0;">
                                                 @foreach ($featuredSkills as $skill)
                                                     <span style="display:inline-block;margin:0 5px 7px 0;padding:6px 10px;background:#eaf3ee;border:1px solid #d7e5dc;border-radius:999px;color:#456256;font-size:12px;line-height:1.3;">
-                                                        {{ $skill->name }}@if ($skill->categorySkill?->name)<span style="color:#81958b;"> · {{ $skill->categorySkill->name }}</span>@endif
+                                                        {{ $skill->localized('name') }}@if ($skill->categorySkill?->name)<span style="color:#81958b;"> · {{ $skill->categorySkill->localized('name') }}</span>@endif
                                                     </span>
                                                 @endforeach
                                             </td>

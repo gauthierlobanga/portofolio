@@ -396,7 +396,7 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
                                     </div>
                                 </div>
 
-                                <h3 class="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">{{ $post->localized('title') }}</h3>
+                                <h3 class="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">{{ $post->title }}</h3>
                                 <p class="mt-2 whitespace-pre-line text-sm leading-6 text-zinc-700 dark:text-[#c5d5ce]">{{ $post->body }}</p>
 
                                 @if (is_array($post->tags) && $post->tags !== [])

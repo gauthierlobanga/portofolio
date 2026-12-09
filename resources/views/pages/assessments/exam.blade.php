@@ -212,7 +212,7 @@ new #[Title('Examen final')] #[Layout('layouts::app.sidebar')] class extends Com
         <header class="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
             <div>
                 <p class="text-xs font-semibold uppercase tracking-[0.15em] text-emerald-700 dark:text-emerald-300">{{ $formation->localized('title') }}</p>
-                <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Examen final : {{ $assessment->title }}</h1>
+                <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{{ __('Examen final :title', ['title' => $assessment->localized('title')]) }}</h1>
                 <p class="mt-3 max-w-2xl text-sm leading-6 text-[#587068] dark:text-[#8aa39c]">{{ __('Validez vos acquis et obtenez votre attestation de réussite.') }}</p>
             </div>
             <span class="inline-flex w-fit items-center rounded-full border border-amber-500/40 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/50 dark:text-amber-300">{{ $canResume ? 'En cours' : ($canStart ? 'Prêt à commencer' : 'Verrouillé') }}</span>

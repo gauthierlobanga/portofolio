@@ -203,8 +203,8 @@ new #[Layout('layouts::main')] class extends Component {
             ->get(['id', 'name', 'skill_category_id', 'logo_url'])
             ->map(
                 fn(Skill $skill): object => (object) [
-                    'title' => $skill->name,
-                    'url' => route('skill', ['q' => $skill->name]),
+                    'title' => $skill->localized('name'),
+                    'url' => route('skill', ['q' => $skill->getRawOriginal('name')]),
                     'image' => $skill->icon,
                 ],
             );

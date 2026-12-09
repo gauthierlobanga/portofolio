@@ -4,6 +4,7 @@ use App\Actions\Subscriptions\ActivateUserSubscription;
 use App\Models\PlanAbonnement;
 use App\Models\User;
 use App\Models\UserSubscription;
+use App\Services\PhoneInputService;
 use App\Services\PaymentGatewayService;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Propaganistas\LaravelPhone\Rules\Phone;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -29,6 +31,8 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
 
     public string $phoneNumber = '';
 
+    public string $phoneNumberCountry = 'CD';
+
     public string $paymentReference = '';
 
     public string $couponCode = '';
@@ -40,9 +44,12 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
     public function mount(): void
     {
         $user = Auth::user();
+        $this->phoneNumberCountry = app(PhoneInputService::class)->defaultCountry(session('country'));
 
         if ($user instanceof User && filled($user->telephone)) {
-            $this->phoneNumber = (string) $user->telephone;
+            $phoneParts = app(PhoneInputService::class)->split($user->telephone, $this->phoneNumberCountry);
+            $this->phoneNumber = $phoneParts['number'];
+            $this->phoneNumberCountry = $phoneParts['country'];
         }
     }
 
@@ -180,7 +187,13 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
         $validated = $this->validate([
             'paymentMethod' => ['required', 'in:'.implode(',', $allowedMethods)],
             'paymentProvider' => [$this->paymentMethod === UserSubscription::METHOD_MOBILE_MONEY ? 'required' : 'nullable', 'in:mpesa,airtel_money,orange_money,africell_money,bank,stripe'],
-            'phoneNumber' => [$this->paymentMethod === UserSubscription::METHOD_MOBILE_MONEY ? 'required' : 'nullable', 'string', 'max:32'],
+            'phoneNumber' => [
+                $this->paymentMethod === UserSubscription::METHOD_MOBILE_MONEY ? 'required' : 'nullable',
+                'string',
+                'max:32',
+                (new Phone)->countryField('phoneNumberCountry'),
+            ],
+            'phoneNumberCountry' => app(PhoneInputService::class)->countryRules('phoneNumber'),
             'paymentReference' => [$isStripe ? 'nullable' : 'required', 'string', 'max:255'],
             'couponCode' => ['nullable', 'string', 'max:64'],
             'termsAccepted' => ['accepted'],
@@ -189,6 +202,11 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
             'phoneNumber.required' => __('Indiquez le numéro utilisé pour le paiement Mobile Money.'),
             'termsAccepted.accepted' => __('Acceptez les conditions d’abonnement pour continuer.'),
         ]);
+
+        $validated['phoneNumber'] = app(PhoneInputService::class)->normalize(
+            $validated['phoneNumber'] ?? null,
+            $validated['phoneNumberCountry'] ?? null,
+        );
 
         $subscription = DB::transaction(function () use ($user, $plan, $validated, $gateway): UserSubscription {
             $pendingExists = UserSubscription::query()
@@ -250,7 +268,7 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
 
             $session = $gateway->createStripeCheckoutSession(
                 $user,
-                __('Abonnement :plan', ['plan' => $plan->name]),
+                __('Abonnement :plan', ['plan' => $plan->localized('name')]),
                 (float) $subscription->amount,
                 (string) $subscription->currency,
                 $successBase.'&session_id={CHECKOUT_SESSION_ID}',
@@ -347,12 +365,12 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
                 <div class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-500/30 bg-amber-50/70 p-4 dark:bg-amber-950/30">
                     <div>
                         <p class="font-semibold text-zinc-950 dark:text-white">
-                            {{ __('Vérification en cours : :plan', ['plan' => $this->pendingSubscription->plan?->name ?? 'Premium']) }}
+                            {{ __('Vérification en cours : :plan', ['plan' => $this->pendingSubscription->plan?->localized('name') ?? __('Premium')]) }}
                         </p>
                         <p class="text-xs text-zinc-600 dark:text-zinc-400">
                             {{ __('Référence : :ref · Montant : :amount :currency', [
                                 'ref' => $this->pendingSubscription->payment_reference ?: '—',
-                                'amount' => number_format((float) $this->pendingSubscription->amount, 2, ',', ' '),
+                                'amount' => \Illuminate\Support\Number::currency((float) $this->pendingSubscription->amount, $this->pendingSubscription->currency ?: 'EUR'),
                                 'currency' => $this->pendingSubscription->currency,
                             ]) }}
                         </p>
@@ -388,19 +406,19 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
                     <div>
                         <div class="flex items-start justify-between gap-2">
                             <div>
-                                <h2 class="text-xl font-semibold text-zinc-950 dark:text-white">{{ $plan->name }}</h2>
-                                @if (filled($plan->tagline))
-                                    <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ $plan->tagline }}</p>
+                                <h2 class="text-xl font-semibold text-zinc-950 dark:text-white">{{ $plan->localized('name') }}</h2>
+                                @if (filled($plan->localized('tagline')))
+                                    <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ $plan->localized('tagline') }}</p>
                                 @endif
                             </div>
-                            @if (filled($plan->badge_label))
-                                <flux:badge color="{{ $plan->is_featured ? 'emerald' : 'zinc' }}" size="sm">{{ $plan->badge_label }}</flux:badge>
+                            @if (filled($plan->localized('badge_label')))
+                                <flux:badge color="{{ $plan->is_featured ? 'emerald' : 'zinc' }}" size="sm">{{ $plan->localized('badge_label') }}</flux:badge>
                             @endif
                         </div>
 
                         <div class="mt-5 flex items-baseline gap-1.5">
                             <span class="text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">
-                                {{ number_format((float) $plan->price, 2, ',', ' ') }} {{ $plan->currency }}
+                                {{ \Illuminate\Support\Number::currency((float) $plan->price, $plan->currency ?: 'EUR') }}
                             </span>
                             <span class="text-sm text-zinc-500 dark:text-zinc-400">/ {{ $plan->cycleLabel() }}</span>
                         </div>
@@ -411,13 +429,13 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
                             </p>
                         @endif
 
-                        @if (filled($plan->description))
-                            <p class="mt-4 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ $plan->description }}</p>
+                        @if (filled($plan->localized('description')))
+                            <p class="mt-4 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ $plan->localized('description') }}</p>
                         @endif
 
-                        @if (! empty($plan->features))
+                        @if (! empty($plan->localized('features')))
                             <ul class="mt-5 space-y-2.5 text-sm text-zinc-700 dark:text-zinc-300">
-                                @foreach ($plan->features as $feature)
+                                @foreach ((array) $plan->localized('features') as $feature)
                                     <li class="flex items-start gap-2">
                                         <flux:icon.check-circle class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                                         <span>{{ $feature }}</span>
@@ -445,9 +463,9 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
         @if ($this->selectedPlan)
             <div class="space-y-5">
                 <div>
-                    <flux:heading size="lg">{{ __('Souscrire à :plan', ['plan' => $this->selectedPlan->name]) }}</flux:heading>
+                    <flux:heading size="lg">{{ __('Souscrire à :plan', ['plan' => $this->selectedPlan->localized('name')]) }}</flux:heading>
                     <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                        {{ number_format((float) $this->selectedPlan->price, 2, ',', ' ') }} {{ $this->selectedPlan->currency }} / {{ $this->selectedPlan->cycleLabel() }}
+                        {{ \Illuminate\Support\Number::currency((float) $this->selectedPlan->price, $this->selectedPlan->currency ?: 'EUR') }} / {{ $this->selectedPlan->cycleLabel() }}
                     </p>
                 </div>
 
@@ -458,7 +476,7 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
                         <p class="mt-1 text-xs font-medium {{ $this->couponPreview['valid'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
                             {{ $this->couponPreview['message'] }}
                             @if ($this->couponPreview['valid'])
-                                — {{ __('Total à payer :amount :currency', ['amount' => number_format($this->couponPreview['final_amount'], 2, ',', ' '), 'currency' => $this->selectedPlan->currency]) }}
+                                — {{ __('Total à payer :amount', ['amount' => \Illuminate\Support\Number::currency((float) $this->couponPreview['final_amount'], $this->selectedPlan->currency ?: 'EUR')]) }}
                             @endif
                         </p>
                     @endif
@@ -494,8 +512,15 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
                         @endif
 
                         <flux:field>
-                            <flux:label>{{ __('Votre numéro Mobile Money') }}</flux:label>
-                            <flux:input wire:model="phoneNumber" placeholder="+243 81 000 0000" />
+                            <flux:label for="premium-phone-number">{{ __('Votre numéro Mobile Money') }}</flux:label>
+                            <x-phone-input
+                                number-model="phoneNumber"
+                                country-model="phoneNumberCountry"
+                                :number="$phoneNumber"
+                                :country="$phoneNumberCountry"
+                                id="premium-phone-number"
+                                :placeholder="__('Saisir un numéro')"
+                            />
                             <flux:error name="phoneNumber" />
                         </flux:field>
                     </div>

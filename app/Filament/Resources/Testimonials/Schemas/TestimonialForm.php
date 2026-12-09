@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Testimonials\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
+use App\Models\Testimonial;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
@@ -113,6 +115,7 @@ class TestimonialForm
                             ->onColor('success')
                             ->offColor('danger'),
                     ]),
+                LocalizedContentTranslationsSection::make(Testimonial::class),
             ]);
     }
 }

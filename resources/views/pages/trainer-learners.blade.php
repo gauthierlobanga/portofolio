@@ -296,8 +296,8 @@ new #[Title('Suivi des apprenants')] #[Layout('layouts::app.sidebar')] class ext
                                 <span class="font-medium text-[#38564b] dark:text-[#c2d3cc]">{{ __('Progression du parcours') }}</span>
                                 <span class="shrink-0 font-semibold tabular-nums text-[#10211c] dark:text-white">{{ $completedModules }} / {{ $activeModules }} modules · {{ $progressPercent }}%</span>
                             </div>
-                            <div class="mt-2 h-2 overflow-hidden rounded-full bg-[#e5efeb] dark:bg-[#172a23]" role="progressbar" aria-label="Progression de {{ $registration->user->name }} dans {{ $registration->formation->localized('title') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progressPercent }}">
-                                <div class="h-full rounded-full bg-emerald-600 transition-[width] duration-300 dark:bg-emerald-400" style="width: {{ $progressPercent }}%"></div>
+                            <div x-data="progressReveal({{ $progressPercent }})" x-intersect.once="reveal()" class="mt-2 h-2 overflow-hidden rounded-full bg-[#e5efeb] dark:bg-[#172a23]" role="progressbar" aria-label="Progression de {{ $registration->user->name }} dans {{ $registration->formation->localized('title') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progressPercent }}">
+                                <div class="h-full rounded-full bg-emerald-600 transition-[width] duration-1000 ease-out dark:bg-emerald-400 motion-reduce:transition-none" x-bind:style="{ width: animatedWidth }"></div>
                             </div>
                             <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#778a83] dark:text-[#8fa49b]">
                                 <span>{{ $lastAccess ? 'Dernière consultation · '.$lastAccess->diffForHumans() : 'Aucun module consulté' }}</span>

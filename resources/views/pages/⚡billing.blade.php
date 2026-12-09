@@ -301,7 +301,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                 'key' => 'subscription:' . $subscription->getKey(),
                 'type' => 'subscription',
                 'record_id' => (string) $subscription->getKey(),
-                'title' => $subscription->plan?->name ?? __('GauDev Premium'),
+                'title' => $subscription->plan?->localized('name') ?? __('GauDev Premium'),
                 'context' => __('Abonnement Premium'),
                 'date_label' => ($subscription->approved_at ?? $subscription->created_at)?->translatedFormat('d M Y') ?? '—',
                 'created_label' => $subscription->created_at?->translatedFormat('d/m/Y à H:i') ?? '—',
@@ -312,7 +312,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                 'amount' => $amount,
                 'discount' => (float) ($subscription->discount_amount ?? 0),
                 'currency' => $currency,
-                'formatted_amount' => number_format($amount, 2, ',', ' ') . ' ' . $currency,
+                'formatted_amount' => \Illuminate\Support\Number::currency($amount, $currency),
                 'status_bucket' => $bucket,
                 'status_label' => UserSubscription::statusOptions()[$rawStatus] ?? ucfirst($rawStatus),
                 'is_paid' => $bucket === 'paid',
@@ -336,7 +336,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                 'key' => 'formation:' . $registration->getKey(),
                 'type' => 'formation',
                 'record_id' => (string) $registration->getKey(),
-                'title' => $registration->formation?->title ?? __('Formation GauDev'),
+                'title' => $registration->formation?->localized('title') ?? __('Formation GauDev'),
                 'context' => $isPresential ? __('Présentiel') : __('En ligne'),
                 'date_label' => ($registration->approved_at ?? $registration->created_at)?->translatedFormat('d M Y') ?? '—',
                 'created_label' => $registration->created_at?->translatedFormat('d/m/Y à H:i') ?? '—',
@@ -347,7 +347,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                 'amount' => $amount,
                 'discount' => (float) ($registration->discount_amount ?? 0),
                 'currency' => $currency,
-                'formatted_amount' => number_format($amount, 2, ',', ' ') . ' ' . $currency,
+                'formatted_amount' => \Illuminate\Support\Number::currency($amount, $currency),
                 'status_bucket' => $bucket,
                 'status_label' => FormationRegistration::paymentStatusOptions()[$rawStatus] ?? ucfirst($rawStatus),
                 'is_paid' => $isPaid,
@@ -370,8 +370,8 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                 'key' => 'module:' . $purchase->getKey(),
                 'type' => 'module',
                 'record_id' => (string) $purchase->getKey(),
-                'title' => $purchase->module?->title ?? __('Module individuel'),
-                'context' => $purchase->module?->formation?->title ?? __('Module en ligne'),
+                'title' => $purchase->module?->localized('title') ?? __('Module individuel'),
+                'context' => $purchase->module?->formation?->localized('title') ?? __('Module en ligne'),
                 'date_label' => $purchase->created_at?->translatedFormat('d M Y') ?? '—',
                 'created_label' => $purchase->created_at?->translatedFormat('d/m/Y à H:i') ?? '—',
                 'mode_label' => $this->humanizePaymentMode($purchase->payment_method),
@@ -381,7 +381,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                 'amount' => $amount,
                 'discount' => (float) ($purchase->discount_amount ?? 0),
                 'currency' => $currency,
-                'formatted_amount' => number_format($amount, 2, ',', ' ') . ' ' . $currency,
+                'formatted_amount' => \Illuminate\Support\Number::currency($amount, $currency),
                 'status_bucket' => $bucket,
                 'status_label' => FormationModulePurchase::statusOptions()[$rawStatus] ?? ucfirst($rawStatus),
                 'is_paid' => $isPaid,
@@ -446,9 +446,9 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                 $amount = (float) ($reg->amount ?: $reg->formation?->price ?? 0);
 
                 return [
-                    'title' => $reg->formation?->title ?? __('Formation GauDev'),
+                    'title' => $reg->formation?->localized('title') ?? __('Formation GauDev'),
                     'context' => $reg->formation?->delivery_mode === 'presential' ? __('Session en présentiel') : __('Formation en ligne'),
-                    'amount_label' => number_format($amount, 2, ',', ' ') . ' ' . $currency,
+                    'amount_label' => \Illuminate\Support\Number::currency($amount, $currency),
                     'currency' => $currency,
                 ];
             }
@@ -461,9 +461,9 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                 $amount = (float) ($purchase->amount ?: $purchase->module?->price ?? 0);
 
                 return [
-                    'title' => $purchase->module?->title ?? __('Module GauDev'),
-                    'context' => $purchase->module?->formation?->title ?? __('Module individuel'),
-                    'amount_label' => number_format($amount, 2, ',', ' ') . ' ' . $currency,
+                    'title' => $purchase->module?->localized('title') ?? __('Module GauDev'),
+                    'context' => $purchase->module?->formation?->localized('title') ?? __('Module individuel'),
+                    'amount_label' => \Illuminate\Support\Number::currency($amount, $currency),
                     'currency' => $currency,
                 ];
             }
@@ -510,7 +510,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
 
     $primaryCurrency = $paidTx->first()['currency'] ?? ($allTx->first()['currency'] ?? 'USD');
     $totalPaidPrimary = $paidTx->where('currency', $primaryCurrency)->sum('amount');
-    $totalPaidLabel = number_format((float) $totalPaidPrimary, 2, ',', ' ') . ' ' . $primaryCurrency;
+    $totalPaidLabel = \Illuminate\Support\Number::currency((float) $totalPaidPrimary, $primaryCurrency);
     $activeTx = $this->activeTransaction;
     $checkout = $this->checkoutSummary;
 @endphp
@@ -591,7 +591,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                                 <p class="font-mono text-sm font-bold text-emerald-800 dark:text-emerald-300">
                                     {{ $coupon->code }}</p>
                                 <p class="truncate text-xs text-zinc-600 dark:text-zinc-400">{{ $coupon->name }} ·
-                                    -{{ number_format((float) $coupon->discount_value, 0) }}{{ $coupon->discount_type === 'percent' ? '%' : ' ' . $coupon->currency }}
+                                    -{{ $coupon->discount_type === 'percent' ? \Illuminate\Support\Number::format((float) $coupon->discount_value, precision: 0).'%' : \Illuminate\Support\Number::currency((float) $coupon->discount_value, $coupon->currency ?: 'USD') }}
                                 </p>
                             </div>
                             <flux:badge size="sm" color="emerald">
@@ -728,8 +728,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                                     class="flex items-center justify-between gap-3 text-emerald-700 dark:text-emerald-400">
                                     <dt>{{ __('Remise appliquée') }}</dt>
                                     <dd class="font-semibold tabular-nums">
-                                        -{{ number_format((float) $activeTx['discount'], 2, ',', ' ') }}
-                                        {{ $activeTx['currency'] }}</dd>
+                                        -{{ \Illuminate\Support\Number::currency((float) $activeTx['discount'], $activeTx['currency']) }}</dd>
                                 </div>
                             @endif
                             <div class="flex items-center justify-between gap-3 pt-1">

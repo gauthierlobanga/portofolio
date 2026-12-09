@@ -52,7 +52,7 @@
     $totalProjects = $modules->sum(fn($module): int => $module->projects->count());
     $totalAssessments =
         $modules->sum(fn($module): int => $module->assessments->count()) + $formation->assessments->count();
-    $createdBy = $formation->user?->name ?: 'Équipe pédagogique';
+    $createdBy = $formation->user?->name ?: __('Équipe pédagogique');
     $excerpt = $formation->localizedPlainText('excerpt', 260) ?: $formation->localizedPlainText('content', 260);
 @endphp
 
@@ -224,7 +224,7 @@
 
                     <div class="p-5 sm:p-6">
                         <div class="flex items-baseline gap-2"><strong
-                                class="text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">{{ (float) ($formation->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'EUR', locale: 'fr') : 'Gratuit' }}</strong>
+                                class="text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">{{ (float) ($formation->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'EUR') : __('Gratuit') }}</strong>
                             @if ((float) ($formation->price ?? 0) <= 0 && $modules->contains('is_paid', true))
                                 <span
                                     class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('options premium
@@ -363,7 +363,7 @@
                         <div class="mt-3 flex flex-wrap gap-2">
                             @foreach ($skills as $skill)
                                 <span wire:key="online-course-skill-{{ $skill->getKey() }}"
-                                    class="rounded-full border border-zinc-200 bg-white px-3 py-1.5 font-mono text-xs font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">{{ $skill->name }}</span>
+                                    class="rounded-full border border-zinc-200 bg-white px-3 py-1.5 font-mono text-xs font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">{{ $skill->localized('name') }}</span>
                             @endforeach
                         </div>
                     </section>
@@ -440,7 +440,7 @@
                                                     class="flex items-center gap-3 px-5 py-3.5 text-sm text-zinc-700 dark:text-zinc-300">
                                                     <flux:icon.play
                                                         class="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
-                                                    {{ $video->name ?: 'Leçon vidéo' }}<span
+                                                    {{ $video->name ?: __('Leçon vidéo') }}<span
                                                         class="ml-auto shrink-0 font-mono text-xs text-zinc-500 dark:text-zinc-400">{{ __('Vidéo') }}</span>
                                             </li>@empty
                                             @endforelse
@@ -456,7 +456,7 @@
                                                 <li wire:key="online-course-assessment-{{ $assessment->getKey() }}"
                                                     class="flex items-center gap-3 px-5 py-3.5 text-sm text-zinc-700 dark:text-zinc-300">
                                                     <flux:icon.question-mark-circle
-                                                        class="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />{{ $assessment->title }}<span
+                                                    class="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />{{ $assessment->localized('title') }}<span
                                                         class="ml-auto shrink-0 font-mono text-xs text-zinc-500 dark:text-zinc-400">{{ ucfirst($assessment->type) }}</span>
                                                 </li>
                                             @endforeach
@@ -681,7 +681,7 @@
                                     class="text-xs font-semibold text-emerald-800 dark:text-emerald-300">{{ $related->niveau ?: 'Formation' }}</span>
                                 <h3
                                     class="mt-2 font-semibold text-zinc-950 group-hover:text-emerald-800 dark:text-white dark:group-hover:text-emerald-300">
-                                    {{ $related->title }}</h3>
+                                    {{ $related->localized('title') }}</h3>
                                 <p class="mt-2 line-clamp-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
                                     {{ $related->localizedPlainText('excerpt', 120) ?: $related->localizedPlainText('content', 120) }}</p>
                                 <span class="mt-4 flex items-center justify-between text-sm"><span
@@ -710,7 +710,7 @@
                 <h2 class="text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">{{ __('Prêt à') }} <span
                         class="text-emerald-700 dark:text-emerald-400">{{ __('commencer ?') }}</span></h2>
                 <p class="mt-3 leading-7 text-zinc-600 dark:text-zinc-400">
-                    {{ filled($formation->localized('subtitle')) ? $formation->localized('subtitle') : 'Retrouvez le programme et commencez à votre rythme.' }}
+                    {{ filled($formation->localized('subtitle')) ? $formation->localized('subtitle') : __('Retrouvez le programme et commencez à votre rythme.') }}
                 </p>
                 <div class="mt-6 flex flex-wrap gap-3">
                     @if ($canAccessLearningContent)

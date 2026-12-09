@@ -134,7 +134,17 @@ new #[Title('Détail du concours | GauDev')] #[Layout('layouts::main')] class ex
             && $registration instanceof AnnouncementRegistration
             && in_array($registration->payment_status, [AnnouncementRegistration::PAYMENT_FREE, AnnouncementRegistration::PAYMENT_PAID], true)
             && ($registration->user_id === null || (string) $registration->user_id === (string) $user->getKey())
-            && mb_strtolower(trim($registration->email)) === mb_strtolower(trim($user->email));
+            && mb_strtolower(trim($registration->email)) === mb_strtolower(trim($user->email))
+            && $announcement->competition_assessment_id === null;
+
+        $attempt = $user instanceof User && $announcement->competition_assessment_id !== null
+            ? \App\Models\UserAssessmentAttempt::query()
+                ->where('user_id', $user->getKey())
+                ->where('assessment_id', $announcement->competition_assessment_id)
+                ->where('competition_announcement_id', $announcement->getKey())
+                ->latest('started_at')
+                ->first()
+            : null;
 
         if ($canSubmit && $registration instanceof AnnouncementRegistration && $registration->competition_submission_submitted_at !== null) {
             $this->submissionTitle = (string) $registration->competition_submission_title;
@@ -150,13 +160,25 @@ new #[Title('Détail du concours | GauDev')] #[Layout('layouts::main')] class ex
                 ->where('competition_public_consent', true)
                 ->orderBy('competition_rank')
                 ->limit(20)
-                ->get(['full_name', 'competition_submission_title', 'competition_score', 'competition_rank'])
+                ->whereNotNull('competition_pseudonym')
+                ->get(['competition_pseudonym', 'competition_submission_title', 'competition_score', 'competition_rank'])
             : collect();
 
         return [
             'competition' => $announcement,
             'registration' => $registration,
             'canSubmit' => $canSubmit,
+            'attempt' => $attempt,
+            'canStartExam' => ! $canSubmit
+                && $user instanceof User
+                && $registration instanceof AnnouncementRegistration
+                && $announcement->competition_assessment_id !== null
+                && $user->is_active
+                && $user->hasVerifiedEmail()
+                && in_array($registration->payment_status, [AnnouncementRegistration::PAYMENT_FREE, AnnouncementRegistration::PAYMENT_PAID], true)
+                && ($registration->user_id === null || (string) $registration->user_id === (string) $user->getKey())
+                && mb_strtolower(trim($registration->email)) === mb_strtolower(trim($user->email))
+                && $announcement->competition_results_published_at === null,
             'leaderboard' => $leaderboard,
             'registrationWindowOpen' => $announcement->acceptsRegistrations(),
             'submissionWindowOpen' => ($announcement->competition_submission_deadline ?? $announcement->event_ends_at)?->isFuture() ?? true,
@@ -235,12 +257,23 @@ new #[Title('Détail du concours | GauDev')] #[Layout('layouts::main')] class ex
                         @endif
                     </dl>
                     <div class="mt-5 border-t border-[#e5efeb] pt-4 dark:border-[#1a332c]">
-                        @if ($canSubmit)
+                        @if ($canStartExam)
+                            @if ($attempt?->status === 'started')
+                                <a href="{{ route('concours.exam.start', $competition) }}" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white transition hover:bg-emerald-500 dark:bg-emerald-500 dark:text-[#042016]">{{ __('Reprendre mon épreuve') }}<flux:icon.arrow-right class="size-4" /></a>
+                            @elseif ($attempt)
+                                <p class="rounded-xl bg-[#f2f6f4] px-4 py-3 text-center text-sm font-semibold text-[#71877f] dark:bg-[#10231c] dark:text-[#a4b9b1]">{{ __('Votre épreuve a été envoyée au jury.') }}</p>
+                            @else
+                                <a href="{{ route('concours.exam.start', $competition) }}" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white transition hover:bg-emerald-500 dark:bg-emerald-500 dark:text-[#042016]">{{ __('Commencer l’épreuve') }}<flux:icon.arrow-right class="size-4" /></a>
+                            @endif
+                        @elseif ($canSubmit)
                             <a href="#depot" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white transition hover:bg-emerald-500 dark:bg-emerald-500 dark:text-[#042016] dark:hover:bg-emerald-400">{{ __('Déposer mon projet') }}<flux:icon.arrow-down class="size-4" /></a>
                         @elseif ($registrationWindowOpen)
                             <a href="{{ route('announcements.registration.start', $competition) }}" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white transition hover:bg-emerald-500 dark:bg-emerald-500 dark:text-[#042016] dark:hover:bg-emerald-400">{{ __('M’inscrire au concours') }}<flux:icon.arrow-right class="size-4" /></a>
                         @else
                             <p class="rounded-xl bg-[#f2f6f4] px-4 py-3 text-center text-sm font-semibold text-[#71877f] dark:bg-[#10231c] dark:text-[#a4b9b1]">{{ __('Les inscriptions sont closes') }}</p>
+                        @endif
+                        @if ($competition->competition_results_published_at)
+                            <a href="{{ route('concours.results', $competition) }}" class="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/30 px-4 py-3 font-semibold text-emerald-700 dark:text-emerald-300">{{ __('Voir les résultats') }}<flux:icon.arrow-right class="size-4" /></a>
                         @endif
                         <p class="mt-3 text-center text-xs text-[#789087]">{{ __('Les informations et règles du concours sont publiques.') }}</p>
                     </div>
@@ -262,7 +295,7 @@ new #[Title('Détail du concours | GauDev')] #[Layout('layouts::main')] class ex
             @if (filled($competition->competition_rules))
                 <article class="rounded-2xl border border-[#dce9e4] bg-white p-6 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8">
                     <div class="flex items-center gap-3"><span class="flex size-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300"><flux:icon.clipboard-document-list class="size-5" /></span><h2 class="text-xl font-bold">{{ __('Règlement et consignes') }}</h2></div>
-                    <p class="mt-5 whitespace-pre-line break-words text-sm leading-7 text-[#597068] dark:text-[#a4b9b1]">{{ $competition->competition_rules }}</p>
+                    <p id="reglement" class="mt-5 whitespace-pre-line break-words text-sm leading-7 text-[#597068] dark:text-[#a4b9b1]">{{ $competition->competition_rules }}</p>
                 </article>
             @endif
 
@@ -314,7 +347,7 @@ new #[Title('Détail du concours | GauDev')] #[Layout('layouts::main')] class ex
                             <div class="rounded-xl border border-[#e2eee9] bg-[#f7fbf9] p-4 dark:border-[#1a332c] dark:bg-[#08120f]">
                                 <label for="leaderboard-consent" class="flex cursor-pointer items-start gap-3 text-sm leading-6">
                                     <input id="leaderboard-consent" type="checkbox" wire:model="showInLeaderboard" class="mt-1 size-4 rounded border-[#9bb4aa] text-emerald-600 focus:ring-emerald-500" />
-                                    <span>{{ __('J’accepte que mon nom, le titre de mon projet, mon score et mon rang soient affichés dans le classement public de ce concours.') }}</span>
+                                    <span>{{ __('J’accepte que mon pseudonyme, le titre de mon projet, mon score et mon rang soient affichés dans le classement public de ce concours.') }}</span>
                                 </label>
                                 <p class="mt-2 pl-7 text-xs leading-5 text-[#71877f] dark:text-[#8ca39a]">{{ __('Ce choix est facultatif. Vous pouvez retirer votre accord à tout moment.') }}</p>
                             </div>
@@ -355,7 +388,7 @@ new #[Title('Détail du concours | GauDev')] #[Layout('layouts::main')] class ex
                             @foreach ($leaderboard as $entry)
                                 <li wire:key="leaderboard-{{ $loop->index }}" class="flex items-center gap-3 rounded-xl bg-[#f7fbf9] p-3 dark:bg-[#08120f]">
                                     <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-black text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300">{{ $entry->competition_rank }}</span>
-                                    <div class="min-w-0 flex-1"><p class="truncate text-sm font-semibold">{{ $entry->full_name }}</p><p class="truncate text-xs text-[#71877f] dark:text-[#a4b9b1]">{{ $entry->competition_submission_title }}</p></div>
+                                    <div class="min-w-0 flex-1"><p class="truncate text-sm font-semibold">{{ $entry->competition_pseudonym }}</p><p class="truncate text-xs text-[#71877f] dark:text-[#a4b9b1]">{{ $entry->competition_submission_title }}</p></div>
                                     @if ($entry->competition_score !== null)
                                         <span class="shrink-0 text-sm font-bold text-emerald-700 dark:text-emerald-300">{{ rtrim(rtrim(number_format((float) $entry->competition_score, 2, '.', ''), '0'), '.') }}</span>
                                     @endif

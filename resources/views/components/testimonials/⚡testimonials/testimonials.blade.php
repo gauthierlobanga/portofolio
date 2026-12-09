@@ -84,7 +84,7 @@
                                         {{ $testimonial->name }}
                                     </cite>
                                     <p class="text-pretty text-sm sm:text-base text-zinc-500 dark:text-zinc-400">
-                                        {{ $testimonial->role }} @if ($testimonial->company)
+                                        {{ $testimonial->localized('role') }} @if ($testimonial->company)
                                             • {{ $testimonial->company }}
                                         @endif
                                     </p>
@@ -105,15 +105,15 @@
 
                         <blockquote
                             class="text-pretty text-zinc-600 transition duration-500 ease-out will-change-transform group-hover:translate-x-0.5 mt-3 sm:mt-5 sm:text-lg dark:text-zinc-300">
-                            {!! str($testimonial->content)->sanitizeHtml() !!}
+                            {!! str($testimonial->localized('content'))->sanitizeHtml() !!}
                         </blockquote>
 
-                        @if (filled($testimonial->impact_metric) || $testimonial->safeVideoUrl() || $testimonial->rating)
+                        @if (filled($testimonial->localized('impact_metric')) || $testimonial->safeVideoUrl() || $testimonial->rating)
                             <footer class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3.5 text-xs dark:border-zinc-800">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    @if (filled($testimonial->impact_metric))
+                                    @if (filled($testimonial->localized('impact_metric')))
                                         <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                            {{ $testimonial->impact_metric }}
+                                            {{ $testimonial->localized('impact_metric') }}
                                         </span>
                                     @endif
                                     @if ($testimonial->rating)

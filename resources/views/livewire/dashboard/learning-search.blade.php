@@ -10,7 +10,7 @@
         <div class="relative min-w-0 w-full flex-1 sm:w-auto">
             <flux:input
                 size="sm"
-                wire:model.live.debounce.250ms="search"
+                wire:model.live.debounce.350ms="search"
                 wire:keydown.escape="closeResults"
                 x-on:focus="open = true"
                 icon="magnifying-glass"
@@ -154,9 +154,9 @@
             role="listbox"
             aria-label="{{ __('Résultats de recherche') }}"
         >
-            @if (mb_strlen($searchTerm) < 1)
+            @if (mb_strlen($searchTerm) < 2)
                 <p class="px-4 py-5 text-sm text-[#587068] dark:text-[#a6b9b1]">
-                    {{ __('Saisissez au moins un caractère pour lancer la recherche.') }}
+                    {{ __('Saisissez au moins deux caractères pour lancer la recherche.') }}
                 </p>
             @else
                 <div class="flex items-center justify-between gap-3 px-4 py-2 text-xs text-[#71877f] dark:text-[#8ea39a]" aria-live="polite">

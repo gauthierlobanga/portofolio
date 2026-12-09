@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\HasLocalizedContent;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class Assessment extends Model
 {
-    use HasFactory, HasUuids;
+    use HasFactory, HasLocalizedContent, HasUuids;
 
     protected static function booted(): void
     {

@@ -14,6 +14,7 @@ use App\Models\UserAssessmentAttempt;
 use App\Models\UserProjectSubmission;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Support\Number;
 
 class PlatformOverviewStatsWidget extends StatsOverviewWidget
 {
@@ -53,7 +54,7 @@ class PlatformOverviewStatsWidget extends StatsOverviewWidget
             ->selectRaw('currency, SUM(amount) as total')
             ->groupBy('currency')
             ->get()
-            ->map(fn ($row): string => number_format((float) $row->total, 2, ',', ' ').' '.($row->currency ?: 'EUR'))
+            ->map(fn ($row): string => Number::currency((float) $row->total, $row->currency ?: 'EUR'))
             ->implode(' · ');
 
         $pendingSubmissionsCount = $this->applyDateRange(

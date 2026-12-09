@@ -88,7 +88,6 @@ class SubmitModuleProject extends Component
             || ! $formation->is_active
             || ! $formation->published_at?->isPast()
             || ! $formation->canAccessModuleContent($module, $user)
-            || ! $this->registration
             || ! $module->prerequisitesSatisfiedFor((string) $user->getKey())) {
             return false;
         }

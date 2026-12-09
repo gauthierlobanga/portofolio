@@ -7,6 +7,8 @@ use App\Models\AnnouncementRegistration;
 use App\Models\User;
 use App\Notifications\AnnouncementAccessAvailable;
 use App\Notifications\AnnouncementRegistrationReceived;
+use App\Services\CompetitionService;
+use App\Services\PhoneInputService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +18,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Propaganistas\LaravelPhone\Rules\Phone;
 
 class RegisterForAnnouncement extends Component
 {
@@ -30,6 +33,8 @@ class RegisterForAnnouncement extends Component
     public string $email = '';
 
     public string $phone = '';
+
+    public string $phoneCountry = 'CD';
 
     public string $participantType = 'student';
 
@@ -58,11 +63,14 @@ class RegisterForAnnouncement extends Component
         }
 
         $this->assertUsableLink($announcement);
+        $this->phoneCountry = app(PhoneInputService::class)->defaultCountry(session('country'));
 
         if ($user instanceof User) {
             $this->fullName = $user->name;
             $this->email = $user->email;
-            $this->phone = (string) ($user->telephone ?? '');
+            $phoneParts = app(PhoneInputService::class)->split($user->telephone, $this->phoneCountry);
+            $this->phone = $phoneParts['number'];
+            $this->phoneCountry = $phoneParts['country'];
         }
     }
 
@@ -73,13 +81,9 @@ class RegisterForAnnouncement extends Component
         $availableReminderChannels = $this->availableReminderChannels();
         $requiresPhoneReminder = $this->remindersOptIn && $this->reminderChannel !== 'email';
 
-        if ($requiresPhoneReminder) {
-            $this->phone = $this->normalizeInternationalPhoneNumber($this->phone);
-        }
-
         $phoneRules = $requiresPhoneReminder
-            ? ['required', 'string', 'max:40', 'regex:/^\\+[1-9]\\d{7,14}$/']
-            : ['nullable', 'string', 'max:40'];
+            ? ['required', 'string', 'max:40', (new Phone)->countryField('phoneCountry')]
+            : ['nullable', 'string', 'max:40', (new Phone)->countryField('phoneCountry')];
 
         $validated = $this->validate([
             'fullName' => ['required', 'string', 'max:255'],
@@ -92,6 +96,7 @@ class RegisterForAnnouncement extends Component
                 ),
             ],
             'phone' => $phoneRules,
+            'phoneCountry' => app(PhoneInputService::class)->countryRules('phone'),
             'participantType' => ['required', Rule::in(array_keys(AnnouncementRegistration::participantTypes()))],
             'paymentReference' => $requiresPayment
                 ? ['required', 'string', 'max:255']
@@ -108,7 +113,7 @@ class RegisterForAnnouncement extends Component
             'paymentReference.required' => 'Effectuez le règlement en suivant les consignes, puis saisissez sa référence.',
             'email.unique' => 'Une inscription avec cette adresse e-mail existe déjà pour cet événement.',
             'phone.required' => 'Un numéro international est requis pour recevoir un rappel par SMS ou WhatsApp.',
-            'phone.regex' => 'Saisissez le numéro au format international, par exemple +243903150020.',
+            'phone.phone' => 'Saisissez un numéro valide pour le pays sélectionné.',
             'reminderChannel.in' => 'Ce canal de rappel n’est pas disponible actuellement.',
         ], [
             'fullName' => 'nom complet',
@@ -122,6 +127,10 @@ class RegisterForAnnouncement extends Component
         $validated['email'] = mb_strtolower(trim($validated['email']));
         $validated['fullName'] = trim($validated['fullName']);
         $validated['paymentReference'] = trim((string) ($validated['paymentReference'] ?? ''));
+        $validated['phone'] = app(PhoneInputService::class)->normalize(
+            $validated['phone'] ?? null,
+            $validated['phoneCountry'] ?? null,
+        );
 
         try {
             $registration = DB::transaction(function () use ($validated): AnnouncementRegistration {
@@ -139,6 +148,14 @@ class RegisterForAnnouncement extends Component
                     ]);
                 }
 
+                if ($lockedAnnouncement->isCompetition()
+                    && $lockedAnnouncement->competition_max_participants !== null
+                    && $lockedAnnouncement->registrations()->count() >= $lockedAnnouncement->competition_max_participants) {
+                    throw ValidationException::withMessages([
+                        'registration' => 'Le nombre maximal de participants est atteint.',
+                    ]);
+                }
+
                 $link = $this->assertUsableLink($lockedAnnouncement, lockForUpdate: true);
                 $user = Auth::user();
                 $matchingUserId = $user instanceof User
@@ -146,7 +163,7 @@ class RegisterForAnnouncement extends Component
                     ? $user->getKey()
                     : null;
 
-                $registration = $lockedAnnouncement->registrations()->create([
+                $registrationData = [
                     'user_id' => $matchingUserId,
                     'full_name' => $validated['fullName'],
                     'email' => $validated['email'],
@@ -161,7 +178,13 @@ class RegisterForAnnouncement extends Component
                     'terms_accepted_at' => now(),
                     'reminders_opt_in' => (bool) $validated['remindersOptIn'],
                     'reminder_channel' => $validated['reminderChannel'] ?? null,
-                ]);
+                ];
+
+                if ($lockedAnnouncement->isCompetition()) {
+                    $registrationData['competition_pseudonym'] = app(CompetitionService::class)->pseudonym();
+                }
+
+                $registration = $lockedAnnouncement->registrations()->create($registrationData);
 
                 DB::table('announcement_registration_links')
                     ->where('id', $link->id)
@@ -247,17 +270,6 @@ class RegisterForAnnouncement extends Component
         return $channels;
     }
 
-    private function normalizeInternationalPhoneNumber(string $phone): string
-    {
-        $normalizedPhone = preg_replace('/[\\s().-]+/u', '', trim($phone)) ?? '';
-
-        if (str_starts_with($normalizedPhone, '00')) {
-            return '+'.substr($normalizedPhone, 2);
-        }
-
-        return $normalizedPhone;
-    }
-
     private function flashRegistrationTicket(AnnouncementRegistration $registration): void
     {
         $announcement = $registration->announcement;
@@ -268,11 +280,11 @@ class RegisterForAnnouncement extends Component
             'email' => $registration->email,
             'payment_status' => $registration->payment_status,
             'announcement' => [
-                'title' => $announcement->title,
+                'title' => $announcement->localized('title'),
                 'starts_at' => $announcement->event_starts_at?->toIso8601String(),
                 'ends_at' => $announcement->event_ends_at?->toIso8601String(),
                 'format' => Announcement::eventFormats()[$announcement->event_format] ?? $announcement->event_format,
-                'location' => $announcement->event_location,
+                'location' => $announcement->localized('event_location'),
                 'url' => $announcement->action_url ?: route('home'),
             ],
         ]);

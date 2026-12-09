@@ -1,13 +1,24 @@
 <?php
 
 use App\Models\Announcement;
+use App\Models\Assessment;
+use App\Models\AssessmentOption;
+use App\Models\AssessmentQuestion;
 use App\Models\Faq;
 use App\Models\Formation;
+use App\Models\FormationCategory;
 use App\Models\FormationModule;
 use App\Models\ModuleProject;
+use App\Models\PlanAbonnement;
 use App\Models\Post;
+use App\Models\PostCategory;
 use App\Models\Project;
+use App\Models\RewardCatalogItem;
 use App\Models\Service;
+use App\Models\Skill;
+use App\Models\SkillCategory;
+use App\Models\TeamMember;
+use App\Models\Testimonial;
 
 return [
     'models' => [
@@ -63,6 +74,52 @@ return [
         ModuleProject::class => [
             'title' => ['label' => 'Titre du projet', 'type' => 'text'],
             'description' => ['label' => 'Description / Consignes', 'type' => 'textarea'],
+        ],
+        Assessment::class => [
+            'title' => ['label' => 'Titre', 'type' => 'text'],
+            'description' => ['label' => 'Description', 'type' => 'rich_html', 'attachments_disk' => 'public', 'attachments_directory' => 'assessments'],
+        ],
+        AssessmentQuestion::class => [
+            'question_text' => ['label' => 'Question', 'type' => 'textarea'],
+        ],
+        AssessmentOption::class => [
+            'option_text' => ['label' => 'Option de réponse', 'type' => 'text'],
+        ],
+        FormationCategory::class => [
+            'name' => ['label' => 'Nom', 'type' => 'text'],
+        ],
+        SkillCategory::class => [
+            'name' => ['label' => 'Nom', 'type' => 'text'],
+        ],
+        Skill::class => [
+            'name' => ['label' => 'Nom', 'type' => 'text'],
+        ],
+        PlanAbonnement::class => [
+            'name' => ['label' => 'Nom du plan', 'type' => 'text'],
+            'tagline' => ['label' => 'Sous-titre', 'type' => 'text'],
+            'description' => ['label' => 'Description', 'type' => 'textarea'],
+            'badge_label' => ['label' => 'Badge marketing', 'type' => 'text'],
+            'features' => ['label' => 'Avantages inclus', 'type' => 'tags'],
+        ],
+        RewardCatalogItem::class => [
+            'title' => ['label' => 'Titre', 'type' => 'text'],
+            'description' => ['label' => 'Description', 'type' => 'textarea'],
+            'badge_label' => ['label' => 'Badge', 'type' => 'text'],
+        ],
+        TeamMember::class => [
+            'role' => ['label' => 'Rôle', 'type' => 'text'],
+            'bio' => ['label' => 'Biographie', 'type' => 'rich_html', 'attachments_disk' => 'public', 'attachments_directory' => 'team/bios'],
+        ],
+        Testimonial::class => [
+            'role' => ['label' => 'Rôle / Fonction', 'type' => 'text'],
+            'content' => ['label' => 'Contenu du témoignage', 'type' => 'rich_html', 'attachments_disk' => 'public', 'attachments_directory' => 'testimonials'],
+            'impact_metric' => ['label' => 'Résultat chiffré obtenu', 'type' => 'text'],
+        ],
+        PostCategory::class => [
+            'nom' => ['label' => 'Nom', 'type' => 'text'],
+            'description' => ['label' => 'Description', 'type' => 'textarea'],
+            'meta_title' => ['label' => 'Titre SEO', 'type' => 'text'],
+            'meta_description' => ['label' => 'Description SEO', 'type' => 'textarea'],
         ],
     ],
 ];

@@ -210,9 +210,11 @@ new #[Title('Mes événements')] #[Layout('layouts::app.sidebar')] class extends
                             <a href="{{ route('announcements.registration.start', $openEvent) }}" class="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#050d0b]">
                                 {{ __('S’inscrire') }} <flux:icon.arrow-right class="size-3.5" />
                             </a>
-                            <a href="{{ route('events.ics', $openEvent) }}" class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#cfe3dc] px-3 text-xs font-semibold hover:border-emerald-500 dark:border-[#1a332c]">
-                                {{ __('.ics') }}
-                            </a>
+                            @unless ($openEvent->isPaidEvent())
+                                <a href="{{ route('events.ics', $openEvent) }}" class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#cfe3dc] px-3 text-xs font-semibold hover:border-emerald-500 dark:border-[#1a332c]">
+                                    {{ __('.ics') }}
+                                </a>
+                            @endunless
                         </div>
                     </article>
                 @empty
@@ -249,10 +251,12 @@ new #[Title('Mes événements')] #[Layout('layouts::app.sidebar')] class extends
                                     <span class="inline-flex max-w-full rounded-full border px-3 py-1 text-xs font-semibold leading-5 {{ $paymentBadge[1] }}">{{ $paymentBadge[0] }}</span>
                                     <span class="inline-flex max-w-full rounded-full px-3 py-1 text-xs font-semibold leading-5 {{ $attendanceBadge[1] }}">{{ $attendanceBadge[0] }}</span>
                                 </div>
-                                @if ($announcement->event_starts_at)
+                                @if ($hasConfirmedAccess && $announcement->event_starts_at)
                                     <a href="{{ route('events.ics', $announcement) }}" class="inline-flex items-center gap-1 rounded-lg border border-[#cfe3dc] px-2.5 py-1 text-xs font-semibold hover:border-emerald-500 dark:border-[#1a332c]">
                                         <flux:icon.arrow-down-tray class="size-3.5" /> {{ __('Agenda .ics') }}
                                     </a>
+                                @elseif ($announcement->isPaidEvent())
+                                    <span class="text-xs font-medium text-amber-800 dark:text-amber-300">{{ __('Agenda après confirmation du paiement') }}</span>
                                 @endif
                             </div>
                             <div class="mt-4 grid min-w-0 gap-4 2xl:grid-cols-[minmax(0,1fr)_auto] 2xl:items-start">

@@ -2,8 +2,11 @@
 
 namespace App\Filament\Resources\Users\Schemas;
 
+use App\Filament\Forms\Components\PhoneInput;
 use App\Models\User;
+use App\Services\PhoneInputService;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
@@ -13,8 +16,11 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Hash;
+use Propaganistas\LaravelPhone\Rules\Phone;
 
 class UserForm
 {
@@ -37,36 +43,46 @@ class UserForm
                                             ->maxLength(255)
                                             ->placeholder('Jean Dupont')
                                             ->autofocus(),
-
-                                        TextInput::make('email')
-                                            ->label('Adresse email')
-                                            ->email()
-                                            ->required()
-                                            ->maxLength(255)
-                                            ->unique(ignoreRecord: true)
-                                            ->placeholder('jean@exemple.com')
-                                            ->suffixIcon('heroicon-m-envelope'),
-                                    ]),
-
-                                Grid::make(3)
-                                    ->components([
                                         TextInput::make('first_name')
                                             ->label('Prénom')
                                             ->maxLength(100)
                                             ->placeholder('Jean'),
 
+                                    ]),
+
+                                Grid::make(2)
+                                    ->components([
                                         TextInput::make('last_name')
                                             ->label('Nom')
                                             ->maxLength(100)
                                             ->placeholder('Dupont'),
 
-                                        TextInput::make('telephone')
+                                        PhoneInput::make('telephone')
                                             ->label('Téléphone')
-                                            ->tel()
-                                            ->maxLength(20)
-                                            ->placeholder('+243 123 456 789')
-                                            ->suffixIcon('heroicon-m-phone'),
+                                            ->countryField('telephone_country')
+                                            ->rules(fn(Get $get): array => [
+                                                'nullable',
+                                                (new Phone)->country(app(PhoneInputService::class)->defaultCountry(
+                                                    is_string($get('telephone_country')) ? $get('telephone_country') : null,
+                                                )),
+                                            ]),
+
+                                        Hidden::make('telephone_country')
+                                            ->default(fn(): string => app(PhoneInputService::class)
+                                                ->defaultCountry(session('country')))
+                                            ->rules(app(PhoneInputService::class)->countryRules('telephone'))
+                                            ->dehydrated(false),
+
                                     ]),
+                                TextInput::make('email')
+                                    ->label('Adresse email')
+                                    ->email()
+                                    ->required()
+                                    ->maxLength(255)
+                                    ->unique(ignoreRecord: true)
+                                    ->placeholder('jean@exemple.com')
+                                    ->suffixIcon('heroicon-m-envelope'),
+
                             ]),
 
                         Section::make('Avatar & Profil professionnel')
@@ -105,6 +121,35 @@ class UserForm
                                     ->addActionLabel('Ajouter un lien')
                                     ->columnSpanFull(),
                             ]),
+
+                        Section::make('Préférences')
+                            ->icon('heroicon-o-cog-8-tooth')
+                            ->components([
+                                Hidden::make('preferences_types')
+                                    ->default([])
+                                    ->dehydrated(false),
+
+                                KeyValue::make('preferences')
+                                    ->label('Préférences utilisateur')
+                                    ->keyLabel('Paramètre')
+                                    ->valueLabel('Valeur')
+                                    ->addActionLabel('Ajouter une préférence')
+                                    ->reorderable()
+                                    ->afterStateHydrated(function (KeyValue $component, Set $set): void {
+                                        $preferences = $component->getState();
+                                        $preferences = is_array($preferences) ? $preferences : [];
+                                        $set('preferences_types', self::preferenceValueTypes($preferences));
+                                        $component->state(self::formatPreferenceValues($preferences));
+                                    })
+                                    ->dehydrateStateUsing(fn(mixed $state, Get $get): array => self::restorePreferenceValues(
+                                        is_array($state) ? $state : [],
+                                        $get('preferences_types'),
+                                    ))
+                                    ->validationMessages([
+                                        'string' => 'Chaque valeur doit être du texte ou un objet JSON valide.',
+                                    ])
+                                    ->helperText('Les valeurs structurées s’affichent en JSON. Exemples : country (CD), currency (CDF), locale (fr).'),
+                            ]),
                     ]),
 
                 Group::make()
@@ -119,9 +164,9 @@ class UserForm
                                     ->revealable()
                                     ->minLength(8)
                                     ->same('passwordConfirmation')
-                                    ->dehydrated(fn ($state) => filled($state))
-                                    ->dehydrateStateUsing(fn ($state) => Hash::make($state))
-                                    ->required(fn (string $operation): bool => $operation === 'create')
+                                    ->dehydrated(fn($state) => filled($state))
+                                    ->dehydrateStateUsing(fn($state) => Hash::make($state))
+                                    ->required(fn(string $operation): bool => $operation === 'create')
                                     ->placeholder('••••••••'),
 
                                 TextInput::make('passwordConfirmation')
@@ -129,7 +174,7 @@ class UserForm
                                     ->password()
                                     ->revealable()
                                     ->dehydrated(false)
-                                    ->required(fn (string $operation): bool => $operation === 'create'),
+                                    ->required(fn(string $operation): bool => $operation === 'create'),
                             ]),
 
                         Section::make('Statut du compte')
@@ -212,17 +257,6 @@ class UserForm
                                     ->dehydrated(),
                             ]),
 
-                        Section::make('Préférences')
-                            ->icon('heroicon-o-cog-8-tooth')
-                            ->components([
-                                KeyValue::make('preferences')
-                                    ->label('Préférences utilisateur')
-                                    ->keyLabel('Paramètre')
-                                    ->valueLabel('Valeur')
-                                    ->addActionLabel('Ajouter une préférence')
-                                    ->reorderable()
-                                    ->helperText('Exemples: country (CD), currency (CDF), locale (fr)'),
-                            ]),
                     ]),
 
                 Textarea::make('two_factor_secret')
@@ -236,5 +270,88 @@ class UserForm
                 DateTimePicker::make('two_factor_confirmed_at')
                     ->hidden(),
             ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $preferences
+     * @return array<string, string>
+     */
+    private static function formatPreferenceValues(array $preferences): array
+    {
+        $values = [];
+
+        foreach ($preferences as $key => $value) {
+            $values[(string) $key] = match (true) {
+                is_array($value), is_object($value) => json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '',
+                is_bool($value) => $value ? 'true' : 'false',
+                is_null($value) => '',
+                is_scalar($value) => (string) $value,
+                default => '',
+            };
+        }
+
+        return $values;
+    }
+
+    /**
+     * @param  array<string, mixed>  $preferences
+     * @return array<string, string>
+     */
+    private static function preferenceValueTypes(array $preferences): array
+    {
+        $types = [];
+
+        foreach ($preferences as $key => $value) {
+            $types[(string) $key] = match (true) {
+                is_array($value) => 'array',
+                is_object($value) => 'object',
+                is_bool($value) => 'bool',
+                is_int($value) => 'int',
+                is_float($value) => 'float',
+                is_null($value) => 'null',
+                default => 'string',
+            };
+        }
+
+        return $types;
+    }
+
+    /**
+     * @param  array<string, mixed>  $preferences
+     * @return array<string, mixed>
+     */
+    private static function restorePreferenceValues(array $preferences, mixed $types): array
+    {
+        if (! is_array($types)) {
+            return $preferences;
+        }
+
+        foreach ($preferences as $key => $value) {
+            if (! is_string($value)) {
+                continue;
+            }
+
+            $preferences[$key] = match ($types[$key] ?? 'string') {
+                'array', 'object' => self::decodePreferenceJson($value) ?? $value,
+                'bool' => filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? $value,
+                'int' => filter_var($value, FILTER_VALIDATE_INT) !== false ? (int) $value : $value,
+                'float' => is_numeric($value) ? (float) $value : $value,
+                'null' => trim($value) === '' ? null : $value,
+                default => $value,
+            };
+        }
+
+        return $preferences;
+    }
+
+    private static function decodePreferenceJson(string $value): mixed
+    {
+        try {
+            $decoded = json_decode($value, associative: true, flags: JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return null;
+        }
+
+        return is_array($decoded) ? $decoded : null;
     }
 }

@@ -73,7 +73,7 @@
                             class="announcement-banner__paid inline-flex max-w-full flex-wrap items-center gap-1.5 break-words rounded-full border px-2.5 py-1 text-xs font-semibold">
                             <flux:icon.ticket variant="mini" class="size-3.5" />
                             Inscription ·
-                            {{ (float) $announcement->price > 0 ? number_format((float) $announcement->price, 2, ',', ' ') . ' ' . $announcement->currency : 'Gratuite' }}
+                            {{ (float) $announcement->price > 0 ? \Illuminate\Support\Number::currency((float) $announcement->price, $announcement->currency) : __('Gratuite') }}
                         </span>
                     @endif
                 </div>

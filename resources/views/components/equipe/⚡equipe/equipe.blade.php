@@ -77,7 +77,7 @@
                                         {{ $member->name }}
                                     </cite>
                                     <p class="text-pretty text-sm sm:text-base text-zinc-500 dark:text-zinc-400">
-                                        {{ $member->role }}
+                                        {{ $member->localized('role') }}
                                     </p>
                                 </div>
                             </div>
@@ -96,7 +96,7 @@
 
                         <blockquote
                             class="text-pretty text-zinc-600 transition duration-500 ease-out will-change-transform group-hover:translate-x-0.5 mt-3 sm:mt-5 sm:text-lg dark:text-zinc-300">
-                            {!! str($member->bio)->sanitizeHtml() !!}
+                            {!! str($member->localized('bio'))->sanitizeHtml() !!}
                         </blockquote>
 
                         {{-- Liens sociaux --}}

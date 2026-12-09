@@ -19,7 +19,7 @@
     $calendarUrl = null;
     $qrCodeUri = null;
 
-    if ($startsAt) {
+    if ($startsAt && $isConfirmed) {
         $calendarDetails = collect([
             $announcement['format'] ?? null,
             $announcement['location'] ?? null,
@@ -127,7 +127,7 @@
                 <p class="font-mono text-xs font-bold uppercase tracking-[0.22em] text-emerald-700 dark:text-emerald-400">{{ __('Et maintenant ?') }}</p>
                 <h2 class="mt-3 text-3xl font-bold sm:text-4xl">{{ __('Trois choses à faire avant le jour J') }}</h2>
                 <div class="mt-8 grid gap-4 md:grid-cols-3">
-                    @foreach ([['01', 'Vérifiez votre e-mail', 'Le message de confirmation arrive dans quelques minutes. Pensez à vérifier les courriers indésirables.'], ['02', 'Ajoutez la date à votre agenda', 'Un rappel vous aidera à ne pas manquer le début de la session.'], ['03', 'Rejoignez-nous à l’heure', 'Les informations de connexion ou de lieu seront envoyées avant l’événement.']] as [$number, $title, $copy])
+                @foreach ([['01', 'Vérifiez votre e-mail', 'Le message de confirmation arrive dans quelques minutes. Pensez à vérifier les courriers indésirables.'], ['02', 'Ajoutez la date à votre agenda', $isConfirmed ? 'Un rappel vous aidera à ne pas manquer le début de la session.' : 'Le lien agenda sera disponible après confirmation de votre paiement.'], ['03', 'Rejoignez-nous à l’heure', 'Les informations de connexion ou de lieu seront envoyées avant l’événement.']] as [$number, $title, $copy])
                         <article class="rounded-2xl border border-[#dce8e1] bg-white p-5 dark:border-[#13251d] dark:bg-[#0b1711] sm:p-6">
                             <p class="font-mono text-sm font-semibold tracking-[0.16em] text-emerald-700 dark:text-emerald-400">{{ $number }}</p>
                             <h3 class="mt-4 text-xl font-bold">{{ $title }}</h3>

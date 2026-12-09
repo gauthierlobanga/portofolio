@@ -387,7 +387,7 @@ new #[Layout('layouts::main')] class extends Component {
                                         <flux:icon.squares-plus class="size-6" />
                                     @endif
                                 </span>
-                                <h3 class="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $category->name }}</h3>
+                                <h3 class="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $category->localized('name') }}</h3>
                             </div>
 
                             <p class="mt-5 text-sm leading-6 text-zinc-600 dark:text-zinc-300">{{ $domainDescription }}</p>
@@ -405,11 +405,11 @@ new #[Layout('layouts::main')] class extends Component {
                                         };
                                         $skillIconUrl = $skill->icon ?: ($brandLogo ? 'https://cdn.simpleicons.org/'.$brandLogo.'?viewbox=auto' : null);
                                     @endphp
-                                    <button type="button" wire:key="skill-chip-{{ $skill->id }}" wire:click="exploreSkill({{ (int) $skill->getKey() }})" aria-label="{{ __('Explorer la compétence :name', ['name' => $skill->name]) }}" class="inline-flex min-h-8 items-center gap-2 rounded-full border border-[#d7e3dd] bg-[#edf6f1] px-3 font-mono text-xs font-medium text-zinc-600 transition-colors hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-zinc-700 dark:bg-[#10231c] dark:text-zinc-300 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">
+                                    <button type="button" wire:key="skill-chip-{{ $skill->id }}" wire:click="exploreSkill({{ (int) $skill->getKey() }})" aria-label="{{ __('Explorer la compétence :name', ['name' => $skill->localized('name')]) }}" class="inline-flex min-h-8 items-center gap-2 rounded-full border border-[#d7e3dd] bg-[#edf6f1] px-3 font-mono text-xs font-medium text-zinc-600 transition-colors hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-zinc-700 dark:bg-[#10231c] dark:text-zinc-300 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">
                                         @if ($skillIconUrl)
                                             <img src="{{ $skillIconUrl }}" alt="" aria-hidden="true" loading="lazy" decoding="async" class="size-4 shrink-0 object-contain">
                                         @endif
-                                        <span>{{ $skill->name }}</span>
+                                        <span>{{ $skill->localized('name') }}</span>
                                     </button>
                                 @endforeach
                                 @if ($category->count > 4)

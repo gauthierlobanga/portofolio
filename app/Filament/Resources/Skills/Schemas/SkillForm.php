@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Skills\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
 use App\Filament\Resources\SkillCategories\Schemas\SkillCategoryForm;
+use App\Models\Skill;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Slider;
@@ -95,6 +97,7 @@ class SkillForm
                             ->helperText('Utilisé si aucun logo local n’est téléversé.')
                             ->columnSpanFull(),
                     ]),
+                LocalizedContentTranslationsSection::make(Skill::class),
             ]);
     }
 }

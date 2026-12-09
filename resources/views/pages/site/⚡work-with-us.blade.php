@@ -4,12 +4,14 @@ use App\Actions\Analytics\TrackPortfolioEvent;
 use App\Models\Contact;
 use App\Models\User;
 use App\Notifications\ContactReceived;
+use App\Services\PhoneInputService;
 use App\Services\ProjectEstimatorService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Propaganistas\LaravelPhone\Rules\Phone;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -31,6 +33,8 @@ new #[Layout('layouts::main')] class extends Component
 
     public string $telephone = '';
 
+    public string $telephoneCountry = 'CD';
+
     public string $company = '';
 
     public string $appointmentDate = '';
@@ -49,12 +53,15 @@ new #[Layout('layouts::main')] class extends Component
     public function mount(): void
     {
         $this->appointmentDate = now()->addDays(2)->toDateString();
+        $this->telephoneCountry = app(PhoneInputService::class)->defaultCountry(session('country'));
         $user = Auth::user();
 
         if ($user instanceof User) {
             $this->fullName = $user->name;
             $this->email = $user->email;
-            $this->telephone = (string) ($user->telephone ?? '');
+            $phoneParts = app(PhoneInputService::class)->split($user->telephone, $this->telephoneCountry);
+            $this->telephone = $phoneParts['number'];
+            $this->telephoneCountry = $phoneParts['country'];
         }
     }
 
@@ -127,13 +134,19 @@ new #[Layout('layouts::main')] class extends Component
             'selectedOptions.*' => ['string', 'in:'.$optionKeys],
             'fullName' => ['required', 'string', 'min:2', 'max:150'],
             'email' => ['required', 'email', 'max:180'],
-            'telephone' => ['nullable', 'string', 'max:40'],
+            'telephone' => ['nullable', 'string', 'max:40', (new Phone)->countryField('telephoneCountry')],
+            'telephoneCountry' => app(PhoneInputService::class)->countryRules('telephone'),
             'company' => ['nullable', 'string', 'max:120'],
             'appointmentDate' => ['required', 'date', 'after_or_equal:today'],
             'appointmentSlot' => ['required', 'string', 'in:09:00 - 11:30,14:00 - 16:00,17:30 - 19:30'],
             'appointmentChannel' => ['required', 'string', 'in:visio_meet,zoom,whatsapp,phone'],
             'description' => ['required', 'string', 'min:15', 'max:4000'],
         ]);
+
+        $validated['telephone'] = app(PhoneInputService::class)->normalize(
+            $validated['telephone'] ?? null,
+            $validated['telephoneCountry'] ?? null,
+        );
 
         RateLimiter::hit($rateKey, 900);
 
@@ -476,8 +489,15 @@ new #[Layout('layouts::main')] class extends Component
                                 </flux:field>
 
                                 <flux:field>
-                                    <flux:label>{{ __('Téléphone / WhatsApp') }}</flux:label>
-                                    <flux:input wire:model="telephone" placeholder="+243 ..." />
+                                    <flux:label for="work-with-us-telephone">{{ __('Téléphone / WhatsApp') }}</flux:label>
+                                    <x-phone-input
+                                        number-model="telephone"
+                                        country-model="telephoneCountry"
+                                        :number="$telephone"
+                                        :country="$telephoneCountry"
+                                        id="work-with-us-telephone"
+                                        :placeholder="__('Saisir un numéro')"
+                                    />
                                     <flux:error name="telephone" />
                                 </flux:field>
 

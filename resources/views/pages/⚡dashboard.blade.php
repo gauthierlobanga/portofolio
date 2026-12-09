@@ -665,7 +665,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
             </div>
         </header>
 
-        <section class="grid min-w-0 gap-4 sm:grid-cols-2 2xl:grid-cols-3" aria-label="{{ __('Indicateurs d’apprentissage') }}">
+        <section class="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="{{ __('Indicateurs d’apprentissage') }}">
             @php
                 $metrics = [
                     [
@@ -748,8 +748,8 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                         <p class="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800 dark:text-emerald-300">{{ __('Reprendre là où vous en étiez') }}</p>
                         <h2 class="mt-1 break-words text-lg font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ $lastProgress->module->title }}</h2>
                         <p class="mt-1 break-words text-sm text-[#405e54] dark:text-[#a6b9b1]">{{ $resumeProgress->title }}@if ($resumeModuleNumber && $resumeTotalModules > 0) · Module {{ $resumeModuleNumber }} sur {{ $resumeTotalModules }}@endif</p>
-                        <div class="mt-4 h-2 overflow-hidden rounded-full bg-[#dcebe5] dark:bg-[#1a332c]" role="progressbar" aria-label="{{ __('Progression de la formation') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $resumeProgressPercentage }}">
-                            <div class="h-full rounded-full bg-emerald-700 dark:bg-emerald-400" style="width: {{ $resumeProgressPercentage }}%"></div>
+                        <div x-data="progressReveal({{ $resumeProgressPercentage }})" x-intersect.once="reveal()" class="mt-4 h-2 overflow-hidden rounded-full bg-[#dcebe5] dark:bg-[#1a332c]" role="progressbar" aria-label="{{ __('Progression de la formation') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $resumeProgressPercentage }}">
+                            <div class="h-full rounded-full bg-emerald-700 transition-[width] duration-1000 ease-out dark:bg-emerald-400 motion-reduce:transition-none" x-bind:style="{ width: animatedWidth }"></div>
                         </div>
                         <p class="mt-2 text-xs text-[#587068] dark:text-[#8aa39c]">{{ $resumeCompletedModules }} module(s) terminé(s) sur {{ $resumeTotalModules }}</p>
                     </div>
@@ -1060,11 +1060,11 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                                 <span
                                     class="shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">{{ $percentage }}%</span>
                             </div>
-                            <div class="mt-3 h-2 overflow-hidden rounded-full bg-[#eaf5f1] dark:bg-[#12251f]"
+                            <div x-data="progressReveal({{ $percentage }})" x-intersect.once="reveal()" class="mt-3 h-2 overflow-hidden rounded-full bg-[#eaf5f1] dark:bg-[#12251f]"
                                 role="progressbar" aria-label="Progression de {{ $formation->localized('title') }}"
                                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $percentage }}">
-                                <div class="h-full rounded-full bg-gradient-to-r from-emerald-600 to-teal-400 "
-                                    style="width: {{ $percentage }}%"></div>
+                                <div class="h-full rounded-full bg-gradient-to-r from-emerald-600 to-teal-400 transition-[width] duration-1000 ease-out motion-reduce:transition-none"
+                                    x-bind:style="{ width: animatedWidth }"></div>
                             </div>
                             <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
                                 <a href="{{ route('formations.show', $formation) }}" wire:navigate

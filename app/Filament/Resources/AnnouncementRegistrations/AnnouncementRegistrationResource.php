@@ -4,12 +4,15 @@ namespace App\Filament\Resources\AnnouncementRegistrations;
 
 use App\Actions\Announcements\ConfirmAnnouncementRegistrationPayment;
 use App\Enums\NavigationGroup;
+use App\Filament\Forms\Components\PhoneInput;
 use App\Filament\Resources\AnnouncementRegistrations\Actions\AnnouncementRegistrationAttendanceActions;
 use App\Filament\Resources\AnnouncementRegistrations\Pages\ManageAnnouncementRegistrations;
 use App\Models\AnnouncementRegistration;
+use App\Services\PhoneInputService;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -22,6 +25,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Propaganistas\LaravelPhone\Rules\Phone;
 
 class AnnouncementRegistrationResource extends Resource
 {
@@ -51,10 +55,16 @@ class AnnouncementRegistrationResource extends Resource
                 ->email()
                 ->required()
                 ->maxLength(255),
-            TextInput::make('phone')
+            PhoneInput::make('phone')
                 ->label(__('Téléphone / WhatsApp'))
-                ->tel()
-                ->maxLength(40),
+                ->countryField('phone_country')
+                ->maxLength(40)
+                ->rules(['nullable', (new Phone)->countryField('phone_country')]),
+            Hidden::make('phone_country')
+                ->default(fn (): string => app(PhoneInputService::class)
+                    ->defaultCountry(session('country')))
+                ->rules(app(PhoneInputService::class)->countryRules('phone'))
+                ->dehydrated(false),
             Select::make('participant_type')
                 ->label(__('Profil du participant'))
                 ->options(AnnouncementRegistration::participantTypes())

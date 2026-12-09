@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\HasLocalizedContent;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Spatie\Tags\HasTags;
 
 class FormationCategory extends Model
 {
-    use HasFactory, HasTags, HasUuids;
+    use HasFactory, HasLocalizedContent, HasTags, HasUuids;
 
     /**
      * Indique que les clés primaires sont de type string (UUID)

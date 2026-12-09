@@ -8,10 +8,12 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Notifications\Notification;
 
-#[Hidden(['competition_submission_title', 'competition_submission_url', 'competition_submission_description', 'competition_submission_submitted_at', 'competition_score', 'competition_rank', 'competition_feedback', 'competition_public_consent'])]
+#[Hidden(['competition_submission_title', 'competition_submission_url', 'competition_submission_description', 'competition_submission_source', 'competition_submission_submitted_at', 'competition_score', 'competition_score_breakdown', 'competition_rank', 'competition_feedback', 'competition_public_consent', 'competition_pseudonym', 'competition_similarity_percent', 'competition_correction_status', 'competition_reward_coupon_id'])]
 class AnnouncementRegistration extends Model
 {
     /** @use HasFactory<AnnouncementRegistrationFactory> */
@@ -50,11 +52,17 @@ class AnnouncementRegistration extends Model
         'competition_submission_title',
         'competition_submission_url',
         'competition_submission_description',
+        'competition_submission_source',
         'competition_submission_submitted_at',
         'competition_score',
+        'competition_score_breakdown',
         'competition_rank',
         'competition_feedback',
         'competition_public_consent',
+        'competition_pseudonym',
+        'competition_similarity_percent',
+        'competition_correction_status',
+        'competition_reward_coupon_id',
     ];
 
     protected function casts(): array
@@ -68,8 +76,10 @@ class AnnouncementRegistration extends Model
             'attendance_marked_at' => 'datetime',
             'competition_submission_submitted_at' => 'datetime',
             'competition_score' => 'decimal:2',
+            'competition_score_breakdown' => 'array',
             'competition_rank' => 'integer',
             'competition_public_consent' => 'boolean',
+            'competition_similarity_percent' => 'decimal:2',
         ];
     }
 
@@ -93,6 +103,30 @@ class AnnouncementRegistration extends Model
         return $this->belongsTo(User::class, 'attendance_marked_by');
     }
 
+    public function rewardClaim(): HasOne
+    {
+        return $this->hasOne(CompetitionRewardClaim::class);
+    }
+
+    public function competitionRewardCoupon(): BelongsTo
+    {
+        return $this->belongsTo(PaymentCoupon::class, 'competition_reward_coupon_id');
+    }
+
+    public function reviewRequests(): HasMany
+    {
+        return $this->hasMany(CompetitionReviewRequest::class);
+    }
+
+    public function publicPseudonym(): string
+    {
+        if (filled($this->competition_pseudonym)) {
+            return (string) $this->competition_pseudonym;
+        }
+
+        return 'Candidat '.strtoupper(substr(str_replace('-', '', (string) $this->getKey()), 0, 6));
+    }
+
     public function isPaid(): bool
     {
         return $this->payment_status === self::PAYMENT_PAID;
@@ -109,7 +143,8 @@ class AnnouncementRegistration extends Model
 
         return $announcement !== null
             && filled($announcement->event_type)
-            && $announcement->event_starts_at?->isPast() === true
+            && (($announcement->event_starts_at?->isToday() ?? false)
+                || ($announcement->event_starts_at?->isPast() ?? false))
             && in_array($this->payment_status, [self::PAYMENT_PAID, self::PAYMENT_FREE], true);
     }
 

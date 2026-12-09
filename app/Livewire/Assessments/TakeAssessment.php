@@ -3,6 +3,8 @@
 namespace App\Livewire\Assessments;
 
 use App\Jobs\RunCodeSubmissionJob;
+use App\Models\Announcement;
+use App\Models\AnnouncementRegistration;
 use App\Models\Assessment;
 use App\Models\AssessmentQuestion;
 use App\Models\CodeSubmission;
@@ -11,12 +13,14 @@ use App\Models\UserAssessmentAnswer;
 use App\Models\UserAssessmentAttempt;
 use App\Models\UserModuleProgress;
 use App\Models\UserProjectSubmission;
+use App\Services\CompetitionService;
 use Flux\Flux;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Transition;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 class TakeAssessment extends Component
@@ -29,6 +33,9 @@ class TakeAssessment extends Component
 
     #[Locked]
     public bool $showResults = false;
+
+    #[Url(as: 'competition')]
+    public ?string $competitionId = null;
 
     public array $answers = [];
 
@@ -46,20 +53,32 @@ class TakeAssessment extends Component
             'formation',
             'module.formation',
         ]);
+        abort_if(
+            blank($this->competitionId)
+                && Announcement::query()->where('competition_assessment_id', $assessment->getKey())->exists(),
+            404,
+        );
         $this->authorizeAssessmentAccess();
 
         abort_unless($this->assessment->questions->isNotEmpty(), 404);
 
-        $this->attempt = UserAssessmentAttempt::query()
+        $attemptQuery = UserAssessmentAttempt::query()
             ->where('user_id', auth()->id())
-            ->where('assessment_id', $assessment->id)
-            ->latest('started_at')
-            ->first() ?? UserAssessmentAttempt::create([
+            ->where('assessment_id', $assessment->id);
+
+        if (filled($this->competitionId)) {
+            $attemptQuery->where('competition_announcement_id', $this->competitionId);
+            $this->attempt = $attemptQuery->latest('started_at')->firstOrFail();
+        } else {
+            $this->attempt = $attemptQuery->whereNull('competition_announcement_id')->latest('started_at')->first() ?? UserAssessmentAttempt::create([
                 'user_id' => auth()->id(),
                 'assessment_id' => $assessment->id,
                 'status' => 'started',
                 'started_at' => now(),
             ]);
+        }
+
+        $this->loadAssessmentRelations();
 
         if ($this->attempt->status === 'completed' || $this->attempt->status === 'graded') {
             $this->showResults = true;
@@ -106,9 +125,10 @@ class TakeAssessment extends Component
             return;
         }
 
-        $timeExpired = $this->assessment->duration_minutes !== null
+        $durationMinutes = $this->durationMinutes();
+        $timeExpired = $durationMinutes !== null
             && $this->attempt->started_at !== null
-            && now()->greaterThanOrEqualTo($this->attempt->started_at->copy()->addMinutes((int) $this->assessment->duration_minutes));
+            && now()->greaterThanOrEqualTo($this->attempt->started_at->copy()->addMinutes($durationMinutes));
 
         if (! $this->validateAnswers($timeExpired)) {
             return;
@@ -247,6 +267,15 @@ class TakeAssessment extends Component
 
         $this->attempt->recalculateScore();
         $this->attempt->refresh();
+
+        if (filled($this->competitionId)) {
+            $this->saveCompetitionSubmission();
+            Flux::toast(heading: 'Épreuve envoyée', text: 'Votre copie a été transmise au jury.', variant: 'success');
+            $this->redirectRoute('concours.show', $this->competitionAnnouncement(), navigate: true);
+
+            return;
+        }
+
         $passed = $this->attempt->status === 'graded' && (bool) $this->attempt->passed;
         $passedRequiredAdmissionTest = $passed
             && $this->assessment->type === 'admission'
@@ -546,7 +575,7 @@ class TakeAssessment extends Component
             ->where('assessment_id', $this->assessment->getKey())
             ->count();
 
-        if ($attemptCount >= max(1, (int) $this->assessment->attempts_limit)) {
+        if (filled($this->competitionId) || $attemptCount >= max(1, (int) $this->assessment->attempts_limit)) {
             Flux::toast(heading: 'Tentatives épuisées', text: 'Vous avez utilisé toutes les tentatives autorisées.', variant: 'warning');
 
             return;
@@ -558,6 +587,7 @@ class TakeAssessment extends Component
             'status' => 'started',
             'started_at' => now(),
         ]);
+        $this->competitionId = null;
         $this->answers = [];
         $this->instantFeedback = [];
         $this->flaggedQuestions = [];
@@ -575,6 +605,24 @@ class TakeAssessment extends Component
 
         abort_unless($user instanceof User, 403);
         abort_unless($this->assessment->is_active, 404);
+
+        if (filled($this->competitionId)) {
+            $announcement = $this->competitionAnnouncement();
+            abort_unless($announcement->is_active && $announcement->competition_assessment_id === $this->assessment->getKey(), 404);
+            abort_unless(($announcement->competition_submission_deadline ?? $announcement->event_ends_at)?->isFuture() ?? true, 410);
+            $registration = $announcement->registrationFor($user);
+            abort_unless(
+                $user->is_active
+                    && $user->hasVerifiedEmail()
+                    && $registration instanceof AnnouncementRegistration
+                    && in_array($registration->payment_status, [AnnouncementRegistration::PAYMENT_FREE, AnnouncementRegistration::PAYMENT_PAID], true)
+                    && ($registration->user_id === null || (string) $registration->user_id === (string) $user->getKey())
+                    && mb_strtolower(trim($registration->email)) === mb_strtolower(trim($user->email)),
+                403,
+            );
+
+            return;
+        }
 
         $module = $this->assessment->module;
         $formation = $module?->formation ?? $this->assessment->formation;
@@ -627,6 +675,70 @@ class TakeAssessment extends Component
         ]);
 
         $this->assessment->questions->loadMissing('options');
+
+        if (filled($this->competitionId) && $this->attempt instanceof UserAssessmentAttempt && is_array($this->attempt->question_order)) {
+            $questions = $this->assessment->questions->keyBy(fn (AssessmentQuestion $question): string => (string) $question->getKey());
+            $orderedQuestions = collect($this->attempt->question_order)
+                ->map(fn (string $questionId): ?AssessmentQuestion => $questions->get($questionId))
+                ->filter()
+                ->values();
+            abort_unless($orderedQuestions->isNotEmpty(), 404);
+            $this->assessment->setRelation('questions', $orderedQuestions);
+        }
+    }
+
+    private function competitionAnnouncement(): Announcement
+    {
+        abort_unless(filled($this->competitionId), 404);
+
+        return Announcement::query()
+            ->where('event_type', 'competition')
+            ->where('target_audience', 'all')
+            ->whereKey($this->competitionId)
+            ->firstOrFail();
+    }
+
+    private function durationMinutes(): ?int
+    {
+        if (filled($this->competitionId)) {
+            return max(1, (int) ($this->competitionAnnouncement()->competition_duration_minutes ?: $this->assessment->duration_minutes ?: 30));
+        }
+
+        return $this->assessment->duration_minutes === null ? null : (int) $this->assessment->duration_minutes;
+    }
+
+    private function saveCompetitionSubmission(): void
+    {
+        $user = auth()->user();
+        $announcement = $this->competitionAnnouncement();
+        abort_unless($user instanceof User, 403);
+        $registration = $announcement->registrationFor($user);
+        abort_unless($registration instanceof AnnouncementRegistration, 403);
+
+        $code = collect($this->assessment->questions)
+            ->filter(fn (AssessmentQuestion $question): bool => in_array($question->type, ['code_editor', 'code'], true))
+            ->map(fn (AssessmentQuestion $question): string => (string) ($this->answers[$question->getKey()] ?? ''))
+            ->filter(fn (string $answer): bool => filled($answer))
+            ->implode("\n\n// Question suivante\n\n");
+
+        if (blank($code)) {
+            $code = collect($this->assessment->questions)
+                ->map(fn (AssessmentQuestion $question): string => (string) ($this->answers[$question->getKey()] ?? ''))
+                ->filter(fn (string $answer): bool => filled($answer))
+                ->implode("\n\n");
+        }
+
+        abort_unless(filled($code), 422, __('Répondez à au moins une question avant d’envoyer la copie.'));
+        $registration->forceFill([
+            'user_id' => $user->getKey(),
+            'competition_submission_title' => $announcement->title,
+            'competition_submission_source' => $code,
+            'competition_submission_description' => __('Copie issue de l’épreuve chronométrée.'),
+            'competition_submission_submitted_at' => now(),
+            'competition_pseudonym' => $registration->competition_pseudonym ?: 'Candidat '.strtoupper(substr(str_replace('-', '', (string) $registration->getKey()), 0, 6)),
+            'competition_similarity_percent' => app(CompetitionService::class)->similarityPercent($announcement, $code),
+            'competition_correction_status' => 'pending',
+        ])->save();
     }
 
     private function validateAnswers(bool $allowMissing = false): bool
@@ -711,8 +823,9 @@ class TakeAssessment extends Component
         $attemptsRemaining = max(0, $attemptsLimit - $totalUserAttempts);
         $remainingSeconds = null;
 
-        if (! $this->showResults && $this->assessment->duration_minutes && $this->attempt->started_at) {
-            $deadline = $this->attempt->started_at->copy()->addMinutes((int) $this->assessment->duration_minutes);
+        $durationMinutes = $this->durationMinutes();
+        if (! $this->showResults && $durationMinutes && $this->attempt->started_at) {
+            $deadline = $this->attempt->started_at->copy()->addMinutes($durationMinutes);
             $remainingSeconds = max(0, (int) now()->diffInSeconds($deadline, false));
         }
 

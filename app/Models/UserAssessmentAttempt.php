@@ -23,6 +23,8 @@ class UserAssessmentAttempt extends Model
         'score',
         'passed',
         'feedback',
+        'question_order',
+        'competition_announcement_id',
     ];
 
     protected function casts(): array
@@ -32,6 +34,7 @@ class UserAssessmentAttempt extends Model
             'completed_at' => 'datetime',
             'score' => 'decimal:2',
             'passed' => 'boolean',
+            'question_order' => 'array',
         ];
     }
 
@@ -69,8 +72,12 @@ class UserAssessmentAttempt extends Model
         }
 
         $this->loadMissing(['assessment.questions', 'answers.question']);
+        $questions = $this->assessment->questions;
+        if ($this->competition_announcement_id !== null && is_array($this->question_order)) {
+            $questions = $questions->whereIn('id', $this->question_order);
+        }
 
-        $totalPossible = $this->assessment->questions->sum('points');
+        $totalPossible = $questions->sum('points');
         $awarded = $this->answers->sum(function (UserAssessmentAnswer $answer): float {
             $questionPoints = (float) ($answer->question?->points ?? 0);
             $pointsAwarded = (float) ($answer->points_awarded ?? 0);
@@ -78,7 +85,7 @@ class UserAssessmentAttempt extends Model
             return min($questionPoints, max(0, $pointsAwarded));
         });
         $percentage = $totalPossible > 0 ? round(($awarded / $totalPossible) * 100, 2) : 0.0;
-        $hasUngradedAnswers = $this->answers->count() < $this->assessment->questions->count()
+        $hasUngradedAnswers = $this->answers->count() < $questions->count()
             || $this->answers->contains(
                 fn (UserAssessmentAnswer $answer): bool => $answer->is_correct === null,
             );

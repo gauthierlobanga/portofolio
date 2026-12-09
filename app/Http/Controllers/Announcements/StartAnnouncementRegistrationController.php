@@ -79,11 +79,11 @@ class StartAnnouncementRegistrationController extends Controller
             'email' => $registration->email,
             'payment_status' => $registration->payment_status,
             'announcement' => [
-                'title' => $announcement->title,
+                'title' => $announcement->localized('title'),
                 'starts_at' => $announcement->event_starts_at?->toIso8601String(),
                 'ends_at' => $announcement->event_ends_at?->toIso8601String(),
                 'format' => Announcement::eventFormats()[$announcement->event_format] ?? $announcement->event_format,
-                'location' => $announcement->event_location,
+                'location' => $announcement->localized('event_location'),
                 'url' => $announcement->action_url ?: route('home'),
             ],
         ]);

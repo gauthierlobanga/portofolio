@@ -73,9 +73,11 @@
     <div class="mt-1 flex items-end justify-between gap-3">
         <p class="min-w-0 truncate text-3xl font-semibold tabular-nums text-[#0b1a16] dark:text-[#e8f2ef]">
             {{ $value }}</p>
-        <svg class="h-8 w-24 shrink-0" viewBox="0 0 120 32" fill="none" aria-hidden="true">
+        <svg x-data="progressReveal(100)" x-intersect.once="reveal()" class="h-8 w-24 shrink-0" viewBox="0 0 120 32" fill="none" aria-hidden="true">
             <polyline points="{{ $polylinePoints }}" stroke="{{ $palette['stroke'] }}" stroke-width="2.2"
-                stroke-linecap="round" stroke-linejoin="round" />
+                stroke-linecap="round" stroke-linejoin="round" pathLength="100" stroke-dasharray="100"
+                x-bind:stroke-dashoffset="visible ? 0 : 100"
+                class="transition-[stroke-dashoffset] duration-1000 ease-out motion-reduce:transition-none" />
         </svg>
     </div>
 </article>

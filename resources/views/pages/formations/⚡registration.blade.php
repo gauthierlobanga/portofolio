@@ -10,11 +10,13 @@ use App\Models\FormationRegistration;
 use App\Models\PaymentCoupon;
 use App\Models\User;
 use App\Notifications\FormationRegistrationSubmitted;
+use App\Services\PhoneInputService;
 use App\Services\PaymentGatewayService;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Propaganistas\LaravelPhone\Rules\Phone;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -28,6 +30,7 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
         'first_name' => '',
         'last_name' => '',
         'telephone' => '',
+        'telephone_country' => 'CD',
         'city' => '',
         'country' => '',
         'level' => 'beginner',
@@ -59,6 +62,7 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
         abort_unless($user->hasVerifiedEmail(), 403);
 
         $this->formation = $formation;
+        $this->registrationDetails['telephone_country'] = app(PhoneInputService::class)->defaultCountry(session('country'));
 
         if ($user->hasActivePremiumSubscription() || $formation->canAccessLearningContent($user)) {
             $this->redirectRoute('formations.learn', ['formation' => $formation->slug], navigate: true);
@@ -97,11 +101,13 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
         }
 
         $nameParts = preg_split('/\s+/u', trim($user->name), 2, PREG_SPLIT_NO_EMPTY) ?: [];
+        $phoneParts = app(PhoneInputService::class)->split($user->telephone, session('country'));
         $this->registrationDetails = [
             ...$this->registrationDetails,
             'first_name' => $user->first_name ?: ($nameParts[0] ?? ''),
             'last_name' => $user->last_name ?: ($nameParts[1] ?? ''),
-            'telephone' => (string) ($user->telephone ?? ''),
+            'telephone' => $phoneParts['number'],
+            'telephone_country' => $phoneParts['country'],
         ];
         $this->paymentPreference = (float) ($formation->price ?? 0) > 0 ? 'full' : 'free';
         $this->couponCode = strtoupper((string) request()->query('coupon', ''));
@@ -169,7 +175,13 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
             $validated = $this->validate([
                 'registrationDetails.first_name' => ['required', 'string', 'max:100'],
                 'registrationDetails.last_name' => ['required', 'string', 'max:100'],
-                'registrationDetails.telephone' => ['nullable', 'string', 'max:40'],
+                'registrationDetails.telephone' => [
+                    'nullable',
+                    'string',
+                    'max:40',
+                    (new Phone)->countryField('registrationDetails.telephone_country'),
+                ],
+                'registrationDetails.telephone_country' => app(PhoneInputService::class)->countryRules('registrationDetails.telephone'),
                 'registrationDetails.city' => ['required', 'string', 'max:120'],
                 'registrationDetails.country' => ['required', 'string', 'max:100'],
                 'registrationDetails.level' => ['required', 'in:beginner,intermediate,advanced'],
@@ -206,10 +218,14 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
         }
 
         $validatedDetails = $validated['registrationDetails'];
+        $validatedDetails['telephone'] = app(PhoneInputService::class)->normalize(
+            $validatedDetails['telephone'] ?? null,
+            $validatedDetails['telephone_country'] ?? null,
+        );
         $details = [
             'first_name' => trim($validatedDetails['first_name']),
             'last_name' => trim($validatedDetails['last_name']),
-            'telephone' => trim((string) $validatedDetails['telephone']) ?: null,
+            'telephone' => $validatedDetails['telephone'],
             'city' => trim($validatedDetails['city']),
             'country' => trim($validatedDetails['country']),
             'level' => $validatedDetails['level'],
@@ -323,7 +339,18 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
                     <div class="mt-6 grid gap-5 sm:grid-cols-2">
                         <flux:input wire:model="registrationDetails.first_name" label="{{ __('Prénom') }}" autocomplete="given-name" required />
                         <flux:input wire:model="registrationDetails.last_name" label="{{ __('Nom') }}" autocomplete="family-name" required />
-                        <flux:input type="tel" wire:model="registrationDetails.telephone" label="{{ __('Téléphone / WhatsApp') }}" autocomplete="tel" />
+                        <flux:field>
+                            <flux:label for="formation-registration-telephone">{{ __('Téléphone / WhatsApp') }}</flux:label>
+                            <x-phone-input
+                                number-model="registrationDetails.telephone"
+                                country-model="registrationDetails.telephone_country"
+                                :number="$registrationDetails['telephone']"
+                                :country="$registrationDetails['telephone_country']"
+                                id="formation-registration-telephone"
+                                :placeholder="__('Saisir un numéro')"
+                            />
+                            <flux:error name="registrationDetails.telephone" />
+                        </flux:field>
                         <flux:input wire:model="registrationDetails.city" label="{{ __('Ville') }}" autocomplete="address-level2" required />
                         <flux:input wire:model="registrationDetails.country" label="{{ __('Pays') }}" autocomplete="country-name" required />
                         <x-responsive-select id="registration-level" :label="__('Votre niveau actuel')" model="registrationDetails.level" :live="false" :value="$registrationDetails['level'] ?? ''" :placeholder="__('Choisir un niveau')" :options="['beginner' => __('Débutant'), 'intermediate' => __('Intermédiaire'), 'advanced' => __('Avancé')]" />

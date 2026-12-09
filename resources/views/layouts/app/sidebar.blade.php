@@ -26,6 +26,9 @@
             'trainer.exams',
             'trainer.exams.review',
             'trainer.events',
+            'trainer.campus',
+            'trainer.competitions',
+            'trainer.competitions.corrections',
             'trainer.submissions.reviewed',
             'trainer.submissions.review',
             'questions.index',
@@ -50,7 +53,9 @@
         </flux:sidebar.header>
 
         <flux:sidebar.nav class="mb-3 min-h-0 overflow-y-auto">
-            <flux:sidebar.group :heading="__('Mon espace')" class="grid">
+            <flux:sidebar.group
+                :heading="auth()->user()->canAccessTrainerDashboard() ? __('Espace Formateur') : __('Espace Apprenant')"
+                class="grid">
                 <flux:sidebar.item icon="user-circle" :href="route('profile.edit')"
                     :current="request()->routeIs('profile.edit', 'security.edit', 'appearance.edit')" wire:navigate>
                     {{ __('Mon profil') }}
@@ -59,7 +64,7 @@
                 @if (auth()->user()->canAccessTrainerDashboard())
                     <flux:sidebar.item icon="squares-2x2" :href="route('dashboard')"
                         :current="request()->routeIs('dashboard')" wire:navigate>
-                        {{ __('Espace formateur') }}
+                        {{ __('Vue d’ensemble') }}
                     </flux:sidebar.item>
 
                     <flux:sidebar.item icon="user-group" :href="route('trainer.learners')"
@@ -83,15 +88,23 @@
                         :current="request()->routeIs('trainer.events')" wire:navigate>
                         {{ __('Calendrier & événements') }}
                     </flux:sidebar.item>
+                    <flux:sidebar.item icon="building-library" :href="route('trainer.campus')"
+                        :current="request()->routeIs('trainer.campus')" wire:navigate>
+                        {{ __('Suivi Campus') }}
+                    </flux:sidebar.item>
+                    <flux:sidebar.item icon="trophy" :href="route('trainer.competitions')"
+                        :current="request()->routeIs('trainer.competitions*')" wire:navigate>
+                        {{ __('Gestion des concours') }}
+                    </flux:sidebar.item>
                     <flux:sidebar.item icon="chat-bubble-left-right" :href="route('questions.index')"
-                        :current="request()->routeIs('questions.index')" wire:navigate>
+                        :current="request()->routeIs('questions.index')">
                         {{ __('Questions-réponses') }}
                     </flux:sidebar.item>
                 @elseif (auth()->user()->canAccessLearnerDashboard())
                     <flux:sidebar.item icon="squares-2x2" :href="route('dashboard')"
                         :current="request()->routeIs('dashboard') && request()->query('section') !== 'certificates'"
                         wire:navigate>
-                        {{ __('Espace Apprenant') }}
+                        {{ __('Vue d’ensemble') }}
                     </flux:sidebar.item>
 
                     <flux:sidebar.item icon="academic-cap" :href="route('formations.suivi')"
@@ -113,7 +126,7 @@
                     </flux:sidebar.item>
 
                     <flux:sidebar.item icon="chat-bubble-left-right" :href="route('questions.index')"
-                        :current="request()->routeIs('questions.index')" wire:navigate>
+                        :current="request()->routeIs('questions.index')">
                         {{ __('Questions-réponses') }}
                     </flux:sidebar.item>
 
@@ -122,10 +135,12 @@
                         {{ __('Notifications') }}
                     </flux:sidebar.item>
                 @endif
-                <flux:sidebar.item icon="building-library" :href="route('dashboard.campus')"
-                    :current="request()->routeIs('dashboard.campus')" wire:navigate>
-                    {{ __('Espace Campus') }}
-                </flux:sidebar.item>
+                @unless (auth()->user()->canAccessTrainerDashboard())
+                    <flux:sidebar.item icon="building-library" :href="route('dashboard.campus')"
+                        :current="request()->routeIs('dashboard.campus')" wire:navigate>
+                        {{ __('Espace Campus') }}
+                    </flux:sidebar.item>
+                @endunless
                 <flux:sidebar.item icon="heart" :href="route('dashboard.favorites')"
                     :current="request()->routeIs('dashboard.favorites')" wire:navigate>
                     {{ __('Mes favoris') }}
@@ -189,7 +204,7 @@
                 class="inline-flex size-9 items-center justify-center rounded-xl text-zinc-500 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-zinc-400 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-300">
                 <flux:icon.magnifying-glass class="size-5" />
             </a>
-            <button x-cloak x-data aria-label="{{ __('Changer le thème') }}" x-on:click="$flux.dark = !$flux.dark"
+            <button x-cloak x-data x-bind:aria-label="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'" x-bind:aria-pressed="$flux.dark" x-on:click="$flux.dark = !$flux.dark"
                 class="relative flex h-9 w-9 items-center justify-center rounded-xl text-zinc-500 hover:bg-emerald-50 hover:text-emerald-600 dark:text-zinc-400 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-400">
                 <flux:icon.sun x-show="!$flux.dark" variant="mini" class="size-5" />
                 <flux:icon.moon x-show="$flux.dark" variant="mini" class="size-5" />
@@ -264,8 +279,8 @@
     <livewire:scroll-to-top />
 
     @persist('toast')
-        <flux:toast.group>
-            <flux:toast />
+        <flux:toast.group position="top center">
+            <flux:toast class="w-[min(94vw,42rem)]! max-w-[min(94vw,42rem)]! rounded!" />
         </flux:toast.group>
     @endpersist
 

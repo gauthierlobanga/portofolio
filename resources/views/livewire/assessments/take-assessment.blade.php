@@ -41,7 +41,7 @@
                     <div class="grid items-center gap-6 sm:grid-cols-[minmax(0,1fr)_180px] sm:gap-8">
                         <div class="min-w-0">
                             <p class="inline-flex items-center gap-2 rounded-full bg-emerald-100/80 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300"><flux:icon.chart-bar class="size-4" /> {{ __('Résultats de votre évaluation') }}</p>
-                            <h1 id="assessment-result-title" class="mt-4 max-w-3xl text-[clamp(1.6rem,4vw,2.25rem)] font-semibold leading-tight tracking-tight text-[#0e1f1b] dark:text-white">{{ $assessment->title }}</h1>
+                            <h1 id="assessment-result-title" class="mt-4 max-w-3xl text-[clamp(1.6rem,4vw,2.25rem)] font-semibold leading-tight tracking-tight text-[#0e1f1b] dark:text-white">{{ $assessment->localized('title') }}</h1>
                             @if ($assessment->module || $formation)
                                 <p class="mt-2 text-sm leading-6 text-[#5a6e67] dark:text-[#8da79f]">@if ($assessment->module){{ $assessment->module->title }}@endif @if ($assessment->module && $formation)<span class="mx-1.5">·</span>@endif @if ($formation){{ $formation->localized('title') }}@endif</p>
                             @endif
@@ -144,7 +144,7 @@
                             <ol class="space-y-1">
                                 <li class="relative flex gap-3 py-2">
                                     <span class="grid size-9 shrink-0 place-items-center rounded-lg {{ $resultIsGraded && $attempt->passed ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-400/10 dark:text-amber-300' }}"><flux:icon :name="$resultIsGraded && $attempt->passed ? 'check-circle' : 'clock'" class="size-5" /></span>
-                                    <div class="min-w-0 flex-1"><h3 class="text-sm font-semibold text-[#0e1f1b] dark:text-white">Évaluation : {{ $assessment->title }}</h3><p class="mt-1 text-xs text-[#5a6e67] dark:text-[#8da79f]">@if (! $resultIsGraded)Correction en attente.@elseif ($attempt->passed)Réussie avec {{ number_format($score, 2, ',', ' ') }} %.@elseÀ reprendre avant de continuer.@endif</p></div>
+                                    <div class="min-w-0 flex-1"><h3 class="text-sm font-semibold text-[#0e1f1b] dark:text-white">{{ __('Évaluation :title', ['title' => $assessment->localized('title')]) }}</h3><p class="mt-1 text-xs text-[#5a6e67] dark:text-[#8da79f]">@if (! $resultIsGraded){{ __('Correction en attente.') }}@elseif ($attempt->passed){{ __('Réussie avec :score %.', ['score' => number_format($score, 2)]) }}@else{{ __('À reprendre avant de continuer.') }}@endif</p></div>
                                     <span class="h-fit rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold {{ $resultIsGraded && $attempt->passed ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300' : 'bg-amber-100 text-amber-900 dark:bg-amber-400/10 dark:text-amber-300' }}">{{ ! $resultIsGraded ? 'En attente' : ($attempt->passed ? 'Validée' : 'À reprendre') }}</span>
                                 </li>
                                 <li class="relative flex gap-3 py-2">
@@ -284,7 +284,7 @@
                         {{ __('Atteignez au moins :score % sur :limit tentative(s) pour débloquer votre inscription à « :formation ».', [
                             'score' => number_format((float) $assessment->passing_score, 0),
                             'limit' => $attemptsLimit,
-                            'formation' => $formation?->localized('title') ?? $assessment->title,
+                            'formation' => $formation?->localized('title') ?? $assessment->localized('title'),
                         ]) }}
                     </p>
                 </div>
@@ -301,10 +301,10 @@
                     <p class="inline-flex items-center gap-2 rounded-full border border-emerald-700/15 bg-white px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:border-emerald-900 dark:bg-zinc-900/70 dark:text-emerald-200">
                         <flux:icon.clipboard-document-check class="size-4" /> {{ $assessmentTypeLabel }}
                     </p>
-                    <h1 class="mt-4 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">{{ $assessment->title }}</h1>
-                    @if (filled($assessment->description))
+                    <h1 class="mt-4 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">{{ $assessment->localized('title') }}</h1>
+                    @if (filled($assessment->localized('description')))
                         <div class="prose prose-sm mt-2 max-w-2xl break-words leading-6 text-zinc-600 prose-a:font-semibold prose-a:text-emerald-700 prose-a:underline dark:prose-invert dark:text-zinc-300 dark:prose-a:text-emerald-300">
-                            {!! str($assessment->description)->sanitizeHtml() !!}
+                            {!! str($assessment->localized('description'))->sanitizeHtml() !!}
                         </div>
                     @endif
                     <div class="mt-5 flex flex-wrap gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
@@ -358,12 +358,12 @@
                         </div>
 
                         <div class="p-5 sm:p-7">
-                            <h2 id="question-{{ $question->id }}" class="max-w-3xl text-xl font-semibold leading-8 text-zinc-950 dark:text-white sm:text-2xl">{{ $question->question_text }}</h2>
+                            <h2 id="question-{{ $question->id }}" class="max-w-3xl text-xl font-semibold leading-8 text-zinc-950 dark:text-white sm:text-2xl">{{ $question->localized('question_text') }}</h2>
 
                             @if (in_array($question->type, ['multiple_choice', 'qcm'], true))
                                 <flux:radio.group wire:model.live="answers.{{ $question->id }}" label="{{ __('Sélectionnez la meilleure réponse.') }}" variant="cards" class="mt-6 flex-col">
                                     @foreach ($question->options as $option)
-                                        <flux:radio wire:key="assessment-option-{{ $option->id }}" :value="$option->id" :label="$option->option_text" />
+                                        <flux:radio wire:key="assessment-option-{{ $option->id }}" :value="$option->id" :label="$option->localized('option_text')" />
                                     @endforeach
                                 </flux:radio.group>
                                 @if (isset($instantFeedback[$question->id]))

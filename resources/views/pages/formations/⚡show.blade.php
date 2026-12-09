@@ -36,6 +36,8 @@ new #[Layout('layouts::main')] class extends Component {
 
     public $bookmarksCount = 0;
 
+    public string $registrationSuccessMessage = '';
+
     #[Locked]
     public $isBookmarked = false;
 

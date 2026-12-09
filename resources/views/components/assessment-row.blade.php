@@ -52,7 +52,7 @@
                 class="size-4" />
         </span>
         <div class="min-w-0">
-            <h4 class="font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ $assessment->title }}</h4>
+            <h4 class="font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ $assessment->localized('title') }}</h4>
             <p class="mt-1 text-xs text-[#587068] dark:text-[#8aa39c]">{{ $typeLabel }} ·
                 {{ $assessment->questions_count }} question{{ $assessment->questions_count === 1 ? '' : 's' }}
                 @if ($assessment->duration_minutes)

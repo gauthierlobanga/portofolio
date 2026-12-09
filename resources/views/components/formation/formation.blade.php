@@ -73,7 +73,7 @@
                                     <span
                                         class="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/60 bg-white px-2 py-0.5 text-xs font-medium dark:border-zinc-700 dark:bg-zinc-800"
                                         style="color: {{ $formation->category->color }}">
-                                        {{ $formation->category->name }}
+                                        {{ $formation->category->localized('name') }}
                                     </span>
                                 @endif
                             </span>

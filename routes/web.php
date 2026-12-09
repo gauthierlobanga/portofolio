@@ -43,6 +43,9 @@ Route::livewire('/aide', 'pages::aide')->name('help.center');
 Route::livewire('/faq', 'pages::faq.index')->name('faq');
 Route::livewire('/communaute', 'pages::community')->name('community');
 Route::livewire('/concours', 'pages::concours.index')->name('concours.index');
+Route::livewire('/concours/classement', 'pages::concours.leaderboard')->name('concours.leaderboard');
+Route::livewire('/concours/{announcement}/epreuve', 'pages::concours.exam-start')->middleware(['auth', 'verified'])->name('concours.exam.start');
+Route::livewire('/concours/{announcement}/resultats', 'pages::concours.results')->name('concours.results');
 Route::livewire('/concours/{announcement}', 'pages::concours.show')->name('concours.show');
 Route::livewire('/premium', 'pages::premium')->name('premium.index');
 Route::get('/events/{announcement}/ics', EventCalendarController::class)
@@ -107,6 +110,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('/dashboard/evenements', 'pages::my-events')->name('dashboard.events');
     Route::livewire('/dashboard/recompenses', 'pages::rewards')->name('dashboard.rewards');
     Route::livewire('/dashboard/campus', 'pages::campus')->name('dashboard.campus');
+    Route::livewire('/formations/suivi', 'pages::formations.suivi')->name('formations.suivi');
+    Route::livewire('/trainer/campus', 'pages::trainer-campus')->name('trainer.campus');
+    Route::livewire('/trainer/competitions', 'pages::trainer-competitions')->name('trainer.competitions');
+    Route::livewire('/trainer/competitions/{announcement}/corrections', 'pages::trainer-competition-corrections')->name('trainer.competitions.corrections');
     Route::livewire('/dashboard/paiements', 'pages::billing')->name('dashboard.billing');
     Route::get('/dashboard/factures/{type}/{id}', [PaymentController::class, 'invoice'])->name('payments.invoice');
     Route::get('/paiements/stripe/success', [PaymentController::class, 'stripeSuccess'])
@@ -120,7 +127,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::livewire('/notifications/{notificationId}', 'pages::notification-show')->name('notifications.show');
         Route::livewire('/assessments', 'pages::assessments')->name('assessments.index');
         Route::livewire('/assessments/{assessment}/exam', 'pages::assessments.exam')->name('assessments.exams.show');
-        Route::livewire('/formations/suivi', 'pages::formations.suivi')->name('formations.suivi');
     });
     Route::livewire('/questions-reponses', 'pages::questions')->name('questions.index');
     Route::livewire('/formations/{formation:slug}/projects/{project:slug}', 'pages::formations.project')->name('formations.projects.show');

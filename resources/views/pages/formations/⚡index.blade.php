@@ -458,7 +458,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                                     :class="$wire.category === '{{ $cat->slug }}' ?
                                         'bg-emerald-500 text-white shadow-emerald-500/20 hover:bg-emerald-600' :
                                         'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-800 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 dark:hover:text-zinc-200'">
-                                    {{ $cat->name }}
+                                    {{ $cat->localized('name') }}
                                 </button>
                             @endforeach
                         </div>
@@ -615,7 +615,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                                     @if ($formation->category)
                                         <span
                                             class="text-[11px] font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
-                                            {{ $formation->category->name }}
+                                            {{ $formation->category->localized('name') }}
                                         </span>
                                     @endif
                                     @if ($formation->niveau)

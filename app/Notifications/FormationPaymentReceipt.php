@@ -9,6 +9,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Number;
 
 final class FormationPaymentReceipt extends Notification implements ShouldQueue
 {
@@ -37,18 +38,21 @@ final class FormationPaymentReceipt extends Notification implements ShouldQueue
         $message = (new MailMessage)
             ->subject('Votre reçu de paiement GauDev')
             ->greeting('Bonjour '.$notifiable->name.' !')
-            ->line('Nous avons confirmé votre paiement pour « '.$description.' » dans la formation « '.$formation->title.' ».')
-            ->line('Montant reçu : '.number_format((float) $amount, 2, ',', ' ').' '.$currency.'.');
+            ->line(__('Nous avons confirmé votre paiement pour « :description » dans la formation « :formation ».', [
+                'description' => $description,
+                'formation' => $formation->localized('title'),
+            ]))
+            ->line(__('Montant reçu : :amount.', ['amount' => Number::currency((float) $amount, $currency, locale: app()->getLocale())]));
 
         if (filled($reference)) {
-            $message->line('Référence : '.$reference.'.');
+            $message->line(__('Référence : :reference.', ['reference' => $reference]));
         }
 
         if ($paidAt) {
-            $message->line('Paiement confirmé le '.$paidAt->translatedFormat('j F Y à H:i').'.');
+            $message->line(__('Paiement confirmé le :date.', ['date' => $paidAt->translatedFormat('j F Y à H:i')]));
         }
 
-        return $message->action('Accéder à la formation', route('formations.show', ['formation' => $formation->slug]));
+        return $message->action(__('Accéder à la formation'), route('formations.show', ['formation' => $formation->slug]));
     }
 
     /** @return array<string, mixed> */
@@ -58,10 +62,13 @@ final class FormationPaymentReceipt extends Notification implements ShouldQueue
 
         return [
             'type' => 'formation_payment_receipt',
-            'title' => 'Paiement confirmé',
-            'message' => 'Paiement de '.number_format((float) $amount, 2, ',', ' ').' '.$currency.' confirmé pour « '.$description.' ».',
+            'title' => __('Paiement confirmé'),
+            'message' => __('Paiement de :amount confirmé pour « :description ».', [
+                'amount' => Number::currency((float) $amount, $currency, locale: app()->getLocale()),
+                'description' => $description,
+            ]),
             'formation_id' => $formation->getKey(),
-            'formation_title' => $formation->title,
+            'formation_title' => $formation->localized('title'),
             'amount' => $amount,
             'currency' => $currency,
             'payment_reference' => $reference,
@@ -80,7 +87,7 @@ final class FormationPaymentReceipt extends Notification implements ShouldQueue
 
             return [
                 $this->payment->formation,
-                'la formation',
+                __('la formation'),
                 $this->payment->amount,
                 $this->payment->currency,
                 $this->payment->payment_reference,
@@ -93,7 +100,7 @@ final class FormationPaymentReceipt extends Notification implements ShouldQueue
 
         return [
             $module->formation,
-            'le module « '.$module->title.' »',
+            __('le module « :title »', ['title' => $module->localized('title')]),
             $this->payment->amount,
             $this->payment->currency,
             $this->payment->payment_reference,

@@ -3,8 +3,11 @@
 namespace App\Filament\Pages;
 
 use App\Enums\NavigationGroup;
+use App\Filament\Forms\Components\PhoneInput;
+use App\Services\PhoneInputService;
 use App\Settings\SettingApp;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
 use Filament\Pages\SettingsPage;
@@ -13,6 +16,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Storage;
+use Propaganistas\LaravelPhone\Rules\Phone;
 use UnitEnum;
 
 class ManageAppSettings extends SettingsPage
@@ -85,10 +89,14 @@ class ManageAppSettings extends SettingsPage
                                     ->label('Adresse principale')
                                     ->required()
                                     ->maxLength(255),
-                                TextInput::make('phone')
+                                PhoneInput::make('phone')
                                     ->label('Téléphone')
-                                    ->tel()
-                                    ->maxLength(30),
+                                    ->countryField('phone_country')
+                                    ->rules(['nullable', (new Phone)->countryField('phone_country')]),
+                                Hidden::make('phone_country')
+                                    ->default(fn (): string => app(PhoneInputService::class)->defaultCountry(session('country')))
+                                    ->rules(app(PhoneInputService::class)->countryRules('phone'))
+                                    ->dehydrated(false),
                                 TextInput::make('email')
                                     ->label('Email principal')
                                     ->email()

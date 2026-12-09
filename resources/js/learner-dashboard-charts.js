@@ -17,15 +17,10 @@ document.addEventListener("alpine:init", () => {
         charts: [],
         chartObservers: [],
         renderToken: 0,
-        shouldRevealCharts: false,
+        shouldAnimateCharts: false,
 
         init() {
-            this.shouldRevealCharts = "IntersectionObserver" in window
-                && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-            if (this.shouldRevealCharts) {
-                document.body.classList.add("dashboard-chart-reveal-ready");
-            }
+            this.shouldAnimateCharts = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
             this.$nextTick(() => this.renderCharts(data));
         },
@@ -49,7 +44,6 @@ document.addEventListener("alpine:init", () => {
                     return;
                 }
 
-                const card = canvas.closest("[data-dashboard-chart-card]");
                 const mountChart = async (retry = 0) => {
                     if (token !== this.renderToken || !canvas.isConnected) {
                         return;
@@ -62,8 +56,6 @@ document.addEventListener("alpine:init", () => {
                     } catch {
                         if (retry < 2 && token === this.renderToken && canvas.isConnected) {
                             window.setTimeout(() => mountChart(retry + 1), 350 * (retry + 1));
-                        } else {
-                            document.body.classList.remove("dashboard-chart-reveal-ready");
                         }
 
                         return;
@@ -76,10 +68,6 @@ document.addEventListener("alpine:init", () => {
                     }
 
                     Chart.getChart(canvas)?.destroy();
-
-                    if (this.shouldRevealCharts) {
-                        card?.classList.add("is-chart-visible");
-                    }
 
                     this.charts.push(new Chart(canvas, configuration));
                 };
@@ -105,7 +93,7 @@ document.addEventListener("alpine:init", () => {
             const sharedOptions = {
                 responsive: true,
                 maintainAspectRatio: false,
-                animation: this.shouldRevealCharts
+                animation: this.shouldAnimateCharts
                     ? { duration: 900, easing: "easeOutQuart" }
                     : false,
                 color: textColor,
@@ -225,7 +213,6 @@ document.addEventListener("alpine:init", () => {
         destroy() {
             this.renderToken++;
             this.destroyCharts();
-            document.body.classList.remove("dashboard-chart-reveal-ready");
         },
 
         destroyCharts() {
@@ -233,9 +220,6 @@ document.addEventListener("alpine:init", () => {
             this.chartObservers = [];
             this.charts.forEach((chart) => chart.destroy());
             this.charts = [];
-            this.$el.querySelectorAll("[data-dashboard-chart-card]").forEach((card) => {
-                card.classList.remove("is-chart-visible");
-            });
         },
     }));
 });
@@ -305,19 +289,21 @@ function renderLearnerDashboardCharts(root = document, retry = 0) {
         learnerDashboardChartClass = Chart;
 
         const isDark = document.documentElement.classList.contains("dark");
+        const shouldAnimateChartData = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const textColor = isDark ? "#8aa39c" : "#587068";
         const gridColor = isDark ? "rgba(138, 163, 156, 0.16)" : "rgba(88, 112, 104, 0.14)";
         const sharedOptions = {
             responsive: true,
             maintainAspectRatio: false,
+            animation: shouldAnimateChartData
+                ? { duration: 900, easing: "easeOutQuart" }
+                : false,
             color: textColor,
             plugins: {
                 legend: { labels: { color: textColor, usePointStyle: true, boxWidth: 8, padding: 18 } },
                 tooltip: { backgroundColor: isDark ? "#0c1815" : "#0b1a16", padding: 12, cornerRadius: 10 },
             },
         };
-
-        document.body.classList.remove("dashboard-chart-reveal-ready");
 
         sections.forEach((section) => {
             if (!section.isConnected || learnerDashboardSectionRenderTokens.get(section) !== renderTokens.get(section)) {
@@ -435,7 +421,7 @@ function renderLearnerDashboardCharts(root = document, retry = 0) {
                 if (chart) {
                     chart.data = config.data;
                     chart.options = config.options;
-                    chart.update("none");
+                    chart.update(shouldAnimateChartData ? "default" : "none");
                 } else {
                     new Chart(canvas, config);
                 }
@@ -445,8 +431,6 @@ function renderLearnerDashboardCharts(root = document, retry = 0) {
                         Chart.getChart(canvas)?.resize();
                     }
                 });
-
-                canvas.closest("[data-dashboard-chart-card]")?.classList.add("is-chart-visible");
             });
         });
 

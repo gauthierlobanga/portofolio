@@ -783,6 +783,10 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
 };
 ?>
 
+@assets
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+@endassets
+
 <flux:main data-no-global-animations data-questions-page
     class="h-full min-h-0 overflow-y-auto overscroll-y-contain bg-[#f4faf8] px-4 py-7 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-10">
     <div class="mx-auto w-full max-w-7xl space-y-7">
@@ -1278,4 +1282,29 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
             </div>
         </div>
     </flux:modal>
+
+    @script
+    <script>
+        (() => {
+            const highlightQuestionCodeBlocks = (root = document) => {
+                const contentBlocks = [];
+
+                if (root instanceof Element && root.matches('.question-rich-content')) {
+                    contentBlocks.push(root);
+                }
+
+                contentBlocks.push(...(root.querySelectorAll?.('.question-rich-content') ?? []));
+
+                contentBlocks.forEach((contentBlock) => {
+                    contentBlock.querySelectorAll('pre code:not(.hljs)').forEach((codeBlock) => {
+                        window.hljs?.highlightElement(codeBlock);
+                    });
+                });
+            };
+
+            highlightQuestionCodeBlocks();
+            Livewire.hook('morphed', ({ el }) => highlightQuestionCodeBlocks(el));
+        })();
+    </script>
+    @endscript
 </flux:main>

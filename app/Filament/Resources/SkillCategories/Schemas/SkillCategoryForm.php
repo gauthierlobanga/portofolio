@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\SkillCategories\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
+use App\Models\SkillCategory;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -53,6 +55,7 @@ class SkillCategoryForm
                             ->default(0)
                             ->minValue(0),
                     ])->columnSpanFull(),
+                LocalizedContentTranslationsSection::make(SkillCategory::class),
             ]);
     }
 

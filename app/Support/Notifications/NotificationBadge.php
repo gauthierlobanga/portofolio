@@ -25,6 +25,7 @@ class NotificationBadge
             'announcement_published' => ['label' => 'Nouvelle annonce', 'color' => 'indigo', 'icon' => 'megaphone'],
             'announcement_access_available' => ['label' => 'Accès événement', 'color' => 'emerald', 'icon' => 'ticket'],
             'announcement_registration_paid' => ['label' => 'Paiement confirmé', 'color' => 'emerald', 'icon' => 'banknotes'],
+            'campus_update' => ['label' => 'Mise à jour Campus', 'color' => 'sky', 'icon' => 'chat-bubble-left-right'],
             'assessment_attempt_reviewed' => ['label' => 'Résultat d’évaluation', 'color' => 'blue', 'icon' => 'clipboard-document-check'],
             'assessment_attempt_submitted' => ['label' => 'Évaluation à corriger', 'color' => 'amber', 'icon' => 'clipboard-document-check'],
             'certificate_published' => ['label' => 'Certificat publié', 'color' => 'violet', 'icon' => 'trophy'],

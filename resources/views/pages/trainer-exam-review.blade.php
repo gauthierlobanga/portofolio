@@ -202,7 +202,7 @@ new #[Title('Détail et correction de l’examen')] #[Layout('layouts::app.sideb
                             <span class="font-mono text-xs uppercase text-emerald-700 dark:text-emerald-400">
                                 {{ __('Question :num', ['num' => $loop->iteration]) }} · {{ $question->type }} · {{ $question->points }} pt(s)
                             </span>
-                            <h2 class="text-base font-semibold">{{ $question->question_text }}</h2>
+                            <h2 class="text-base font-semibold">{{ $question->localized('question_text') }}</h2>
                         </div>
 
                         @if ($answer?->is_correct === true)

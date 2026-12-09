@@ -45,7 +45,9 @@ class UserProjectSubmissionObserver
         }
 
         if ($submission->status === UserProjectSubmission::STATUS_GRADED) {
-            $points = (int) $submission->project()->value('points');
+            $points = (int) DB::table('module_projects')
+                ->where('id', $submission->module_project_id)
+                ->value('points');
 
             if (! is_numeric($submission->grade)
                 || (float) $submission->grade < 0

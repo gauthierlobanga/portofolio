@@ -23,6 +23,7 @@ use App\Models\User;
 use App\Models\UserAssessmentAnswer;
 use App\Models\UserAssessmentAttempt;
 use App\Notifications\ContentReportSubmitted;
+use App\Services\CalendarEventPresenter;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
@@ -437,4 +438,72 @@ it('supports community posts, likes, and trainer moderation on /communaute', fun
         ->assertHasNoErrors();
 
     expect($post->fresh()->is_pinned)->toBeTrue();
+});
+
+it('withholds paid event calendar links until payment is confirmed', function (): void {
+    $learner = User::factory()->create(['email_verified_at' => now()]);
+    $announcement = Announcement::factory()->create([
+        'event_starts_at' => now()->addDays(3),
+        'event_ends_at' => now()->addDays(3)->addHour(),
+        'requires_paid_registration' => true,
+        'price' => 25,
+    ]);
+    $registration = AnnouncementRegistration::factory()->create([
+        'announcement_id' => $announcement->getKey(),
+        'user_id' => $learner->getKey(),
+        'payment_status' => AnnouncementRegistration::PAYMENT_PENDING,
+    ]);
+    $presenter = app(CalendarEventPresenter::class);
+
+    expect($presenter->fromAnnouncement($announcement, $registration)['icsUrl'])->toBeNull()
+        ->and($presenter->fromAnnouncement($announcement, $registration)['googleCalendarUrl'])->toBeNull();
+
+    $this->actingAs($learner)
+        ->get(route('events.ics', $announcement))
+        ->assertForbidden();
+
+    $registration->update([
+        'payment_status' => AnnouncementRegistration::PAYMENT_PAID,
+        'paid_at' => now(),
+    ]);
+
+    $calendarEvent = $presenter->fromAnnouncement($announcement, $registration->fresh());
+    expect($calendarEvent['icsUrl'])->toBe(route('events.ics', $announcement))
+        ->and($calendarEvent['googleCalendarUrl'])->toContain('calendar.google.com');
+
+    $this->actingAs($learner)
+        ->get(route('events.ics', $announcement))
+        ->assertOk();
+});
+
+it('hides the paid event agenda link on the registration confirmation until payment is confirmed', function (): void {
+    $ticket = [
+        'id' => 'TEST123456',
+        'full_name' => 'Ada Lovelace',
+        'email' => 'ada@example.test',
+        'payment_status' => AnnouncementRegistration::PAYMENT_PENDING,
+        'announcement' => [
+            'title' => 'Atelier payant',
+            'starts_at' => now()->addDays(3)->toIso8601String(),
+            'ends_at' => now()->addDays(3)->addHour()->toIso8601String(),
+            'format' => 'Atelier',
+            'location' => 'En ligne',
+            'url' => route('home'),
+        ],
+    ];
+
+    $this->withSession(['announcement-registration-ticket' => $ticket])
+        ->get(route('announcements.registration.complete'))
+        ->assertOk()
+        ->assertDontSee('calendar.google.com')
+        ->assertDontSee('Ajouter à mon agenda')
+        ->assertSee('Le lien agenda sera disponible après confirmation de votre paiement.');
+
+    $ticket['payment_status'] = AnnouncementRegistration::PAYMENT_PAID;
+
+    $this->withSession(['announcement-registration-ticket' => $ticket])
+        ->get(route('announcements.registration.complete'))
+        ->assertOk()
+        ->assertSee('calendar.google.com')
+        ->assertSee('Ajouter à mon agenda');
 });

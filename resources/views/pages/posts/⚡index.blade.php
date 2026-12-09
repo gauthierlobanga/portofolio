@@ -110,11 +110,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
         $this->reset('newsletterEmail');
         $this->newsletterSubscribed = true;
 
-        Flux::toast(
-            heading: 'Demande prise en compte',
-            text: 'Si cette adresse peut être inscrite, un courriel de confirmation sera envoyé.',
-            variant: 'success',
-        );
+        Flux::toast(heading: 'Demande prise en compte', text: 'Si cette adresse peut être inscrite, un courriel de confirmation sera envoyé.', variant: 'success');
     }
 
     private function normalizeSearch(string $value): string
@@ -152,7 +148,8 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
     <x-posts-banner :stats="$this->stats" :about="$this->about" />
 
     @if ($featuredPost)
-        <section wire:key="posts-featured-{{ $featuredPost->id }}" class="mx-auto max-w-7xl px-5 py-12 xs:px-8 md:px-10 lg:px-12" aria-labelledby="featured-post-heading">
+        <section wire:key="posts-featured-{{ $featuredPost->id }}"
+            class="mx-auto max-w-7xl px-5 py-12 xs:px-8 md:px-10 lg:px-12" aria-labelledby="featured-post-heading">
             <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <p
@@ -239,7 +236,8 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
 
         <div class="mb-5">
             <h2 class="text-2xl font-bold text-zinc-900 dark:text-white">{{ __('Tous les articles') }}</h2>
-            <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Parcourez les actualités et publications de GauDev') }}</p>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                {{ __('Parcourez les actualités et publications de GauDev') }}</p>
         </div>
 
         {{-- Barre de recherche + bouton filtres --}}
@@ -329,7 +327,8 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                     <input autocomplete="off" id="post-search" type="search" enterkeyhint="search"
                         class="h-full w-full border-0 bg-transparent pl-10 pr-12 text-sm font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-0 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                         wire:model.live.debounce.250ms.preserve-scroll="search" x-ref="searchInput"
-                        placeholder="{{ __('Rechercher un article...') }}" aria-label="{{ __('Rechercher un article') }}">
+                        placeholder="{{ __('Rechercher un article...') }}"
+                        aria-label="{{ __('Rechercher un article') }}">
                     <input type="hidden" wire:model.live.preserve-scroll="category">
                     <button x-cloak x-show="$wire.search.length > 0"
                         @click="$wire.set('search', ''); $nextTick(() => $refs.searchInput?.focus())"
@@ -360,7 +359,8 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
         <div x-cloak id="filters-panel" x-show="showFilters" x-collapse style="display: none">
             <div class="mt-5 flex flex-col gap-4">
                 <fieldset>
-                    <legend class="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Catégorie :') }}</legend>
+                    <legend class="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Catégorie :') }}
+                    </legend>
                     <div class="flex flex-wrap gap-2">
                         <button type="button" wire:click.preserve-scroll="$set('category', null)"
                             class="cursor-pointer select-none px-4 py-2 text-sm font-medium transition-all duration-300 ease-out active:scale-95"
@@ -377,14 +377,15 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                                 :class="$wire.category === '{{ $cat->slug }}' ?
                                     'bg-emerald-500 text-white shadow-emerald-500/20 hover:bg-emerald-600' :
                                     'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-800 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 dark:hover:text-zinc-200'">
-                                {{ $cat->nom }}
+                                {{ $cat->localized('nom') }}
                             </button>
                         @endforeach
                     </div>
                 </fieldset>
 
                 <fieldset>
-                    <legend class="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Trier par :') }}</legend>
+                    <legend class="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Trier par :') }}
+                    </legend>
                     <div class="flex flex-wrap gap-2">
                         @foreach ([
         'newest' => 'Plus récents',
@@ -531,10 +532,11 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                                             d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9.5a2 2 0 00-2-2h-2" />
                                     </svg>
                                 </div>
-                                <h3 class="text-xl font-bold text-zinc-900 dark:text-white">{{ __('Aucun article trouvé') }}</h3>
+                                <h3 class="text-xl font-bold text-zinc-900 dark:text-white">
+                                    {{ __('Aucun article trouvé') }}</h3>
                                 <p class="mt-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
                                     {{ __('Il n\'y a pas encore d\'article correspondant à cette recherche. Essayez d\'ajuster vos
-                                    filtres ou votre terme de recherche.') }}
+                                                                        filtres ou votre terme de recherche.') }}
                                 </p>
                                 @if ($search || $category || $sort !== 'newest')
                                     <button wire:click="clearFilters"
@@ -562,7 +564,8 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
         </div>
     </section>
 
-    <section wire:key="blog-newsletter-section" class="px-5 py-12 xs:px-8 md:px-10 lg:px-12" aria-labelledby="blog-newsletter-heading">
+    <section wire:key="blog-newsletter-section" class="px-5 py-12 xs:px-8 md:px-10 lg:px-12"
+        aria-labelledby="blog-newsletter-heading">
         <div
             class="relative mx-auto grid max-w-7xl overflow-hidden rounded-3xl border border-zinc-200 bg-white px-6 py-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:px-10 sm:py-12 lg:grid-cols-2 lg:items-center lg:gap-12 lg:px-14 lg:py-14">
             <div class="pointer-events-none absolute -right-24 -top-36 size-80 rounded-full border border-emerald-700/10 dark:border-emerald-400/10"
@@ -593,16 +596,20 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                     </div>
                 @else
                     <form wire:submit="subscribeToNewsletter" class="space-y-4">
-                        <flux:input type="email" id="newsletter-email-blog" wire:model="newsletterEmail" autocomplete="email"
-                            placeholder="vous@exemple.com" label="{{ __('Adresse e-mail') }}" />
-                        <flux:error name="newsletterEmail" />
+                        <flux:input type="email" id="newsletter-email-blog" wire:model="newsletterEmail"
+                            autocomplete="email" placeholder="vous@exemple.com"
+                            label="{{ __('Adresse e-mail') }}" />
 
-                        <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="subscribeToNewsletter"
+                        <flux:button type="submit" variant="primary" wire:loading.attr="disabled"
+                            wire:target="subscribeToNewsletter"
                             class="group w-full justify-between gap-4 rounded-xl! py-3.5! shadow-sm shadow-emerald-950/10 transition hover:-translate-y-px">
                             <span wire:loading.remove wire:target="subscribeToNewsletter">{{ __('S’abonner') }}</span>
-                            <span wire:loading wire:target="subscribeToNewsletter">{{ __('Inscription en cours…') }}</span>
-                            <flux:icon.arrow-right class="size-4 transition-transform group-hover:translate-x-0.5" wire:loading.remove wire:target="subscribeToNewsletter" />
-                            <flux:icon.arrow-path class="size-4 animate-spin" wire:loading wire:target="subscribeToNewsletter" />
+                            <span wire:loading
+                                wire:target="subscribeToNewsletter">{{ __('Inscription en cours…') }}</span>
+                            <flux:icon.arrow-right class="size-4 transition-transform group-hover:translate-x-0.5"
+                                wire:loading.remove wire:target="subscribeToNewsletter" />
+                            <flux:icon.arrow-path class="size-4 animate-spin" wire:loading
+                                wire:target="subscribeToNewsletter" />
                         </flux:button>
                     </form>
                 @endif

@@ -30,5 +30,7 @@
     "Confirm": "Confirmer",
     "or, enter the code manually": "ou saisissez le code manuellement",
     "Settings": "Paramètres",
-    "Manage your profile and account settings": "Gérez votre profil et les paramètres de votre compte."
+    "Manage your profile and account settings": "Gérez votre profil et les paramètres de votre compte.",
+    "validation.phone": "Veuillez saisir un numéro de téléphone valide.",
+    "validation.string": "Ce champ doit contenir du texte ou un objet JSON valide."
 }

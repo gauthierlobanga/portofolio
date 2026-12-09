@@ -27,10 +27,14 @@ class CalendarEventPresenter
             : $start->addHours(2);
 
         $styles = $this->stylesForType((string) $announcement->event_type);
-        $hasAccess = $includeAccessDetails || ($registration !== null && in_array($registration->payment_status, [
-            AnnouncementRegistration::PAYMENT_FREE,
-            AnnouncementRegistration::PAYMENT_PAID,
-        ], true));
+        $hasConfirmedRegistration = $registration !== null && ($announcement->isPaidEvent()
+            ? $registration->isPaid()
+            : in_array($registration->payment_status, [
+                AnnouncementRegistration::PAYMENT_FREE,
+                AnnouncementRegistration::PAYMENT_PAID,
+            ], true));
+        $hasAccess = $includeAccessDetails || $hasConfirmedRegistration;
+        $canExportCalendar = $hasAccess || (! $announcement->isPaidEvent() && $registration === null);
 
         $safeActionUrl = null;
         if ($hasAccess && is_string($announcement->action_url)) {
@@ -57,14 +61,14 @@ class CalendarEventPresenter
             'statusLabel' => $registration ? $this->registrationStatusLabel($registration) : null,
             'actionUrl' => $safeActionUrl ?: ($registration === null ? route('announcements.registration.start', $announcement) : null),
             'actionLabel' => $safeActionUrl ? ($announcement->action_text ?: __('Accéder à la session')) : ($registration === null ? __('S’inscrire') : null),
-            'icsUrl' => route('events.ics', $announcement),
-            'googleCalendarUrl' => $this->googleCalendarUrl(
+            'icsUrl' => $canExportCalendar ? route('events.ics', $announcement) : null,
+            'googleCalendarUrl' => $canExportCalendar ? $this->googleCalendarUrl(
                 (string) $announcement->title,
                 $start,
                 $end,
                 (string) ($announcement->message ?? ''),
                 $hasAccess ? (string) ($announcement->event_location ?? '') : '',
-            ),
+            ) : null,
             ...$styles,
         ];
     }

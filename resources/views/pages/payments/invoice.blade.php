@@ -87,7 +87,7 @@
                             </td>
                             <td class="px-4 py-4 text-center tabular-nums text-zinc-700">1</td>
                             <td class="px-5 py-4 text-right font-medium tabular-nums text-zinc-900">
-                                {{ number_format((float) ($amount + $discount), 2, ',', ' ') }} {{ $currency }}
+                                {{ \Illuminate\Support\Number::currency((float) ($amount + $discount), $currency) }}
                             </td>
                         </tr>
                         @if ($discount > 0)
@@ -96,7 +96,7 @@
                                     {{ __('Remise') }}@if (! empty($couponCode)) · {{ __('code :code', ['code' => $couponCode]) }}@endif
                                 </td>
                                 <td class="px-5 py-3 text-right text-xs font-semibold tabular-nums">
-                                    -{{ number_format((float) $discount, 2, ',', ' ') }} {{ $currency }}
+                                    -{{ \Illuminate\Support\Number::currency((float) $discount, $currency) }}
                                 </td>
                             </tr>
                         @endif
@@ -105,7 +105,7 @@
                         <tr class="border-t border-zinc-200 bg-emerald-50/40">
                             <td colspan="2" class="px-5 py-4 text-sm font-bold text-zinc-950">{{ __('Total payé') }}</td>
                             <td class="px-5 py-4 text-right text-xl font-bold tabular-nums text-zinc-950">
-                                {{ number_format((float) $amount, 2, ',', ' ') }} {{ $currency }}
+                                {{ \Illuminate\Support\Number::currency((float) $amount, $currency) }}
                             </td>
                         </tr>
                     </tfoot>

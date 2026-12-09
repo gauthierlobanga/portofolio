@@ -2,6 +2,10 @@
 
 namespace App\Filament\Resources\Assessments\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
+use App\Models\Assessment;
+use App\Models\AssessmentOption;
+use App\Models\AssessmentQuestion;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TextColor;
@@ -180,6 +184,7 @@ class AssessmentForm
                                                 Toggle::make('is_correct')
                                                     ->label('Correcte')
                                                     ->inline(false),
+                                                LocalizedContentTranslationsSection::make(AssessmentOption::class),
                                             ])
                                             ->columns(3)
                                             ->columnSpanFull()
@@ -191,6 +196,7 @@ class AssessmentForm
                                             ->itemLabel(fn (array $state): ?string => $state['option_text'] ?? 'Option sans texte')
                                             ->minItems(2)
                                             ->maxItems(8),
+                                        LocalizedContentTranslationsSection::make(AssessmentQuestion::class),
                                     ])
                                     ->columns(3)
                                     ->addActionLabel('Ajouter une question')
@@ -205,6 +211,7 @@ class AssessmentForm
                     ])
                     ->persistTabInQueryString()
                     ->columnSpanFull(),
+                LocalizedContentTranslationsSection::make(Assessment::class),
             ]);
     }
 
