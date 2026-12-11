@@ -276,13 +276,7 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
         </div>
     </section>
 
-    <nav aria-label="{{ __('Pages d’aide') }}" class="border-b border-zinc-200 dark:border-[#1d2a25]">
-        <div class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-5 sm:px-8 lg:px-12">
-            @foreach ([['help.center', 'Centre d’aide'], ['faq', 'FAQ'], ['support', 'Support'], ['community', 'Communauté']] as [$routeName, $label])
-                <a href="{{ route($routeName) }}" wire:navigate @if ($routeName === 'community') aria-current="page" @endif class="shrink-0 border-b-2 px-4 py-4 text-sm font-semibold transition {{ $routeName === 'community' ? 'border-emerald-500 text-zinc-950 dark:text-white' : 'border-transparent text-zinc-500 hover:text-emerald-700 dark:text-[#8ea39a] dark:hover:text-emerald-300' }}">{{ $label }}</a>
-            @endforeach
-        </div>
-    </nav>
+    <x-help-tabs active="community" />
 
     <main class="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
         <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">

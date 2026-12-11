@@ -18,6 +18,8 @@ Schedule::command('app:send-trainer-daily-summary')->dailyAt('08:00')->withoutOv
 
 Schedule::command('app:send-project-deadline-reminders')->dailyAt('08:00')->withoutOverlapping();
 
+Schedule::command('app:send-campus-meeting-reminders')->everyMinute()->withoutOverlapping();
+
 Schedule::command('app:send-learning-lifecycle-reminders')->dailyAt('08:00')->withoutOverlapping();
 
 Schedule::command('app:send-weekly-learning-digest')

@@ -59,8 +59,13 @@ new #[Title('Analytique des formations')] #[Layout('layouts::app.sidebar')] clas
                 </div>
 
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
-                    <x-responsive-select id="trainer-analytics-period" label="{{ __('Période analysée') }}"
-                        model="period" :value="$period" :options="$periodOptions" class="w-full sm:min-w-48 sm:w-auto" />
+                    <x-listbox-select
+                        id="trainer-analytics-period"
+                        :label="__('Période analysée')"
+                        wire:model.live="period"
+                        :options="$periodOptions"
+                        class="w-full sm:min-w-52 sm:w-auto"
+                    />
                     @if ($canViewPulse)
                         <flux:button as="a"
                             href="{{ url('/' . trim((string) config('pulse.path', 'pulse'), '/')) }}" variant="outline"

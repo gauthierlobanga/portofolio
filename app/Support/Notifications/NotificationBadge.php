@@ -20,6 +20,10 @@ class NotificationBadge
             };
         }
 
+        if ($type === 'campus_update' && ($data['update_type'] ?? null) === 'meeting_reminder') {
+            return ['label' => 'Rappel de rendez-vous', 'color' => 'emerald', 'icon' => 'calendar-days'];
+        }
+
         return match ($type) {
             'account_created' => ['label' => 'Compte créé', 'color' => 'zinc', 'icon' => 'user-plus'],
             'announcement_published' => ['label' => 'Nouvelle annonce', 'color' => 'indigo', 'icon' => 'megaphone'],

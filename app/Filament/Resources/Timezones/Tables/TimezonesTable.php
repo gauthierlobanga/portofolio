@@ -29,8 +29,7 @@ class TimezonesTable
                     ->label('Timezone')
                     ->searchable()
                     ->sortable()
-                    ->weight('medium')
-                    ->description(fn ($record) => $record->abbreviation),
+                    ->weight('medium'),
             ])
             ->filters([
                 SelectFilter::make('country_id')

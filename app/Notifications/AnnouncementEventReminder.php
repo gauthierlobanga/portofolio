@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\AnnouncementRegistration;
 use App\Notifications\Channels\TwilioChannel;
+use App\Services\AnnouncementEventAccessLink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -60,12 +61,14 @@ final class AnnouncementEventReminder extends Notification implements ShouldQueu
             $message->line('Date et heure : '.$announcement->event_starts_at->timezone('Africa/Kinshasa')->translatedFormat('l j F Y à H:i').' (heure de Kinshasa).');
         }
 
-        if (filled($announcement->event_location)) {
-            $message->line('Lieu ou plateforme : '.$announcement->event_location);
+        $eventLocation = (string) ($announcement->localized('event_location') ?? '');
+        if (filled($eventLocation) && filter_var($eventLocation, FILTER_VALIDATE_URL) === false) {
+            $message->line('Lieu ou plateforme : '.$eventLocation);
         }
 
-        if (filled($announcement->action_url)) {
-            $message->action($announcement->action_text ?: 'Accéder à l’événement', $announcement->action_url);
+        $eventAccessUrl = app(AnnouncementEventAccessLink::class)->make($announcement, $this->registration);
+        if ($eventAccessUrl !== null) {
+            $message->action($announcement->action_text ?: 'Accéder à l’événement', $eventAccessUrl);
         }
 
         return $message
@@ -86,10 +89,15 @@ final class AnnouncementEventReminder extends Notification implements ShouldQueu
         $announcement = $this->registration->announcement;
         $date = $announcement->event_starts_at?->timezone('Africa/Kinshasa')
             ->translatedFormat('l j F Y à H:i') ?? 'demain';
-        $location = filled($announcement->event_location)
-            ? Str::squish($announcement->event_location)
+        $rawLocation = (string) ($announcement->localized('event_location') ?? '');
+        $location = filled($rawLocation)
+            ? Str::squish($rawLocation)
             : 'Lieu communiqué avec les informations de l’événement';
-        $eventUrl = $announcement->action_url ?: route('home');
+        if (filter_var($location, FILTER_VALIDATE_URL) !== false) {
+            $location = 'Lien de session sécurisé GauDev';
+        }
+        $eventUrl = app(AnnouncementEventAccessLink::class)->make($announcement, $this->registration)
+            ?? route('dashboard.events');
 
         if ($this->registration->reminder_channel === 'sms') {
             $messageFields = [

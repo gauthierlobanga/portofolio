@@ -124,20 +124,19 @@ new #[Title('Concours de programmation | GauDev')] #[Layout('layouts::main')] cl
                 <h2 class="mt-2 text-3xl font-black tracking-tight">{{ __('Les concours ouverts') }}</h2>
                 <p class="mt-2 text-[#597068] dark:text-[#a4b9b1]">{{ __('Choisissez un défi et consultez son règlement avant de vous inscrire.') }}</p>
             </div>
-            <div class="grid gap-3 sm:grid-cols-[minmax(16rem,1fr)_14rem]">
+            <div class="grid gap-3 sm:grid-cols-[minmax(16rem,1fr)_15rem]">
                 <label class="sr-only" for="contest-search">{{ __('Rechercher un concours') }}</label>
                 <div class="relative">
                     <flux:icon.magnifying-glass class="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-[#789087]" />
                     <input id="contest-search" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('Titre ou sujet…') }}"
-                        class="w-full rounded-xl border border-[#d4e3dd] bg-white px-4 py-3 pl-11 text-sm outline-none transition placeholder:text-[#8da39a] focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-[#243b34] dark:bg-[#0c1815] dark:text-white dark:focus:border-emerald-400" />
+                        class="min-h-11 w-full rounded-xl border border-[#d4e3dd] bg-white px-4 py-2.5 pl-11 text-sm outline-none transition placeholder:text-[#8da39a] focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-[#243b34] dark:bg-[#0c1815] dark:text-white dark:focus:border-emerald-400" />
                 </div>
-                <label class="sr-only" for="contest-format">{{ __('Filtrer par format') }}</label>
-                <select id="contest-format" wire:model.live="format" class="rounded-xl border border-[#d4e3dd] bg-white px-4 py-3 text-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-[#243b34] dark:bg-[#0c1815] dark:text-white">
-                    <option value="all">{{ __('Tous les formats') }}</option>
-                    @foreach ($formats as $value => $label)
-                        <option value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
+                <x-listbox-select
+                    id="contest-format"
+                    wire:model.live="format"
+                    :placeholder="__('Tous les formats')"
+                    :options="collect(['all' => __('Tous les formats')])->merge($formats)->all()"
+                />
             </div>
         </div>
 
@@ -146,14 +145,14 @@ new #[Title('Concours de programmation | GauDev')] #[Layout('layouts::main')] cl
                 @foreach ($competitions as $competition)
                     <article wire:key="competition-{{ $competition->getKey() }}" class="group flex h-full flex-col rounded-2xl border border-[#dce9e4] bg-white p-6 transition duration-200 hover:-translate-y-1 hover:border-emerald-500/50 hover:shadow-xl hover:shadow-emerald-950/5 dark:border-[#1a332c] dark:bg-[#0c1815] dark:hover:border-emerald-400/50">
                         <div class="flex items-start justify-between gap-3">
-                            <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+                            <span class="inline-flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
                                 <flux:icon.code-bracket class="size-4" />
                                 {{ $formats[$competition->competition_format] ?? __('Concours') }}
                             </span>
                             @if ($competition->price === null || (float) $competition->price === 0.0)
-                                <span class="rounded-full border border-emerald-600/20 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-400/20 dark:text-emerald-300">{{ __('Gratuit') }}</span>
+                                <span class="rounded-lg border border-emerald-600/20 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-400/20 dark:text-emerald-300">{{ __('Gratuit') }}</span>
                             @else
-                                <span class="rounded-full border border-[#dce9e4] px-2.5 py-1 text-xs font-semibold text-[#597068] dark:border-[#243b34] dark:text-[#a4b9b1]">{{ \Illuminate\Support\Number::currency((float) $competition->price, $competition->currency ?: 'USD') }}</span>
+                                <span class="rounded-lg border border-[#dce9e4] px-2.5 py-1 text-xs font-semibold text-[#597068] dark:border-[#243b34] dark:text-[#a4b9b1]">{{ \Illuminate\Support\Number::currency((float) $competition->price, $competition->currency ?: 'USD') }}</span>
                             @endif
                         </div>
 

@@ -209,194 +209,305 @@ new #[Title('Détail du concours | GauDev')] #[Layout('layouts::main')] class ex
 };
 ?>
 
-<div class="concours-page min-h-dvh bg-[#f4faf8] text-[#10231c] dark:bg-[#050d0b] dark:text-[#edf7f3]">
-    <section class="relative isolate overflow-hidden border-b border-[#dce9e4] dark:border-[#1a332c]">
-        <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,0.17),transparent_50%)]"></div>
-        <div class="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 sm:py-14 lg:px-10">
-            <a href="{{ route('concours.index') }}" wire:navigate class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
-                <flux:icon.arrow-left class="size-4" />{{ __('Tous les concours') }}
-            </a>
+<div class="concours-page min-h-dvh bg-[#f7faf9] text-[#10231c] dark:bg-[#050c09] dark:text-[#edf7f3]">
+    <section class="relative isolate overflow-hidden border-b border-emerald-950/[0.06] bg-white/70 dark:border-white/[0.06] dark:bg-[#07110d]/70">
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10">
+            <div class="absolute inset-x-0 top-0 h-full bg-[radial-gradient(ellipse_75%_60%_at_25%_0%,rgba(16,185,129,0.08),transparent_70%)] dark:bg-[radial-gradient(ellipse_75%_60%_at_25%_0%,rgba(16,185,129,0.10),transparent_70%)]"></div>
+            <div class="absolute inset-0 bg-[linear-gradient(to_right,rgba(15,118,110,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(15,118,110,0.035)_1px,transparent_1px)] bg-[size:48px_48px] dark:bg-[linear-gradient(to_right,rgba(52,211,153,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(52,211,153,0.03)_1px,transparent_1px)]"></div>
+        </div>
 
-            <div class="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-end">
-                <div>
+        <div class="mx-auto w-full max-w-7xl px-4 py-8 sm:px-8 sm:py-12 lg:px-10 lg:py-14">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-950/[0.06] pb-4 dark:border-white/[0.06]">
+                <a href="{{ route('concours.index') }}" wire:navigate class="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-emerald-700 transition hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-200">
+                    <flux:icon.arrow-left class="size-3.5" />{{ __('Tous les concours') }}
+                </a>
+
+                <span class="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] {{ $registrationWindowOpen ? 'text-emerald-700 dark:text-emerald-300' : 'text-[#61776d] dark:text-zinc-400' }}">
+                    <span class="size-1.5 rounded-full {{ $registrationWindowOpen ? 'bg-emerald-500' : 'bg-zinc-400' }}"></span>
+                    {{ $registrationWindowOpen ? __('Inscriptions ouvertes') : __('Inscriptions closes') }}
+                </span>
+            </div>
+
+            <div class="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-10">
+                <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="inline-flex items-center gap-2 rounded-full border border-emerald-600/20 bg-emerald-50 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-950/50 dark:text-emerald-300">
-                            <flux:icon.trophy class="size-4" />{{ $formats[$competition->competition_format] ?? __('Concours') }}
+                        <span class="inline-flex items-center gap-2 rounded-sm border border-emerald-700/15 bg-emerald-50/70 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:border-emerald-400/15 dark:bg-emerald-950/40 dark:text-emerald-300">
+                            <flux:icon.trophy class="size-3.5" />{{ $formats[$competition->competition_format] ?? __('Concours') }}
                         </span>
                         @if ($competition->price === null || (float) $competition->price === 0.0)
-                            <span class="rounded-full border border-emerald-600/20 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:border-emerald-400/20 dark:text-emerald-300">{{ __('Participation gratuite') }}</span>
+                            <span class="rounded-sm border border-emerald-950/[0.06] bg-white px-3 py-1 font-mono text-[11px] font-medium text-[#3b5248] dark:border-white/[0.06] dark:bg-[#0a1511] dark:text-zinc-300">{{ __('Participation gratuite') }}</span>
+                        @else
+                            <span class="rounded-sm border border-emerald-950/[0.06] bg-white px-3 py-1 font-mono text-[11px] font-medium text-[#3b5248] dark:border-white/[0.06] dark:bg-[#0a1511] dark:text-zinc-300">
+                                {{ \Illuminate\Support\Number::currency((float) $competition->price, $competition->currency ?: 'USD') }}
+                            </span>
+                        @endif
+                        @if ($competition->event_format)
+                            <span class="rounded-sm border border-emerald-950/[0.06] bg-white px-3 py-1 text-xs font-medium text-[#4a6258] dark:border-white/[0.06] dark:bg-[#0a1511] dark:text-zinc-400">
+                                {{ \App\Models\Announcement::eventFormats()[$competition->event_format] ?? $competition->event_format }}
+                            </span>
                         @endif
                     </div>
-                    <h1 class="mt-5 max-w-4xl text-4xl font-black tracking-tight sm:text-5xl">{{ $competition->title }}</h1>
-                    <p class="mt-5 max-w-3xl whitespace-pre-line text-lg leading-8 text-[#597068] dark:text-[#a4b9b1]">{{ $competition->message }}</p>
+
+                    <h1 class="mt-5 max-w-4xl text-balance text-3xl font-bold leading-[1.08] tracking-[-0.025em] text-[#0c2018] dark:text-white sm:text-5xl">{{ $competition->title }}</h1>
+                    <p class="mt-4 max-w-3xl whitespace-pre-line text-base leading-7 text-[#486155] dark:text-[#a4b9b1] sm:text-lg">{{ $competition->message }}</p>
+
+                    {{-- Bandeau d'indicateurs clés façon Google Cloud --}}
+                    <dl class="mt-7 grid rounded-sm border border-emerald-950/[0.06] bg-white divide-y divide-emerald-950/[0.05] dark:border-white/[0.06] dark:bg-[#091410] dark:divide-white/[0.05] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                        <div class="p-4">
+                            <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#61776d] dark:text-zinc-400">{{ __('Format') }}</dt>
+                            <dd class="mt-1.5 text-sm font-semibold text-[#10231c] dark:text-white">{{ $formats[$competition->competition_format] ?? __('Concours') }}</dd>
+                        </div>
+                        <div class="p-4">
+                            <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#61776d] dark:text-zinc-400">{{ __('Lauréats & Places') }}</dt>
+                            <dd class="mt-1.5 text-sm font-semibold tabular-nums text-[#10231c] dark:text-white">
+                                {{ $competition->competition_max_laureates ? trans_choice(':count lauréat|:count lauréats', $competition->competition_max_laureates, ['count' => $competition->competition_max_laureates]) : __('Sélection du jury') }}
+                                @if ($competition->competition_max_participants)
+                                    · {{ $competition->competition_max_participants }} {{ __('places max') }}
+                                @endif
+                            </dd>
+                        </div>
+                        <div class="p-4">
+                            <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#61776d] dark:text-zinc-400">{{ __('Visibilité résultats') }}</dt>
+                            <dd class="mt-1.5 text-sm font-semibold text-[#10231c] dark:text-white">{{ $competition->competition_show_leaderboard ? __('Classement pseudonymisé') : __('Confidentiel') }}</dd>
+                        </div>
+                    </dl>
                 </div>
 
-                <div class="rounded-2xl border border-[#dce9e4] bg-white/85 p-5 dark:border-[#1a332c] dark:bg-[#0c1815]/90">
-                    <dl class="space-y-4">
-                        <div class="flex items-start gap-3">
-                            <flux:icon.calendar-days class="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                            <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#789087]">{{ __('Début') }}</dt><dd class="mt-1 font-semibold">{{ $competition->event_starts_at?->translatedFormat('d F Y · H:i') ?? __('Date à annoncer') }}</dd></div>
+                <aside class="overflow-hidden rounded-sm border border-emerald-950/[0.06] bg-white dark:border-white/[0.06] dark:bg-[#091410] [&_*]:!shadow-none">
+                    <dl class="divide-y divide-emerald-950/[0.05] dark:divide-white/[0.05]">
+                        <div class="flex items-start gap-3 p-4">
+                            <flux:icon.calendar-days class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                            <div class="min-w-0">
+                                <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#61776d] dark:text-zinc-400">{{ __('Début') }}</dt>
+                                <dd class="mt-1 text-sm font-semibold">{{ $competition->event_starts_at?->translatedFormat('d F Y · H:i') ?? __('Date à annoncer') }}</dd>
+                            </div>
                         </div>
                         @if ($competition->competition_registration_deadline)
-                            <div class="flex items-start gap-3">
-                                <flux:icon.user-plus class="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                                <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#789087]">{{ __('Fin des inscriptions') }}</dt><dd class="mt-1 font-semibold">{{ $competition->competition_registration_deadline->translatedFormat('d F Y · H:i') }}</dd></div>
+                            <div class="flex items-start gap-3 p-4">
+                                <flux:icon.user-plus class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                                <div class="min-w-0">
+                                    <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#61776d] dark:text-zinc-400">{{ __('Fin des inscriptions') }}</dt>
+                                    <dd class="mt-1 text-sm font-semibold">{{ $competition->competition_registration_deadline->translatedFormat('d F Y · H:i') }}</dd>
+                                </div>
                             </div>
                         @endif
                         @if ($competition->competition_submission_deadline)
-                            <div class="flex items-start gap-3">
-                                <flux:icon.clock class="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                                <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#789087]">{{ __('Dépôt avant le') }}</dt><dd class="mt-1 font-semibold">{{ $competition->competition_submission_deadline->translatedFormat('d F Y · H:i') }}</dd></div>
+                            <div class="flex items-start gap-3 p-4">
+                                <flux:icon.clock class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                                <div class="min-w-0">
+                                    <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#61776d] dark:text-zinc-400">{{ __('Dépôt avant le') }}</dt>
+                                    <dd class="mt-1 text-sm font-semibold">{{ $competition->competition_submission_deadline->translatedFormat('d F Y · H:i') }}</dd>
+                                </div>
                             </div>
                         @endif
                         @if (filled($competition->event_location))
-                            <div class="flex items-start gap-3">
-                                <flux:icon.map-pin class="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                                <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#789087]">{{ __('Lieu ou accès') }}</dt><dd class="mt-1 break-words font-semibold">{{ $competition->event_location }}</dd></div>
+                            <div class="flex items-start gap-3 p-4">
+                                <flux:icon.map-pin class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                                <div class="min-w-0">
+                                    <dt class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#61776d] dark:text-zinc-400">{{ __('Lieu ou accès') }}</dt>
+                                    <dd class="mt-1 break-words text-sm font-semibold">{{ $competition->event_location }}</dd>
+                                </div>
                             </div>
                         @endif
                     </dl>
-                    <div class="mt-5 border-t border-[#e5efeb] pt-4 dark:border-[#1a332c]">
+
+                    <div class="border-t border-emerald-950/[0.06] p-4 dark:border-white/[0.06]">
                         @if ($canStartExam)
                             @if ($attempt?->status === 'started')
-                                <a href="{{ route('concours.exam.start', $competition) }}" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white transition hover:bg-emerald-500 dark:bg-emerald-500 dark:text-[#042016]">{{ __('Reprendre mon épreuve') }}<flux:icon.arrow-right class="size-4" /></a>
+                                <a href="{{ route('concours.exam.start', $competition) }}" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm bg-emerald-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#042016] dark:hover:bg-emerald-400">{{ __('Reprendre mon épreuve') }}<flux:icon.arrow-right class="size-4" /></a>
                             @elseif ($attempt)
-                                <p class="rounded-xl bg-[#f2f6f4] px-4 py-3 text-center text-sm font-semibold text-[#71877f] dark:bg-[#10231c] dark:text-[#a4b9b1]">{{ __('Votre épreuve a été envoyée au jury.') }}</p>
+                                <p class="rounded-sm border border-emerald-950/[0.06] bg-[#f7faf9] px-4 py-3 text-center text-sm font-semibold text-[#5e746a] dark:border-white/[0.06] dark:bg-[#0d1c17] dark:text-[#a4b9b1]">{{ __('Votre épreuve a été envoyée au jury.') }}</p>
                             @else
-                                <a href="{{ route('concours.exam.start', $competition) }}" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white transition hover:bg-emerald-500 dark:bg-emerald-500 dark:text-[#042016]">{{ __('Commencer l’épreuve') }}<flux:icon.arrow-right class="size-4" /></a>
+                                <a href="{{ route('concours.exam.start', $competition) }}" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm bg-emerald-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#042016] dark:hover:bg-emerald-400">{{ __('Commencer l’épreuve') }}<flux:icon.arrow-right class="size-4" /></a>
                             @endif
                         @elseif ($canSubmit)
-                            <a href="#depot" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white transition hover:bg-emerald-500 dark:bg-emerald-500 dark:text-[#042016] dark:hover:bg-emerald-400">{{ __('Déposer mon projet') }}<flux:icon.arrow-down class="size-4" /></a>
+                            <a href="#depot" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm bg-emerald-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#042016] dark:hover:bg-emerald-400">{{ __('Déposer mon projet') }}<flux:icon.arrow-down class="size-4" /></a>
                         @elseif ($registrationWindowOpen)
-                            <a href="{{ route('announcements.registration.start', $competition) }}" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white transition hover:bg-emerald-500 dark:bg-emerald-500 dark:text-[#042016] dark:hover:bg-emerald-400">{{ __('M’inscrire au concours') }}<flux:icon.arrow-right class="size-4" /></a>
+                            <a href="{{ route('announcements.registration.start', $competition) }}" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm bg-emerald-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#042016] dark:hover:bg-emerald-400">{{ __('M’inscrire au concours') }}<flux:icon.arrow-right class="size-4" /></a>
                         @else
-                            <p class="rounded-xl bg-[#f2f6f4] px-4 py-3 text-center text-sm font-semibold text-[#71877f] dark:bg-[#10231c] dark:text-[#a4b9b1]">{{ __('Les inscriptions sont closes') }}</p>
+                            <p class="rounded-sm border border-emerald-950/[0.06] bg-[#f7faf9] px-4 py-3 text-center text-sm font-semibold text-[#5e746a] dark:border-white/[0.06] dark:bg-[#0d1c17] dark:text-[#a4b9b1]">{{ __('Les inscriptions sont closes') }}</p>
                         @endif
                         @if ($competition->competition_results_published_at)
-                            <a href="{{ route('concours.results', $competition) }}" class="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/30 px-4 py-3 font-semibold text-emerald-700 dark:text-emerald-300">{{ __('Voir les résultats') }}<flux:icon.arrow-right class="size-4" /></a>
+                            <a href="{{ route('concours.results', $competition) }}" class="mt-2.5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm border border-emerald-700/20 px-4 py-2.5 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-400/20 dark:text-emerald-300 dark:hover:bg-emerald-950/40">{{ __('Voir les résultats') }}<flux:icon.arrow-right class="size-4" /></a>
                         @endif
-                        <p class="mt-3 text-center text-xs text-[#789087]">{{ __('Les informations et règles du concours sont publiques.') }}</p>
+                        <p class="mt-3 text-center text-xs text-[#6e847b] dark:text-zinc-400">{{ __('Les informations et règles du concours sont publiques.') }}</p>
                     </div>
-                    <div class="mt-3 flex flex-wrap gap-2">
-                        <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ urlencode(route('concours.show', $competition)) }}" target="_blank" rel="noopener noreferrer" class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#dce9e4] px-3 py-2.5 text-sm font-semibold text-[#597068] transition hover:border-emerald-500/50 hover:text-emerald-700 dark:border-[#243b34] dark:text-[#a4b9b1] dark:hover:text-emerald-300">
-                            {{ __('Partager sur LinkedIn') }}<flux:icon.arrow-top-right-on-square class="size-4" />
+
+                    <div x-data="{ copied: false, copy() { navigator.clipboard.writeText(@js(route('concours.show', $competition))); this.copied = true; setTimeout(() => this.copied = false, 1800); } }" class="grid grid-cols-3 border-t border-emerald-950/[0.06] divide-x divide-emerald-950/[0.05] text-xs font-semibold dark:border-white/[0.06] dark:divide-white/[0.05]">
+                        <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ urlencode(route('concours.show', $competition)) }}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 px-2 py-2.5 text-[#52695f] transition hover:bg-[#f7faf9] hover:text-emerald-700 dark:text-[#a4b9b1] dark:hover:bg-[#0d1c17] dark:hover:text-emerald-300">
+                            <span>LinkedIn</span><flux:icon.arrow-top-right-on-square class="size-3.5 shrink-0" />
                         </a>
-                        <a href="https://wa.me/?text={{ urlencode($competition->title.' — '.route('concours.show', $competition)) }}" target="_blank" rel="noopener noreferrer" class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#dce9e4] px-3 py-2.5 text-sm font-semibold text-[#597068] transition hover:border-emerald-500/50 hover:text-emerald-700 dark:border-[#243b34] dark:text-[#a4b9b1] dark:hover:text-emerald-300">
-                            {{ __('Partager sur WhatsApp') }}<flux:icon.arrow-top-right-on-square class="size-4" />
+                        <a href="https://wa.me/?text={{ urlencode($competition->title.' — '.route('concours.show', $competition)) }}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 px-2 py-2.5 text-[#52695f] transition hover:bg-[#f7faf9] hover:text-emerald-700 dark:text-[#a4b9b1] dark:hover:bg-[#0d1c17] dark:hover:text-emerald-300">
+                            <span>WhatsApp</span><flux:icon.arrow-top-right-on-square class="size-3.5 shrink-0" />
                         </a>
+                        <button type="button" @click="copy()" class="flex items-center justify-center gap-1.5 px-2 py-2.5 text-[#52695f] transition hover:bg-[#f7faf9] hover:text-emerald-700 dark:text-[#a4b9b1] dark:hover:bg-[#0d1c17] dark:hover:text-emerald-300">
+                            <flux:icon.link class="size-3.5 shrink-0" />
+                            <span x-text="copied ? '{{ __('Copié') }}' : '{{ __('Copier') }}'">{{ __('Copier') }}</span>
+                        </button>
                     </div>
-                </div>
+                </aside>
             </div>
         </div>
     </section>
 
-    <section class="mx-auto grid w-full max-w-7xl gap-6 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:px-10 lg:py-14">
-        <div class="space-y-6">
+    <section class="mx-auto grid w-full max-w-7xl items-start gap-6 px-4 py-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:px-10 lg:py-12">
+        <div class="min-w-0 space-y-6">
             @if (filled($competition->competition_rules))
-                <article class="rounded-2xl border border-[#dce9e4] bg-white p-6 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8">
-                    <div class="flex items-center gap-3"><span class="flex size-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300"><flux:icon.clipboard-document-list class="size-5" /></span><h2 class="text-xl font-bold">{{ __('Règlement et consignes') }}</h2></div>
-                    <p id="reglement" class="mt-5 whitespace-pre-line break-words text-sm leading-7 text-[#597068] dark:text-[#a4b9b1]">{{ $competition->competition_rules }}</p>
+                <article class="rounded-sm border border-emerald-950/[0.06] bg-white p-6 dark:border-white/[0.06] dark:bg-[#091410] sm:p-8">
+                    <div class="flex items-center gap-3 border-b border-emerald-950/[0.06] pb-4 dark:border-white/[0.06]">
+                        <span class="grid size-9 shrink-0 place-items-center rounded-sm border border-emerald-700/15 bg-emerald-50/70 text-emerald-800 dark:border-emerald-400/15 dark:bg-emerald-950/50 dark:text-emerald-300">
+                            <flux:icon.clipboard-document-list class="size-4.5" />
+                        </span>
+                        <div>
+                            <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#61776d] dark:text-zinc-400">{{ __('Cadre officiel') }}</p>
+                            <h2 class="text-lg font-bold tracking-tight sm:text-xl">{{ __('Règlement et consignes') }}</h2>
+                        </div>
+                    </div>
+                    <p id="reglement" class="mt-5 whitespace-pre-line break-words text-sm leading-7 text-[#4c6459] dark:text-[#a4b9b1]">{{ $competition->competition_rules }}</p>
                 </article>
             @endif
 
             @if (filled($competition->competition_judging_criteria))
-                <article class="rounded-2xl border border-[#dce9e4] bg-white p-6 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8">
-                    <div class="flex items-center gap-3"><span class="flex size-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300"><flux:icon.scale class="size-5" /></span><h2 class="text-xl font-bold">{{ __('Critères d’évaluation') }}</h2></div>
-                    <p class="mt-5 whitespace-pre-line break-words text-sm leading-7 text-[#597068] dark:text-[#a4b9b1]">{{ $competition->competition_judging_criteria }}</p>
+                <article class="rounded-sm border border-emerald-950/[0.06] bg-white p-6 dark:border-white/[0.06] dark:bg-[#091410] sm:p-8">
+                    <div class="flex items-center gap-3 border-b border-emerald-950/[0.06] pb-4 dark:border-white/[0.06]">
+                        <span class="grid size-9 shrink-0 place-items-center rounded-sm border border-emerald-700/15 bg-emerald-50/70 text-emerald-800 dark:border-emerald-400/15 dark:bg-emerald-950/50 dark:text-emerald-300">
+                            <flux:icon.scale class="size-4.5" />
+                        </span>
+                        <div>
+                            <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#61776d] dark:text-zinc-400">{{ __('Notation du jury') }}</p>
+                            <h2 class="text-lg font-bold tracking-tight sm:text-xl">{{ __('Critères d’évaluation') }}</h2>
+                        </div>
+                    </div>
+                    <p class="mt-5 whitespace-pre-line break-words text-sm leading-7 text-[#4c6459] dark:text-[#a4b9b1]">{{ $competition->competition_judging_criteria }}</p>
                 </article>
             @endif
 
             @if (filled($competition->competition_prize))
-                <article class="rounded-2xl border border-amber-600/20 bg-amber-50/70 p-6 dark:border-amber-300/15 dark:bg-amber-950/20 sm:p-8">
-                    <div class="flex items-center gap-3"><span class="flex size-10 items-center justify-center rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200"><flux:icon.gift class="size-5" /></span><h2 class="text-xl font-bold">{{ __('Récompense') }}</h2></div>
-                    <p class="mt-5 whitespace-pre-line break-words text-sm leading-7 text-[#597068] dark:text-[#c7c4ae]">{{ $competition->competition_prize }}</p>
+                <article class="rounded-sm border border-amber-500/15 bg-amber-50/50 p-6 dark:border-amber-400/10 dark:bg-amber-950/15 sm:p-8">
+                    <div class="flex items-center gap-3 border-b border-amber-500/15 pb-4 dark:border-amber-400/10">
+                        <span class="grid size-9 shrink-0 place-items-center rounded-sm border border-amber-500/20 bg-amber-100/70 text-amber-800 dark:border-amber-400/15 dark:bg-amber-900/40 dark:text-amber-200">
+                            <flux:icon.gift class="size-4.5" />
+                        </span>
+                        <div>
+                            <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-800/80 dark:text-amber-300/80">{{ __('Distinctions') }}</p>
+                            <h2 class="text-lg font-bold tracking-tight sm:text-xl">{{ __('Récompense') }}</h2>
+                        </div>
+                    </div>
+                    <p class="mt-5 whitespace-pre-line break-words text-sm leading-7 text-[#4c6459] dark:text-[#d5d0b8]">{{ $competition->competition_prize }}</p>
                 </article>
             @endif
 
             @if ($canSubmit)
-                <article id="depot" class="scroll-mt-24 rounded-2xl border border-emerald-600/25 bg-white p-6 shadow-sm dark:border-emerald-400/20 dark:bg-[#0c1815] sm:p-8">
-                    <div class="flex items-start gap-4">
-                        <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300"><flux:icon.arrow-up-tray class="size-6" /></span>
-                        <div><h2 class="text-xl font-bold">{{ __('Déposer votre réalisation') }}</h2><p class="mt-1 text-sm leading-6 text-[#71877f] dark:text-[#a4b9b1]">{{ __('Soumettez un lien vers votre projet et une courte présentation. Vous pourrez modifier le dépôt avant la clôture.') }}</p></div>
-                    </div>
+                <article id="depot" class="scroll-mt-24 overflow-hidden rounded-sm border border-emerald-950/[0.06] bg-white dark:border-white/[0.06] dark:bg-[#091410] [&_[data-flux-callout]]:!rounded-sm [&_*]:!shadow-none">
+                    <div class="p-6 sm:p-8">
+                        <div class="flex items-start gap-4 border-b border-emerald-950/[0.06] pb-5 dark:border-white/[0.06]">
+                            <span class="grid size-10 shrink-0 place-items-center rounded-sm border border-emerald-700/15 bg-emerald-50/70 text-emerald-800 dark:border-emerald-400/15 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                <flux:icon.arrow-up-tray class="size-5" />
+                            </span>
+                            <div>
+                                <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">{{ __('Espace participant') }}</p>
+                                <h2 class="mt-0.5 text-xl font-bold">{{ __('Déposer votre réalisation') }}</h2>
+                                <p class="mt-1 text-sm leading-6 text-[#5f766b] dark:text-[#a4b9b1]">{{ __('Soumettez un lien vers votre projet et une courte présentation. Vous pourrez modifier le dépôt avant la clôture.') }}</p>
+                            </div>
+                        </div>
 
-                    @if ($entrySaved)
-                        <div role="status" class="mt-5 flex items-start gap-3 rounded-xl border border-emerald-600/20 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-950/40 dark:text-emerald-200"><flux:icon.check-circle class="mt-0.5 size-5 shrink-0" />{{ __('Votre dépôt a été enregistré.') }}</div>
-                    @endif
-                    @if ($consentWithdrawn)
-                        <div role="status" class="mt-5 flex items-start gap-3 rounded-xl border border-emerald-600/20 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-950/40 dark:text-emerald-200"><flux:icon.shield-check class="mt-0.5 size-5 shrink-0" />{{ __('Votre résultat ne sera plus affiché dans le classement public.') }}</div>
-                    @endif
-
-                    @if ($submissionWindowOpen)
-                        <form wire:submit="submitEntry" class="mt-6 space-y-5">
-                            <div>
-                                <label for="submission-title" class="mb-2 block text-sm font-semibold">{{ __('Titre du projet') }}</label>
-                                <input id="submission-title" type="text" wire:model="submissionTitle" maxlength="160" required class="w-full rounded-xl border border-[#d4e3dd] bg-white px-4 py-3 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-[#243b34] dark:bg-[#08120f] dark:text-white" />
-                                @error('submissionTitle') <p class="mt-1 text-sm text-rose-700 dark:text-rose-300">{{ $message }}</p> @enderror
-                            </div>
-                            <div>
-                                <label for="submission-url" class="mb-2 block text-sm font-semibold">{{ __('Lien du projet') }} <span class="font-normal text-[#71877f]">{{ __('(facultatif)') }}</span></label>
-                                <input id="submission-url" type="url" wire:model="submissionUrl" maxlength="2048" placeholder="https://…" class="w-full rounded-xl border border-[#d4e3dd] bg-white px-4 py-3 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-[#243b34] dark:bg-[#08120f] dark:text-white" />
-                                @error('submissionUrl') <p class="mt-1 text-sm text-rose-700 dark:text-rose-300">{{ $message }}</p> @enderror
-                            </div>
-                            <div>
-                                <label for="submission-description" class="mb-2 block text-sm font-semibold">{{ __('Présentez votre réalisation') }}</label>
-                                <textarea id="submission-description" wire:model="submissionDescription" rows="5" maxlength="5000" placeholder="{{ __('Expliquez ce que vous avez créé et les choix techniques réalisés…') }}" class="w-full resize-y rounded-xl border border-[#d4e3dd] bg-white px-4 py-3 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-[#243b34] dark:bg-[#08120f] dark:text-white"></textarea>
-                                @error('submissionDescription') <p class="mt-1 text-sm text-rose-700 dark:text-rose-300">{{ $message }}</p> @enderror
-                            </div>
-                            <div class="rounded-xl border border-[#e2eee9] bg-[#f7fbf9] p-4 dark:border-[#1a332c] dark:bg-[#08120f]">
-                                <label for="leaderboard-consent" class="flex cursor-pointer items-start gap-3 text-sm leading-6">
-                                    <input id="leaderboard-consent" type="checkbox" wire:model="showInLeaderboard" class="mt-1 size-4 rounded border-[#9bb4aa] text-emerald-600 focus:ring-emerald-500" />
-                                    <span>{{ __('J’accepte que mon pseudonyme, le titre de mon projet, mon score et mon rang soient affichés dans le classement public de ce concours.') }}</span>
-                                </label>
-                                <p class="mt-2 pl-7 text-xs leading-5 text-[#71877f] dark:text-[#8ca39a]">{{ __('Ce choix est facultatif. Vous pouvez retirer votre accord à tout moment.') }}</p>
-                            </div>
-                            <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 font-bold text-white transition hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30 disabled:cursor-wait disabled:opacity-70 dark:bg-emerald-500 dark:text-[#042016] dark:hover:bg-emerald-400" wire:loading.attr="disabled">
-                                <flux:icon.arrow-up-tray wire:loading.remove wire:target="submitEntry" class="size-4" />
-                                <flux:icon.arrow-path wire:loading wire:target="submitEntry" class="size-4 animate-spin" />
-                                {{ __('Enregistrer mon dépôt') }}
-                            </button>
-                        </form>
-                    @else
-                        <p class="mt-6 rounded-xl bg-[#f2f6f4] px-4 py-3 text-sm font-semibold text-[#71877f] dark:bg-[#10231c] dark:text-[#a4b9b1]">{{ __('La période de dépôt est terminée.') }}</p>
-                        @if ($registration?->competition_public_consent)
-                            <form wire:submit="withdrawLeaderboardConsent" class="mt-4">
-                                <button type="submit" class="text-sm font-semibold text-emerald-700 underline-offset-4 hover:underline dark:text-emerald-400" wire:loading.attr="disabled">{{ __('Retirer mon accord de publication') }}</button>
-                            </form>
+                        @if ($entrySaved)
+                            <div role="status" class="mt-5 flex items-start gap-3 rounded-sm border border-emerald-600/20 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-950/40 dark:text-emerald-200"><flux:icon.check-circle class="mt-0.5 size-5 shrink-0" />{{ __('Votre dépôt a été enregistré.') }}</div>
                         @endif
-                    @endif
+                        @if ($consentWithdrawn)
+                            <div role="status" class="mt-5 flex items-start gap-3 rounded-sm border border-emerald-600/20 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-950/40 dark:text-emerald-200"><flux:icon.shield-check class="mt-0.5 size-5 shrink-0" />{{ __('Votre résultat ne sera plus affiché dans le classement public.') }}</div>
+                        @endif
+
+                        @if ($submissionWindowOpen)
+                            <form wire:submit="submitEntry" novalidate class="mt-6 space-y-5">
+                                @if ($errors->hasAny(['submissionTitle', 'submissionUrl', 'submissionDescription']))
+                                    <flux:callout variant="danger" icon="exclamation-triangle" :heading="__('Vérifiez les champs de votre dépôt')">
+                                        <flux:callout.text>{{ $errors->first() }}</flux:callout.text>
+                                    </flux:callout>
+                                @endif
+                                <div>
+                                    <label for="submission-title" class="mb-2 block text-sm font-semibold">{{ __('Titre du projet') }}</label>
+                                    <input id="submission-title" type="text" wire:model="submissionTitle" maxlength="160" required class="w-full rounded-sm border border-emerald-950/[0.08] bg-white px-4 py-3 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 dark:border-white/[0.08] dark:bg-[#07110d] dark:text-white" />
+                                    @error('submissionTitle') <p class="mt-1 text-sm text-rose-700 dark:text-rose-300">{{ $message }}</p> @enderror
+                                </div>
+                                <div>
+                                    <label for="submission-url" class="mb-2 block text-sm font-semibold">{{ __('Lien du projet') }} <span class="font-normal text-[#71877f]">{{ __('(facultatif)') }}</span></label>
+                                    <input id="submission-url" type="url" wire:model="submissionUrl" maxlength="2048" placeholder="https://…" class="w-full rounded-sm border border-emerald-950/[0.08] bg-white px-4 py-3 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 dark:border-white/[0.08] dark:bg-[#07110d] dark:text-white" />
+                                    @error('submissionUrl') <p class="mt-1 text-sm text-rose-700 dark:text-rose-300">{{ $message }}</p> @enderror
+                                </div>
+                                <div>
+                                    <label for="submission-description" class="mb-2 block text-sm font-semibold">{{ __('Présentez votre réalisation') }}</label>
+                                    <textarea id="submission-description" wire:model="submissionDescription" rows="5" maxlength="5000" placeholder="{{ __('Expliquez ce que vous avez créé et les choix techniques réalisés…') }}" class="w-full resize-y rounded-sm border border-emerald-950/[0.08] bg-white px-4 py-3 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 dark:border-white/[0.08] dark:bg-[#07110d] dark:text-white"></textarea>
+                                    @error('submissionDescription') <p class="mt-1 text-sm text-rose-700 dark:text-rose-300">{{ $message }}</p> @enderror
+                                </div>
+                                <flux:checkbox.group variant="cards" indicator="start" class="flex-col">
+                                    <flux:checkbox
+                                        id="leaderboard-consent"
+                                        wire:model="showInLeaderboard"
+                                        class="!rounded-sm after:!rounded-sm !border-emerald-950/[0.08] dark:!border-white/[0.08] !bg-[#f8fbfa] dark:!bg-[#07110d]"
+                                        :label="__('J’accepte que mon pseudonyme, le titre de mon projet, mon score et mon rang soient affichés dans le classement public de ce concours.')"
+                                        :description="__('Ce choix est facultatif. Vous pouvez retirer votre accord à tout moment.')"
+                                    />
+                                </flux:checkbox.group>
+                                <button type="submit" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-emerald-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 disabled:cursor-wait disabled:opacity-70 dark:bg-emerald-500 dark:text-[#042016] dark:hover:bg-emerald-400" wire:loading.attr="disabled">
+                                    <flux:icon.arrow-up-tray wire:loading.remove wire:target="submitEntry" class="size-4" />
+                                    <flux:icon.arrow-path wire:loading wire:target="submitEntry" class="size-4 animate-spin" />
+                                    {{ __('Enregistrer mon dépôt') }}
+                                </button>
+                            </form>
+                        @else
+                            <p class="mt-6 rounded-sm border border-emerald-950/[0.06] bg-[#f8fbfa] px-4 py-3 text-sm font-semibold text-[#71877f] dark:border-white/[0.06] dark:bg-[#07110d] dark:text-[#a4b9b1]">{{ __('La période de dépôt est terminée.') }}</p>
+                            @if ($registration?->competition_public_consent)
+                                <form wire:submit="withdrawLeaderboardConsent" class="mt-4">
+                                    <button type="submit" class="text-sm font-semibold text-emerald-700 underline-offset-4 hover:underline dark:text-emerald-400" wire:loading.attr="disabled">{{ __('Retirer mon accord de publication') }}</button>
+                                </form>
+                            @endif
+                        @endif
+                    </div>
                 </article>
             @elseif (Auth::check() && $registration)
-                <article id="depot" class="rounded-2xl border border-amber-600/20 bg-amber-50/70 p-6 dark:border-amber-300/15 dark:bg-amber-950/20">
+                <article id="depot" class="rounded-sm border border-amber-500/15 bg-amber-50/50 p-6 dark:border-amber-400/10 dark:bg-amber-950/15">
                     <h2 class="font-bold">{{ __('Votre inscription n’est pas encore confirmée') }}</h2>
                     <p class="mt-2 text-sm leading-6 text-[#597068] dark:text-[#c7c4ae]">{{ __('Le dépôt sera disponible lorsque votre inscription sera gratuite ou que le paiement aura été confirmé.') }}</p>
                 </article>
             @endif
         </div>
 
-        <aside class="space-y-5">
-            <section class="rounded-2xl border border-[#dce9e4] bg-white p-6 dark:border-[#1a332c] dark:bg-[#0c1815]">
-                <div class="flex items-center gap-3"><flux:icon.shield-check class="size-6 text-emerald-600 dark:text-emerald-400" /><h2 class="font-bold">{{ __('Résultats confidentiels par défaut') }}</h2></div>
-                <p class="mt-3 text-sm leading-6 text-[#597068] dark:text-[#a4b9b1]">{{ __('Votre participation et votre score ne sont publiés que si vous l’autorisez. Seuls le nom, le titre du projet, le score et le rang sont affichés.') }}</p>
+        <aside class="min-w-0 space-y-5 lg:sticky lg:top-20">
+            <section class="rounded-sm border border-emerald-950/[0.06] bg-white p-6 dark:border-white/[0.06] dark:bg-[#091410]">
+                <div class="flex items-center gap-3 border-b border-emerald-950/[0.06] pb-3.5 dark:border-white/[0.06]">
+                    <flux:icon.shield-check class="size-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                    <h2 class="text-sm font-bold uppercase tracking-[0.06em]">{{ __('Résultats confidentiels par défaut') }}</h2>
+                </div>
+                <p class="mt-3.5 text-sm leading-6 text-[#4c6459] dark:text-[#a4b9b1]">{{ __('Votre participation et votre score ne sont publiés que si vous l’autorisez. Seuls le nom, le titre du projet, le score et le rang sont affichés.') }}</p>
             </section>
 
             @if ($competition->competition_show_leaderboard)
-                <section class="rounded-2xl border border-[#dce9e4] bg-white p-6 dark:border-[#1a332c] dark:bg-[#0c1815]">
-                    <div class="flex items-center gap-3"><flux:icon.trophy class="size-6 text-emerald-600 dark:text-emerald-400" /><h2 class="font-bold">{{ __('Classement') }}</h2></div>
+                <section class="rounded-sm border border-emerald-950/[0.06] bg-white p-6 dark:border-white/[0.06] dark:bg-[#091410]">
+                    <div class="flex items-center justify-between gap-3 border-b border-emerald-950/[0.06] pb-3.5 dark:border-white/[0.06]">
+                        <div class="flex items-center gap-2.5">
+                            <flux:icon.trophy class="size-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                            <h2 class="text-sm font-bold uppercase tracking-[0.06em]">{{ __('Classement') }}</h2>
+                        </div>
+                        <span class="font-mono text-[11px] text-[#61776d] dark:text-zinc-400">{{ $leaderboard->count() }}</span>
+                    </div>
                     @if ($leaderboard->isNotEmpty())
-                        <ol class="mt-5 space-y-3">
+                        <ol class="mt-4 divide-y divide-emerald-950/[0.05] rounded-sm border border-emerald-950/[0.06] bg-[#f8fbfa] dark:divide-white/[0.05] dark:border-white/[0.06] dark:bg-[#07110d]">
                             @foreach ($leaderboard as $entry)
-                                <li wire:key="leaderboard-{{ $loop->index }}" class="flex items-center gap-3 rounded-xl bg-[#f7fbf9] p-3 dark:bg-[#08120f]">
-                                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-black text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300">{{ $entry->competition_rank }}</span>
-                                    <div class="min-w-0 flex-1"><p class="truncate text-sm font-semibold">{{ $entry->competition_pseudonym }}</p><p class="truncate text-xs text-[#71877f] dark:text-[#a4b9b1]">{{ $entry->competition_submission_title }}</p></div>
+                                <li wire:key="leaderboard-{{ $loop->index }}" class="flex items-center gap-3 p-3">
+                                    <span class="flex size-8 shrink-0 items-center justify-center rounded-sm border border-emerald-700/15 bg-emerald-50/70 font-mono text-xs font-bold text-emerald-800 dark:border-emerald-400/15 dark:bg-emerald-950/60 dark:text-emerald-300">{{ str_pad((string) $entry->competition_rank, 2, '0', STR_PAD_LEFT) }}</span>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="truncate text-sm font-semibold">{{ $entry->competition_pseudonym }}</p>
+                                        <p class="truncate text-xs text-[#61776d] dark:text-[#a4b9b1]">{{ $entry->competition_submission_title }}</p>
+                                    </div>
                                     @if ($entry->competition_score !== null)
-                                        <span class="shrink-0 text-sm font-bold text-emerald-700 dark:text-emerald-300">{{ rtrim(rtrim(number_format((float) $entry->competition_score, 2, '.', ''), '0'), '.') }}</span>
+                                        <span class="shrink-0 font-mono text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-300">{{ rtrim(rtrim(number_format((float) $entry->competition_score, 2, '.', ''), '0'), '.') }}</span>
                                     @endif
                                 </li>
                             @endforeach
                         </ol>
                     @else
-                        <p class="mt-4 text-sm leading-6 text-[#71877f] dark:text-[#a4b9b1]">{{ __('Le classement sera publié après évaluation des dépôts.') }}</p>
+                        <p class="mt-4 text-sm leading-6 text-[#61776d] dark:text-[#a4b9b1]">{{ __('Le classement sera publié après évaluation des dépôts.') }}</p>
                     @endif
                 </section>
             @endif

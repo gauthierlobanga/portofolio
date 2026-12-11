@@ -10,6 +10,7 @@ import "./portfolio-analytics-charts";
 import "./trainer-reviewed-submissions-charts";
 import "./trainer-corrections-heatmap";
 import "./submission-code-viewer";
+import "./rich-code-blocks";
 
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
@@ -1889,16 +1890,19 @@ document.addEventListener("alpine:init", () => {
         dayStartHour: 8,
         dayEndHour: 20,
         activeType: "all",
+        searchQuery: "",
+        showWeekends: true,
         cursorIso: "",
+        miniCursorIso: "",
         selectedIso: "",
         selectedEvent: null,
-        categories: [
-            { key: "mentorat", label: "Mentorat", dot: "bg-violet-500" },
-            { key: "atelier", label: "Atelier", dot: "bg-amber-500" },
-            { key: "visioconference", label: "Visio", dot: "bg-sky-500" },
-            { key: "presentation", label: "Présentation", dot: "bg-rose-500" },
-            { key: "formation", label: "Formation", dot: "bg-emerald-500" },
-        ],
+        categoryStyles: {
+            mentorat: { label: "Mentorat", iconClass: "text-violet-700 dark:text-violet-300" },
+            atelier: { label: "Atelier", iconClass: "text-amber-700 dark:text-amber-300" },
+            visioconference: { label: "Visio", iconClass: "text-sky-700 dark:text-sky-300" },
+            presentation: { label: "Présentation", iconClass: "text-rose-700 dark:text-rose-300" },
+            formation: { label: "Formation", iconClass: "text-emerald-700 dark:text-emerald-300" },
+        },
 
         init() {
             const raw = this.$el?.dataset?.calendarConfig;
@@ -1906,15 +1910,17 @@ document.addEventListener("alpine:init", () => {
                 try {
                     const cfg = JSON.parse(raw);
                     this.events = Array.isArray(cfg.events) ? cfg.events : [];
-                    this.view = cfg.initialView || "month";
+                    this.view = cfg.initialView === "agenda" ? "planning" : (cfg.initialView || "month");
                     this.weekStartsOn = Number(cfg.weekStartsOn ?? 1);
                     this.dayStartHour = Number(cfg.dayStartHour ?? 8);
                     this.dayEndHour = Number(cfg.dayEndHour ?? 20);
+                    this.showWeekends = cfg.showWeekends !== false;
                 } catch {}
             }
 
             const today = this.toIso(new Date());
             this.cursorIso = today;
+            this.miniCursorIso = today;
             this.selectedIso = today;
         },
 
@@ -1936,21 +1942,34 @@ document.addEventListener("alpine:init", () => {
         goToday() {
             const today = this.toIso(new Date());
             this.cursorIso = today;
+            this.miniCursorIso = today;
             this.selectedIso = today;
+            this.selectedEvent = null;
         },
 
         navigate(delta) {
             const d = this.fromIso(this.cursorIso);
-            if (this.view === "week") {
+            if (this.view === "day") {
+                d.setDate(d.getDate() + delta);
+            } else if (this.view === "fourDay") {
+                d.setDate(d.getDate() + delta * 4);
+            } else if (this.view === "week") {
                 d.setDate(d.getDate() + delta * 7);
+            } else if (this.view === "year") {
+                d.setFullYear(d.getFullYear() + delta);
             } else {
                 d.setMonth(d.getMonth() + delta);
             }
             this.cursorIso = this.toIso(d);
+            this.miniCursorIso = this.cursorIso;
+            this.selectedIso = this.cursorIso;
+            this.selectedEvent = null;
         },
 
         selectDate(iso) {
             this.selectedIso = iso;
+            this.cursorIso = iso;
+            this.miniCursorIso = iso;
             this.selectedEvent = null;
         },
 
@@ -1958,12 +1977,61 @@ document.addEventListener("alpine:init", () => {
             this.selectedEvent = ev;
             if (ev?.dateIso) {
                 this.selectedIso = ev.dateIso;
+                this.cursorIso = ev.dateIso;
+                this.miniCursorIso = ev.dateIso;
             }
         },
 
+        setView(view) {
+            this.view = view;
+            this.selectedEvent = null;
+        },
+
+        selectMonth(iso) {
+            const date = this.fromIso(iso);
+            date.setDate(1);
+            this.cursorIso = this.toIso(date);
+            this.miniCursorIso = this.cursorIso;
+            this.selectedIso = this.cursorIso;
+            this.view = "month";
+        },
+
+        navigateMiniMonth(delta) {
+            const date = this.fromIso(this.miniCursorIso || this.cursorIso);
+            date.setDate(1);
+            date.setMonth(date.getMonth() + delta);
+            this.miniCursorIso = this.toIso(date);
+        },
+
         get filteredEvents() {
-            if (this.activeType === "all") return this.events;
-            return this.events.filter((e) => e.type === this.activeType);
+            const query = this.searchQuery.trim().toLocaleLowerCase("fr-FR");
+            return this.events
+                .filter((event) => this.activeType === "all" || event.type === this.activeType)
+                .filter((event) => {
+                    if (!query) return true;
+                    return [event.title, event.description, event.formation, event.location, event.typeLabel]
+                        .filter(Boolean)
+                        .some((value) => String(value).toLocaleLowerCase("fr-FR").includes(query));
+                })
+                .sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso)) || String(a.time).localeCompare(String(b.time)));
+        },
+
+        get categories() {
+            const types = new Map();
+            for (const event of this.events) {
+                if (!event.type || types.has(event.type)) continue;
+                const style = this.categoryStyles[event.type] || {};
+                types.set(event.type, {
+                    key: event.type,
+                    label: style.label || event.typeLabel || "Événement",
+                    iconClass: style.iconClass || "text-emerald-700 dark:text-emerald-300",
+                });
+            }
+            return [...types.values()];
+        },
+
+        get visibleEvents() {
+            return this.filteredEvents;
         },
 
         eventsForDate(iso) {
@@ -1978,10 +2046,50 @@ document.addEventListener("alpine:init", () => {
 
         get periodTitle() {
             const d = this.fromIso(this.cursorIso);
+            if (this.view === "day") {
+                return new Intl.DateTimeFormat("fr-FR", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                }).format(d);
+            }
+            if (this.view === "year") return String(d.getFullYear());
+            if (this.view === "fourDay") {
+                const end = new Date(d);
+                end.setDate(end.getDate() + 3);
+                const format = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
+                return `${format.format(d)} – ${format.format(end)} ${end.getFullYear()}`;
+            }
+            if (this.view === "week") {
+                const first = this.visibleWeekDays[0];
+                const last = this.visibleWeekDays[this.visibleWeekDays.length - 1];
+                if (first && last) {
+                    const start = this.fromIso(first.iso);
+                    const end = this.fromIso(last.iso);
+                    const sameMonth = start.getMonth() === end.getMonth();
+                    const startLabel = new Intl.DateTimeFormat("fr-FR", {
+                        day: "numeric",
+                        ...(sameMonth ? {} : { month: "short" }),
+                    }).format(start);
+                    const endLabel = new Intl.DateTimeFormat("fr-FR", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                    }).format(end);
+                    return `${startLabel} – ${endLabel}`;
+                }
+            }
             return new Intl.DateTimeFormat("fr-FR", {
                 month: "long",
                 year: "numeric",
             }).format(d);
+        },
+
+        get miniMonthTitle() {
+            return new Intl.DateTimeFormat("fr-FR", {
+                month: "long",
+                year: "numeric",
+            }).format(this.fromIso(this.miniCursorIso || this.cursorIso));
         },
 
         get selectedDateFormatted() {
@@ -2034,6 +2142,71 @@ document.addEventListener("alpine:init", () => {
                 });
             }
             return days;
+        },
+
+        get visibleWeekDays() {
+            const weekDays = this.weekDays;
+            if (this.view === "day") {
+                return weekDays.filter((day) => day.iso === this.cursorIso);
+            }
+            let days = weekDays;
+            if (!this.showWeekends) days = days.filter((day) => {
+                const weekday = this.fromIso(day.iso).getDay();
+                return weekday !== 0 && weekday !== 6;
+            });
+            if (this.view === "fourDay") {
+                const start = this.fromIso(this.cursorIso);
+                return Array.from({ length: 4 }, (_, index) => {
+                    const date = new Date(start);
+                    date.setDate(start.getDate() + index);
+                    const iso = this.toIso(date);
+                    return {
+                        iso,
+                        day: date.getDate(),
+                        shortName: new Intl.DateTimeFormat("fr-FR", { weekday: "short" }).format(date),
+                        isToday: iso === this.toIso(new Date()),
+                    };
+                }).filter((day) => {
+                    if (this.showWeekends) return true;
+                    const weekday = this.fromIso(day.iso).getDay();
+                    return weekday !== 0 && weekday !== 6;
+                });
+            }
+            return days;
+        },
+
+        get miniMonthCells() {
+            const current = this.fromIso(this.miniCursorIso || this.cursorIso);
+            const firstOfMonth = new Date(current.getFullYear(), current.getMonth(), 1);
+            const startDay = firstOfMonth.getDay();
+            const offset = this.weekStartsOn === 0 ? startDay : (startDay === 0 ? 6 : startDay - 1);
+            const gridStart = new Date(current.getFullYear(), current.getMonth(), 1 - offset);
+            const count = 42;
+            const todayIso = this.toIso(new Date());
+            return Array.from({ length: count }, (_, index) => {
+                const date = new Date(gridStart);
+                date.setDate(gridStart.getDate() + index);
+                const iso = this.toIso(date);
+                return {
+                    iso,
+                    day: date.getDate(),
+                    inMonth: date.getMonth() === current.getMonth(),
+                    isToday: iso === todayIso,
+                };
+            });
+        },
+
+        get yearMonths() {
+            const year = this.fromIso(this.cursorIso).getFullYear();
+            return Array.from({ length: 12 }, (_, index) => {
+                const month = new Date(year, index, 1);
+                const iso = this.toIso(month);
+                return {
+                    iso,
+                    label: new Intl.DateTimeFormat("fr-FR", { month: "long" }).format(month),
+                    count: this.filteredEvents.filter((event) => String(event.dateIso).startsWith(iso.slice(0, 7))).length,
+                };
+            });
         },
 
         get monthCells() {

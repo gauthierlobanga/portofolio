@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Concerns\HasLocalizedContent;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -134,6 +135,50 @@ class Announcement extends Model
         return $this->requires_paid_registration || (float) ($this->price ?? 0) > 0;
     }
 
+    public function eventAccessExpiresAt(): ?CarbonInterface
+    {
+        if ($this->event_starts_at === null) {
+            return null;
+        }
+
+        $expiresAt = $this->isCompetition()
+            ? ($this->competition_submission_deadline ?? $this->event_ends_at ?? $this->event_starts_at->copy()->addHours(2))
+            : ($this->event_ends_at ?? $this->event_starts_at->copy()->addHours(2));
+
+        if ($this->ends_at !== null && $this->ends_at->lt($expiresAt)) {
+            return $this->ends_at;
+        }
+
+        return $expiresAt;
+    }
+
+    public function eventAccessIsExpired(): bool
+    {
+        $expiresAt = $this->eventAccessExpiresAt();
+
+        return ! $this->is_active
+            || $this->ends_at?->isPast() === true
+            || $expiresAt === null
+            || $expiresAt->isPast();
+    }
+
+    public function eventAccessTargetUrl(): ?string
+    {
+        foreach ([$this->action_url, $this->localized('event_location')] as $target) {
+            if (! is_string($target) || ! filter_var($target, FILTER_VALIDATE_URL)) {
+                continue;
+            }
+
+            $scheme = strtolower((string) parse_url($target, PHP_URL_SCHEME));
+
+            if (in_array($scheme, ['http', 'https'], true)) {
+                return $target;
+            }
+        }
+
+        return null;
+    }
+
     public static function eventFormats(): array
     {
         return [
@@ -205,7 +250,8 @@ class Announcement extends Model
             return $this->is_active
                 && ! $this->starts_at?->isFuture()
                 && ! $this->ends_at?->isPast()
-                && ! $this->competition_registration_deadline?->isPast();
+                && ! $this->competition_registration_deadline?->isPast()
+                && ! $this->competition_submission_deadline?->isPast();
         }
 
         return $this->is_active

@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CampusMeeting extends Model
 {
+    private const CALENDAR_DURATION_MINUTES = 60;
+
     /** @use HasFactory<CampusMeetingFactory> */
     use HasFactory, \Illuminate\Database\Eloquent\Concerns\HasUuids;
 
@@ -49,5 +51,47 @@ class CampusMeeting extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(CampusProject::class, 'campus_project_id');
+    }
+
+    /**
+     * @return array{google: string, microsoft: string}|null
+     */
+    public function calendarUrls(bool $includeMeetingLink = true): ?array
+    {
+        if ($this->starts_at === null || ! in_array($this->status, ['requested', 'confirmed'], true)) {
+            return null;
+        }
+
+        $meetingUrl = $includeMeetingLink ? $this->meeting_url : null;
+        $start = $this->starts_at->copy();
+        $end = $start->copy()->addMinutes(self::CALENDAR_DURATION_MINUTES);
+        $googleStart = $start->copy()->utc();
+        $googleEnd = $end->copy()->utc();
+        $details = implode("\n", array_filter([
+            __('campus.meeting_calendar.duration'),
+            __('campus.meeting_calendar.mode', ['modality' => __('campus.modality.'.$this->modality)]),
+            $this->status === 'requested' ? __('campus.meeting_calendar.pending') : null,
+            filled($meetingUrl) ? __('campus.meeting_calendar.join_link', ['url' => $meetingUrl]) : null,
+        ]));
+
+        return [
+            'google' => 'https://calendar.google.com/calendar/render?'.http_build_query([
+                'action' => 'TEMPLATE',
+                'text' => $this->topic,
+                'dates' => $googleStart->format('Ymd\\THis\\Z').'/'.$googleEnd->format('Ymd\\THis\\Z'),
+                'details' => $details,
+                'location' => $meetingUrl ?? '',
+            ]),
+            'microsoft' => 'https://outlook.office.com/calendar/0/deeplink/compose?'.http_build_query([
+                'path' => '/calendar/action/compose',
+                'rru' => 'addevent',
+                'allday' => 'false',
+                'subject' => $this->topic,
+                'body' => $details,
+                'location' => $meetingUrl ?? '',
+                'startdt' => $start->format('Y-m-d\\TH:i:s'),
+                'enddt' => $end->format('Y-m-d\\TH:i:s'),
+            ]),
+        ];
     }
 }

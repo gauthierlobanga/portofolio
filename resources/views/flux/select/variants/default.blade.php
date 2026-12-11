@@ -25,7 +25,7 @@ $classes = Flux::classes()
     ->add('has-[option.placeholder:checked]:text-zinc-400 dark:has-[option.placeholder:checked]:text-zinc-400')
     // Options on Windows don't inherit dark mode styles, so we need to force them...
     // Matched as descendants rather than children so options inside an <optgroup> are covered too...
-    ->add('dark:[&_option]:bg-zinc-700 dark:[&_option]:text-white')
+    ->add('dark:[&_option]:bg-[#0c1815] dark:[&_option]:text-zinc-100')
     ->add('disabled:shadow-none')
     ->add($invalid
         ? 'border border-red-500'

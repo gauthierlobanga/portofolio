@@ -72,10 +72,10 @@
                 <div class="hidden lg:inline-flex">
                     <x-language-switcher />
                 </div>
-                <button x-cloak x-data x-bind:aria-label="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'" x-bind:aria-pressed="$flux.dark" x-on:click="$flux.dark = !$flux.dark"
+                <button x-data aria-label="{{ __('Changer le thème') }}" x-bind:aria-label="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'" x-bind:aria-pressed="$flux.dark" x-on:click="$flux.dark = !$flux.dark"
                     class="relative flex h-9 w-9 items-center justify-center rounded-xl text-zinc-400 transition-none hover:bg-emerald-50 hover:text-emerald-600 dark:text-zinc-500 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-400">
-                    <flux:icon.sun x-show="!$flux.dark" variant="mini" class="h-5 w-5" />
-                    <flux:icon.moon x-show="$flux.dark" variant="mini" class="h-5 w-5" />
+                    <flux:icon.sun variant="mini" class="h-5 w-5 dark:hidden" />
+                    <flux:icon.moon variant="mini" class="hidden h-5 w-5 dark:block" />
                 </button>
                 <div class="relative hidden lg:block group/github" x-ref="header_introducing">
                     <a href="https://github.com/gauthierlobanga" target="_blank" rel="noopener noreferrer"
@@ -237,6 +237,10 @@
         <flux:toast.group position="top center">
             <flux:toast class="w-[min(94vw,42rem)]! max-w-[min(94vw,42rem)]! rounded!" />
         </flux:toast.group>
+    @endpersist
+
+    @persist('gaudev-confirm-modal')
+        <x-confirm-modal />
     @endpersist
 
     @fluxScripts

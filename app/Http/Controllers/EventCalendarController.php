@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Announcement;
+use App\Models\AnnouncementRegistration;
+use App\Models\User;
+use App\Services\AnnouncementEventAccessLink;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
@@ -16,22 +19,47 @@ class EventCalendarController extends Controller
         $user = auth()->user();
         $isTrainerOwner = $user !== null
             && $user->canAccessTrainerDashboard()
-            && ($user->hasAnyRole(['super_admin', 'admin', 'Manager']) || (string) $announcement->formation?->user_id === (string) $user->getKey());
+            && ($user->hasAnyRole(['super_admin', 'admin', 'Manager'])
+                || (string) $announcement->created_by === (string) $user->getKey()
+                || (string) $announcement->formation?->user_id === (string) $user->getKey());
 
-        abort_unless($announcement->is_active || $isTrainerOwner, 404);
+        if ($announcement->eventAccessIsExpired() && ! $isTrainerOwner) {
+            $message = ! $announcement->is_active
+                ? __('L’organisateur a clôturé cet événement. Les liens de session et les accès participants sont désactivés.')
+                : __('La période ou l’échéance de cet événement est passée. Les liens de session et les accès participants ont expiré.');
+
+            return response()->view('pages.announcements.event-access-unavailable', ['message' => $message], 410);
+        }
+
+        $registration = null;
+
+        if ($user instanceof User) {
+            $registration = $announcement->registrationFor($user);
+        }
 
         if ($announcement->isPaidEvent() && ! $isTrainerOwner) {
-            $registration = $user?->announcementRegistrations()
-                ->where('announcement_id', $announcement->getKey())
-                ->first();
+            abort_unless($user instanceof User, 403, __('Connectez-vous avec le compte utilisé pour l’inscription.'));
 
-            abort_unless($registration?->isPaid(), 403, __('Le calendrier sera disponible après confirmation du paiement.'));
+            $registration ??= $announcement->registrationFor($user);
+
+            abort_unless($registration !== null && in_array($registration->payment_status, [
+                AnnouncementRegistration::PAYMENT_FREE,
+                AnnouncementRegistration::PAYMENT_PAID,
+            ], true), 403, __('Le calendrier sera disponible après confirmation de l’inscription.'));
+        }
+
+        if ($announcement->target_audience !== 'all' && ! $isTrainerOwner) {
+            abort_unless($user instanceof User && $announcement->isVisibleTo($user), 404);
         }
 
         $start = CarbonImmutable::instance($announcement->event_starts_at)->utc();
         $end = $announcement->event_ends_at
             ? CarbonImmutable::instance($announcement->event_ends_at)->utc()
             : $start->addHours(2);
+        $accessUrl = app(AnnouncementEventAccessLink::class)->make($announcement, $registration);
+        $rawLocation = (string) ($announcement->localized('event_location') ?? '');
+        $locationIsUrl = filter_var($rawLocation, FILTER_VALIDATE_URL) !== false;
+        $calendarLocation = $locationIsUrl && $accessUrl !== null ? $accessUrl : $rawLocation;
 
         $escape = static fn (string $text): string => str_replace(
             ['\\', "\r\n", "\n", "\r", ',', ';'],
@@ -52,8 +80,8 @@ class EventCalendarController extends Controller
             'DTEND:'.$end->format('Ymd\THis\Z'),
             'SUMMARY:'.$escape((string) $announcement->localized('title')),
             'DESCRIPTION:'.$escape(strip_tags((string) ($announcement->localized('message') ?? ''))),
-            'LOCATION:'.$escape((string) ($announcement->localized('event_location') ?? __('En ligne'))),
-            'URL:'.$escape(route('dashboard.events')),
+            'LOCATION:'.$escape($calendarLocation ?: __('En ligne')),
+            'URL:'.$escape($accessUrl ?? route('dashboard.events')),
             'END:VEVENT',
             'END:VCALENDAR',
         ];

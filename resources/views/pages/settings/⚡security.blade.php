@@ -168,7 +168,7 @@ new #[Title('Paramètres de sécurité')] class extends Component {
 
 <div>
 <x-pages::settings.layout :heading="__('Mot de passe')" :subheading="__('Utilisez un mot de passe long et difficile à deviner pour protéger votre compte.')">
-    <form method="POST" wire:submit="updatePassword" class="w-full space-y-6">
+    <form method="POST" wire:submit="updatePassword" novalidate class="w-full space-y-6">
         <flux:input
             wire:model="current_password"
             :label="__('Mot de passe actuel')"

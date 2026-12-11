@@ -75,12 +75,17 @@
         </aside>
 
         {{-- Colonne droite : Panneau de formulaire --}}
-        <div class="flex min-h-screen flex-col justify-between bg-white px-5 py-6 dark:bg-[#050c09] sm:px-10 lg:px-14">
-            <header class="flex items-center justify-between gap-4">
-                <a href="{{ route('home') }}" wire:navigate class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 transition hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-300">
-                    <flux:icon.arrow-left class="size-3.5" />
-                    <span>{{ __('Retour au site') }}</span>
-                </a>
+        <div class="flex min-h-screen min-w-0 flex-col justify-between bg-white px-4 py-5 dark:bg-[#050c09] sm:px-10 sm:py-6 lg:px-14">
+            <header class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <a href="{{ route('home') }}" wire:navigate class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 transition hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-300">
+                        <flux:icon.arrow-left class="size-3.5" />
+                        <span>{{ __('Retour au site') }}</span>
+                    </a>
+                    <span class="lg:hidden inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
+                        G<span class="text-emerald-500">.</span> {{ config('app.name', 'GauDev') }}
+                    </span>
+                </div>
                 <div class="flex items-center gap-2">
                     <x-language-switcher />
                     <button type="button" x-data x-on:click="$flux.dark = !$flux.dark"

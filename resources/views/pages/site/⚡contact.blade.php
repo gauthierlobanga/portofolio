@@ -421,13 +421,7 @@ new #[Layout('layouts::main')] class extends Component
     </section>
 
     @if ($supportMode)
-        <nav aria-label="{{ __('Pages d’aide') }}" class="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-            <div class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-5 sm:px-8 lg:px-12">
-                @foreach ([['help.center', 'Centre d’aide'], ['faq', 'FAQ'], ['support', 'Support'], ['community', 'Communauté']] as [$routeName, $label])
-                    <a href="{{ route($routeName) }}" wire:navigate @if ($routeName === 'support') aria-current="page" @endif class="shrink-0 border-b-2 px-4 py-4 text-sm font-semibold transition {{ $routeName === 'support' ? 'border-emerald-500 text-zinc-950 dark:text-white' : 'border-transparent text-zinc-500 hover:text-emerald-700 dark:text-zinc-400 dark:hover:text-emerald-300' }}">{{ $label }}</a>
-                @endforeach
-            </div>
-        </nav>
+        <x-help-tabs active="support" />
     @endif
 
     {{-- ==================== MAIN CONTENT ==================== --}}
@@ -491,18 +485,16 @@ new #[Layout('layouts::main')] class extends Component
 
             <div class="rounded-3xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
                 <h3 class="text-lg font-semibold text-zinc-950 dark:text-white">{{ __('Suivre une demande') }}</h3>
-                <form wire:submit="lookupTicket" class="mt-4 space-y-3">
-                    <div>
-                        <label for="support-ticket-number" class="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Numéro du ticket') }}</label>
-                        <input id="support-ticket-number" wire:model="ticketNumber" type="text" autocomplete="off" placeholder="{{ __('#xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx') }}" class="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-3 text-sm text-zinc-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
-                        @error('ticketNumber') <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
-                    </div>
-                    <div>
-                        <label for="support-ticket-email" class="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Adresse e-mail') }}</label>
-                        <input id="support-ticket-email" wire:model="ticketEmail" type="email" autocomplete="email" placeholder="vous@exemple.com" class="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-3 text-sm text-zinc-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
-                        @error('ticketEmail') <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
-                    </div>
-                    <button type="submit" wire:loading.attr="disabled" wire:target="lookupTicket" class="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60">{{ __('Suivre') }}</button>
+                <form wire:submit="lookupTicket" novalidate class="mt-4 space-y-3">
+                    <flux:input id="support-ticket-number" wire:model="ticketNumber" type="text" autocomplete="off" icon:leading="ticket" :label="__('Numéro du ticket')" :placeholder="__('#xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx')" />
+                    <flux:error name="ticketNumber" />
+
+                    <flux:input id="support-ticket-email" wire:model="ticketEmail" type="email" autocomplete="email" icon:leading="envelope" :label="__('Adresse e-mail')" placeholder="vous@exemple.com" />
+                    <flux:error name="ticketEmail" />
+
+                    <flux:button type="submit" variant="primary" color="emerald" icon:trailing="arrow-right" wire:loading.attr="disabled" wire:target="lookupTicket" class="min-h-12 w-full justify-center">
+                        {{ __('Suivre') }}
+                    </flux:button>
                 </form>
                 @if ($ticketLookupMessage !== '')
                     <div role="status" class="mt-4 rounded-2xl border p-4 text-sm leading-6 {{ $ticketLookupSucceeded ? 'border-emerald-200/80 bg-emerald-50/70 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-100' : 'border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-200' }}">
@@ -587,7 +579,12 @@ new #[Layout('layouts::main')] class extends Component
                 </div>
             @else
                 {{-- Formulaire --}}
-                <form wire:key="contact-form" wire:submit="submit" class="space-y-5">
+                <form wire:key="contact-form" wire:submit="submit" novalidate class="space-y-5">
+                    @if ($errors->hasAny(['nomComplet', 'email', 'telephone', 'sujet', 'categorie', 'message']))
+                        <flux:callout variant="danger" icon="exclamation-triangle" :heading="__('Vérifiez les champs du formulaire')">
+                            <flux:callout.text>{{ $errors->first() }}</flux:callout.text>
+                        </flux:callout>
+                    @endif
                     @if ($supportMode)
                         <fieldset>
                             <legend class="mb-3 text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Type de demande') }}</legend>
@@ -606,9 +603,14 @@ new #[Layout('layouts::main')] class extends Component
                     </div>
 
                     @if ($supportMode)
-                        <p class="rounded-xl bg-zinc-100 px-4 py-3 text-sm text-zinc-600 dark:bg-zinc-950 dark:text-zinc-300">{{ __('Sujet sélectionné :') }} <span class="font-semibold text-zinc-900 dark:text-white">{{ $sujet }}</span></p>
+                        <flux:callout variant="secondary" color="emerald" icon="information-circle" :heading="__('Sujet sélectionné')">
+                            <flux:callout.text><span class="font-semibold">{{ $sujet }}</span></flux:callout.text>
+                        </flux:callout>
                     @else
-                        <x-responsive-select id="contact-subject" label="{{ __('Sujet') }}" model="sujet" :value="$sujet" :options="['Demande de devis' => 'Demande de devis', 'Question générale' => 'Question générale', 'Formation' => 'Formation', 'Support technique' => 'Support technique', 'Autre' => 'Autre']" />
+                        <div>
+                            <x-responsive-select id="contact-subject" label="{{ __('Sujet') }}" model="sujet" :value="$sujet" :options="['Demande de devis' => 'Demande de devis', 'Question générale' => 'Question générale', 'Formation' => 'Formation', 'Support technique' => 'Support technique', 'Autre' => 'Autre']" />
+                            <flux:error name="sujet" />
+                        </div>
                     @endif
 
                     <flux:textarea wire:model.live.debounce.300ms="message" label="{{ __('Description') }}" rows="6" :placeholder="$supportMode ? 'Décrivez le problème : ce que vous essayez de faire, ce qui se passe et le message d’erreur éventuel.' : 'Décrivez votre besoin en quelques lignes'" />

@@ -23,6 +23,12 @@ new class extends Component
         'marketing' => false,
     ];
 
+    public string $analyticsChoice = 'deny';
+
+    public string $mediaChoice = 'deny';
+
+    public string $marketingChoice = 'deny';
+
     public function mount(): void
     {
         $savedConsents = json_decode((string) request()->cookie('cookie_consent'), true);
@@ -32,6 +38,7 @@ new class extends Component
         }
 
         $this->consents = $this->sanitizeConsents($savedConsents);
+        $this->syncChoicesFromConsents();
         $this->consentUpdatedAt = is_string($savedConsents['updated_at'] ?? null)
             ? $savedConsents['updated_at']
             : null;
@@ -46,6 +53,7 @@ new class extends Component
             'media' => true,
             'marketing' => true,
         ];
+        $this->syncChoicesFromConsents();
 
         $this->completeConsentChoice();
     }
@@ -58,13 +66,18 @@ new class extends Component
             'media' => false,
             'marketing' => false,
         ];
+        $this->syncChoicesFromConsents();
 
         $this->completeConsentChoice();
     }
 
     public function savePreferences(): void
     {
-        $this->consents = $this->sanitizeConsents($this->consents);
+        $this->consents = $this->sanitizeConsents([
+            'analytics' => $this->analyticsChoice === 'allow',
+            'media' => $this->mediaChoice === 'allow',
+            'marketing' => $this->marketingChoice === 'allow',
+        ]);
         $this->completeConsentChoice();
     }
 
@@ -88,9 +101,9 @@ new class extends Component
     public function activeCategoriesCount(): int
     {
         return 1
-            + (int) ($this->consents['analytics'] ?? false)
-            + (int) ($this->consents['media'] ?? false)
-            + (int) ($this->consents['marketing'] ?? false);
+            + (int) ($this->analyticsChoice === 'allow')
+            + (int) ($this->mediaChoice === 'allow')
+            + (int) ($this->marketingChoice === 'allow');
     }
 
     #[Computed]
@@ -122,6 +135,13 @@ new class extends Component
         $this->showBanner = false;
         $this->showPreferences = false;
         $this->dispatch('cookie-consent-updated', consents: $this->consents);
+    }
+
+    private function syncChoicesFromConsents(): void
+    {
+        $this->analyticsChoice = ($this->consents['analytics'] ?? false) ? 'allow' : 'deny';
+        $this->mediaChoice = ($this->consents['media'] ?? false) ? 'allow' : 'deny';
+        $this->marketingChoice = ($this->consents['marketing'] ?? false) ? 'allow' : 'deny';
     }
 
     /** @param array<string, mixed> $consents */
@@ -183,8 +203,8 @@ new class extends Component
         </div>
     @endif
 
-    <flux:modal wire:model="showPreferences" variant="floating" class="w-full max-w-2xl">
-        <div class="space-y-5">
+    <flux:modal wire:model="showPreferences" variant="floating" class="w-full max-w-3xl">
+        <div class="space-y-5 sm:space-y-6">
             <div class="space-y-2 border-b border-zinc-200/80 pb-4 dark:border-zinc-800">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
@@ -212,7 +232,7 @@ new class extends Component
                 </p>
             </div>
 
-            <div class="max-h-[55dvh] space-y-3 overflow-y-auto pr-1">
+            <div class="max-h-[min(62dvh,38rem)] space-y-3 overflow-y-auto overscroll-contain pr-1 sm:space-y-4">
                 <article class="rounded-2xl border border-emerald-500/25 bg-emerald-50/45 p-4 dark:border-emerald-500/20 dark:bg-emerald-950/20">
                     <div class="flex items-start justify-between gap-4">
                         <div class="min-w-0 space-y-1">
@@ -234,61 +254,29 @@ new class extends Component
                     </div>
                 </article>
 
-                <article class="rounded-2xl border border-zinc-200/90 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
-                    <div class="flex items-start justify-between gap-4">
-                        <div class="min-w-0 space-y-1">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <h3 class="text-sm font-semibold text-zinc-950 dark:text-white">{{ __('Mesure d’audience') }}</h3>
-                                <flux:badge size="sm" :color="($consents['analytics'] ?? false) ? 'emerald' : 'zinc'">
-                                    {{ ($consents['analytics'] ?? false) ? __('Activée') : __('Désactivée') }}
-                                </flux:badge>
-                            </div>
-                            <p class="text-xs leading-5 text-zinc-600 dark:text-zinc-300">
-                                {{ __('Statistiques anonymisées sur les pages, recherches et formations les plus utiles (sans revente ni profil publicitaire).') }}
-                            </p>
-                            <details class="pt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                                <summary class="cursor-pointer font-medium text-emerald-700 dark:text-emerald-300">{{ __('Détails de rétention') }}</summary>
-                                <p class="mt-1.5 leading-5">
-                                    {{ __('Identifiant pseudonymisé conservé 30 jours, journaux d’événements purgés automatiquement après 90 jours.') }}
-                                </p>
-                            </details>
-                        </div>
-                        <flux:switch wire:model.live="consents.analytics" aria-label="{{ __('Autoriser la mesure d’audience') }}" />
-                    </div>
+                <article class="rounded-2xl border border-zinc-200/90 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/50 sm:p-5">
+                    <flux:radio.group wire:model.live="analyticsChoice" :label="__('Mesure d’audience')" :description="__('Statistiques anonymisées sur les pages, recherches et formations les plus utiles (sans revente ni profil publicitaire).')" variant="cards" class="grid grid-cols-1 sm:grid-cols-2">
+                        <flux:radio value="deny" :label="__('Désactivée')" :description="__('Aucune mesure d’audience facultative.')" icon="x-circle" />
+                        <flux:radio value="allow" :label="__('Activée')" :description="__('Autoriser les statistiques anonymisées.')" icon="chart-bar" />
+                    </flux:radio.group>
+                    <details class="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+                        <summary class="cursor-pointer font-medium text-emerald-700 dark:text-emerald-300">{{ __('Détails de rétention') }}</summary>
+                        <p class="mt-1.5 leading-5">{{ __('Identifiant pseudonymisé conservé 30 jours, journaux d’événements purgés automatiquement après 90 jours.') }}</p>
+                    </details>
                 </article>
 
-                <article class="rounded-2xl border border-zinc-200/90 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
-                    <div class="flex items-start justify-between gap-4">
-                        <div class="min-w-0 space-y-1">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <h3 class="text-sm font-semibold text-zinc-950 dark:text-white">{{ __('Médias et lecteurs vidéo') }}</h3>
-                                <flux:badge size="sm" :color="($consents['media'] ?? false) ? 'emerald' : 'zinc'">
-                                    {{ ($consents['media'] ?? false) ? __('Activés') : __('Désactivés') }}
-                                </flux:badge>
-                            </div>
-                            <p class="text-xs leading-5 text-zinc-600 dark:text-zinc-300">
-                                {{ __('Chargement interactif des vidéos pédagogiques et aperçus externes hébergés hors plateforme.') }}
-                            </p>
-                        </div>
-                        <flux:switch wire:model.live="consents.media" aria-label="{{ __('Autoriser les médias et vidéos') }}" />
-                    </div>
+                <article class="rounded-2xl border border-zinc-200/90 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/50 sm:p-5">
+                    <flux:radio.group wire:model.live="mediaChoice" :label="__('Médias et lecteurs vidéo')" :description="__('Chargement interactif des vidéos pédagogiques et aperçus externes hébergés hors plateforme.')" variant="cards" class="grid grid-cols-1 sm:grid-cols-2">
+                        <flux:radio value="deny" :label="__('Désactivés')" :description="__('Les contenus externes restent bloqués.')" icon="x-circle" />
+                        <flux:radio value="allow" :label="__('Activés')" :description="__('Autoriser le chargement des vidéos et aperçus.')" icon="video-camera" />
+                    </flux:radio.group>
                 </article>
 
-                <article class="rounded-2xl border border-zinc-200/90 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
-                    <div class="flex items-start justify-between gap-4">
-                        <div class="min-w-0 space-y-1">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <h3 class="text-sm font-semibold text-zinc-950 dark:text-white">{{ __('Marketing & campagnes') }}</h3>
-                                <flux:badge size="sm" :color="($consents['marketing'] ?? false) ? 'emerald' : 'zinc'">
-                                    {{ ($consents['marketing'] ?? false) ? __('Activé') : __('Désactivé') }}
-                                </flux:badge>
-                            </div>
-                            <p class="text-xs leading-5 text-zinc-600 dark:text-zinc-300">
-                                {{ __('Mesure d’efficacité de nos annonces et recommandations de parcours adaptées.') }}
-                            </p>
-                        </div>
-                        <flux:switch wire:model.live="consents.marketing" aria-label="{{ __('Autoriser les cookies marketing') }}" />
-                    </div>
+                <article class="rounded-2xl border border-zinc-200/90 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/50 sm:p-5">
+                    <flux:radio.group wire:model.live="marketingChoice" :label="__('Marketing & campagnes')" :description="__('Mesure d’efficacité de nos annonces et recommandations de parcours adaptées.')" variant="cards" class="grid grid-cols-1 sm:grid-cols-2">
+                        <flux:radio value="deny" :label="__('Désactivé')" :description="__('Aucun cookie marketing facultatif.')" icon="x-circle" />
+                        <flux:radio value="allow" :label="__('Activé')" :description="__('Autoriser la mesure des campagnes.')" icon="megaphone" />
+                    </flux:radio.group>
                 </article>
             </div>
 

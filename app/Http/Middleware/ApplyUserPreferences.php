@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Services\WorldLocationService;
 use App\ValueObjects\UserPreferences;
 use Carbon\Carbon;
 use Closure;
@@ -42,6 +43,13 @@ class ApplyUserPreferences
 
         App::setLocale($locale);
         Carbon::setLocale($locale);
+
+        if (! session()->has('country')) {
+            try {
+                app(WorldLocationService::class)->detectLocation($request->ip());
+            } catch (\Throwable) {
+            }
+        }
 
         $country = session('country');
         $numberLocale = is_string($country) && preg_match('/^[A-Za-z]{2}$/', $country) === 1

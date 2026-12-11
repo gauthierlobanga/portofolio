@@ -450,9 +450,11 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
     {
         $saved = is_array($this->trainer_calendar_settings) ? $this->trainer_calendar_settings : [];
 
-        $view = in_array($saved['default_view'] ?? null, ['month', 'week', 'agenda'], true)
-            ? $saved['default_view']
-            : 'month';
+        $savedView = $saved['default_view'] ?? null;
+        $validCalendarViews = ['day', 'fourDay', 'month', 'week', 'year', 'planning'];
+        $view = $savedView === 'agenda'
+            ? 'planning'
+            : (in_array($savedView, $validCalendarViews, true) ? $savedView : 'month');
         $weekStart = in_array((int) ($saved['week_starts_on'] ?? 1), [0, 1], true)
             ? (int) ($saved['week_starts_on'] ?? 1)
             : 1;

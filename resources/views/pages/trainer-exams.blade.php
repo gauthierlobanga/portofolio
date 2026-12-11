@@ -181,30 +181,43 @@ new #[Title('Examens finaux & auto-correction')] #[Layout('layouts::app.sidebar'
             @endforeach
         </section>
 
-        <section class="rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6">
-            <div class="flex flex-col gap-4 border-b border-[#e3eee9] pb-5 dark:border-[#1a332c] lg:flex-row lg:items-center lg:justify-between">
-                <div class="flex flex-wrap gap-2">
+        <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
+            <div class="flex min-w-0 flex-col gap-3.5 border-b border-emerald-950/[0.06] pb-5 dark:border-white/[0.06] xl:flex-row xl:items-center xl:justify-between">
+                <div class="flex flex-wrap items-center gap-1.5 sm:flex-nowrap" role="tablist" aria-label="{{ __('Filtrer par statut d’examen') }}">
                     @foreach ([
-                        'all' => __('Tous'),
-                        'completed' => __('À finaliser'),
-                        'graded' => __('Corrigés'),
-                        'passed' => __('Réussis'),
-                    ] as $key => $label)
-                        <button type="button" wire:click="setStatusFilter('{{ $key }}')"
-                            class="rounded-full border px-3.5 py-1.5 text-xs font-semibold transition {{ $statusFilter === $key ? 'border-emerald-600 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/50 dark:text-emerald-300' : 'border-[#cfe3dc] text-[#587068] hover:border-emerald-400 dark:border-[#1a332c] dark:text-[#a6b9b1]' }}">
-                            {{ $label }}
+                        'all' => ['label' => __('Tous'), 'icon' => 'squares-2x2'],
+                        'completed' => ['label' => __('À finaliser'), 'icon' => 'clock'],
+                        'graded' => ['label' => __('Corrigés'), 'icon' => 'clipboard-document-check'],
+                        'passed' => ['label' => __('Réussis'), 'icon' => 'trophy'],
+                    ] as $key => $tabMeta)
+                        <button type="button" role="tab" aria-selected="{{ $statusFilter === $key ? 'true' : 'false' }}" wire:click="setStatusFilter('{{ $key }}')"
+                            @class([
+                                'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xs border px-3 py-1.5 text-xs font-semibold transition',
+                                'border-emerald-600/45 bg-emerald-500/15 text-emerald-800 dark:border-emerald-400/45 dark:bg-emerald-500/15 dark:text-emerald-300' => $statusFilter === $key,
+                                'border-emerald-950/[0.08] bg-[#f8fbf9] text-[#587068] hover:border-emerald-600/35 hover:text-[#0b1a16] dark:border-white/[0.08] dark:bg-[#08120f] dark:text-[#a6b9b1] dark:hover:border-white/20 dark:hover:text-white' => $statusFilter !== $key,
+                            ])>
+                            <flux:icon :name="$tabMeta['icon']" class="size-3.5 shrink-0" aria-hidden="true" />
+                            <span>{{ $tabMeta['label'] }}</span>
                         </button>
                     @endforeach
                 </div>
 
-                <div class="flex flex-col gap-3 sm:flex-row">
-                    <select wire:model.live="formationFilter" class="min-h-10 rounded-xl border border-[#cfe3dc] bg-white px-3 text-sm dark:border-[#1a332c] dark:bg-[#09120f]">
-                        <option value="all">{{ __('Toutes mes formations') }}</option>
-                        @foreach ($formations as $formation)
-                            <option value="{{ $formation->getKey() }}">{{ $formation->localized('title') }}</option>
-                        @endforeach
-                    </select>
-                    <flux:input wire:model.live.debounce.250ms="search" icon="magnifying-glass" :placeholder="__('Apprenant ou examen…')" />
+                @php
+                    $formationOptions = ['all' => __('Toutes mes formations')]
+                        + $formations->mapWithKeys(static fn (Formation $formation): array => [(string) $formation->getKey() => $formation->localized('title')])->all();
+                @endphp
+
+                <div class="grid min-w-0 gap-2.5 sm:grid-cols-[minmax(13rem,17.5rem)_minmax(11rem,15rem)]">
+                    <x-listbox-select
+                        wire:model.live="formationFilter"
+                        :options="$formationOptions"
+                        :placeholder="__('Toutes mes formations')"
+                        searchable
+                        aria-label="{{ __('Filtrer par formation') }}"
+                    />
+                    <div class="min-w-0">
+                        <flux:input wire:model.live.debounce.250ms="search" icon="magnifying-glass" :placeholder="__('Apprenant ou examen…')" />
+                    </div>
                 </div>
             </div>
 
@@ -214,7 +227,7 @@ new #[Title('Examens finaux & auto-correction')] #[Layout('layouts::app.sidebar'
                         $autoCount = $attempt->answers->whereNotNull('is_correct')->count();
                         $totalAnswers = $attempt->answers->count();
                     @endphp
-                    <article wire:key="trainer-exam-{{ $attempt->getKey() }}" class="flex flex-col justify-between gap-4 rounded-xl border border-[#cfe3dc] bg-[#f8fbf9] p-4 dark:border-[#1a332c] dark:bg-[#09120f] lg:flex-row lg:items-center">
+                    <article wire:key="trainer-exam-{{ $attempt->getKey() }}" class="flex flex-col justify-between gap-4 rounded-xs border border-emerald-950/[0.07] bg-[#f8fbf9] p-4 dark:border-white/[0.07] dark:bg-[#09120f] lg:flex-row lg:items-center">
                         <div class="flex min-w-0 items-center gap-3.5">
                             <x-user-avatar :user="$attempt->user" size="size-11" />
                             <div class="min-w-0">

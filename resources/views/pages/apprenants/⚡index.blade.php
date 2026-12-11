@@ -4,6 +4,7 @@ use App\Models\FormationRegistration;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
@@ -37,10 +38,12 @@ new #[Layout('layouts::main')] #[Title('Communauté des apprenants')] class exte
             ->whereNotNull('email_verified_at')
             ->with('media')
             ->withWhereHas('formationRegistrations', $activeRegistrations)
-            ->with(['pinnedProjects' => fn (Builder $projects): Builder => $projects
-                ->active()
-                ->with('media')
-                ->withCount('stars')])
+            ->with(['pinnedProjects' => static function (BelongsToMany $projects): void {
+                $projects
+                    ->active()
+                    ->with('media')
+                    ->withCount('stars');
+            }])
             ->orderBy('name')
             ->paginate(12);
     }

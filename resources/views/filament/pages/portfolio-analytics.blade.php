@@ -125,10 +125,14 @@
                     Appareils et provenance sont mesurés avec consentement analytique. Actualisation automatique toutes
                     les 30 secondes.</p>
             </div>
-            <div class="grid items-center gap-2 sm:grid-cols-[minmax(12rem,auto)_auto] sm:justify-end">
-                <x-responsive-select id="analytics-period" aria-label="{{ __('Période d’analyse') }}" model="period"
-                    :value="$period" :options="$periodOptions"
-                    class="w-full sm:w-48 [&>button]:min-h-11 [&>button]:rounded-lg [&>button]:border-gray-200/70 [&>button]:bg-white/80 [&>button]:px-3.5 [&>button]:py-2 [&>button]:shadow-none [&>button]:hover:bg-white [&>button]:hover:shadow-none [&>button]:focus-visible:ring-2 dark:[&>button]:border-gray-700/70 dark:[&>button]:bg-gray-950/60" />
+            <div class="grid items-center gap-2 sm:grid-cols-[minmax(13rem,auto)_auto] sm:justify-end">
+                <x-listbox-select
+                    id="analytics-period"
+                    aria-label="{{ __('Période d’analyse') }}"
+                    wire:model.live="period"
+                    :options="$periodOptions"
+                    class="w-full sm:w-52"
+                />
                 <span wire:loading wire:target="period" role="status"
                     class="inline-flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-300 sm:col-span-2 sm:justify-self-end">
                     <svg aria-hidden="true" class="size-4 animate-spin" viewBox="0 0 24 24" fill="none">

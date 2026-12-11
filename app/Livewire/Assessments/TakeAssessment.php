@@ -39,8 +39,6 @@ class TakeAssessment extends Component
 
     public array $answers = [];
 
-    public array $instantFeedback = [];
-
     public array $flaggedQuestions = [];
 
     #[Locked]
@@ -299,7 +297,7 @@ class TakeAssessment extends Component
 
                 if ($nextModule) {
                     Flux::toast(heading: 'Module validé', text: 'Vous accédez maintenant au module suivant.', variant: 'success');
-                    $this->redirectRoute('formations.show', [
+                    $this->redirectRoute('formations.learn', [
                         'formation' => $module->formation->slug,
                         'module' => $nextModule->slug,
                     ], navigate: true);
@@ -443,7 +441,6 @@ class TakeAssessment extends Component
 
         if (blank($value)) {
             $this->attempt->answers()->where('assessment_question_id', $question->getKey())->delete();
-            unset($this->instantFeedback[$questionId]);
 
             return;
         }
@@ -472,20 +469,6 @@ class TakeAssessment extends Component
                 'points_awarded' => 0,
             ],
         );
-
-        if ($this->assessment->type === 'exam'
-            || ! in_array($question->type, ['multiple_choice', 'qcm'], true)) {
-            return;
-        }
-
-        $correctOption = $question->options->firstWhere('is_correct', true);
-        $selectedOption = $question->options->firstWhere('id', $value);
-        $isCorrect = $correctOption && $selectedOption && $correctOption->is($selectedOption);
-
-        $this->instantFeedback[$questionId] = [
-            'is_correct' => (bool) $isCorrect,
-            'correct_answer' => $correctOption?->option_text,
-        ];
     }
 
     public function goToQuestion(int $index): void
@@ -589,7 +572,6 @@ class TakeAssessment extends Component
         ]);
         $this->competitionId = null;
         $this->answers = [];
-        $this->instantFeedback = [];
         $this->flaggedQuestions = [];
         $this->currentQuestionIndex = 0;
         $this->showResults = false;

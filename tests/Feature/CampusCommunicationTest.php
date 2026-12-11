@@ -1,10 +1,14 @@
 <?php
 
+use App\Models\Announcement;
+use App\Models\CampusGroup;
 use App\Models\CampusJournalEntry;
 use App\Models\CampusMeeting;
 use App\Models\CampusProject;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 function verifiedCampusLearner(): User
@@ -91,4 +95,391 @@ it('notifies a learner when their trainer adds a shared Campus note', function (
     expect($learner->notifications()->count())->toBe(1)
         ->and($learner->notifications()->first()->data['update_type'])->toBe('trainer_note')
         ->and(CampusJournalEntry::query()->where('author_id', $trainer->getKey())->count())->toBe(1);
+});
+
+it('lets a trainer add a shared note while the learner profile is awaiting verification', function (): void {
+    $learner = User::factory()->create([
+        'campus_status' => 'pending',
+        'campus_university' => 'Université GauDev',
+    ]);
+    $trainer = campusTrainer();
+
+    Livewire::actingAs($trainer)
+        ->test('pages::trainer-campus')
+        ->set('filter', 'all')
+        ->call('selectStudent', (string) $learner->getKey())
+        ->set('journalContent', 'Votre dossier est reçu ; nous vérifions les informations transmises.')
+        ->call('addTrainerNote')
+        ->assertSee($trainer->initials())
+        ->assertHasNoErrors();
+
+    expect(CampusJournalEntry::query()->where('student_id', $learner->getKey())->where('author_id', $trainer->getKey())->exists())->toBeTrue()
+        ->and($learner->notifications()->whereJsonContains('data->update_type', 'trainer_note')->exists())->toBeTrue();
+});
+
+it('opens a local confirmation before verifying a Campus profile', function (): void {
+    Storage::fake('local');
+    $proofPath = 'campus-verification/pending-learner/proof.pdf';
+    Storage::disk('local')->put($proofPath, 'private proof');
+    $learner = User::factory()->create([
+        'campus_status' => 'pending',
+        'campus_verification_proof_path' => $proofPath,
+    ]);
+    $trainer = campusTrainer();
+
+    Livewire::actingAs($trainer)
+        ->test('pages::trainer-campus')
+        ->set('filter', 'all')
+        ->call('selectStudent', (string) $learner->getKey())
+        ->call('openVerificationConfirmation')
+        ->assertSet('showVerificationModal', true)
+        ->assertSee('Vérifier le profil de')
+        ->call('reviewVerification', 'approve')
+        ->assertSet('showVerificationModal', false)
+        ->assertSet('saved', true)
+        ->assertSee('Fermer le message')
+        ->call('dismissSavedMessage')
+        ->assertSet('saved', false)
+        ->assertHasNoErrors();
+
+    $learner->refresh();
+
+    expect($learner->campus_status)->toBe('verified')
+        ->and((string) $learner->campus_verified_by)->toBe((string) $trainer->getKey())
+        ->and($learner->campus_verification_proof_path)->toBeNull()
+        ->and(Storage::disk('local')->exists($proofPath))->toBeFalse();
+});
+
+it('creates and updates Campus group details with avatar and cover images', function (): void {
+    Storage::fake('public');
+    $learner = verifiedCampusLearner();
+    $trainer = campusTrainer();
+
+    Livewire::actingAs($trainer)
+        ->test('pages::trainer-campus')
+        ->set('filter', 'all')
+        ->call('selectStudent', (string) $learner->getKey())
+        ->call('startNewGroup')
+        ->set('groupName', 'Atelier Laravel')
+        ->set('groupDescription', 'Un espace d’entraide pour les projets Laravel.')
+        ->set('groupStartsAt', now()->addDays(7)->format('Y-m-d\\TH:i'))
+        ->set('groupAvatar', UploadedFile::fake()->image('avatar.png', 400, 400))
+        ->set('groupCover', UploadedFile::fake()->image('cover.png', 1200, 500))
+        ->call('saveGroup')
+        ->assertSee('Atelier Laravel')
+        ->assertSee('Modifier')
+        ->assertHasNoErrors();
+
+    $group = CampusGroup::query()->where('name', 'Atelier Laravel')->firstOrFail();
+    $oldAvatarPath = $group->avatar_path;
+    $oldCoverPath = $group->cover_path;
+
+    expect($oldAvatarPath)->not->toBeNull()
+        ->and($oldCoverPath)->not->toBeNull()
+        ->and(Storage::disk('public')->exists($oldAvatarPath))->toBeTrue()
+        ->and(Storage::disk('public')->exists($oldCoverPath))->toBeTrue();
+
+    Livewire::actingAs($learner)
+        ->test('pages::campus')
+        ->set('tab', 'groups')
+        ->assertSee('Atelier Laravel')
+        ->assertSee((string) $group->avatarUrl(), false)
+        ->assertSee((string) $group->coverUrl(), false);
+
+    Livewire::actingAs($trainer)
+        ->test('pages::trainer-campus')
+        ->assertSee('Aucun profil Campus dans cette liste.')
+        ->assertSee('Groupes Campus')
+        ->assertSee('Atelier Laravel');
+
+    Livewire::actingAs($trainer)
+        ->test('pages::trainer-campus')
+        ->set('filter', 'all')
+        ->call('selectStudent', (string) $learner->getKey())
+        ->call('editGroup', (string) $group->getKey())
+        ->set('groupDescription', 'Les projets et échanges du groupe sont mis à jour.')
+        ->set('groupCover', UploadedFile::fake()->image('new-cover.png', 1400, 600))
+        ->call('removeGroupAvatar')
+        ->call('saveGroup')
+        ->assertHasNoErrors();
+
+    $group->refresh();
+
+    expect($group->description)->toBe('Les projets et échanges du groupe sont mis à jour.')
+        ->and($group->avatar_path)->toBeNull()
+        ->and($group->cover_path)->not->toBe($oldCoverPath)
+        ->and(Storage::disk('public')->exists($oldAvatarPath))->toBeFalse()
+        ->and(Storage::disk('public')->exists($oldCoverPath))->toBeFalse()
+        ->and(Storage::disk('public')->exists((string) $group->cover_path))->toBeTrue();
+});
+
+it('displays clear Livewire validation messages and modern Campus perks on verification form', function (): void {
+    $learner = User::factory()->create([
+        'campus_status' => 'not_requested',
+        'email_verified_at' => now(),
+    ])->fresh();
+
+    Livewire::actingAs($learner)
+        ->test('pages::campus')
+        ->call('saveVerification')
+        ->assertHasErrors(['university', 'faculty', 'program', 'promotion', 'verificationProof', 'consent'])
+        ->assertSee('Indiquez le nom de votre université ou établissement.')
+        ->assertSee('Ce que débloque Campus')
+        ->assertDontSee('✓ Suivi du TFC et jalons');
+});
+
+it('saves Campus privacy options cleanly', function (): void {
+    $learner = verifiedCampusLearner();
+
+    Livewire::actingAs($learner)
+        ->test('pages::campus')
+        ->set('showInDirectory', true)
+        ->set('shareProgress', true)
+        ->call('savePrivacyOptions')
+        ->assertHasNoErrors();
+
+    $learner->refresh();
+
+    expect($learner->campus_show_in_directory)->toBeTrue()
+        ->and($learner->campus_share_progress)->toBeTrue();
+});
+
+it('renders category icons and single-line large-screen alignment on the calendar board', function (): void {
+    $learner = User::factory()->create(['email_verified_at' => now()])->fresh();
+
+    $this->actingAs($learner)
+        ->withoutVite()
+        ->get(route('dashboard.events'))
+        ->assertOk()
+        ->assertSee("cat.key === 'mentorat'", false)
+        ->assertSee("cat.key === 'atelier'", false)
+        ->assertSee("cat.key === 'visioconference'", false)
+        ->assertSee("cat.key === 'presentation'", false)
+        ->assertSee("cat.key === 'formation'", false)
+        ->assertSee('lg:flex-nowrap', false);
+});
+
+it('renders sharp Google-soft architectural UI on concours show and announcement registration', function (): void {
+    $competition = Announcement::query()->create([
+        'target_audience' => 'all',
+        'type' => 'info',
+        'event_type' => 'competition',
+        'competition_format' => 'hackathon',
+        'event_format' => 'online',
+        'event_starts_at' => now()->addDays(4),
+        'event_ends_at' => now()->addDays(5),
+        'requires_paid_registration' => true,
+        'price' => 0,
+        'currency' => 'USD',
+        'title' => 'Hackathon Architecture Soft',
+        'message' => 'Concevez une solution modulaire et élégante.',
+        'competition_rules' => 'Code original uniquement.',
+        'competition_judging_criteria' => 'Clarté et qualité UX.',
+        'is_active' => true,
+    ]);
+
+    $this->withoutVite()
+        ->get(route('concours.show', $competition))
+        ->assertOk()
+        ->assertSee('Hackathon Architecture Soft')
+        ->assertSee('M’inscrire au concours')
+        ->assertSee('Inscriptions ouvertes');
+
+    $redirect = $this->get(route('announcements.registration.start', $competition));
+    $redirect->assertRedirect();
+
+    $this->withoutVite()
+        ->get($redirect->headers->get('Location'))
+        ->assertOk()
+        ->assertSee('GauDev Pass · Aperçu billet nominatif')
+        ->assertSee('Préparation du dossier')
+        ->assertSee('Réserver une place');
+});
+
+it('offers Google and Microsoft calendar links for active Campus meetings in both spaces', function (): void {
+    $learner = verifiedCampusLearner();
+    $trainer = campusTrainer();
+    $project = CampusProject::factory()->create([
+        'user_id' => $learner->getKey(),
+        'academic_supervisor_id' => $trainer->getKey(),
+    ]);
+    $meeting = CampusMeeting::query()->create([
+        'student_id' => $learner->getKey(),
+        'trainer_id' => $trainer->getKey(),
+        'campus_project_id' => $project->getKey(),
+        'topic' => 'Relecture du prototype',
+        'modality' => 'online',
+        'requested_at' => now(),
+        'starts_at' => now()->addDays(3)->startOfMinute(),
+        'status' => 'confirmed',
+        'meeting_url' => 'https://meet.example.test/campus-room',
+        'student_note' => 'Contexte privé de l’apprenant.',
+        'trainer_note' => 'Note privée du formateur.',
+    ]);
+    app()->setLocale('fr');
+    $calendarUrls = $meeting->calendarUrls();
+
+    expect($calendarUrls)->not->toBeNull();
+
+    parse_str((string) parse_url($calendarUrls['google'], PHP_URL_QUERY), $googleParameters);
+    parse_str((string) parse_url($calendarUrls['microsoft'], PHP_URL_QUERY), $microsoftParameters);
+    $learnerCalendarUrls = $meeting->calendarUrls(false);
+
+    expect($learnerCalendarUrls)->not->toBeNull();
+
+    parse_str((string) parse_url($learnerCalendarUrls['google'], PHP_URL_QUERY), $learnerGoogleParameters);
+    parse_str((string) parse_url($learnerCalendarUrls['microsoft'], PHP_URL_QUERY), $learnerMicrosoftParameters);
+
+    expect($googleParameters['action'])->toBe('TEMPLATE')
+        ->and($googleParameters['text'])->toBe('Relecture du prototype')
+        ->and($googleParameters['dates'])->toBe(
+            $meeting->starts_at->copy()->utc()->format('Ymd\\THis\\Z').'/'.$meeting->starts_at->copy()->addMinutes(60)->utc()->format('Ymd\\THis\\Z'),
+        )
+        ->and($googleParameters['details'])->toContain('Durée proposée : 1 heure')
+        ->and($googleParameters['details'])->toContain('https://meet.example.test/campus-room')
+        ->and($googleParameters['details'])->not->toContain('Contexte privé', 'Note privée')
+        ->and($microsoftParameters['rru'])->toBe('addevent')
+        ->and($microsoftParameters['subject'])->toBe('Relecture du prototype')
+        ->and($microsoftParameters['startdt'])->toBe($meeting->starts_at->format('Y-m-d\\TH:i:s'))
+        ->and($microsoftParameters['enddt'])->toBe($meeting->starts_at->copy()->addMinutes(60)->format('Y-m-d\\TH:i:s'))
+        ->and($microsoftParameters['body'])->toContain('https://meet.example.test/campus-room')
+        ->and($learnerGoogleParameters['details'])->not->toContain('https://meet.example.test/campus-room')
+        ->and($learnerMicrosoftParameters['body'])->not->toContain('https://meet.example.test/campus-room')
+        ->and($learnerGoogleParameters['location'])->toBe('')
+        ->and($learnerMicrosoftParameters['location'])->toBe('');
+
+    Livewire::actingAs($learner)
+        ->test('pages::campus')
+        ->set('tab', 'meetings')
+        ->assertSee('Google Agenda')
+        ->assertSee('Microsoft Outlook')
+        ->assertDontSee('https://meet.example.test/campus-room', false)
+        ->assertSee('calendar.google.com/calendar/render?', false)
+        ->assertSee('outlook.office.com/calendar/0/deeplink/compose', false);
+
+    Livewire::actingAs($trainer)
+        ->test('pages::trainer-campus')
+        ->set('filter', 'verified')
+        ->call('selectStudent', (string) $learner->getKey())
+        ->assertSee('Google Agenda')
+        ->assertSee('Microsoft Outlook');
+});
+
+it('does not offer calendar links for unscheduled or closed Campus meetings', function (): void {
+    $unscheduledMeeting = new CampusMeeting(['status' => 'requested']);
+    $cancelledMeeting = new CampusMeeting([
+        'starts_at' => now()->addDay(),
+        'status' => 'cancelled',
+    ]);
+    $completedMeeting = new CampusMeeting([
+        'starts_at' => now()->subDay(),
+        'status' => 'completed',
+    ]);
+
+    expect($unscheduledMeeting->calendarUrls())->toBeNull()
+        ->and($cancelledMeeting->calendarUrls())->toBeNull()
+        ->and($completedMeeting->calendarUrls())->toBeNull();
+});
+
+it('shows the Campus session link and reminder information only on the appointment day', function (): void {
+    $learner = verifiedCampusLearner();
+    $trainer = campusTrainer();
+    $startsAt = now()->addDay()->startOfDay()->addHours(14);
+    $meetingUrl = 'https://meet.example.test/campus-session';
+
+    CampusMeeting::query()->create([
+        'student_id' => $learner->getKey(),
+        'trainer_id' => $trainer->getKey(),
+        'topic' => 'Suivi du projet',
+        'modality' => 'online',
+        'starts_at' => $startsAt,
+        'status' => 'confirmed',
+        'meeting_url' => $meetingUrl,
+    ]);
+
+    app()->setLocale('fr');
+
+    Livewire::actingAs($learner)
+        ->test('pages::campus')
+        ->set('tab', 'meetings')
+        ->assertSee('Accès à la séance et rappels')
+        ->assertSee('1 h avant, 30 min avant, puis à l’heure prévue.')
+        ->assertDontSee($meetingUrl, false)
+        ->assertDontSee('Rejoindre la séance');
+
+    $this->travelTo($startsAt->copy()->startOfDay());
+
+    Livewire::actingAs($learner)
+        ->test('pages::campus')
+        ->set('tab', 'meetings')
+        ->assertSee('Votre séance est disponible')
+        ->assertSee('Rejoindre la séance')
+        ->assertSee($meetingUrl, false);
+
+    $this->travelBack();
+});
+
+it('sends Campus meeting reminders one hour, thirty minutes, and at the scheduled time without duplicates', function (): void {
+    $learner = verifiedCampusLearner();
+    $trainer = campusTrainer();
+    $startsAt = now()->addHours(2)->startOfMinute();
+
+    CampusMeeting::query()->create([
+        'student_id' => $learner->getKey(),
+        'trainer_id' => $trainer->getKey(),
+        'topic' => 'Revue de la maquette',
+        'modality' => 'online',
+        'starts_at' => $startsAt,
+        'status' => 'confirmed',
+        'meeting_url' => 'https://meet.example.test/maquette',
+    ]);
+
+    app()->setLocale('fr');
+    $this->travelTo($startsAt->copy()->subHour()->addSeconds(15));
+    $this->artisan('app:send-campus-meeting-reminders')->assertSuccessful();
+    $this->artisan('app:send-campus-meeting-reminders')->assertSuccessful();
+
+    expect($learner->notifications()->where('data->update_type', 'meeting_reminder')->count())->toBe(1)
+        ->and($learner->notifications()->where('data->context->reminder_type', 'one_hour')->exists())->toBeTrue();
+
+    $this->travelTo($startsAt->copy()->subMinutes(30)->addSeconds(15));
+    $this->artisan('app:send-campus-meeting-reminders')->assertSuccessful();
+
+    expect($learner->notifications()->where('data->update_type', 'meeting_reminder')->count())->toBe(2)
+        ->and($learner->notifications()->where('data->context->reminder_type', 'thirty_minutes')->exists())->toBeTrue();
+
+    $this->travelTo($startsAt->copy()->addSeconds(15));
+    $this->artisan('app:send-campus-meeting-reminders')->assertSuccessful();
+
+    $latestReminder = $learner->notifications()->latest()->first();
+
+    expect($learner->notifications()->where('data->update_type', 'meeting_reminder')->count())->toBe(3)
+        ->and($learner->notifications()->where('data->context->reminder_type', 'at_time')->exists())->toBeTrue()
+        ->and($latestReminder?->data['url'])->toBe(route('dashboard.campus'));
+
+    $this->travelBack();
+});
+
+it('does not send Campus meeting reminders before a meeting is confirmed or after cancellation', function (): void {
+    $learner = verifiedCampusLearner();
+    $trainer = campusTrainer();
+    $startsAt = now()->addMinutes(30)->startOfMinute();
+
+    foreach (['requested', 'cancelled'] as $status) {
+        CampusMeeting::query()->create([
+            'student_id' => $learner->getKey(),
+            'trainer_id' => $trainer->getKey(),
+            'topic' => 'Point Campus',
+            'modality' => 'online',
+            'starts_at' => $startsAt,
+            'status' => $status,
+        ]);
+    }
+
+    $this->travelTo($startsAt->copy()->subMinutes(30)->addSeconds(15));
+    $this->artisan('app:send-campus-meeting-reminders')->assertSuccessful();
+
+    expect($learner->notifications()->where('data->update_type', 'meeting_reminder')->exists())->toBeFalse();
+
+    $this->travelBack();
 });

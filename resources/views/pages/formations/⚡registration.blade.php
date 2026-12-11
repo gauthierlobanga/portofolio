@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Notifications\FormationRegistrationSubmitted;
 use App\Services\PhoneInputService;
 use App\Services\PaymentGatewayService;
+use App\Services\WorldLocationService;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -62,7 +63,9 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
         abort_unless($user->hasVerifiedEmail(), 403);
 
         $this->formation = $formation;
-        $this->registrationDetails['telephone_country'] = app(PhoneInputService::class)->defaultCountry(session('country'));
+        $locations = app(WorldLocationService::class);
+        $detectedLocation = $locations->detectLocation(null, session('country'));
+        $this->registrationDetails['telephone_country'] = app(PhoneInputService::class)->defaultCountry($detectedLocation['country_iso2'] ?: session('country'));
 
         if ($user->hasActivePremiumSubscription() || $formation->canAccessLearningContent($user)) {
             $this->redirectRoute('formations.learn', ['formation' => $formation->slug], navigate: true);
@@ -101,16 +104,46 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
         }
 
         $nameParts = preg_split('/\s+/u', trim($user->name), 2, PREG_SPLIT_NO_EMPTY) ?: [];
-        $phoneParts = app(PhoneInputService::class)->split($user->telephone, session('country'));
+        $phoneParts = app(PhoneInputService::class)->split($user->telephone, $detectedLocation['country_iso2'] ?: session('country'));
         $this->registrationDetails = [
             ...$this->registrationDetails,
             'first_name' => $user->first_name ?: ($nameParts[0] ?? ''),
             'last_name' => $user->last_name ?: ($nameParts[1] ?? ''),
             'telephone' => $phoneParts['number'],
             'telephone_country' => $phoneParts['country'],
+            'country' => $detectedLocation['country_name'] !== '' ? $detectedLocation['country_name'] : $this->registrationDetails['country'],
+            'city' => $detectedLocation['city_name'] ?? $this->registrationDetails['city'],
         ];
         $this->paymentPreference = (float) ($formation->price ?? 0) > 0 ? 'full' : 'free';
         $this->couponCode = strtoupper((string) request()->query('coupon', ''));
+    }
+
+    public function updatedRegistrationDetailsCountry(mixed $value): void
+    {
+        $countryName = trim((string) $value);
+        $locations = app(WorldLocationService::class);
+
+        if ($countryName === '') {
+            $this->registrationDetails['city'] = '';
+
+            return;
+        }
+
+        $resolved = $locations->resolveCountry($countryName);
+        if ($resolved !== null) {
+            session(['country' => mb_strtoupper((string) $resolved->iso2)]);
+
+            if (trim((string) ($this->registrationDetails['telephone'] ?? '')) === '') {
+                $this->registrationDetails['telephone_country'] = mb_strtoupper((string) $resolved->iso2);
+            }
+        }
+
+        if (
+            trim((string) ($this->registrationDetails['city'] ?? '')) !== ''
+            && ! $locations->cityBelongsToCountry((string) $this->registrationDetails['city'], $countryName)
+        ) {
+            $this->registrationDetails['city'] = '';
+        }
     }
 
     #[Computed]
@@ -197,6 +230,13 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
                 'privacyAccepted' => ['accepted'],
                 'newsletterOptIn' => ['boolean'],
             ], [
+                'registrationDetails.first_name.required' => __('Indiquez votre prénom.'),
+                'registrationDetails.last_name.required' => __('Indiquez votre nom de famille.'),
+                'registrationDetails.city.required' => __('Indiquez votre ville.'),
+                'registrationDetails.country.required' => __('Indiquez votre pays.'),
+                'registrationDetails.level.required' => __('Sélectionnez votre niveau actuel.'),
+                'registrationDetails.situation.required' => __('Sélectionnez votre situation actuelle.'),
+                'paymentPreference.required' => __('Choisissez une préférence de règlement.'),
                 'termsAccepted.accepted' => __('Vous devez accepter les conditions de participation.'),
                 'privacyAccepted.accepted' => __('Vous devez accepter la politique de confidentialité pour gérer votre inscription.'),
             ]);
@@ -312,34 +352,47 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
 };
 ?>
 
-<main class="min-h-screen bg-zinc-50 text-zinc-950 dark:bg-zinc-950 dark:text-white">
+<main class="min-h-screen bg-[#f4faf8] text-zinc-950 dark:bg-[#050d0b] dark:text-white">
     <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-        <a href="{{ route('formations.show', $formation->slug) }}" wire:navigate class="inline-flex items-center gap-2 text-sm font-semibold text-zinc-600 transition hover:text-emerald-700 dark:text-zinc-300 dark:hover:text-emerald-300">
+        <a href="{{ route('formations.show', $formation->slug) }}" wire:navigate class="inline-flex items-center gap-2 text-sm font-semibold text-zinc-600 transition hover:text-emerald-700 dark:text-[#9cb2a9] dark:hover:text-emerald-300">
             <flux:icon.arrow-left class="size-4" /> {{ __('Retour à la formation') }}
         </a>
 
         <header class="mt-7 max-w-3xl">
             <p class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400"><span class="h-px w-7 bg-current"></span>{{ __('Inscription') }}</p>
             <h1 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{{ __('Finalisez votre inscription') }}</h1>
-            <p class="mt-3 text-base leading-7 text-zinc-600 dark:text-zinc-400">{{ __('Complétez vos informations et vérifiez le récapitulatif avant de confirmer votre demande.') }}</p>
+            <p class="mt-3 text-base leading-7 text-zinc-600 dark:text-[#9cb2a9]">{{ __('Complétez vos informations et vérifiez le récapitulatif avant de confirmer votre demande.') }}</p>
         </header>
 
         @if (session('status'))
-            <div role="status" class="mt-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">{{ session('status') }}</div>
+            <div role="status" class="mt-6 rounded-xs border border-amber-500/30 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-400/25 dark:bg-amber-950/30 dark:text-amber-100">{{ session('status') }}</div>
         @endif
 
-        <form wire:submit="submitRegistration" class="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-            <section class="space-y-6">
-                <div class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-7">
+        <form wire:submit="submitRegistration" novalidate class="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <section class="min-w-0 space-y-6">
+                @if ($errors->any())
+                    <flux:callout variant="danger" icon="exclamation-triangle" :heading="__('Certains champs sont à corriger')">
+                        <flux:callout.text>{{ $errors->first() }}</flux:callout.text>
+                    </flux:callout>
+                @endif
+                <div class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-7">
                     <div class="flex items-start gap-4">
-                        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"><flux:icon.identification class="size-5" /></span>
-                        <div><h2 class="text-lg font-semibold">{{ __('Vos informations') }}</h2><p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ __('Ces informations serviront à préparer votre suivi de formation.') }}</p></div>
+                        <span class="grid size-10 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/[0.07] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-950/60 dark:text-emerald-300"><flux:icon.identification class="size-5" /></span>
+                        <div><h2 class="text-lg font-semibold">{{ __('Vos informations') }}</h2><p class="mt-1 text-sm text-zinc-600 dark:text-[#9cb2a9]">{{ __('Ces informations serviront à préparer votre suivi de formation.') }}</p></div>
                     </div>
 
-                    <div class="mt-6 grid gap-5 sm:grid-cols-2">
-                        <flux:input wire:model="registrationDetails.first_name" label="{{ __('Prénom') }}" autocomplete="given-name" required />
-                        <flux:input wire:model="registrationDetails.last_name" label="{{ __('Nom') }}" autocomplete="family-name" required />
-                        <flux:field>
+                    <div class="mt-6 grid min-w-0 gap-5 sm:grid-cols-2">
+                        <flux:field class="min-w-0">
+                            <flux:label>{{ __('Prénom') }}</flux:label>
+                            <flux:input wire:model="registrationDetails.first_name" autocomplete="given-name" required class="rounded-xs! shadow-none!" />
+                            <flux:error name="registrationDetails.first_name" />
+                        </flux:field>
+                        <flux:field class="min-w-0">
+                            <flux:label>{{ __('Nom') }}</flux:label>
+                            <flux:input wire:model="registrationDetails.last_name" autocomplete="family-name" required class="rounded-xs! shadow-none!" />
+                            <flux:error name="registrationDetails.last_name" />
+                        </flux:field>
+                        <flux:field class="min-w-0">
                             <flux:label for="formation-registration-telephone">{{ __('Téléphone / WhatsApp') }}</flux:label>
                             <x-phone-input
                                 number-model="registrationDetails.telephone"
@@ -351,66 +404,158 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
                             />
                             <flux:error name="registrationDetails.telephone" />
                         </flux:field>
-                        <flux:input wire:model="registrationDetails.city" label="{{ __('Ville') }}" autocomplete="address-level2" required />
-                        <flux:input wire:model="registrationDetails.country" label="{{ __('Pays') }}" autocomplete="country-name" required />
-                        <x-responsive-select id="registration-level" :label="__('Votre niveau actuel')" model="registrationDetails.level" :live="false" :value="$registrationDetails['level'] ?? ''" :placeholder="__('Choisir un niveau')" :options="['beginner' => __('Débutant'), 'intermediate' => __('Intermédiaire'), 'advanced' => __('Avancé')]" />
-                        <x-responsive-select id="registration-situation" :label="__('Votre situation')" model="registrationDetails.situation" :live="false" :value="$registrationDetails['situation'] ?? ''" :placeholder="__('Choisir votre situation')" :options="['student' => __('Étudiant(e)'), 'employee' => __('Salarié(e)'), 'freelance' => __('Indépendant(e)'), 'job_seeker' => __('En recherche d’emploi'), 'other' => __('Autre')]" />
-                        <div class="sm:col-span-2"><x-responsive-select id="registration-discovery-source" :label="__('Comment avez-vous connu cette formation ?')" model="registrationDetails.discovery_source" :live="false" :value="$registrationDetails['discovery_source'] ?? ''" :options="['' => __('Je préfère ne pas préciser'), 'search' => __('Recherche web'), 'social' => __('Réseaux sociaux'), 'recommendation' => __('Recommandation'), 'blog' => __('Blog ou vidéo'), 'other' => __('Autre')]" /></div>
-                        <div class="sm:col-span-2"><flux:textarea wire:model="registrationDetails.objective" label="{{ __('Votre objectif') }}" description="{{ __('Facultatif, 500 caractères maximum.') }}" rows="3" maxlength="500" placeholder="{{ __('Qu’aimeriez-vous construire ou apprendre ?') }}" /></div>
+                        <div class="min-w-0">
+                            <x-country-select
+                                wire:model.live="registrationDetails.country"
+                                :label="__('Pays')"
+                                required
+                            />
+                        </div>
+                        <div class="min-w-0">
+                            <x-city-select
+                                wire:model="registrationDetails.city"
+                                country-model="registrationDetails.country"
+                                :country="$registrationDetails['country'] ?? ''"
+                                :label="__('Ville')"
+                                required
+                            />
+                        </div>
+                        <div class="min-w-0">
+                            <x-responsive-select id="registration-level" :label="__('Votre niveau actuel')" model="registrationDetails.level" :live="false" :value="$registrationDetails['level'] ?? ''" :placeholder="__('Choisir un niveau')" :options="['beginner' => __('Débutant'), 'intermediate' => __('Intermédiaire'), 'advanced' => __('Avancé')]" />
+                            <flux:error name="registrationDetails.level" />
+                        </div>
+                        <div class="min-w-0">
+                            <x-responsive-select id="registration-situation" :label="__('Votre situation')" model="registrationDetails.situation" :live="false" :value="$registrationDetails['situation'] ?? ''" :placeholder="__('Choisir votre situation')" :options="['student' => __('Étudiant(e)'), 'employee' => __('Salarié(e)'), 'freelance' => __('Indépendant(e)'), 'job_seeker' => __('En recherche d’emploi'), 'other' => __('Autre')]" />
+                            <flux:error name="registrationDetails.situation" />
+                        </div>
+                        <div class="min-w-0 sm:col-span-2"><x-responsive-select id="registration-discovery-source" :label="__('Comment avez-vous connu cette formation ?')" model="registrationDetails.discovery_source" :live="false" :value="$registrationDetails['discovery_source'] ?? ''" :options="['' => __('Je préfère ne pas préciser'), 'search' => __('Recherche web'), 'social' => __('Réseaux sociaux'), 'recommendation' => __('Recommandation'), 'blog' => __('Blog ou vidéo'), 'other' => __('Autre')]" /></div>
+                        <div class="min-w-0 sm:col-span-2"><flux:textarea wire:model="registrationDetails.objective" label="{{ __('Votre objectif') }}" description="{{ __('Facultatif, 500 caractères maximum.') }}" rows="3" maxlength="500" placeholder="{{ __('Qu’aimeriez-vous construire ou apprendre ?') }}" class="rounded-xs! shadow-none!" /></div>
                     </div>
 
-                    <div class="mt-5 space-y-3 rounded-xl bg-zinc-50 p-4 dark:bg-zinc-950/70">
-                        <flux:checkbox wire:model="registrationDetails.has_computer" label="{{ __('Je dispose d’un ordinateur et d’une connexion internet.') }}" />
-                        <flux:checkbox wire:model="registrationDetails.accessibility_needs" label="{{ __('Je souhaite parler d’un besoin d’adaptation avec le formateur.') }}" />
+                    <div class="mt-5 grid gap-3 sm:grid-cols-2">
+                        <flux:checkbox
+                            variant="cards"
+                            wire:model="registrationDetails.has_computer"
+                            icon="computer-desktop"
+                            :label="__('Équipement informatique')"
+                            :description="__('Je dispose d’un ordinateur et d’une connexion internet.')"
+                            class="rounded-xs! after:rounded-xs! shadow-none! border-emerald-950/[0.08]! dark:border-white/[0.08]!"
+                        />
+                        <flux:checkbox
+                            variant="cards"
+                            wire:model="registrationDetails.accessibility_needs"
+                            icon="adjustments-horizontal"
+                            :label="__('Accessibilité')"
+                            :description="__('Je souhaite parler d’un besoin d’adaptation avec le formateur.')"
+                            class="rounded-xs! after:rounded-xs! shadow-none! border-emerald-950/[0.08]! dark:border-white/[0.08]!"
+                        />
                     </div>
                 </div>
 
-                <div class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-7">
+                <div class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-7">
                     <div class="flex items-start gap-4">
-                        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"><flux:icon.clipboard-document-check class="size-5" /></span>
-                        <div><h2 class="text-lg font-semibold">{{ __('Modalités et confirmation') }}</h2><p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ __('Choisissez vos modalités et confirmez les informations transmises.') }}</p></div>
+                        <span class="grid size-10 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/[0.07] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-950/60 dark:text-emerald-300"><flux:icon.clipboard-document-check class="size-5" /></span>
+                        <div><h2 class="text-lg font-semibold">{{ __('Modalités et confirmation') }}</h2><p class="mt-1 text-sm text-zinc-600 dark:text-[#9cb2a9]">{{ __('Choisissez vos modalités et confirmez les informations transmises.') }}</p></div>
                     </div>
 
                     @if ((float) ($formation->price ?? 0) > 0)
-                        <fieldset class="mt-6 space-y-3">
-                            <legend class="mb-3 text-sm font-semibold">{{ __('Préférence de règlement') }}</legend>
-                            @foreach (['full' => [__('Paiement complet'), __('Le montant total sera réglé depuis votre espace paiements.')], 'deposit' => [__('Acompte à la réservation'), __('Les modalités seront confirmées par l’équipe.')], 'on_site' => [__('Paiement sur place'), __('À confirmer avec l’équipe avant la session.')]] as $method => [$methodTitle, $methodDescription])
-                                <label class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition {{ $paymentPreference === $method ? 'border-emerald-600 bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/30' : 'border-zinc-200 dark:border-zinc-800' }}">
-                                    <input type="radio" wire:model="paymentPreference" value="{{ $method }}" class="mt-1 size-4 accent-emerald-700">
-                                    <span><span class="block font-semibold">{{ $methodTitle }}</span><span class="mt-1 block text-sm leading-5 text-zinc-600 dark:text-zinc-400">{{ $methodDescription }}</span></span>
-                                </label>
-                            @endforeach
-                        </fieldset>
+                        <div class="mt-6">
+                            <flux:radio.group
+                                wire:model="paymentPreference"
+                                :label="__('Préférence de règlement')"
+                                :description="__('Choisissez la modalité de paiement souhaitée pour votre inscription.')"
+                                variant="cards"
+                                class="grid grid-cols-1 gap-3 sm:grid-cols-3"
+                            >
+                                <flux:radio
+                                    value="full"
+                                    icon="credit-card"
+                                    :label="__('Paiement complet')"
+                                    :description="__('Le montant total sera réglé depuis votre espace paiements.')"
+                                    class="rounded-xs! after:rounded-xs! shadow-none! border-emerald-950/[0.08]! dark:border-white/[0.08]!"
+                                />
+                                <flux:radio
+                                    value="deposit"
+                                    icon="clock"
+                                    :label="__('Acompte à la réservation')"
+                                    :description="__('Les modalités seront confirmées par l’équipe.')"
+                                    class="rounded-xs! after:rounded-xs! shadow-none! border-emerald-950/[0.08]! dark:border-white/[0.08]!"
+                                />
+                                <flux:radio
+                                    value="on_site"
+                                    icon="banknotes"
+                                    :label="__('Paiement sur place')"
+                                    :description="__('À confirmer avec l’équipe avant la session.')"
+                                    class="rounded-xs! after:rounded-xs! shadow-none! border-emerald-950/[0.08]! dark:border-white/[0.08]!"
+                                />
+                            </flux:radio.group>
+                            <flux:error name="paymentPreference" />
+                        </div>
                     @else
-                        <div class="mt-6 rounded-xl bg-emerald-50 p-4 text-sm font-medium text-emerald-950 dark:bg-emerald-950/30 dark:text-emerald-100">{{ __('Cette formation est gratuite.') }}</div>
+                        <div class="mt-6 rounded-xs border border-emerald-600/20 bg-emerald-50/70 p-4 text-sm font-medium text-emerald-950 dark:border-emerald-400/20 dark:bg-emerald-950/30 dark:text-emerald-100">{{ __('Cette formation est gratuite.') }}</div>
                     @endif
 
-                    <flux:textarea class="mt-5" wire:model="registrationMessage" label="{{ __('Message complémentaire') }}" description="{{ __('Facultatif : attentes ou contraintes à signaler.') }}" rows="3" maxlength="2000" />
+                    <div class="mt-5">
+                        <flux:textarea wire:model="registrationMessage" label="{{ __('Message complémentaire') }}" description="{{ __('Facultatif : attentes ou contraintes à signaler.') }}" rows="3" maxlength="2000" class="rounded-xs! shadow-none!" />
+                    </div>
 
-                    <div class="mt-5 space-y-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-                        <flux:checkbox wire:model="termsAccepted" label="{{ __('J’accepte les conditions de participation.') }}" />
-                        <p class="-mt-2 ml-7 text-xs text-zinc-500 dark:text-zinc-400"><a class="underline underline-offset-2" href="{{ route('terms') }}" target="_blank" rel="noopener">{{ __('Lire les conditions d’utilisation') }}</a></p>
-                        <flux:checkbox wire:model="privacyAccepted" label="{{ __('J’ai lu la politique de confidentialité et accepte l’utilisation de mes données pour gérer mon inscription.') }}" />
-                        <p class="-mt-2 ml-7 text-xs text-zinc-500 dark:text-zinc-400"><a class="underline underline-offset-2" href="{{ route('privacy') }}" target="_blank" rel="noopener">{{ __('Lire la politique de confidentialité') }}</a></p>
-                        <flux:checkbox wire:model="newsletterOptIn" label="{{ __('Je souhaite recevoir la newsletter GauDev. Je pourrai me désinscrire à tout moment.') }}" />
+                    <div class="mt-5 space-y-3">
+                        <div class="space-y-1.5">
+                            <flux:checkbox
+                                variant="cards"
+                                wire:model="termsAccepted"
+                                icon="document-text"
+                                :label="__('Conditions de participation')"
+                                :description="__('J’accepte les conditions de participation.')"
+                                class="rounded-xs! after:rounded-xs! shadow-none! border-emerald-950/[0.08]! dark:border-white/[0.08]!"
+                            />
+                            <div class="flex items-center justify-between gap-2 px-1">
+                                <a class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 underline underline-offset-2 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300" href="{{ route('terms') }}" target="_blank" rel="noopener">{{ __('Lire les conditions d’utilisation') }}</a>
+                                <flux:error name="termsAccepted" />
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <flux:checkbox
+                                variant="cards"
+                                wire:model="privacyAccepted"
+                                icon="shield-check"
+                                :label="__('Confidentialité & données')"
+                                :description="__('J’ai lu la politique de confidentialité et accepte l’utilisation de mes données pour gérer mon inscription.')"
+                                class="rounded-xs! after:rounded-xs! shadow-none! border-emerald-950/[0.08]! dark:border-white/[0.08]!"
+                            />
+                            <div class="flex items-center justify-between gap-2 px-1">
+                                <a class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 underline underline-offset-2 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300" href="{{ route('privacy') }}" target="_blank" rel="noopener">{{ __('Lire la politique de confidentialité') }}</a>
+                                <flux:error name="privacyAccepted" />
+                            </div>
+                        </div>
+
+                        <flux:checkbox
+                            variant="cards"
+                            wire:model="newsletterOptIn"
+                            icon="envelope"
+                            :label="__('Newsletter GauDev (facultatif)')"
+                            :description="__('Je souhaite recevoir la newsletter GauDev. Je pourrai me désinscrire à tout moment.')"
+                            class="rounded-xs! after:rounded-xs! shadow-none! border-emerald-950/[0.08]! dark:border-white/[0.08]!"
+                        />
                     </div>
                 </div>
             </section>
 
             <aside class="space-y-5 lg:sticky lg:top-6">
-                <div class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-6">
+                <div class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
                     <h2 class="text-lg font-semibold">{{ __('Récapitulatif') }}</h2>
-                    <div class="mt-5 flex gap-4 border-b border-zinc-200 pb-5 dark:border-zinc-800">
-                        <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"><flux:icon.academic-cap class="size-6" /></span>
-                        <div class="min-w-0"><p class="font-semibold">{{ $formation->localized('title') }}</p><p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ __($formation->delivery_mode_label) }}</p></div>
+                    <div class="mt-5 flex gap-4 border-b border-emerald-950/[0.07] pb-5 dark:border-white/[0.07]">
+                        <span class="grid size-11 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/[0.07] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-950/60 dark:text-emerald-300"><flux:icon.academic-cap class="size-5" /></span>
+                        <div class="min-w-0"><p class="font-semibold">{{ $formation->localized('title') }}</p><p class="mt-1 text-sm text-zinc-600 dark:text-[#9cb2a9]">{{ __($formation->delivery_mode_label) }}</p></div>
                     </div>
 
                     @if ((float) ($formation->price ?? 0) > 0)
                         <div class="mt-5">
                             <label for="formation-coupon" class="text-sm font-semibold">{{ __('Code promo ou récompense') }}</label>
                             <div class="mt-2 flex gap-2">
-                                <input id="formation-coupon" type="text" wire:model.live.debounce.350ms="couponCode" autocomplete="off" placeholder="RWD-MRRMDQ" class="min-w-0 flex-1 rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm uppercase outline-none ring-emerald-600 transition focus:ring-2 dark:border-zinc-700 dark:bg-zinc-950">
-                                <button type="button" wire:click="$refresh" class="rounded-xl border border-zinc-300 px-3 text-sm font-semibold hover:border-emerald-600 dark:border-zinc-700" aria-label="{{ __('Vérifier le code promo') }}"><flux:icon.arrow-path class="size-4" /></button>
+                                <flux:input id="formation-coupon" type="text" wire:model.live.debounce.350ms="couponCode" autocomplete="off" placeholder="RWD-MRRMDQ" copyable class="min-w-0 flex-1 rounded-xs! uppercase shadow-none!" />
+                                <button type="button" wire:click="$refresh" class="inline-flex h-10 items-center justify-center rounded-xs border border-emerald-950/[0.1] px-3 text-sm font-semibold transition hover:border-emerald-600/40 dark:border-white/[0.1] dark:hover:border-white/25" aria-label="{{ __('Vérifier le code promo') }}"><flux:icon.arrow-path class="size-4" /></button>
                             </div>
                             @if (filled($couponCode))
                                 <p class="mt-2 text-sm {{ $this->couponPreview['valid'] ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300' }}">{{ $this->couponPreview['message'] ?: ($this->couponPreview['valid'] ? __('Code appliqué.') : '') }}</p>
@@ -419,7 +564,7 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
                             @if ($this->personalCoupons->isNotEmpty())
                                 <div class="mt-3 flex flex-wrap gap-2">
                                     @foreach ($this->personalCoupons as $coupon)
-                                        <button type="button" wire:key="personal-coupon-{{ $coupon->getKey() }}" wire:click="applyCoupon('{{ $coupon->code }}')" class="rounded-full bg-emerald-50 px-3 py-1.5 font-mono text-xs font-semibold text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-200">{{ $coupon->code }}</button>
+                                        <button type="button" wire:key="personal-coupon-{{ $coupon->getKey() }}" wire:click="applyCoupon('{{ $coupon->code }}')" class="rounded-xs border border-emerald-600/20 bg-emerald-50 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-400/20 dark:bg-emerald-950/50 dark:text-emerald-200">{{ $coupon->code }}</button>
                                     @endforeach
                                 </div>
                             @endif
@@ -427,20 +572,19 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
                     @endif
 
                     <dl class="mt-5 space-y-3 text-sm">
-                        <div class="flex justify-between gap-4"><dt class="text-zinc-600 dark:text-zinc-400">{{ __('Formation') }}</dt><dd class="text-right font-medium">{{ (float) ($formation->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'EUR', locale: app()->getLocale()) : __('Gratuit') }}</dd></div>
+                        <div class="flex justify-between gap-4"><dt class="text-zinc-600 dark:text-[#9cb2a9]">{{ __('Formation') }}</dt><dd class="text-right font-medium">{{ (float) ($formation->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'EUR', locale: app()->getLocale()) : __('Gratuit') }}</dd></div>
                         @if ((float) ($formation->price ?? 0) > 0 && $this->couponPreview['valid'])
                             <div class="flex justify-between gap-4 text-emerald-700 dark:text-emerald-300"><dt>{{ __('Réduction') }}</dt><dd>−{{ \Illuminate\Support\Number::currency($this->couponPreview['discount'], $formation->currency ?: 'EUR', locale: app()->getLocale()) }}</dd></div>
-                            <div class="flex justify-between gap-4 border-t border-zinc-200 pt-3 dark:border-zinc-800"><dt class="font-semibold">{{ __('À régler') }}</dt><dd class="text-right font-bold">{{ \Illuminate\Support\Number::currency($this->couponPreview['final_amount'], $formation->currency ?: 'EUR', locale: app()->getLocale()) }}</dd></div>
+                            <div class="flex justify-between gap-4 border-t border-emerald-950/[0.07] pt-3 dark:border-white/[0.07]"><dt class="font-semibold">{{ __('À régler') }}</dt><dd class="text-right font-bold">{{ \Illuminate\Support\Number::currency($this->couponPreview['final_amount'], $formation->currency ?: 'EUR', locale: app()->getLocale()) }}</dd></div>
                         @endif
                     </dl>
 
-                    <p class="mt-5 flex gap-2 rounded-xl bg-zinc-50 p-3 text-xs leading-5 text-zinc-600 dark:bg-zinc-950 dark:text-zinc-400"><flux:icon.shield-check class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" />{{ (float) ($formation->price ?? 0) > 0 ? __('Votre demande est enregistrée avant le paiement. Le règlement sécurisé et son suivi sont accessibles depuis votre espace paiements.') : ($formation->requires_registration_approval ? __('Le formateur confirmera votre accès après examen de l’inscription.') : __('Votre accès sera disponible dès la confirmation de votre inscription gratuite.')) }}</p>
+                    <p class="mt-5 flex gap-2 rounded-xs border border-emerald-950/[0.06] bg-[#f8fbf9] p-3 text-xs leading-5 text-zinc-600 dark:border-white/[0.07] dark:bg-[#08120e] dark:text-[#9cb2a9]"><flux:icon.shield-check class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" />{{ (float) ($formation->price ?? 0) > 0 ? __('Votre demande est enregistrée avant le paiement. Le règlement sécurisé et son suivi sont accessibles depuis votre espace paiements.') : ($formation->requires_registration_approval ? __('Le formateur confirmera votre accès après examen de l’inscription.') : __('Votre accès sera disponible dès la confirmation de votre inscription gratuite.')) }}</p>
                     <flux:error name="registration" />
-                    <button type="submit" wire:loading.attr="disabled" wire:target="submitRegistration" class="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">
-                        <span wire:loading.remove wire:target="submitRegistration">{{ (float) ($formation->price ?? 0) > 0 ? __('Continuer vers le paiement') : __('Confirmer mon inscription') }}</span>
+                    <flux:button type="submit" variant="primary" color="emerald" wire:loading.attr="disabled" wire:target="submitRegistration" class="mt-5 min-h-11 w-full rounded-xs!">
+                        <span wire:loading.remove wire:target="submitRegistration" class="inline-flex items-center gap-2">{{ (float) ($formation->price ?? 0) > 0 ? __('Continuer vers le paiement') : __('Confirmer mon inscription') }} <flux:icon.arrow-right class="size-4" /></span>
                         <span wire:loading wire:target="submitRegistration">{{ __('Envoi en cours…') }}</span>
-                        <flux:icon.arrow-right wire:loading.remove wire:target="submitRegistration" class="size-4" />
-                    </button>
+                    </flux:button>
                 </div>
             </aside>
         </form>

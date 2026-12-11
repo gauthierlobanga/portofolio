@@ -135,6 +135,59 @@ it('rejects an answer option belonging to a different question', function () {
     expect(UserAssessmentAttempt::query()->firstOrFail()->status)->toBe('started');
 });
 
+it('does not reveal multiple choice correctness until the assessment results are shown', function () {
+    $assessment = Assessment::query()->create([
+        'title' => 'QCM sans correction immédiate',
+        'type' => 'quiz',
+        'passing_score' => 50,
+        'is_active' => true,
+    ]);
+    $question = AssessmentQuestion::query()->create([
+        'assessment_id' => $assessment->getKey(),
+        'question_text' => 'Quelle option est correcte ?',
+        'type' => AssessmentQuestion::TYPE_MULTIPLE_CHOICE,
+        'points' => 1,
+    ]);
+    $correctOption = AssessmentOption::query()->create([
+        'assessment_question_id' => $question->getKey(),
+        'option_text' => 'Choix Alpha',
+        'is_correct' => true,
+    ]);
+    $incorrectOption = AssessmentOption::query()->create([
+        'assessment_question_id' => $question->getKey(),
+        'option_text' => 'Choix Beta',
+        'is_correct' => false,
+    ]);
+    $user = User::factory()->create();
+
+    actingAs($user);
+
+    $component = Livewire::test(TakeAssessment::class, ['assessment' => $assessment])
+        ->assertSee('Quelle option est correcte ?')
+        ->set('answers.'.$question->getKey(), $incorrectOption->getKey())
+        ->assertDontSee('Bonne réponse')
+        ->assertDontSee('Gardez ce point en tête')
+        ->assertDontSee('Réponse attendue :');
+
+    $attempt = UserAssessmentAttempt::query()->firstOrFail();
+    $answer = $attempt->answers()->firstOrFail();
+
+    expect($attempt->status)->toBe('started')
+        ->and($answer->answer_text)->toBe((string) $incorrectOption->getKey())
+        ->and($answer->is_correct)->toBeNull()
+        ->and((int) $answer->points_awarded)->toBe(0);
+
+    $component->call('submit')
+        ->assertRedirect(route('assessments.take', $assessment));
+
+    Livewire::test(TakeAssessment::class, ['assessment' => $assessment])
+        ->assertSee('Résultats de votre évaluation')
+        ->assertSee('Cette réponse ne correspond pas à la correction attendue.');
+
+    expect($answer->refresh()->is_correct)->toBeFalse()
+        ->and($correctOption->is_correct)->toBeTrue();
+});
+
 it('does not pass an assessment while free-text answers still need review', function () {
     $formation = Formation::factory()->create();
     $module = FormationModule::query()->create([
@@ -193,11 +246,19 @@ it('does not pass an assessment while free-text answers still need review', func
 });
 
 it('marks a module complete after a learner passes its assessment', function () {
-    $formation = Formation::factory()->create();
+    $formation = Formation::factory()->create(['price' => 0]);
     $module = FormationModule::query()->create([
         'formation_id' => $formation->getKey(),
         'title' => 'Module validé',
+        'slug' => 'module-valide',
         'sort_order' => 1,
+        'is_active' => true,
+    ]);
+    $nextModule = FormationModule::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Module suivant',
+        'slug' => 'module-suivant',
+        'sort_order' => 2,
         'is_active' => true,
     ]);
     $assessment = Assessment::query()->create([
@@ -219,7 +280,7 @@ it('marks a module complete after a learner passes its assessment', function () 
         'option_text' => 'Bonne réponse',
         'is_correct' => true,
     ]);
-    $user = User::factory()->create();
+    $user = User::factory()->create(['email_verified_at' => now()]);
 
     FormationRegistration::factory()->approved()->create([
         'formation_id' => $formation->getKey(),
@@ -230,8 +291,16 @@ it('marks a module complete after a learner passes its assessment', function () 
     actingAs($user);
 
     Livewire::test(TakeAssessment::class, ['assessment' => $assessment])
-        ->set('answers', [$question->getKey() => $correctOption->getKey()])
-        ->call('submit');
+        ->assertSee(route('formations.learn', [
+            'formation' => $formation->slug,
+            'module' => $module->slug,
+        ]), false)
+        ->set('answers.'.$question->getKey(), $correctOption->getKey())
+        ->call('submit')
+        ->assertRedirect(route('formations.learn', [
+            'formation' => $formation->slug,
+            'module' => $nextModule->slug,
+        ]));
 
     $attempt = UserAssessmentAttempt::query()->firstOrFail();
     $progress = UserModuleProgress::query()->firstOrFail();
@@ -243,6 +312,13 @@ it('marks a module complete after a learner passes its assessment', function () 
         ->and($progress->status)->toBe('completed')
         ->and($progress->completed_at)->not->toBeNull()
         ->and(FormationCertificate::query()->count())->toBe(0);
+
+    Livewire::test(TakeAssessment::class, ['assessment' => $assessment])
+        ->assertSee(route('formations.learn', [
+            'formation' => $formation->slug,
+            'module' => $module->slug,
+        ]), false)
+        ->assertSee('Retour à la formation');
 });
 
 it('issues one certificate only after every active module is completed', function () {

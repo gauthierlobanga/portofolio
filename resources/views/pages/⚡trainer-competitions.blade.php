@@ -346,7 +346,10 @@ new #[Title('Gestion des concours | Formateur')] #[Layout('layouts::app.sidebar'
             ->get();
         $announcement = blank($this->selectedAnnouncementId)
             ? $announcements->first()
-            : $this->manageableAnnouncements()->find($this->selectedAnnouncementId);
+            : ($announcements->firstWhere('id', $this->selectedAnnouncementId)
+                ?? $this->manageableAnnouncements()
+                    ->withCount(['registrations', 'registrations as competition_submissions_count' => fn ($query) => $query->whereNotNull('competition_submission_submitted_at')])
+                    ->find($this->selectedAnnouncementId));
         $claims = $announcement instanceof Announcement
             ? $announcement->rewardClaims()->with(['user', 'formation', 'registration', 'meetings'])->latest()->get()
             : collect();
@@ -450,28 +453,253 @@ new #[Title('Gestion des concours | Formateur')] #[Layout('layouts::app.sidebar'
 };
 ?>
 
-<flux:main data-no-global-animations class="competition-interface min-h-dvh bg-[#f4faf8] dark:bg-[#050d0b] px-4 py-6 text-[#10231c] dark:text-[#e8f2ef] sm:px-7 lg:px-10">
-    <div class="mx-auto max-w-[1600px] space-y-6">
-        <header class="flex flex-wrap items-end justify-between gap-5"><div><p class="font-mono text-xs uppercase tracking-[.18em] text-emerald-700 dark:text-emerald-400">{{ __('Espace formateur / Concours') }}</p><h1 class="mt-2 text-3xl font-black sm:text-4xl">{{ __('Gestion des concours') }}</h1><p class="mt-2 text-[#566b62] dark:text-[#a4b9b1]">{{ __('Créez des saisons et des défis, suivez les copies, publiez les résultats et validez les récompenses.') }}</p></div><a href="{{ route('concours.index') }}" class="rounded-xl border border-[#d7e4dd] dark:border-white/10 px-4 py-2.5 font-semibold">{{ __('Voir la page publique') }}</a></header>
-        @if ($saved)<p role="status" class="rounded-xl border border-emerald-600/20 dark:border-emerald-400/20 bg-emerald-50 dark:bg-emerald-950/30 p-4 text-emerald-800 dark:text-emerald-200">{{ __('Les modifications ont été enregistrées.') }}</p>@endif
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">@foreach ([__('Concours en cours') => $counts['active'], __('Participants') => $counts['participants'], __('Copies déposées') => $counts['submissions'], __('Récompenses à suivre') => $counts['claims']] as $label => $value)<div class="rounded-2xl border border-[#d7e4dd] dark:border-white/10 bg-white dark:bg-[#0c1815] p-5"><p class="text-sm text-[#566b62] dark:text-[#a4b9b1]">{{ $label }}</p><p class="mt-2 text-3xl font-black">{{ $value }}</p></div>@endforeach</div>
+<flux:main data-no-global-animations class="competition-interface min-h-dvh w-full min-w-0 overflow-x-clip bg-[#f4faf8] px-3 py-5 text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-7 sm:py-6 lg:px-10">
+    @php
+        $seasonOptions = collect(['' => __('Aucune saison')])->merge($seasons->mapWithKeys(fn ($s) => [(string) $s->id => $s->title]))->all();
+        $assessmentOptions = collect(['' => __('Sans QCM')])->merge($assessments->mapWithKeys(fn ($a) => [(string) $a->id => $a->title.' · '.$a->questions_count.' '.__('questions')]))->all();
+        $claimStatusOptions = collect([
+            'confirmed' => __('Confirmer et activer le cours'),
+            'completed' => __('Récompense terminée'),
+        ]);
+    @endphp
+    <div class="mx-auto w-full min-w-0 max-w-[1600px] space-y-6">
+        <header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div class="min-w-0">
+                <p class="font-mono text-xs uppercase tracking-[.18em] text-emerald-700 dark:text-emerald-400">{{ __('Espace formateur / Concours') }}</p>
+                <h1 class="mt-2 text-2xl font-black sm:text-4xl">{{ __('Gestion des concours') }}</h1>
+                <p class="mt-2 text-sm text-[#566b62] dark:text-[#a4b9b1]">{{ __('Créez des saisons et des défis, suivez les copies, publiez les résultats et validez les récompenses.') }}</p>
+            </div>
+            <flux:button :href="route('concours.index')" wire:navigate icon="arrow-top-right-on-square" variant="outline" class="w-full sm:w-auto">
+                {{ __('Voir la page publique') }}
+            </flux:button>
+        </header>
 
-        <div class="grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(20rem,.75fr)]">
-            <section class="space-y-5">
-                <div class="flex flex-wrap gap-2">@foreach (['all' => __('Tous'), 'active' => __('En cours'), 'upcoming' => __('À venir'), 'finished' => __('Terminés'), 'draft' => __('Brouillons')] as $key => $label)<button wire:click="$set('statusFilter', '{{ $key }}')" @class(['rounded-full border px-4 py-2 text-sm font-semibold', 'border-emerald-600/35 dark:border-emerald-400/40 bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' => $statusFilter === $key, 'border-[#d7e4dd] dark:border-white/10 text-[#566b62] dark:text-[#a4b9b1]' => $statusFilter !== $key])>{{ $label }}</button>@endforeach</div>
-                <div class="space-y-3">@forelse ($announcements as $item)<button wire:key="competition-{{ $item->id }}" wire:click="selectAnnouncement('{{ $item->id }}')" @class(['flex w-full flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 text-left transition', 'border-emerald-600/40 dark:border-emerald-400/50 bg-emerald-50 dark:bg-emerald-950/30' => $announcement?->is($item), 'border-[#d7e4dd] dark:border-white/10 bg-white dark:bg-[#0c1815] hover:border-emerald-600/30 dark:border-emerald-300/30' => ! $announcement?->is($item)])><div class="min-w-0"><p class="font-semibold">{{ $item->title }}</p><p class="mt-1 text-sm text-[#64776f] dark:text-[#91a89f]">{{ $formats[$item->competition_format] ?? __('Concours') }} · {{ $item->event_starts_at?->translatedFormat('d/m/Y') }} — {{ $item->event_ends_at?->translatedFormat('d/m/Y') }}</p></div><div class="flex items-center gap-3 text-sm"><span class="text-[#566b62] dark:text-[#a4b9b1]">{{ $item->competition_submissions_count }} / {{ $item->registrations_count }} {{ __('copies') }}</span><span class="rounded-full bg-emerald-100 dark:bg-[#14261f] px-3 py-1.5">{{ $item->is_active ? __('Actif') : __('Brouillon') }}</span></div></button>@empty<div class="rounded-2xl border border-[#d7e4dd] dark:border-white/10 bg-white dark:bg-[#0c1815] p-8 text-center text-[#64776f] dark:text-[#91a89f]">{{ __('Aucun concours pour le moment. Créez une saison puis votre premier défi.') }}</div>@endforelse</div>
+        @if ($saved)
+            <flux:callout variant="success" color="emerald" icon="check-circle" :heading="__('Les modifications ont été enregistrées.')" role="status" />
+        @endif
+
+        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <x-stat-card :label="__('Concours en cours')" :value="(string) $counts['active']" :badge="__('Actifs')" icon="bolt" tone="emerald" :series="[1, 2, 2, 3, max(1, $counts['active'])]" />
+            <x-stat-card :label="__('Participants')" :value="(string) $counts['participants']" :badge="__('Inscrits')" icon="users" tone="blue" :series="[1, 3, 5, 4, max(2, $counts['participants'])]" />
+            <x-stat-card :label="__('Copies déposées')" :value="(string) $counts['submissions']" :badge="__('À corriger')" icon="document-check" tone="teal" :series="[0, 2, 3, 4, max(1, $counts['submissions'])]" />
+            <x-stat-card :label="__('Récompenses à suivre')" :value="(string) $counts['claims']" :badge="$counts['claims'] > 0 ? __('Prioritaire') : __('À jour')" icon="trophy" tone="amber" :series="[0, 1, 1, 2, max(1, $counts['claims'])]" />
+        </section>
+
+        <div class="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(20rem,.75fr)]">
+            <section class="min-w-0 space-y-5">
+                <div class="flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+                    @foreach ([
+                        'all' => ['label' => __('Tous'), 'icon' => 'squares-2x2'],
+                        'active' => ['label' => __('En cours'), 'icon' => 'bolt'],
+                        'upcoming' => ['label' => __('À venir'), 'icon' => 'calendar-days'],
+                        'finished' => ['label' => __('Terminés'), 'icon' => 'check-circle'],
+                        'draft' => ['label' => __('Brouillons'), 'icon' => 'document-text'],
+                    ] as $key => $filterMeta)
+                        <button type="button" wire:click="$set('statusFilter', '{{ $key }}')"
+                            @class([
+                                'inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-semibold transition sm:text-sm',
+                                'border-emerald-600/40 bg-emerald-500/15 text-emerald-800 dark:border-emerald-400/45 dark:bg-emerald-500/15 dark:text-emerald-300' => $statusFilter === $key,
+                                'border-[#d7e4dd] bg-white text-[#566b62] hover:border-emerald-500/40 dark:border-white/10 dark:bg-[#0c1815] dark:text-[#a4b9b1]' => $statusFilter !== $key,
+                            ])>
+                            <flux:icon :name="$filterMeta['icon']" class="size-4 shrink-0" />
+                            <span>{{ $filterMeta['label'] }}</span>
+                        </button>
+                    @endforeach
+                </div>
+
+                <div class="space-y-3">
+                    @forelse ($announcements as $item)
+                        <button type="button" wire:key="competition-{{ $item->id }}" wire:click="selectAnnouncement('{{ $item->id }}')"
+                            @class([
+                                'flex w-full min-w-0 flex-wrap items-center justify-between gap-4 rounded-2xl border p-4 text-left transition sm:p-5',
+                                'border-emerald-600/40 bg-emerald-50 dark:border-emerald-400/50 dark:bg-emerald-950/30' => $announcement?->is($item),
+                                'border-[#d7e4dd] bg-white hover:border-emerald-600/30 dark:border-white/10 dark:bg-[#0c1815]' => ! $announcement?->is($item),
+                            ])>
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate font-semibold">{{ $item->title }}</p>
+                                <p class="mt-1 truncate text-xs text-[#64776f] dark:text-[#91a89f] sm:text-sm">{{ $formats[$item->competition_format] ?? __('Concours') }} · {{ $item->event_starts_at?->translatedFormat('d/m/Y') }} — {{ $item->event_ends_at?->translatedFormat('d/m/Y') }}</p>
+                            </div>
+                            <div class="flex shrink-0 items-center gap-3 text-xs sm:text-sm">
+                                <span class="tabular-nums text-[#566b62] dark:text-[#a4b9b1]">{{ $item->competition_submissions_count }} / {{ $item->registrations_count }} {{ __('copies') }}</span>
+                                <flux:badge size="sm" :color="$item->is_active ? 'emerald' : 'zinc'">{{ $item->is_active ? __('Actif') : __('Brouillon') }}</flux:badge>
+                            </div>
+                        </button>
+                    @empty
+                        <flux:callout variant="secondary" icon="trophy" :heading="__('Aucun concours pour le moment')">
+                            <flux:callout.text>{{ __('Créez une saison puis votre premier défi dans le panneau de droite.') }}</flux:callout.text>
+                        </flux:callout>
+                    @endforelse
+                </div>
+
                 @if ($announcement)
-                    <article class="rounded-3xl border border-[#d7e4dd] dark:border-white/10 bg-white dark:bg-[#0c1815] p-6"><div class="flex flex-wrap items-start justify-between gap-4"><div><p class="font-mono text-xs uppercase tracking-wide text-[#64776f] dark:text-[#91a89f]">{{ __('Détail') }}</p><h2 class="mt-2 text-2xl font-bold">{{ $announcement->title }}</h2><p class="mt-1 text-sm text-[#566b62] dark:text-[#a4b9b1]">{{ $announcement->registrations_count }} {{ __('inscrits') }} · {{ $announcement->competition_submissions_count }} {{ __('copies déposées') }}</p></div><span class="rounded-full border border-emerald-600/30 dark:border-emerald-300/30 px-3 py-1.5 text-sm text-emerald-800 dark:text-emerald-300">{{ $announcement->competition_results_published_at ? __('Résultats publiés') : ($announcement->is_active ? __('En cours') : __('Brouillon')) }}</span></div><div class="mt-5 flex flex-wrap gap-3"><a href="{{ route('concours.show', $announcement) }}" class="rounded-xl border border-[#d7e4dd] dark:border-white/10 px-4 py-2.5 font-semibold">{{ __('Page publique') }}</a><a href="{{ route('trainer.competitions.corrections', $announcement) }}" class="rounded-xl bg-emerald-700 dark:bg-emerald-500 px-4 py-2.5 font-bold text-white dark:text-[#032016]">{{ __('Ouvrir les corrections') }}</a>@if (! $announcement->competition_results_published_at)<button wire:click="toggleCompetition" class="rounded-xl border border-amber-600/30 dark:border-amber-300/30 px-4 py-2.5 font-semibold text-amber-900 dark:text-amber-100">{{ $announcement->is_active ? __('Désactiver') : __('Réactiver') }}</button><button wire:click="publishResults" wire:confirm="{{ __('Publier le classement et les notes de toutes les copies ?') }}" class="rounded-xl border border-[#d7e4dd] dark:border-white/10 px-4 py-2.5 font-semibold">{{ __('Publier les résultats') }}</button>@endif</div>
-                        <h3 class="mt-7 font-bold">{{ __('Demandes de récompense') }}</h3><div class="mt-3 space-y-3">@forelse ($claims as $claim)<div wire:key="claim-{{ $claim->id }}" class="rounded-xl bg-[#eaf5ef] dark:bg-[#10211b] p-4"><div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(15rem,.8fr)]"><div><p class="font-semibold">{{ $claim->user?->name }} · {{ $claim->formation?->title ?? __('Formation à choisir') }}</p><p class="mt-1 text-sm text-[#566b62] dark:text-[#a4b9b1]">{{ $claim->mentoring_mode }} · {{ $claim->requested_at?->translatedFormat('d/m/Y') }} · {{ $claim->status }}</p><p class="mt-1 whitespace-pre-line text-sm text-[#64776f] dark:text-[#91a89f]">{{ $claim->availability }}</p></div><div class="flex items-center gap-2"><button wire:click="selectClaim('{{ $claim->id }}')" class="rounded-lg border border-[#d7e4dd] dark:border-white/10 px-3 py-2 text-sm">{{ __('Choisir') }}</button>@if ($claimId === (string) $claim->id)<label class="flex items-center gap-2 text-xs text-[#566b62] dark:text-[#a4b9b1]"><input type="checkbox" wire:model="oralVerified" class="accent-emerald-400" />{{ __('Soutenance orale vérifiée') }}</label><select wire:model="claimStatus" class="rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2 text-sm"><option value="confirmed">{{ __('Confirmer et activer le cours') }}</option><option value="completed">{{ __('Récompense terminée') }}</option>@if ($claim->status === 'requested')<option value="rejected">{{ __('Refuser') }}</option>@endif</select><button wire:click="updateClaim" class="rounded-lg bg-emerald-700 dark:bg-emerald-500 px-3 py-2 text-sm font-bold text-white dark:text-[#032016]">{{ __('Enregistrer') }}</button>@endif</div></div>@if ($claim->meetings->isNotEmpty())<div class="mt-4 space-y-2 border-t border-[#d7e4dd] dark:border-white/10 pt-3"><p class="text-xs font-semibold uppercase tracking-wide text-[#64776f] dark:text-[#91a89f]">{{ __('Séances d’encadrement') }}</p>@foreach ($claim->meetings as $meeting)<div class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[#f8fbf9] dark:bg-[#08120f] px-3 py-2 text-sm"><span>{{ __('Séance :number', ['number' => $loop->iteration]) }} · {{ $meeting->status }} · {{ $meeting->starts_at?->translatedFormat('d/m/Y · H:i') ?? __('À planifier') }}</span><button wire:click="selectRewardMeeting('{{ $meeting->id }}')" class="text-emerald-800 dark:text-emerald-300">{{ __('Planifier / modifier') }}</button></div>@endforeach</div>@endif</div>@empty<p class="rounded-xl bg-[#eaf5ef] dark:bg-[#10211b] p-4 text-sm text-[#64776f] dark:text-[#91a89f]">{{ __('Aucune demande de récompense reçue.') }}</p>@endforelse</div>
-                        @if ($meetingId)<form wire:submit="updateRewardMeeting" class="mt-4 grid gap-3 rounded-xl border border-emerald-600/20 dark:border-emerald-300/20 bg-[#eaf5ef] dark:bg-[#10211b] p-4 sm:grid-cols-2"><label class="text-sm">{{ __('Date et heure') }}<input type="datetime-local" wire:model="meetingStartsAt" class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2" /></label><label class="text-sm">{{ __('Statut de la séance') }}<select wire:model="meetingStatus" class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2"><option value="scheduled">{{ __('Planifiée') }}</option><option value="completed">{{ __('Terminée') }}</option><option value="cancelled">{{ __('Annulée') }}</option></select></label><label class="text-sm">{{ __('Lien de visioconférence') }}<input type="url" wire:model="meetingUrl" class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2" /></label><label class="text-sm">{{ __('Note') }}<input wire:model="meetingNotes" class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2" /></label><button class="w-fit rounded-lg bg-emerald-700 dark:bg-emerald-500 px-4 py-2 font-bold text-white dark:text-[#032016]">{{ __('Enregistrer la séance') }}</button></form>@endif
+                    <article class="min-w-0 rounded-2xl border border-[#d7e4dd] bg-white p-5 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
+                        <div class="flex flex-wrap items-start justify-between gap-4">
+                            <div class="min-w-0">
+                                <p class="font-mono text-xs uppercase tracking-wide text-[#64776f] dark:text-[#91a89f]">{{ __('Détail') }}</p>
+                                <h2 class="mt-2 break-words text-xl font-bold sm:text-2xl">{{ $announcement->title }}</h2>
+                                <p class="mt-1 text-sm text-[#566b62] dark:text-[#a4b9b1]">{{ $announcement->registrations_count ?? 0 }} {{ __('inscrits') }} · {{ $announcement->competition_submissions_count ?? 0 }} {{ __('copies déposées') }}</p>
+                            </div>
+                            <flux:badge :color="$announcement->competition_results_published_at || $announcement->is_active ? 'emerald' : 'zinc'">
+                                {{ $announcement->competition_results_published_at ? __('Résultats publiés') : ($announcement->is_active ? __('En cours') : __('Brouillon')) }}
+                            </flux:badge>
+                        </div>
+
+                        <div class="mt-5 flex flex-wrap gap-2.5">
+                            <flux:button :href="route('concours.show', $announcement)" variant="outline" size="sm" icon="eye">{{ __('Page publique') }}</flux:button>
+                            <flux:button :href="route('trainer.competitions.corrections', $announcement)" variant="primary" size="sm" icon="clipboard-document-check">{{ __('Ouvrir les corrections') }}</flux:button>
+                            @if (! $announcement->competition_results_published_at)
+                                <flux:button wire:click="toggleCompetition" variant="outline" size="sm">{{ $announcement->is_active ? __('Désactiver') : __('Réactiver') }}</flux:button>
+                                <flux:button
+                                    type="button"
+                                    x-data
+                                    @click="$dispatch('gaudev-confirm', {
+                                        componentId: $el.closest('[wire\\:id]')?.getAttribute('wire:id'),
+                                        method: 'publishResults',
+                                        kicker: @js(__('Publication officielle')),
+                                        title: @js(__('Publier les résultats ?')),
+                                        message: @js(__('Publier le classement et les notes de toutes les copies ?')),
+                                        note: @js(__('Le classement et les commentaires seront immédiatement rendus publics pour tous les candidats.')),
+                                        confirmLabel: @js(__('Publier les résultats')),
+                                        variant: 'primary',
+                                        icon: 'megaphone',
+                                    })"
+                                    variant="outline"
+                                    size="sm"
+                                    icon="megaphone"
+                                >
+                                    {{ __('Publier les résultats') }}
+                                </flux:button>
+                            @endif
+                        </div>
+
+                        <h3 class="mt-7 font-bold">{{ __('Demandes de récompense') }}</h3>
+                        <div class="mt-3 space-y-3">
+                            @forelse ($claims as $claim)
+                                <div wire:key="claim-{{ $claim->id }}" class="rounded-xl bg-[#eaf5ef] p-4 dark:bg-[#10211b]">
+                                    <div class="grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(15rem,.8fr)]">
+                                        <div class="min-w-0">
+                                            <p class="truncate font-semibold">{{ $claim->user?->name }} · {{ $claim->formation?->title ?? __('Formation à choisir') }}</p>
+                                            <p class="mt-1 text-sm text-[#566b62] dark:text-[#a4b9b1]">{{ $claim->mentoring_mode }} · {{ $claim->requested_at?->translatedFormat('d/m/Y') }} · {{ $claim->status }}</p>
+                                            <p class="mt-1 whitespace-pre-line text-sm text-[#64776f] dark:text-[#91a89f]">{{ $claim->availability }}</p>
+                                        </div>
+                                        <div class="flex flex-col gap-2">
+                                            <flux:button wire:click="selectClaim('{{ $claim->id }}')" variant="outline" size="sm" class="w-fit">{{ __('Choisir') }}</flux:button>
+                                            @if ($claimId === (string) $claim->id)
+                                                @php
+                                                    $claimActions = $claimStatusOptions->when($claim->status === 'requested', fn ($c) => $c->put('rejected', __('Refuser')))->all();
+                                                @endphp
+                                                <flux:checkbox wire:model="oralVerified" :label="__('Soutenance orale vérifiée')" />
+                                                <x-listbox-select wire:model="claimStatus" :options="$claimActions" />
+                                                <flux:button wire:click="updateClaim" variant="primary" size="sm">{{ __('Enregistrer') }}</flux:button>
+                                            @endif
+                                        </div>
+                                    </div>
+                                    @if ($claim->meetings->isNotEmpty())
+                                        <div class="mt-4 space-y-2 border-t border-[#d7e4dd] pt-3 dark:border-white/10">
+                                            <p class="text-xs font-semibold uppercase tracking-wide text-[#64776f] dark:text-[#91a89f]">{{ __('Séances d’encadrement') }}</p>
+                                            @foreach ($claim->meetings as $meeting)
+                                                <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[#f8fbf9] px-3 py-2 text-sm dark:bg-[#08120f]">
+                                                    <span>{{ __('Séance :number', ['number' => $loop->iteration]) }} · {{ $meeting->status }} · {{ $meeting->starts_at?->translatedFormat('d/m/Y · H:i') ?? __('À planifier') }}</span>
+                                                    <button type="button" wire:click="selectRewardMeeting('{{ $meeting->id }}')" class="font-medium text-emerald-800 hover:underline dark:text-emerald-300">{{ __('Planifier / modifier') }}</button>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                </div>
+                            @empty
+                                <flux:callout variant="secondary" icon="inbox" :heading="__('Aucune demande de récompense reçue.')" />
+                            @endforelse
+                        </div>
+
+                        @if ($meetingId)
+                            <form wire:submit="updateRewardMeeting" novalidate class="mt-4 grid gap-3 rounded-xl border border-emerald-600/20 bg-[#eaf5ef] p-4 dark:border-emerald-300/20 dark:bg-[#10211b] sm:grid-cols-2">
+                                <x-date-picker wire:model="meetingStartsAt" mode="datetime" :label="__('Date et heure')" />
+                                <x-listbox-select wire:model="meetingStatus" :label="__('Statut de la séance')" :options="['scheduled' => __('Planifiée'), 'completed' => __('Terminée'), 'cancelled' => __('Annulée')]" />
+                                <flux:field>
+                                    <flux:label>{{ __('Lien de visioconférence') }}</flux:label>
+                                    <flux:input type="url" wire:model="meetingUrl" />
+                                    <flux:error name="meetingUrl" />
+                                </flux:field>
+                                <flux:field>
+                                    <flux:label>{{ __('Note') }}</flux:label>
+                                    <flux:input wire:model="meetingNotes" />
+                                    <flux:error name="meetingNotes" />
+                                </flux:field>
+                                <div class="sm:col-span-2">
+                                    <flux:button type="submit" variant="primary" size="sm">{{ __('Enregistrer la séance') }}</flux:button>
+                                </div>
+                            </form>
+                        @endif
                     </article>
                 @endif
             </section>
 
-            <aside class="space-y-5">
-                <section class="rounded-3xl border border-[#d7e4dd] dark:border-white/10 bg-white dark:bg-[#0c1815] p-6"><h2 class="text-xl font-bold">{{ __('Nouvelle saison') }}</h2><form wire:submit="createSeason" class="mt-4 space-y-3"><input wire:model="seasonTitle" required maxlength="180" placeholder="{{ __('Nom de la saison') }}" class="w-full rounded-xl border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-3" /><textarea wire:model="seasonDescription" rows="2" placeholder="{{ __('Description') }}" class="w-full rounded-xl border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-3"></textarea><div class="grid gap-3 sm:grid-cols-2"><label class="text-xs text-[#566b62] dark:text-[#a4b9b1]">{{ __('Début') }}<input type="datetime-local" wire:model="seasonStartsAt" class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2" /></label><label class="text-xs text-[#566b62] dark:text-[#a4b9b1]">{{ __('Fin') }}<input type="datetime-local" wire:model="seasonEndsAt" class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2" /></label></div><button class="rounded-xl bg-emerald-700 dark:bg-emerald-500 px-4 py-2.5 font-bold text-white dark:text-[#032016]">{{ __('Créer la saison') }}</button></form></section>
+            <aside class="min-w-0 space-y-5">
+                <section class="rounded-2xl border border-[#d7e4dd] bg-white p-5 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
+                    <h2 class="text-xl font-bold">{{ __('Nouvelle saison') }}</h2>
+                    <form wire:submit="createSeason" novalidate class="mt-4 space-y-3">
+                        <flux:field>
+                            <flux:input wire:model="seasonTitle" required maxlength="180" :placeholder="__('Nom de la saison')" />
+                            <flux:error name="seasonTitle" />
+                        </flux:field>
+                        <flux:textarea wire:model="seasonDescription" rows="2" :placeholder="__('Description')" />
+                        <div class="grid min-w-0 gap-3">
+                            <x-date-picker wire:model="seasonStartsAt" mode="datetime" :label="__('Début')" />
+                            <x-date-picker wire:model="seasonEndsAt" mode="datetime" :label="__('Fin')" />
+                        </div>
+                        <flux:button type="submit" variant="primary" class="w-full sm:w-auto">{{ __('Créer la saison') }}</flux:button>
+                    </form>
+                </section>
 
-                <section class="rounded-3xl border border-emerald-600/20 dark:border-emerald-300/20 bg-white dark:bg-[#0c1815] p-6"><h2 class="text-xl font-bold">{{ __('Nouveau concours') }}</h2><form wire:submit="createCompetition" class="mt-4 space-y-3"><input wire:model="competitionTitle" required maxlength="255" placeholder="{{ __('Titre du concours') }}" class="w-full rounded-xl border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-3" /><textarea wire:model="competitionMessage" required rows="3" placeholder="{{ __('Présentation publique') }}" class="w-full rounded-xl border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-3"></textarea><label class="block text-sm">{{ __('Saison') }}<select wire:model="seasonId" class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2"><option value="">{{ __('Aucune saison') }}</option>@foreach ($seasons as $season)<option value="{{ $season->id }}">{{ $season->title }}</option>@endforeach</select></label><label class="block text-sm">{{ __('Format') }}<select wire:model="format" class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2">@foreach ($formats as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</select></label><div class="grid gap-3 sm:grid-cols-2"><label class="text-xs text-[#566b62] dark:text-[#a4b9b1]">{{ __('Fin des inscriptions') }}<input type="datetime-local" wire:model="registrationDeadline" class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2" /></label><label class="text-xs text-[#566b62] dark:text-[#a4b9b1]">{{ __('Début') }}<input type="datetime-local" wire:model="competitionStartsAt" required class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2" /></label><label class="text-xs text-[#566b62] dark:text-[#a4b9b1]">{{ __('Fin') }}<input type="datetime-local" wire:model="competitionEndsAt" required class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2" /></label><label class="text-xs text-[#566b62] dark:text-[#a4b9b1]">{{ __('Nombre de places (facultatif)') }}<input type="number" min="1" wire:model="maxParticipants" class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2" /></label></div><label class="block text-sm">{{ __('Épreuve chronométrée (facultatif)') }}<select wire:model="assessmentId" class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2"><option value="">{{ __('Sans QCM') }}</option>@foreach ($assessments as $assessment)<option value="{{ $assessment->id }}">{{ $assessment->title }} · {{ $assessment->questions_count }} {{ __('questions') }}</option>@endforeach</select></label><div class="grid gap-3 sm:grid-cols-2"><label class="block text-sm">{{ __('Questions tirées au sort') }}<input type="number" min="1" max="100" wire:model="questionCount" class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2" /></label><label class="block text-sm">{{ __('Durée (minutes)') }}<input type="number" min="1" max="240" wire:model="durationMinutes" class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2" /></label></div><div class="grid gap-3 sm:grid-cols-2"><label class="text-sm">{{ __('Lauréats (max. 3)') }}<input type="number" min="1" max="3" wire:model="maxLaureates" class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2" /></label><label class="text-sm">{{ __('Places finalistes') }}<input type="number" min="1" max="25" wire:model="finalistPlaces" class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2" /></label><label class="text-sm">{{ __('Réduction finalistes (%)') }}<input type="number" min="0" max="100" wire:model="finalistDiscount" class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2" /></label><label class="text-sm">{{ __('Séances offertes') }}<input type="number" min="0" max="50" wire:model="rewardSessions" class="mt-1 w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2" /></label></div><textarea wire:model="rules" required rows="4" placeholder="{{ __('Règlement du concours') }}" class="w-full rounded-xl border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-3"></textarea><textarea wire:model="judgingCriteria" required rows="3" placeholder="{{ __('Critères de notation') }}" class="w-full rounded-xl border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-3"></textarea><textarea wire:model="prize" rows="2" placeholder="{{ __('Récompense') }}" class="w-full rounded-xl border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-3"></textarea><label class="flex items-center gap-2 text-sm"><input type="checkbox" wire:model="showLeaderboard" class="rounded border-[#cbded5] dark:border-white/20 bg-[#f8fbf9] dark:bg-[#08120f] text-emerald-500" />{{ __('Afficher le classement avec pseudonymes') }}</label><button class="w-full rounded-xl bg-emerald-700 dark:bg-emerald-500 px-4 py-3 font-bold text-white dark:text-[#032016]">{{ __('Créer le concours') }}</button></form></section>
+                <section class="rounded-2xl border border-emerald-600/20 bg-white p-5 dark:border-emerald-300/20 dark:bg-[#0c1815] sm:p-6">
+                    <h2 class="text-xl font-bold">{{ __('Nouveau concours') }}</h2>
+                    <form wire:submit="createCompetition" novalidate class="mt-4 space-y-3.5">
+                        @if ($errors->hasAny(['competitionTitle', 'competitionMessage', 'competitionStartsAt', 'competitionEndsAt', 'rules', 'judgingCriteria']))
+                            <flux:callout variant="danger" icon="x-circle" :heading="__('Vérifiez les champs du concours')">
+                                <flux:callout.text>{{ $errors->first() }}</flux:callout.text>
+                            </flux:callout>
+                        @endif
+                        <flux:field>
+                            <flux:input wire:model="competitionTitle" required maxlength="255" :placeholder="__('Titre du concours')" />
+                            <flux:error name="competitionTitle" />
+                        </flux:field>
+                        <flux:field>
+                            <flux:textarea wire:model="competitionMessage" required rows="3" :placeholder="__('Présentation publique')" />
+                            <flux:error name="competitionMessage" />
+                        </flux:field>
+                        <x-listbox-select wire:model="seasonId" :label="__('Saison')" :options="$seasonOptions" />
+                        <x-listbox-select wire:model="format" :label="__('Format')" :options="$formats" />
+                        <div class="grid min-w-0 gap-3.5">
+                            <x-date-picker wire:model="registrationDeadline" mode="datetime" :label="__('Fin des inscriptions')" />
+                            <x-date-picker wire:model="competitionStartsAt" mode="datetime" :label="__('Début')" required />
+                            <x-date-picker wire:model="competitionEndsAt" mode="datetime" :label="__('Fin')" required />
+                            <flux:field class="min-w-0">
+                                <flux:input type="number" min="1" wire:model="maxParticipants" :label="__('Nombre de places (facultatif)')" />
+                                <flux:error name="maxParticipants" />
+                            </flux:field>
+                        </div>
+                        <x-listbox-select wire:model="assessmentId" :label="__('Épreuve chronométrée (facultatif)')" :options="$assessmentOptions" searchable />
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <flux:input type="number" min="1" max="100" wire:model="questionCount" :label="__('Questions tirées au sort')" />
+                            <flux:input type="number" min="1" max="240" wire:model="durationMinutes" :label="__('Durée (minutes)')" />
+                            <flux:input type="number" min="1" max="3" wire:model="maxLaureates" :label="__('Lauréats (max. 3)')" />
+                            <flux:input type="number" min="1" max="25" wire:model="finalistPlaces" :label="__('Places finalistes')" />
+                            <flux:input type="number" min="0" max="100" wire:model="finalistDiscount" :label="__('Réduction finalistes (%)')" />
+                            <flux:input type="number" min="0" max="50" wire:model="rewardSessions" :label="__('Séances offertes')" />
+                        </div>
+                        <flux:field>
+                            <flux:textarea wire:model="rules" required rows="4" :placeholder="__('Règlement du concours')" />
+                            <flux:error name="rules" />
+                        </flux:field>
+                        <flux:field>
+                            <flux:textarea wire:model="judgingCriteria" required rows="3" :placeholder="__('Critères de notation')" />
+                            <flux:error name="judgingCriteria" />
+                        </flux:field>
+                        <flux:textarea wire:model="prize" rows="2" :placeholder="__('Récompense')" />
+                        <flux:checkbox wire:model="showLeaderboard" :label="__('Afficher le classement avec pseudonymes')" />
+                        <flux:button type="submit" variant="primary" class="w-full">{{ __('Créer le concours') }}</flux:button>
+                    </form>
+                </section>
             </aside>
         </div>
     </div>

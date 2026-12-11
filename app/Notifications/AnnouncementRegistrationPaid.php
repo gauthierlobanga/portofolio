@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\AnnouncementRegistration;
 use App\Models\User;
+use App\Services\AnnouncementEventAccessLink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -56,8 +57,9 @@ final class AnnouncementRegistrationPaid extends Notification implements ShouldQ
             $mail->line(__('Lieu ou plateforme : :location', ['location' => $announcement->localized('event_location')]));
         }
 
-        if (filled($announcement->action_url)) {
-            $mail->action($announcement->localized('action_text') ?: __('Accéder à l’événement'), $announcement->action_url);
+        $eventAccessUrl = app(AnnouncementEventAccessLink::class)->make($announcement, $this->registration);
+        if ($eventAccessUrl !== null) {
+            $mail->action($announcement->localized('action_text') ?: __('Accéder à l’événement'), $eventAccessUrl);
         }
 
         return $mail->line(__('Conservez ce message : il contient les informations réservées aux participants inscrits.'))

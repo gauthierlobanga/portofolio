@@ -83,9 +83,24 @@ new #[Title('Mes événements')] #[Layout('layouts::app.sidebar')] class extends
 
         $upcomingOpenEvents = Announcement::query()
             ->where('is_active', true)
+            ->where(function (Builder $audience) use ($user): void {
+                $audience->where('target_audience', 'all');
+
+                if ($user->canAccessTrainerDashboard()) {
+                    $audience->orWhere('target_audience', 'vendors');
+                }
+
+                if ($user->hasActiveFormationRegistration()) {
+                    $audience->orWhere('target_audience', 'buyers');
+                }
+            })
             ->whereNotNull('event_type')
             ->whereNotNull('event_starts_at')
             ->where('event_starts_at', '>=', now())
+            ->where(fn (Builder $query): Builder => $query->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
+            ->where(fn (Builder $query): Builder => $query->whereNull('ends_at')->orWhere('ends_at', '>=', now()))
+            ->where(fn (Builder $query): Builder => $query->whereNull('competition_registration_deadline')->orWhere('competition_registration_deadline', '>=', now()))
+            ->where(fn (Builder $query): Builder => $query->whereNull('competition_submission_deadline')->orWhere('competition_submission_deadline', '>=', now()))
             ->when($registeredAnnouncementIds !== [], fn (Builder $query): Builder => $query->whereNotIn('id', $registeredAnnouncementIds))
             ->with('formation:id,title')
             ->orderBy('event_starts_at')
@@ -229,6 +244,10 @@ new #[Title('Mes événements')] #[Layout('layouts::app.sidebar')] class extends
                     @php
                         $announcement = $registration->announcement;
                         $hasConfirmedAccess = in_array($registration->payment_status, [\App\Models\AnnouncementRegistration::PAYMENT_FREE, \App\Models\AnnouncementRegistration::PAYMENT_PAID], true);
+                        $eventAccessExpired = $announcement->eventAccessIsExpired();
+                        $eventAccessUrl = $hasConfirmedAccess && ! $eventAccessExpired
+                            ? app(\App\Services\AnnouncementEventAccessLink::class)->make($announcement, $registration)
+                            : null;
                         $paymentBadge = match ($registration->payment_status) {
                             \App\Models\AnnouncementRegistration::PAYMENT_FREE => [__('Inscription confirmée'), 'border-emerald-700/20 bg-emerald-100 text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-950/60 dark:text-emerald-200'],
                             \App\Models\AnnouncementRegistration::PAYMENT_PAID => [__('Paiement confirmé'), 'border-emerald-700/20 bg-emerald-100 text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-950/60 dark:text-emerald-200'],
@@ -251,7 +270,7 @@ new #[Title('Mes événements')] #[Layout('layouts::app.sidebar')] class extends
                                     <span class="inline-flex max-w-full rounded-full border px-3 py-1 text-xs font-semibold leading-5 {{ $paymentBadge[1] }}">{{ $paymentBadge[0] }}</span>
                                     <span class="inline-flex max-w-full rounded-full px-3 py-1 text-xs font-semibold leading-5 {{ $attendanceBadge[1] }}">{{ $attendanceBadge[0] }}</span>
                                 </div>
-                                @if ($hasConfirmedAccess && $announcement->event_starts_at)
+                                @if ($hasConfirmedAccess && $announcement->event_starts_at && ! $eventAccessExpired)
                                     <a href="{{ route('events.ics', $announcement) }}" class="inline-flex items-center gap-1 rounded-lg border border-[#cfe3dc] px-2.5 py-1 text-xs font-semibold hover:border-emerald-500 dark:border-[#1a332c]">
                                         <flux:icon.arrow-down-tray class="size-3.5" /> {{ __('Agenda .ics') }}
                                     </a>
@@ -259,6 +278,15 @@ new #[Title('Mes événements')] #[Layout('layouts::app.sidebar')] class extends
                                     <span class="text-xs font-medium text-amber-800 dark:text-amber-300">{{ __('Agenda après confirmation du paiement') }}</span>
                                 @endif
                             </div>
+                            @if ($eventAccessExpired)
+                                <flux:callout class="mt-4 w-full" variant="warning" icon="clock" :heading="__('Accès à l’événement expiré')">
+                                    <flux:callout.text>
+                                        {{ ! $announcement->is_active
+                                            ? __('L’organisateur a clôturé cet événement. Les liens de session et les accès participants sont désactivés.')
+                                            : __('La période ou l’échéance est passée. Les liens de session et les accès participants ont expiré.') }}
+                                    </flux:callout.text>
+                                </flux:callout>
+                            @endif
                             <div class="mt-4 grid min-w-0 gap-4 2xl:grid-cols-[minmax(0,1fr)_auto] 2xl:items-start">
                                 <div class="min-w-0">
                                     <h2 class="break-words text-lg font-semibold tracking-tight sm:text-xl lg:text-2xl">{{ $announcement->localized('title') }}</h2>
@@ -266,8 +294,8 @@ new #[Title('Mes événements')] #[Layout('layouts::app.sidebar')] class extends
                                         <p class="mt-2 max-w-3xl whitespace-pre-line break-words text-sm leading-6 text-[#587068] dark:text-[#a6b9b1]">{{ $announcement->localized('message') }}</p>
                                     @endif
                                 </div>
-                                @if ($hasConfirmedAccess && filled($announcement->action_url))
-                                    <a href="{{ $announcement->action_url }}" class="inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-center text-sm font-semibold text-white hover:bg-emerald-800 2xl:w-fit 2xl:max-w-64 dark:bg-emerald-500 dark:text-[#06100d] dark:hover:bg-emerald-400">
+                                @if ($eventAccessUrl)
+                                    <a href="{{ $eventAccessUrl }}" class="inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-center text-sm font-semibold text-white hover:bg-emerald-800 2xl:w-fit 2xl:max-w-64 dark:bg-emerald-500 dark:text-[#06100d] dark:hover:bg-emerald-400">
                                         {{ __('Accéder à l’événement') }} <flux:icon.arrow-up-right class="size-4" />
                                     </a>
                                 @endif

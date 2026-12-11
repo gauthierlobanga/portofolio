@@ -84,7 +84,7 @@ new #[Title('Calendrier & événements formateur')] #[Layout('layouts::app.sideb
         abort_unless($user instanceof User && $user->canAccessTrainerDashboard(), 403);
 
         $validated = $this->validate([
-            'defaultView' => ['required', 'in:month,week,agenda'],
+            'defaultView' => ['required', 'in:day,fourDay,week,month,year,planning'],
             'weekStartsOn' => ['required', 'integer', 'in:0,1'],
             'dayStartHour' => ['required', 'integer', 'min:6', 'max:12'],
             'dayEndHour' => ['required', 'integer', 'gt:dayStartHour', 'max:23'],
@@ -474,8 +474,7 @@ new #[Title('Calendrier & événements formateur')] #[Layout('layouts::app.sideb
             <div class="mt-5 space-y-3">
                 @forelse ($managedEvents as $event)
                     @php
-                        $eventEnd = $event->event_ends_at ?? $event->event_starts_at->copy()->addHours(2);
-                        $eventHasEnded = $eventEnd->isPast();
+                        $eventHasEnded = $event->eventAccessIsExpired();
                         $eventIsToday = $event->event_starts_at->isToday() && ! $eventHasEnded;
                     @endphp
                     <article wire:key="trainer-managed-event-{{ $event->getKey() }}" class="rounded-2xl border border-[#e3eee9] bg-[#f8fbf9] p-4 dark:border-[#1a332c] dark:bg-[#09120f] sm:p-5">
@@ -501,20 +500,6 @@ new #[Title('Calendrier & événements formateur')] #[Layout('layouts::app.sideb
                                     @endif
                                 </p>
                                 <p class="mt-2 line-clamp-2 text-sm leading-6 text-[#587068] dark:text-[#a6b9b1]">{{ $event->message }}</p>
-
-                                @if ($eventHasEnded)
-                                    <flux:callout class="mt-4" variant="warning" icon="clock" :heading="__('Événement terminé')">
-                                        <flux:callout.text>{{ __('La période de l’événement est expirée. Les inscriptions sont closes ; vous pouvez encore consulter les inscrits et leur émargement.') }}</flux:callout.text>
-                                    </flux:callout>
-                                @elseif ($eventIsToday)
-                                    <flux:callout class="mt-4" variant="success" icon="calendar-days" :heading="__('Jour J · aujourd’hui à :time', ['time' => $event->event_starts_at->format('H:i')])">
-                                        <flux:callout.text>{{ __('Suivi du jour : :confirmed inscription(s) confirmée(s), :attended présence(s) enregistrée(s).', ['confirmed' => $event->confirmed_registrations_count, 'attended' => $event->attended_registrations_count]) }}</flux:callout.text>
-                                    </flux:callout>
-                                @else
-                                    <flux:callout class="mt-4" variant="secondary" icon="calendar" :heading="__('À venir · :date', ['date' => $event->event_starts_at->translatedFormat('l j F · H:i')])">
-                                        <flux:callout.text>{{ __('Les inscriptions à cet événement sont suivies dans la liste dédiée.') }}</flux:callout.text>
-                                    </flux:callout>
-                                @endif
                             </div>
 
                             <div class="flex shrink-0 flex-wrap items-center gap-2 lg:justify-end">
@@ -530,6 +515,20 @@ new #[Title('Calendrier & événements formateur')] #[Layout('layouts::app.sideb
                                 </flux:button>
                             </div>
                         </div>
+
+                        @if ($eventHasEnded)
+                            <flux:callout class="mt-4 w-full" variant="warning" icon="clock" :heading="! $event->is_active ? __('Événement clôturé') : __('Événement terminé ou échéance passée')">
+                                <flux:callout.text>{{ __('Les inscriptions et liens de session sont désactivés. Vous pouvez encore consulter les inscrits et leur émargement.') }}</flux:callout.text>
+                            </flux:callout>
+                        @elseif ($eventIsToday)
+                            <flux:callout class="mt-4 w-full" variant="success" icon="calendar-days" :heading="__('Jour J · aujourd’hui à :time', ['time' => $event->event_starts_at->format('H:i')])">
+                                <flux:callout.text>{{ __('Suivi du jour : :confirmed inscription(s) confirmée(s), :attended présence(s) enregistrée(s).', ['confirmed' => $event->confirmed_registrations_count, 'attended' => $event->attended_registrations_count]) }}</flux:callout.text>
+                            </flux:callout>
+                        @else
+                            <flux:callout class="mt-4 w-full" variant="secondary" icon="calendar" :heading="__('À venir · :date', ['date' => $event->event_starts_at->translatedFormat('l j F · H:i')])">
+                                <flux:callout.text>{{ __('Les inscriptions à cet événement sont suivies dans la liste dédiée.') }}</flux:callout.text>
+                            </flux:callout>
+                        @endif
                     </article>
                 @empty
                     <div class="rounded-2xl border border-dashed border-[#cfe3dc] px-4 py-8 text-center dark:border-[#1a332c]">
@@ -574,8 +573,14 @@ new #[Title('Calendrier & événements formateur')] #[Layout('layouts::app.sideb
 
     {{-- Modale création et édition d’événement --}}
     <flux:modal wire:model="showEventModal" variant="floating" class="w-full max-w-2xl">
-        <form wire:submit="createEvent" class="space-y-4">
+        <form wire:submit="createEvent" novalidate class="space-y-4">
             <flux:heading size="lg">{{ $editingEventId ? __('Modifier l’événement') : __('Planifier un nouvel événement') }}</flux:heading>
+
+            @if ($errors->hasAny(['eventTitle', 'eventType', 'eventFormat', 'eventFormationId', 'eventStartsAt', 'eventEndsAt', 'eventLocation', 'eventMessage']))
+                <flux:callout variant="danger" icon="x-circle" :heading="__('Vérifiez les champs de l’événement')">
+                    <flux:callout.text>{{ $errors->first() }}</flux:callout.text>
+                </flux:callout>
+            @endif
 
             @if ($conflictingEventId)
                 <flux:callout variant="warning" icon="exclamation-triangle" :heading="__('Un événement existe déjà sur ce créneau')">
@@ -590,8 +595,12 @@ new #[Title('Calendrier & événements formateur')] #[Layout('layouts::app.sideb
                 </flux:callout>
             @endif
 
-            <flux:input wire:model="eventTitle" :label="__('Titre')" required />
-            <div class="grid gap-4 sm:grid-cols-2">
+            <flux:field>
+                <flux:label>{{ __('Titre') }}</flux:label>
+                <flux:input wire:model="eventTitle" required />
+                <flux:error name="eventTitle" />
+            </flux:field>
+            <div class="grid min-w-0 gap-4 sm:grid-cols-2">
                 <flux:select wire:model="eventType" :label="__('Catégorie')">
                     @foreach (\App\Models\Announcement::eventTypes() as $k => $lbl)
                         <flux:select.option value="{{ $k }}">{{ $lbl }}</flux:select.option>
@@ -609,14 +618,20 @@ new #[Title('Calendrier & événements formateur')] #[Layout('layouts::app.sideb
                     <flux:select.option value="{{ $f->getKey() }}">{{ $f->title }}</flux:select.option>
                 @endforeach
             </flux:select>
-            <div class="grid gap-4 sm:grid-cols-2">
-                <flux:input wire:model="eventStartsAt" type="datetime-local" :label="__('Début')" required />
-                <flux:input wire:model="eventEndsAt" type="datetime-local" :label="__('Fin')" />
+            <div class="grid min-w-0 gap-4 sm:grid-cols-2">
+                <x-date-picker wire:model="eventStartsAt" mode="datetime" :label="__('Début')" required />
+                <x-date-picker wire:model="eventEndsAt" mode="datetime" :label="__('Fin')" />
             </div>
-            @error('eventStartsAt') <p class="text-sm text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
-            @error('eventEndsAt') <p class="text-sm text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
-            <flux:input wire:model="eventLocation" :label="__('Lieu ou lien visio')" placeholder="https://meet..." />
-            <flux:textarea wire:model="eventMessage" rows="3" :label="__('Description')" required />
+            <flux:field>
+                <flux:label>{{ __('Lieu ou lien visio') }}</flux:label>
+                <flux:input wire:model="eventLocation" placeholder="https://meet..." />
+                <flux:error name="eventLocation" />
+            </flux:field>
+            <flux:field>
+                <flux:label>{{ __('Description') }}</flux:label>
+                <flux:textarea wire:model="eventMessage" rows="3" required />
+                <flux:error name="eventMessage" />
+            </flux:field>
             <div class="flex justify-end gap-2">
                 <flux:button type="button" variant="ghost" wire:click="$set('showEventModal', false)">{{ __('Annuler') }}</flux:button>
                 <flux:button type="submit" variant="primary">{{ $editingEventId ? __('Enregistrer les modifications') : __('Publier l’événement') }}</flux:button>
@@ -723,37 +738,60 @@ new #[Title('Calendrier & événements formateur')] #[Layout('layouts::app.sideb
 
     {{-- Modale personnalisation calendrier formateur --}}
     <flux:modal wire:model="showPreferencesModal" variant="floating" class="w-full max-w-xl">
-        <form wire:submit="savePreferences" class="space-y-4">
+        <form wire:submit="savePreferences" novalidate class="space-y-4">
             <flux:heading size="lg">{{ __('Personnaliser mon calendrier formateur') }}</flux:heading>
-            <div class="grid gap-4 sm:grid-cols-2">
+            @if ($errors->hasAny(['defaultView', 'weekStartsOn', 'dayStartHour', 'dayEndHour', 'accentColor', 'defaultMeetingUrl']))
+                <flux:callout variant="danger" icon="x-circle" :heading="__('Vérifiez les paramètres du calendrier')">
+                    <flux:callout.text>{{ $errors->first() }}</flux:callout.text>
+                </flux:callout>
+            @endif
+            <div class="grid min-w-0 gap-4 sm:grid-cols-2">
+                <x-listbox-select
+                    wire:model="defaultView"
+                    :label="__('Vue par défaut')"
+                    :options="[
+                        'day' => __('Jour'),
+                        'fourDay' => __('4 jours'),
+                        'week' => __('Semaine'),
+                        'month' => __('Mois'),
+                        'year' => __('Année'),
+                        'planning' => __('Planning'),
+                    ]"
+                />
+                <x-listbox-select
+                    wire:model="weekStartsOn"
+                    :label="__('Premier jour de la semaine')"
+                    :options="[
+                        '1' => __('Lundi'),
+                        '0' => __('Dimanche'),
+                    ]"
+                />
                 <flux:field>
-                    <flux:label>{{ __('Vue par défaut') }}</flux:label>
-                    <select wire:model="defaultView" class="min-h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900">
-                        <option value="month">{{ __('Mois') }}</option>
-                        <option value="week">{{ __('Semaine') }}</option>
-                        <option value="agenda">{{ __('Agenda') }}</option>
-                    </select>
+                    <flux:label>{{ __('Heure de début (grille semaine)') }}</flux:label>
+                    <flux:input wire:model="dayStartHour" type="number" min="6" max="12" />
+                    <flux:error name="dayStartHour" />
                 </flux:field>
                 <flux:field>
-                    <flux:label>{{ __('Premier jour de la semaine') }}</flux:label>
-                    <select wire:model="weekStartsOn" class="min-h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900">
-                        <option value="1">{{ __('Lundi') }}</option>
-                        <option value="0">{{ __('Dimanche') }}</option>
-                    </select>
+                    <flux:label>{{ __('Heure de fin (grille semaine)') }}</flux:label>
+                    <flux:input wire:model="dayEndHour" type="number" min="12" max="23" />
+                    <flux:error name="dayEndHour" />
                 </flux:field>
-                <flux:input wire:model="dayStartHour" type="number" min="6" max="12" :label="__('Heure de début (grille semaine)')" />
-                <flux:input wire:model="dayEndHour" type="number" min="12" max="23" :label="__('Heure de fin (grille semaine)')" />
             </div>
+            <x-listbox-select
+                wire:model="accentColor"
+                :label="__('Couleur d’accent du calendrier')"
+                :options="[
+                    'emerald' => __('Émeraude GauDev'),
+                    'sky' => __('Bleu ciel'),
+                    'amber' => __('Ambre'),
+                    'violet' => __('Violet'),
+                ]"
+            />
             <flux:field>
-                <flux:label>{{ __('Couleur d’accent du calendrier') }}</flux:label>
-                <select wire:model="accentColor" class="min-h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900">
-                    <option value="emerald">{{ __('Émeraude GauDev') }}</option>
-                    <option value="sky">{{ __('Bleu ciel') }}</option>
-                    <option value="amber">{{ __('Ambre') }}</option>
-                    <option value="violet">{{ __('Violet') }}</option>
-                </select>
+                <flux:label>{{ __('Lien visio par défaut') }}</flux:label>
+                <flux:input wire:model="defaultMeetingUrl" type="url" placeholder="https://meet.google.com/..." />
+                <flux:error name="defaultMeetingUrl" />
             </flux:field>
-            <flux:input wire:model="defaultMeetingUrl" type="url" :label="__('Lien visio par défaut')" placeholder="https://meet.google.com/..." />
             <flux:checkbox wire:model="showFormationMilestones" :label="__('Afficher automatiquement les dates de mes formations sur l’agenda')" />
             <div class="flex justify-end gap-2">
                 <flux:button type="button" variant="ghost" wire:click="$set('showPreferencesModal', false)">{{ __('Fermer') }}</flux:button>

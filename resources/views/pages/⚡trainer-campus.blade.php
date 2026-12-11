@@ -14,11 +14,12 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class extends Component
 {
-    use WithPagination;
+    use WithFileUploads, WithPagination;
 
     #[Url]
     public string $filter = 'pending';
@@ -54,9 +55,25 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
 
     public string $privacyStatus = 'completed';
 
+    public ?string $editingGroupId = null;
+
     public string $groupName = '';
 
     public string $groupDescription = '';
+
+    public string $groupStartsAt = '';
+
+    public bool $groupIsActive = true;
+
+    public mixed $groupAvatar = null;
+
+    public mixed $groupCover = null;
+
+    public bool $clearGroupAvatar = false;
+
+    public bool $clearGroupCover = false;
+
+    public bool $showVerificationModal = false;
 
     public bool $saved = false;
 
@@ -79,6 +96,11 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
     public function updatedSearch(): void
     {
         $this->resetPage();
+    }
+
+    public function dismissSavedMessage(): void
+    {
+        $this->saved = false;
     }
 
     public function selectStudent(string $studentId): void
@@ -143,6 +165,14 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
 
         app(CampusService::class)->logAccess($student, $actor, 'verification_'.$decision);
         $this->saved = true;
+        $this->showVerificationModal = false;
+    }
+
+    public function openVerificationConfirmation(): void
+    {
+        $this->authorizeTrainer();
+        abort_unless($this->selectedStudent()->campus_status === 'pending', 409);
+        $this->showVerificationModal = true;
     }
 
     public function saveProjectProgress(): void
@@ -180,7 +210,6 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
     {
         $actor = $this->authorizeTrainer();
         $student = $this->selectedStudent();
-        abort_unless($student->isCampusVerified(), 403);
         $validated = $this->validate(['journalContent' => ['required', 'string', 'min:3', 'max:5000']]);
         $project = $student->campusProject()->first();
 
@@ -291,21 +320,102 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
         $this->saved = true;
     }
 
-    public function createGroup(): void
+    public function startNewGroup(): void
+    {
+        $this->authorizeTrainer();
+        $this->resetValidation();
+        $this->editingGroupId = null;
+        $this->groupName = '';
+        $this->groupDescription = '';
+        $this->groupStartsAt = '';
+        $this->groupIsActive = true;
+        $this->groupAvatar = null;
+        $this->groupCover = null;
+        $this->clearGroupAvatar = false;
+        $this->clearGroupCover = false;
+    }
+
+    public function editGroup(string $groupId): void
+    {
+        $this->authorizeTrainer();
+        $group = CampusGroup::query()->findOrFail($groupId);
+        $this->resetValidation();
+        $this->editingGroupId = (string) $group->getKey();
+        $this->groupName = $group->name;
+        $this->groupDescription = (string) ($group->description ?? '');
+        $this->groupStartsAt = $group->starts_at?->format('Y-m-d\\TH:i') ?? '';
+        $this->groupIsActive = $group->is_active;
+        $this->groupAvatar = null;
+        $this->groupCover = null;
+        $this->clearGroupAvatar = false;
+        $this->clearGroupCover = false;
+    }
+
+    public function updatedGroupAvatar(): void
+    {
+        $this->clearGroupAvatar = false;
+    }
+
+    public function updatedGroupCover(): void
+    {
+        $this->clearGroupCover = false;
+    }
+
+    public function removeGroupAvatar(): void
+    {
+        $this->authorizeTrainer();
+        $this->groupAvatar = null;
+        $this->clearGroupAvatar = true;
+    }
+
+    public function removeGroupCover(): void
+    {
+        $this->authorizeTrainer();
+        $this->groupCover = null;
+        $this->clearGroupCover = true;
+    }
+
+    public function saveGroup(): void
     {
         $actor = $this->authorizeTrainer();
         $validated = $this->validate([
+            'editingGroupId' => ['nullable', 'uuid', 'exists:campus_groups,id'],
             'groupName' => ['required', 'string', 'max:140'],
             'groupDescription' => ['nullable', 'string', 'max:1000'],
+            'groupStartsAt' => ['nullable', 'date'],
+            'groupIsActive' => ['required', 'boolean'],
+            'groupAvatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=1600,max_height=1600'],
+            'groupCover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:max_width=3000,max_height=1800'],
         ]);
-        CampusGroup::query()->create([
-            'created_by' => $actor->getKey(),
+
+        $group = filled($validated['editingGroupId'] ?? null)
+            ? CampusGroup::query()->findOrFail($validated['editingGroupId'])
+            : new CampusGroup(['created_by' => $actor->getKey()]);
+        $oldAvatarPath = $group->avatar_path;
+        $oldCoverPath = $group->cover_path;
+        $group->fill([
             'name' => trim($validated['groupName']),
             'description' => trim((string) ($validated['groupDescription'] ?? '')) ?: null,
-            'is_active' => true,
-        ]);
-        $this->groupName = '';
-        $this->groupDescription = '';
+            'starts_at' => $validated['groupStartsAt'] ?: null,
+            'is_active' => $validated['groupIsActive'],
+        ])->save();
+
+        $avatarPath = $this->groupAvatar?->storePublicly('campus/groups/'.$group->getKey(), ['disk' => 'public']) ?? $oldAvatarPath;
+        $coverPath = $this->groupCover?->storePublicly('campus/groups/'.$group->getKey(), ['disk' => 'public']) ?? $oldCoverPath;
+        $group->forceFill([
+            'avatar_path' => $this->clearGroupAvatar ? null : $avatarPath,
+            'cover_path' => $this->clearGroupCover ? null : $coverPath,
+        ])->save();
+
+        if (($this->clearGroupAvatar || $this->groupAvatar) && filled($oldAvatarPath)) {
+            Storage::disk('public')->delete($oldAvatarPath);
+        }
+
+        if (($this->clearGroupCover || $this->groupCover) && filled($oldCoverPath)) {
+            Storage::disk('public')->delete($oldCoverPath);
+        }
+
+        $this->startNewGroup();
         $this->saved = true;
     }
 
@@ -436,39 +546,495 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
 };
 ?>
 
-<flux:main data-no-global-animations class="competition-interface min-h-dvh bg-[#f4faf8] dark:bg-[#050d0b] px-4 py-6 text-[#10231c] dark:text-[#e8f2ef] sm:px-7 lg:px-10">
-    <div class="mx-auto max-w-[1600px] space-y-6">
-        <header class="flex flex-wrap items-end justify-between gap-5"><div><p class="font-mono text-xs uppercase tracking-[.18em] text-emerald-700 dark:text-emerald-400">{{ __('Suivi pédagogique') }}</p><h1 class="mt-2 text-3xl font-black sm:text-4xl">{{ __('Espace Campus') }}</h1><p class="mt-2 text-[#566b62] dark:text-[#a4b9b1]">{{ __('Vérifiez les profils, suivez les TFC et coordonnez les rendez-vous et les demandes de confidentialité.') }}</p></div><a href="{{ route('dashboard.campus') }}" wire:navigate class="rounded-xl border border-[#d7e4dd] dark:border-white/10 px-4 py-2.5 text-sm font-semibold">{{ __('Voir l’espace apprenant') }}</a></header>
+<flux:main data-no-global-animations class="competition-interface min-h-dvh w-full min-w-0 overflow-x-clip bg-[#f4faf8] px-3 py-5 text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-7 sm:py-6 lg:px-10">
+    @php
+        $phaseOptions = [
+            'proposal' => __('Proposition'),
+            'research' => __('Recherche'),
+            'development' => __('Réalisation'),
+            'writing' => __('Rédaction'),
+            'defense' => __('Soutenance'),
+        ];
+        $projectStatusOptions = [
+            'active' => __('En cours'),
+            'submitted' => __('Déposé'),
+            'completed' => __('Terminé'),
+            'paused' => __('En pause'),
+        ];
+        $meetingStatusOptions = [
+            'confirmed' => __('Confirmer'),
+            'completed' => __('Terminé'),
+            'cancelled' => __('Annuler'),
+        ];
+        $privacyResolutionOptions = [
+            'completed' => __('Traiter'),
+            'rejected' => __('Refuser'),
+        ];
+    @endphp
+    <div class="mx-auto w-full min-w-0 max-w-[1600px] space-y-6">
+        <header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div class="min-w-0">
+                <p class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-[.14em] text-emerald-800 ring-1 ring-emerald-700/10 dark:bg-emerald-400/10 dark:text-emerald-300 dark:ring-emerald-300/15">
+                    <flux:icon.academic-cap class="size-4" />
+                    {{ __('Suivi pédagogique') }}
+                </p>
+                <h1 class="mt-3 flex items-center gap-3 text-2xl font-bold tracking-tight text-[#10251d] dark:text-white sm:text-4xl">
+                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-emerald-700 ring-1 ring-emerald-900/10 dark:bg-[#10211b] dark:text-emerald-300 dark:ring-white/10 sm:size-12">
+                        <flux:icon.building-library class="size-5 sm:size-6" />
+                    </span>
+                    {{ __('Espace Campus') }}
+                </h1>
+                <p class="mt-2 text-sm text-[#566b62] dark:text-[#a4b9b1]">{{ __('Vérifiez les profils, suivez les TFC et coordonnez les rendez-vous et les demandes de confidentialité.') }}</p>
+            </div>
+            <flux:button :href="route('dashboard.campus')" wire:navigate icon="academic-cap" variant="outline" class="w-full sm:w-auto">
+                {{ __('Voir l’espace apprenant') }}
+            </flux:button>
+        </header>
 
-        @if ($saved)<p role="status" class="rounded-xl border border-emerald-600/20 dark:border-emerald-400/20 bg-emerald-50 dark:bg-emerald-950/30 p-4 text-emerald-800 dark:text-emerald-200">{{ __('Les modifications ont été enregistrées.') }}</p>@endif
+        @if ($saved)
+            <flux:callout variant="success" color="emerald" icon="check-circle" :heading="__('Les modifications ont été enregistrées.')" role="status">
+                <x-slot name="controls">
+                    <flux:button type="button" variant="ghost" size="sm" icon="x-mark" class="shrink-0" :aria-label="__('Fermer le message')" title="{{ __('Fermer le message') }}" wire:click="dismissSavedMessage" />
+                </x-slot>
+            </flux:callout>
+        @endif
 
-        <div class="grid gap-4 sm:grid-cols-3">@foreach (['pending' => __('À vérifier'), 'verified' => __('Vérifiés'), 'rejected' => __('À corriger')] as $key => $label)<div class="rounded-2xl border border-[#d7e4dd] dark:border-white/10 bg-white dark:bg-[#0c1815] p-5"><p class="text-sm text-[#566b62] dark:text-[#a4b9b1]">{{ $label }}</p><p class="mt-2 text-3xl font-black">{{ $counts[$key] }}</p></div>@endforeach</div>
+        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <x-stat-card :label="__('À vérifier')" :value="(string) $counts['pending']" :badge="$counts['pending'] > 0 ? __('Prioritaire') : __('À jour')" icon="clock" tone="amber" :series="[0, 2, 1, 3, max(1, $counts['pending'])]" />
+            <x-stat-card :label="__('Vérifiés')" :value="(string) $counts['verified']" :badge="__('Étudiants actifs')" icon="check-badge" tone="emerald" :series="[1, 3, 4, 6, max(2, $counts['verified'])]" />
+            <x-stat-card :label="__('À corriger')" :value="(string) $counts['rejected']" :badge="__('Dossiers renvoyés')" icon="exclamation-triangle" tone="rose" :series="[0, 1, 1, 2, max(1, $counts['rejected'])]" />
+            <x-stat-card :label="__('Confidentialité')" :value="(string) $privacyRequests->count()" :badge="__('En attente')" icon="shield-check" tone="blue" :series="[0, 1, 0, 2, max(1, $privacyRequests->count())]" />
+        </section>
 
-        <div class="grid gap-6 xl:grid-cols-[minmax(19rem,.7fr)_minmax(0,1.5fr)]">
-            <aside class="rounded-3xl border border-[#d7e4dd] dark:border-white/10 bg-white dark:bg-[#0c1815] p-5">
-                <div class="flex flex-wrap gap-2">@foreach (['pending' => __('À vérifier'), 'verified' => __('Vérifiés'), 'rejected' => __('À corriger'), 'all' => __('Tous')] as $key => $label)<button wire:click="$set('filter', '{{ $key }}')" @class(['rounded-full border px-3 py-1.5 text-xs font-semibold', 'border-emerald-600/35 dark:border-emerald-400/40 bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' => $filter === $key, 'border-[#d7e4dd] dark:border-white/10 text-[#566b62] dark:text-[#a4b9b1]' => $filter !== $key])>{{ $label }}</button>@endforeach</div>
-                <input wire:model.live.debounce.300ms="search" type="search" placeholder="{{ __('Nom, établissement ou formation') }}" class="mt-4 w-full rounded-xl border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] px-4 py-3 text-sm text-[#10231c] dark:text-white" />
-                <div class="mt-4 space-y-2">@forelse ($students as $campusStudent)<button type="button" wire:key="campus-student-{{ $campusStudent->id }}" wire:click="selectStudent('{{ $campusStudent->id }}')" @class(['w-full rounded-2xl border p-4 text-left transition', 'border-emerald-600/40 dark:border-emerald-400/50 bg-emerald-50 dark:bg-emerald-950/30' => (string) $campusStudent->id === $selectedStudentId, 'border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#091410] hover:border-emerald-600/30 dark:border-emerald-300/30' => (string) $campusStudent->id !== $selectedStudentId])><div class="flex items-center justify-between gap-3"><span class="font-semibold">{{ $campusStudent->name }}</span><span class="rounded-full bg-emerald-100 dark:bg-[#14261f] px-2 py-1 text-xs">{{ User::campusStatuses()[$campusStudent->campus_status] ?? $campusStudent->campus_status }}</span></div><p class="mt-1 truncate text-sm text-[#64776f] dark:text-[#91a89f]">{{ $campusStudent->campus_university }} · {{ $campusStudent->campus_program }}</p></button>@empty<p class="rounded-xl bg-[#f8fbf9] dark:bg-[#091410] p-4 text-sm text-[#64776f] dark:text-[#91a89f]">{{ __('Aucun profil Campus dans cette liste.') }}</p>@endforelse</div>
+        <div class="grid min-w-0 gap-6 xl:grid-cols-[minmax(25.5rem,.92fr)_minmax(0,1.32fr)]">
+            <aside class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-5">
+                <div class="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
+                    @foreach ([
+                        'pending' => ['label' => __('À vérifier'), 'icon' => 'clock'],
+                        'verified' => ['label' => __('Vérifiés'), 'icon' => 'check-badge'],
+                        'rejected' => ['label' => __('À corriger'), 'icon' => 'exclamation-triangle'],
+                        'all' => ['label' => __('Tous'), 'icon' => 'users'],
+                    ] as $key => $filterMeta)
+                        <button type="button" wire:click="$set('filter', '{{ $key }}')"
+                            @class([
+                                'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xs border px-2.5 py-1.5 text-xs font-semibold transition',
+                                'border-emerald-600/40 bg-emerald-500/15 text-emerald-800 dark:border-emerald-400/45 dark:bg-emerald-500/15 dark:text-emerald-300' => $filter === $key,
+                                'border-emerald-950/[0.08] bg-[#f8fbf9] text-[#566b62] hover:border-emerald-500/35 dark:border-white/[0.08] dark:bg-[#08120f] dark:text-[#a4b9b1]' => $filter !== $key,
+                            ])>
+                            <flux:icon :name="$filterMeta['icon']" class="size-3.5 shrink-0" />
+                            <span>{{ $filterMeta['label'] }}</span>
+                        </button>
+                    @endforeach
+                </div>
+
+                <div class="mt-4">
+                    <flux:input wire:model.live.debounce.300ms="search" type="search" icon="magnifying-glass" :placeholder="__('Nom, établissement ou formation')" />
+                </div>
+
+                <div class="mt-4 space-y-2.5">
+                    @forelse ($students as $campusStudent)
+                        <button type="button" wire:key="campus-student-{{ $campusStudent->id }}" wire:click="selectStudent('{{ $campusStudent->id }}')"
+                            @class([
+                                'w-full min-w-0 rounded-2xl border p-3.5 text-left transition sm:p-4',
+                                'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/30 dark:border-emerald-400/70 dark:bg-emerald-950/35' => (string) $campusStudent->id === $selectedStudentId,
+                                'border-[#d7e4dd] bg-[#f8fbf9] hover:border-emerald-500/40 dark:border-white/10 dark:bg-[#091410]' => (string) $campusStudent->id !== $selectedStudentId,
+                            ])>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="min-w-0 truncate text-sm font-semibold">{{ $campusStudent->name }}</span>
+                                <flux:badge size="sm" :color="$campusStudent->campus_status === 'verified' ? 'emerald' : ($campusStudent->campus_status === 'rejected' ? 'rose' : 'amber')">
+                                    {{ User::campusStatuses()[$campusStudent->campus_status] ?? $campusStudent->campus_status }}
+                                </flux:badge>
+                            </div>
+                            <p class="mt-1 truncate text-xs text-[#64776f] dark:text-[#91a89f]">{{ $campusStudent->campus_university }} · {{ $campusStudent->campus_program }}</p>
+                        </button>
+                    @empty
+                        <flux:callout variant="secondary" icon="user-group" :heading="__('Aucun profil Campus dans cette liste.')" />
+                    @endforelse
+                </div>
                 <div class="mt-4">{{ $students->links() }}</div>
             </aside>
 
-            <div class="space-y-6">
+            <div class="min-w-0 space-y-6">
                 @if (! $student)
-                    <div class="rounded-3xl border border-[#d7e4dd] dark:border-white/10 bg-white dark:bg-[#0c1815] p-8 text-[#566b62] dark:text-[#a4b9b1]">{{ __('Aucun profil étudiant ne correspond à ces filtres.') }}</div>
+                    <flux:callout variant="secondary" icon="academic-cap" :heading="__('Sélectionnez un profil Campus')">
+                        <flux:callout.text>{{ __('Aucun profil étudiant ne correspond à ces filtres ou aucun dossier n’est sélectionné.') }}</flux:callout.text>
+                    </flux:callout>
                 @else
-                @if ($student->campus_status === 'pending')
-                    <section class="rounded-3xl border border-amber-600/20 dark:border-amber-300/20 bg-white dark:bg-[#0c1815] p-6 sm:p-8"><div class="flex flex-wrap items-start justify-between gap-4"><div><p class="font-mono text-xs uppercase tracking-wide text-amber-800 dark:text-amber-200">{{ __('Justificatif privé') }}</p><h2 class="mt-2 text-2xl font-bold">{{ __('Vérification de :name', ['name' => $student->name]) }}</h2><p class="mt-2 text-sm text-[#566b62] dark:text-[#a4b9b1]">{{ __('Le document est conservé dans le stockage privé et sera supprimé après décision.') }}</p></div><button wire:click="downloadProof" class="rounded-xl border border-amber-600/30 dark:border-amber-200/30 px-4 py-2.5 font-semibold text-amber-900 dark:text-amber-100">{{ __('Ouvrir le justificatif') }}</button></div><dl class="mt-6 grid gap-3 sm:grid-cols-2">@foreach (['Université' => $student->campus_university, 'Faculté' => $student->campus_faculty, 'Formation' => $student->campus_program, 'Promotion' => $student->campus_promotion, 'Adresse Campus' => $student->campus_email, 'Objectif' => $student->campus_semester_goal] as $label => $value)<div class="rounded-xl bg-[#eaf5ef] dark:bg-[#10211b] p-4"><dt class="text-xs uppercase text-[#64776f] dark:text-[#91a89f]">{{ __($label) }}</dt><dd class="mt-1 whitespace-pre-line font-semibold">{{ $value ?: '—' }}</dd></div>@endforeach</dl><div class="mt-5 flex flex-wrap gap-3"><button wire:click="reviewVerification('approve')" wire:confirm="{{ __('Confirmer la vérification et supprimer le justificatif ?') }}" class="rounded-xl bg-emerald-700 dark:bg-emerald-500 px-5 py-3 font-bold text-white dark:text-[#032016]">{{ __('Vérifier le profil') }}</button><button wire:click="reviewVerification('reject')" class="rounded-xl border border-rose-600/30 dark:border-rose-300/30 px-5 py-3 font-semibold text-rose-800 dark:text-rose-200">{{ __('Demander une correction') }}</button></div>@if ($errors->has('rejectionReason'))<div class="mt-4"><label class="block text-sm font-semibold">{{ __('Motif du rejet') }}<textarea wire:model="rejectionReason" rows="3" class="mt-2 w-full rounded-xl border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-3 text-[#10231c] dark:text-white"></textarea></label><p class="mt-2 text-sm text-rose-700 dark:text-rose-300">{{ $errors->first('rejectionReason') }}</p><button wire:click="reviewVerification('reject')" class="mt-3 rounded-xl bg-rose-700 dark:bg-rose-500 px-4 py-2 font-semibold text-white">{{ __('Confirmer le rejet') }}</button></div>@endif</section>
-                @endif
+                    @if ($student->campus_status === 'pending')
+                        <section class="min-w-0 rounded-2xl border border-amber-500/30 bg-white p-5 dark:border-amber-300/20 dark:bg-[#0c1815] sm:p-8">
+                            <div class="flex flex-wrap items-start justify-between gap-4">
+                                <div class="flex min-w-0 items-start gap-3.5">
+                                    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-600/15 dark:bg-amber-400/10 dark:text-amber-300 dark:ring-amber-300/15">
+                                        <flux:icon.shield-check class="size-5" />
+                                    </span>
+                                    <div class="min-w-0">
+                                        <p class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[.14em] text-amber-700 dark:text-amber-300">
+                                            <flux:icon.lock-closed class="size-3.5" />
+                                            {{ __('Justificatif privé') }}
+                                        </p>
+                                        <h2 class="mt-1.5 text-xl font-bold tracking-tight text-[#12251d] dark:text-white sm:text-2xl">{{ __('Vérification de :name', ['name' => $student->name]) }}</h2>
+                                        <p class="mt-1.5 max-w-2xl text-sm leading-6 text-[#566b62] dark:text-[#a4b9b1]">{{ __('Le document est conservé dans le stockage privé et sera supprimé après décision.') }}</p>
+                                    </div>
+                                </div>
+                                <flux:button wire:click="downloadProof" variant="outline" icon="arrow-down-tray" class="w-full sm:w-auto">
+                                    {{ __('Ouvrir le justificatif') }}
+                                </flux:button>
+                            </div>
+                            <dl class="mt-6 grid gap-3 sm:grid-cols-2">
+                                @foreach ([
+                                    ['label' => __('Université'), 'value' => $student->campus_university, 'icon' => 'building-library'],
+                                    ['label' => __('Faculté'), 'value' => $student->campus_faculty, 'icon' => 'academic-cap'],
+                                    ['label' => __('Formation'), 'value' => $student->campus_program, 'icon' => 'book-open'],
+                                    ['label' => __('Promotion'), 'value' => $student->campus_promotion, 'icon' => 'user-group'],
+                                    ['label' => __('Adresse Campus'), 'value' => $student->campus_email, 'icon' => 'envelope'],
+                                    ['label' => __('Objectif'), 'value' => $student->campus_semester_goal, 'icon' => 'flag'],
+                                ] as $detailIndex => $campusDetail)
+                                    <div wire:key="campus-profile-detail-{{ $detailIndex }}" @class([
+                                        'group min-w-0 rounded-xl border border-[#dce9e2] bg-[#f7fbf8] p-4 transition-colors dark:border-white/10 dark:bg-[#10211b]',
+                                        'sm:col-span-2' => $campusDetail['label'] === __('Objectif'),
+                                    ])>
+                                        <dt class="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.1em] text-[#64776f] dark:text-[#91a89f]">
+                                            <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-white text-emerald-700 ring-1 ring-[#dce9e2] dark:bg-[#0b1713] dark:text-emerald-300 dark:ring-white/10">
+                                                <flux:icon :name="$campusDetail['icon']" class="size-3.5" />
+                                            </span>
+                                            {{ $campusDetail['label'] }}
+                                        </dt>
+                                        <dd class="mt-2 break-words whitespace-pre-line text-sm font-semibold leading-6 text-[#17352a] dark:text-[#e7f2ed] sm:text-[15px]">
+                                            @if ($campusDetail['label'] === __('Adresse Campus') && filled($campusDetail['value']))
+                                                <a href="mailto:{{ $campusDetail['value'] }}" class="underline decoration-emerald-600/30 underline-offset-4 hover:text-emerald-800 dark:hover:text-emerald-200">{{ $campusDetail['value'] }}</a>
+                                            @else
+                                                {{ $campusDetail['value'] ?: '—' }}
+                                            @endif
+                                        </dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                            <div class="mt-5 flex flex-wrap gap-3">
+                                <flux:button
+                                    type="button"
+                                    wire:click="openVerificationConfirmation"
+                                    variant="primary"
+                                    icon="check-circle"
+                                    class="w-full sm:w-auto"
+                                >
+                                    {{ __('Vérifier le profil') }}
+                                </flux:button>
+                                <flux:button wire:click="reviewVerification('reject')" variant="danger" icon="x-circle" class="w-full sm:w-auto">
+                                    {{ __('Demander une correction') }}
+                                </flux:button>
+                            </div>
+                            @if ($errors->has('rejectionReason'))
+                                <div class="mt-4 space-y-3 rounded-xl border border-rose-500/25 bg-rose-50/50 p-4 dark:bg-rose-950/20">
+                                    <flux:field>
+                                        <flux:label>{{ __('Motif du rejet') }}</flux:label>
+                                        <flux:textarea wire:model="rejectionReason" rows="3" />
+                                        <flux:error name="rejectionReason" />
+                                    </flux:field>
+                                    <flux:button wire:click="reviewVerification('reject')" variant="danger" size="sm">{{ __('Confirmer le rejet') }}</flux:button>
+                                </div>
+                            @endif
+                        </section>
+                    @endif
 
-                <section class="rounded-3xl border border-[#d7e4dd] dark:border-white/10 bg-white dark:bg-[#0c1815] p-6 sm:p-8"><div class="flex flex-wrap items-center justify-between gap-3"><div><p class="font-mono text-xs uppercase tracking-wide text-[#64776f] dark:text-[#91a89f]">{{ __('TFC et soutenance') }}</p><h2 class="mt-2 text-2xl font-bold">{{ $project?->title ?? __('Projet non renseigné') }}</h2></div><span class="rounded-full bg-emerald-100 dark:bg-[#14261f] px-3 py-1.5 text-sm">{{ $project?->progressPercentage() ?? 0 }}%</span></div>@if ($student->isCampusVerified())<form wire:submit="saveProjectProgress" class="mt-5 grid gap-4 sm:grid-cols-2"><label class="text-sm font-semibold">{{ __('Phase') }}<select wire:model="projectPhase" class="mt-2 w-full rounded-xl border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-3"><option value="proposal">{{ __('Proposition') }}</option><option value="research">{{ __('Recherche') }}</option><option value="development">{{ __('Réalisation') }}</option><option value="writing">{{ __('Rédaction') }}</option><option value="defense">{{ __('Soutenance') }}</option></select></label><label class="text-sm font-semibold">{{ __('État du dossier') }}<select wire:model="projectStatus" class="mt-2 w-full rounded-xl border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-3"><option value="active">{{ __('En cours') }}</option><option value="submitted">{{ __('Déposé') }}</option><option value="completed">{{ __('Terminé') }}</option><option value="paused">{{ __('En pause') }}</option></select></label><label class="text-sm font-semibold">{{ __('Date de soutenance') }}<input type="datetime-local" wire:model="defenseAt" class="mt-2 w-full rounded-xl border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-3" /></label><label class="text-sm font-semibold">{{ __('Similarité (%)') }}<input type="number" min="0" max="100" step="0.01" wire:model="similarityPercent" class="mt-2 w-full rounded-xl border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-3" /></label><button class="w-fit rounded-xl bg-emerald-700 dark:bg-emerald-500 px-5 py-3 font-bold text-white dark:text-[#032016]">{{ __('Enregistrer le suivi') }}</button></form>@else<p class="mt-4 text-sm text-[#64776f] dark:text-[#91a89f]">{{ __('Le suivi du projet s’ouvre après validation du statut Campus.') }}</p>@endif</section>
+                    <flux:modal wire:model="showVerificationModal" variant="floating" class="w-full max-w-lg">
+                        <div class="space-y-4">
+                            <div class="flex items-start gap-3">
+                                <span class="grid size-11 shrink-0 place-items-center bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
+                                    <flux:icon.shield-check class="size-5" />
+                                </span>
+                                <div>
+                                    <p class="font-mono text-xs uppercase tracking-[.14em] text-emerald-700 dark:text-emerald-300">{{ __('Validation Campus') }}</p>
+                                    <flux:heading size="lg" class="mt-1">{{ __('Vérifier le profil de :name ?', ['name' => $student->name]) }}</flux:heading>
+                                    <flux:text class="mt-2">{{ __('Le profil sera validé et le justificatif privé sera supprimé définitivement.') }}</flux:text>
+                                </div>
+                            </div>
+                            <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                                <flux:button type="button" variant="ghost" wire:click="$set('showVerificationModal', false)">{{ __('Annuler') }}</flux:button>
+                                <flux:button type="button" variant="primary" icon="check-circle" wire:click="reviewVerification('approve')">{{ __('Confirmer la vérification') }}</flux:button>
+                            </div>
+                        </div>
+                    </flux:modal>
 
-                <section class="rounded-3xl border border-[#d7e4dd] dark:border-white/10 bg-white dark:bg-[#0c1815] p-6"><h2 class="text-xl font-bold">{{ __('Journal partagé') }}</h2><form wire:submit="addTrainerNote" class="mt-4 flex flex-col gap-3"><textarea wire:model="journalContent" rows="3" maxlength="5000" placeholder="{{ __('Ajouter un retour visible par l’étudiant…') }}" class="w-full rounded-xl border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-3 text-[#10231c] dark:text-white"></textarea><button class="w-fit rounded-xl border border-emerald-600/30 dark:border-emerald-300/30 px-4 py-2 font-semibold text-emerald-800 dark:text-emerald-300">{{ __('Ajouter une note') }}</button></form><div class="mt-5 space-y-3">@forelse ($journal as $entry)<article class="rounded-xl bg-[#eaf5ef] dark:bg-[#10211b] p-4"><div class="flex justify-between gap-3 text-xs text-[#64776f] dark:text-[#91a89f]"><span>{{ $entry->author?->name }}</span><time>{{ $entry->created_at->translatedFormat('d/m/Y · H:i') }}</time></div><p class="mt-2 whitespace-pre-line text-sm">{{ $entry->content }}</p></article>@empty<p class="text-sm text-[#64776f] dark:text-[#91a89f]">{{ __('Aucune note partagée.') }}</p>@endforelse</div></section>
+                    <section class="min-w-0 rounded-2xl border border-[#d7e4dd] bg-white p-5 dark:border-white/10 dark:bg-[#0c1815] sm:p-8">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="font-mono text-xs uppercase tracking-wide text-[#64776f] dark:text-[#91a89f]">{{ __('TFC et soutenance') }}</p>
+                                <h2 class="mt-1.5 break-words text-xl font-bold sm:text-2xl">{{ $project?->title ?? __('Projet non renseigné') }}</h2>
+                            </div>
+                            <flux:badge color="emerald">{{ $project?->progressPercentage() ?? 0 }}%</flux:badge>
+                        </div>
 
-                <section class="rounded-3xl border border-[#d7e4dd] dark:border-white/10 bg-white dark:bg-[#0c1815] p-6"><h2 class="text-xl font-bold">{{ __('Rendez-vous') }}</h2><div class="mt-4 space-y-3">@forelse ($meetings as $meeting)<article wire:key="campus-meeting-{{ $meeting->id }}" class="grid gap-4 rounded-2xl bg-[#eaf5ef] dark:bg-[#10211b] p-4 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,.8fr)]"><div><p class="font-semibold">{{ $meeting->topic }}</p><p class="mt-1 text-sm text-[#566b62] dark:text-[#a4b9b1]">{{ $meeting->starts_at?->translatedFormat('d/m/Y · H:i') }} · {{ $meeting->modality }}</p><p class="mt-1 text-xs text-[#64776f] dark:text-[#91a89f]">{{ __('Statut') }} : {{ $meeting->status }} · {{ __('Demande de') }} {{ $student->name }}</p>@if ($meeting->student_note)<p class="mt-2 text-sm">{{ $meeting->student_note }}</p>@endif</div><form wire:submit="updateMeeting" class="grid gap-2"><input type="hidden" wire:model="meetingId" value="{{ $meeting->id }}" /><label class="text-xs text-[#566b62] dark:text-[#a4b9b1]">{{ __('Date et heure') }}<input type="datetime-local" wire:model="meetingStartsAt" class="rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2 text-sm" /></label><select wire:model="meetingStatus" class="rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2 text-sm"><option value="confirmed">{{ __('Confirmer') }}</option><option value="completed">{{ __('Terminé') }}</option><option value="cancelled">{{ __('Annuler') }}</option></select><input wire:model="meetingUrl" type="url" placeholder="{{ __('Lien de la réunion') }}" class="rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2 text-sm" /><input wire:model="meetingNote" placeholder="{{ __('Note pour l’étudiant') }}" class="rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2 text-sm" /><button type="button" wire:click="selectMeeting('{{ $meeting->id }}')" class="rounded-lg bg-emerald-700 dark:bg-emerald-500 px-3 py-2 text-sm font-bold text-white dark:text-[#032016]">{{ __('Sélectionner') }}</button><button class="rounded-lg border border-[#d7e4dd] dark:border-white/10 px-3 py-2 text-sm">{{ __('Enregistrer ce rendez-vous') }}</button></form></article>@empty<p class="text-sm text-[#64776f] dark:text-[#91a89f]">{{ __('Aucun rendez-vous demandé.') }}</p>@endforelse</div></section>
+                        @if ($student->isCampusVerified())
+                            <form wire:submit="saveProjectProgress" novalidate class="mt-5 grid min-w-0 gap-4 sm:grid-cols-2">
+                                <x-listbox-select wire:model="projectPhase" :label="__('Phase')" :options="$phaseOptions" />
+                                <x-listbox-select wire:model="projectStatus" :label="__('État du dossier')" :options="$projectStatusOptions" />
+                                <x-date-picker wire:model="defenseAt" mode="datetime" :label="__('Date de soutenance')" />
+                                <flux:field class="min-w-0">
+                                    <flux:label>{{ __('Similarité (%)') }}</flux:label>
+                                    <flux:input type="number" min="0" max="100" step="0.01" wire:model="similarityPercent" />
+                                    <flux:error name="similarityPercent" />
+                                </flux:field>
+                                <div class="sm:col-span-2">
+                                    <flux:button type="submit" variant="primary" class="w-full sm:w-auto">{{ __('Enregistrer le suivi') }}</flux:button>
+                                </div>
+                            </form>
+                        @else
+                            <flux:callout class="mt-4" variant="warning" icon="lock-closed" :heading="__('Dossier en attente de vérification')">
+                                <flux:callout.text>{{ __('Le suivi du projet s’ouvre après validation du statut Campus.') }}</flux:callout.text>
+                            </flux:callout>
+                        @endif
+                    </section>
 
-                <section class="rounded-3xl border border-[#d7e4dd] dark:border-white/10 bg-white dark:bg-[#0c1815] p-6"><h2 class="text-xl font-bold">{{ __('Confidentialité et groupes') }}</h2><div class="mt-4 grid gap-5 lg:grid-cols-2"><div><h3 class="font-semibold">{{ __('Demandes à traiter') }}</h3><div class="mt-3 space-y-3">@forelse ($privacyRequests as $request)<article class="rounded-xl bg-[#eaf5ef] dark:bg-[#10211b] p-4"><p class="font-semibold">{{ $request->request_type }} · {{ $request->user?->name }}</p><p class="mt-1 text-xs text-[#64776f] dark:text-[#91a89f]">{{ $request->created_at->translatedFormat('d/m/Y · H:i') }}</p><div class="mt-3 flex gap-2"><button wire:click="$set('privacyRequestId', '{{ $request->id }}')" class="rounded-lg border border-[#d7e4dd] dark:border-white/10 px-3 py-2 text-sm">{{ __('Choisir') }}</button></div></article>@empty<p class="text-sm text-[#64776f] dark:text-[#91a89f]">{{ __('Aucune demande en attente.') }}</p>@endforelse</div>@if ($privacyRequestId)<div class="mt-3 flex gap-2"><select wire:model="privacyStatus" class="rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-2"><option value="completed">{{ __('Traiter') }}</option><option value="rejected">{{ __('Refuser') }}</option></select><button wire:click="resolvePrivacyRequest" wire:confirm="{{ __('Confirmer le traitement de cette demande ?') }}" class="rounded-lg bg-emerald-700 dark:bg-emerald-500 px-3 py-2 text-sm font-bold text-white dark:text-[#032016]">{{ __('Confirmer') }}</button></div>@endif</div><div><h3 class="font-semibold">{{ __('Groupes Campus') }}</h3><form wire:submit="createGroup" class="mt-3 space-y-2"><input wire:model="groupName" required maxlength="140" placeholder="{{ __('Nom du groupe') }}" class="w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-3" /><textarea wire:model="groupDescription" rows="2" placeholder="{{ __('Description') }}" class="w-full rounded-lg border border-[#d7e4dd] dark:border-white/10 bg-[#f8fbf9] dark:bg-[#08120f] p-3"></textarea><button class="rounded-lg border border-emerald-600/30 dark:border-emerald-300/30 px-3 py-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">{{ __('Créer un groupe') }}</button></form><div class="mt-3 space-y-2">@foreach ($groups as $group)<div class="rounded-xl bg-[#eaf5ef] dark:bg-[#10211b] p-3"><div class="flex justify-between gap-3"><span class="font-semibold">{{ $group->name }}</span><span class="text-sm text-[#64776f] dark:text-[#91a89f]">{{ $group->members_count }} {{ __('membres') }}</span></div><p class="mt-1 text-sm text-[#566b62] dark:text-[#a4b9b1]">{{ $group->description }}</p></div>@endforeach</div></div></div></section>
+                    <section class="min-w-0 rounded-2xl border border-[#d7e4dd] bg-white p-5 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
+                        <h2 class="text-xl font-bold">{{ __('Journal partagé') }}</h2>
+                        <form wire:submit="addTrainerNote" novalidate class="mt-4 flex flex-col gap-3">
+                            <flux:field>
+                                <flux:textarea wire:model="journalContent" rows="3" maxlength="5000" :placeholder="__('Ajouter un retour visible par l’étudiant…')" />
+                                <flux:error name="journalContent" />
+                            </flux:field>
+                            <flux:button type="submit" variant="outline" icon="chat-bubble-left-right" class="w-full sm:w-fit">{{ __('Ajouter une note') }}</flux:button>
+                        </form>
+                        <div class="mt-5 space-y-3">
+                            @forelse ($journal as $entry)
+                                <article class="rounded-xl bg-[#eaf5ef] p-4 dark:bg-[#10211b]">
+                                    <div class="flex min-w-0 flex-wrap items-center justify-between gap-3">
+                                        <div class="flex min-w-0 items-center gap-3">
+                                            <x-user-avatar :user="$entry->author" size="size-10" shape="rounded-full" :alt="$entry->author?->name ?? __('Utilisateur inconnu')" />
+                                            <div class="min-w-0">
+                                                <p class="truncate text-sm font-semibold text-[#17352a] dark:text-[#e7f2ed]">{{ $entry->author?->name ?? __('Utilisateur inconnu') }}</p>
+                                                <p class="text-xs text-[#64776f] dark:text-[#91a89f]">{{ __('Note partagée') }}</p>
+                                            </div>
+                                        </div>
+                                        <time class="shrink-0 text-xs text-[#64776f] dark:text-[#91a89f]">{{ $entry->created_at->translatedFormat('d/m/Y · H:i') }}</time>
+                                    </div>
+                                    <p class="mt-3 whitespace-pre-line text-sm leading-6">{{ $entry->content }}</p>
+                                </article>
+                            @empty
+                                <flux:callout variant="secondary" icon="document-text" :heading="__('Aucune note partagée pour le moment.')" />
+                            @endforelse
+                        </div>
+                    </section>
+
+                    <section class="min-w-0 rounded-2xl border border-[#d7e4dd] bg-white p-5 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
+                        <h2 class="text-xl font-bold">{{ __('Rendez-vous') }}</h2>
+                        <div class="mt-4 space-y-3">
+                            @forelse ($meetings as $meeting)
+                                <article wire:key="campus-meeting-{{ $meeting->id }}" class="min-w-0 rounded-2xl bg-[#eaf5ef] p-4 dark:bg-[#10211b]">
+                                    <form wire:submit="updateMeeting" novalidate class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,.9fr)]">
+                                        <input type="hidden" wire:model="meetingId" value="{{ $meeting->id }}" />
+
+                                        <div class="min-w-0">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <p class="font-semibold">{{ $meeting->topic }}</p>
+                                                <flux:badge size="sm" :color="$meeting->status === 'confirmed' || $meeting->status === 'completed' ? 'emerald' : ($meeting->status === 'cancelled' ? 'rose' : 'amber')">
+                                                    {{ __('campus.meeting_status.'.$meeting->status) }}
+                                                </flux:badge>
+                                            </div>
+                                            <p class="mt-1 text-sm text-[#566b62] dark:text-[#a4b9b1]">{{ $meeting->starts_at?->translatedFormat('d/m/Y · H:i') }} · {{ __('campus.modality.'.$meeting->modality) }}</p>
+                                            <p class="mt-1 text-xs text-[#64776f] dark:text-[#91a89f]">{{ __('Demande de :name', ['name' => $student->name]) }}</p>
+                                            @if ($meeting->student_note)
+                                                <p class="mt-2 text-sm">{{ $meeting->student_note }}</p>
+                                            @endif
+                                        </div>
+
+                                        <div class="grid min-w-0 gap-2.5">
+                                            <x-date-picker wire:model="meetingStartsAt" mode="datetime" :label="__('Date et heure')" />
+                                            <x-listbox-select wire:model="meetingStatus" :label="__('Statut')" :options="$meetingStatusOptions" />
+                                            <flux:field>
+                                                <flux:input wire:model="meetingUrl" type="url" :placeholder="__('Lien de la réunion')" />
+                                                <flux:error name="meetingUrl" />
+                                            </flux:field>
+                                            <flux:field>
+                                                <flux:input wire:model="meetingNote" :placeholder="__('Note pour l’étudiant')" />
+                                                <flux:error name="meetingNote" />
+                                            </flux:field>
+                                        </div>
+
+                                        <div class="col-span-full flex min-w-0 flex-col gap-2 border-t border-[#d7e4dd]/70 pt-3 dark:border-white/10 sm:flex-row sm:flex-wrap sm:items-center">
+                                            <x-campus-meeting-calendar-links :meeting="$meeting" />
+                                            <div class="flex flex-col gap-2 sm:flex-row">
+                                                <flux:button type="button" wire:click="selectMeeting('{{ $meeting->id }}')" variant="outline" size="sm" class="w-full sm:w-auto">{{ __('Sélectionner') }}</flux:button>
+                                                <flux:button type="submit" variant="primary" size="sm" class="w-full sm:w-auto">{{ __('Enregistrer ce rendez-vous') }}</flux:button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                </article>
+                            @empty
+                                <flux:callout variant="secondary" icon="calendar-days" :heading="__('Aucun rendez-vous demandé.')" />
+                            @endforelse
+                        </div>
+                    </section>
+
+                    <section class="min-w-0 rounded-2xl border border-[#d7e4dd] bg-white p-5 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
+                        <h2 class="text-xl font-bold">{{ __('Confidentialité') }}</h2>
+                        <div class="mt-4 min-w-0">
+                                <h3 class="font-semibold">{{ __('Demandes à traiter') }}</h3>
+                                <div class="mt-3 space-y-3">
+                                    @forelse ($privacyRequests as $request)
+                                        <article class="rounded-xl bg-[#eaf5ef] p-4 dark:bg-[#10211b]">
+                                            <p class="font-semibold">{{ __('campus.privacy_request.'.$request->request_type) }} · {{ $request->user?->name }}</p>
+                                            <p class="mt-1 text-xs text-[#64776f] dark:text-[#91a89f]">{{ $request->created_at->translatedFormat('d/m/Y · H:i') }}</p>
+                                            <div class="mt-3 flex gap-2">
+                                                <flux:button type="button" wire:click="$set('privacyRequestId', '{{ $request->id }}')" variant="outline" size="sm">{{ __('Choisir') }}</flux:button>
+                                            </div>
+                                        </article>
+                                    @empty
+                                        <flux:callout variant="secondary" icon="shield-check" :heading="__('Aucune demande en attente.')" />
+                                    @endforelse
+                                </div>
+                                @if ($privacyRequestId)
+                                    <div class="mt-3 space-y-3 rounded-xl border border-emerald-500/25 bg-[#f8fbf9] p-4 dark:bg-[#08120f]">
+                                        <x-listbox-select wire:model="privacyStatus" :label="__('Décision')" :options="$privacyResolutionOptions" />
+                                        <flux:button
+                                            type="button"
+                                            x-data
+                                            @click="$dispatch('gaudev-confirm', {
+                                                componentId: $el.closest('[wire\\:id]')?.getAttribute('wire:id'),
+                                                method: 'resolvePrivacyRequest',
+                                                kicker: @js(__('Traitement RGPD')),
+                                                title: @js(__('Confirmer cette décision ?')),
+                                                message: @js(__('Confirmer le traitement de cette demande ?')),
+                                                confirmLabel: @js(__('Confirmer')),
+                                                variant: 'primary',
+                                                icon: 'shield-check',
+                                            })"
+                                            variant="primary"
+                                            size="sm"
+                                        >
+                                            {{ __('Confirmer') }}
+                                        </flux:button>
+                                    </div>
+                                @endif
+                        </div>
+                    </section>
                 @endif
             </div>
         </div>
+
+        <section class="min-w-0 rounded-2xl border border-[#d7e4dd] bg-white p-5 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
+            <div class="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <p class="font-mono text-xs uppercase tracking-[.14em] text-emerald-700 dark:text-emerald-300">{{ __('Communauté Campus') }}</p>
+                    <h2 class="mt-1 text-xl font-bold">{{ __('Groupes Campus') }}</h2>
+                    <p class="mt-1 max-w-2xl text-sm leading-6 text-[#566b62] dark:text-[#a4b9b1]">{{ __('Créez et mettez à jour les groupes, leurs images et leurs prochaines rencontres.') }}</p>
+                </div>
+                <flux:badge color="emerald" icon="user-group">{{ $groups->count() }} {{ __('groupes') }}</flux:badge>
+            </div>
+            <div class="mt-5 grid min-w-0 gap-6 xl:grid-cols-[minmax(18rem,.72fr)_minmax(0,1.28fr)]">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h3 class="font-semibold">{{ __('Créer et modifier les groupes') }}</h3>
+                        @if ($editingGroupId)
+                            <flux:button type="button" variant="ghost" size="sm" icon="plus" wire:click="startNewGroup">{{ __('Nouveau groupe') }}</flux:button>
+                        @endif
+                    </div>
+                    @php($editingGroup = $groups->firstWhere('id', $editingGroupId))
+                    <form wire:submit="saveGroup" novalidate class="mt-3 space-y-3 rounded-xl border border-[#d7e4dd] bg-[#f8fbf9] p-4 dark:border-white/10 dark:bg-[#08120f]">
+                        <p class="text-sm font-semibold">{{ $editingGroupId ? __('Modifier le groupe') : __('Créer un groupe') }}</p>
+                        <flux:field>
+                            <flux:label>{{ __('Nom du groupe') }}</flux:label>
+                            <flux:input wire:model="groupName" required maxlength="140" :placeholder="__('Ex. Communauté Laravel')" />
+                            <flux:error name="groupName" />
+                        </flux:field>
+                        <flux:field>
+                            <flux:label>{{ __('Description') }}</flux:label>
+                            <flux:textarea wire:model="groupDescription" rows="2" :placeholder="__('Description')" />
+                            <flux:error name="groupDescription" />
+                        </flux:field>
+                        <flux:field>
+                            <flux:label>{{ __('Prochaine rencontre (facultatif)') }}</flux:label>
+                            <flux:input type="datetime-local" wire:model="groupStartsAt" />
+                            <flux:error name="groupStartsAt" />
+                        </flux:field>
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <div class="min-w-0 space-y-2">
+                                <flux:label>{{ __('Avatar du groupe') }}</flux:label>
+                                <label class="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 border border-dashed border-[#b8cec2] bg-white px-3 py-4 text-center text-xs text-[#566b62] transition hover:border-emerald-500 dark:border-white/15 dark:bg-[#0c1815] dark:text-[#a4b9b1]">
+                                    <flux:icon.camera class="size-5 text-emerald-700 dark:text-emerald-300" />
+                                    <span>{{ __('Choisir une image carrée') }}</span>
+                                    <input type="file" wire:model="groupAvatar" accept="image/jpeg,image/png,image/webp" class="sr-only" />
+                                </label>
+                                <flux:error name="groupAvatar" />
+                                @if ($groupAvatar)
+                                    <img src="{{ $groupAvatar->temporaryUrl() }}" alt="{{ __('Aperçu de l’avatar') }}" class="size-16 object-cover" />
+                                @elseif ($editingGroup?->avatarUrl() && ! $clearGroupAvatar)
+                                    <div class="flex items-center gap-2"><img src="{{ $editingGroup->avatarUrl() }}" alt="{{ __('Avatar actuel du groupe') }}" class="size-16 object-cover" /><flux:button type="button" variant="ghost" size="sm" wire:click="removeGroupAvatar">{{ __('Retirer') }}</flux:button></div>
+                                @elseif ($clearGroupAvatar)
+                                    <flux:button type="button" variant="ghost" size="sm" wire:click="$set('clearGroupAvatar', false)">{{ __('Conserver l’avatar actuel') }}</flux:button>
+                                @endif
+                            </div>
+                            <div class="min-w-0 space-y-2">
+                                <flux:label>{{ __('Image de couverture') }}</flux:label>
+                                <label class="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 border border-dashed border-[#b8cec2] bg-white px-3 py-4 text-center text-xs text-[#566b62] transition hover:border-emerald-500 dark:border-white/15 dark:bg-[#0c1815] dark:text-[#a4b9b1]">
+                                    <flux:icon.photo class="size-5 text-emerald-700 dark:text-emerald-300" />
+                                    <span>{{ __('Choisir une image de couverture') }}</span>
+                                    <input type="file" wire:model="groupCover" accept="image/jpeg,image/png,image/webp" class="sr-only" />
+                                </label>
+                                <flux:error name="groupCover" />
+                                @if ($groupCover)
+                                    <img src="{{ $groupCover->temporaryUrl() }}" alt="{{ __('Aperçu de la couverture') }}" class="h-16 w-full object-cover" />
+                                @elseif ($editingGroup?->coverUrl() && ! $clearGroupCover)
+                                    <div class="space-y-2"><img src="{{ $editingGroup->coverUrl() }}" alt="{{ __('Couverture actuelle du groupe') }}" class="h-16 w-full object-cover" /><flux:button type="button" variant="ghost" size="sm" wire:click="removeGroupCover">{{ __('Retirer') }}</flux:button></div>
+                                @elseif ($clearGroupCover)
+                                    <flux:button type="button" variant="ghost" size="sm" wire:click="$set('clearGroupCover', false)">{{ __('Conserver la couverture actuelle') }}</flux:button>
+                                @endif
+                            </div>
+                        </div>
+                        <flux:checkbox wire:model="groupIsActive" :label="__('Groupe ouvert aux inscriptions')" />
+                        <flux:error name="groupIsActive" />
+                        <div class="flex flex-wrap gap-2">
+                            <flux:button type="submit" variant="primary" icon="check" size="sm" wire:loading.attr="disabled" wire:target="saveGroup,groupAvatar,groupCover">
+                                <span wire:loading.remove wire:target="saveGroup">{{ $editingGroupId ? __('Enregistrer les modifications') : __('Créer le groupe') }}</span>
+                                <span wire:loading wire:target="saveGroup">{{ __('Enregistrement…') }}</span>
+                            </flux:button>
+                            @if ($editingGroupId)
+                                <flux:button type="button" variant="ghost" size="sm" wire:click="startNewGroup">{{ __('Annuler') }}</flux:button>
+                            @endif
+                        </div>
+                    </form>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="font-semibold">{{ __('Groupes existants') }}</h3>
+                    <div class="mt-3 grid min-w-0 gap-4 sm:grid-cols-2">
+                        @forelse ($groups as $group)
+                            <article wire:key="trainer-campus-group-{{ $group->id }}" class="min-w-0 overflow-hidden border border-[#d7e4dd] bg-white dark:border-white/10 dark:bg-[#0c1815]">
+                                @if ($group->coverUrl())
+                                    <img src="{{ $group->coverUrl() }}" alt="{{ __('Couverture du groupe :name', ['name' => $group->name]) }}" class="h-24 w-full object-cover" />
+                                @else
+                                    <div class="h-24 bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-500 dark:from-emerald-950 dark:via-emerald-800 dark:to-teal-900"></div>
+                                @endif
+                                <div class="p-3.5">
+                                    <div class="-mt-10 flex items-end justify-between gap-3">
+                                        @if ($group->avatarUrl())
+                                            <img src="{{ $group->avatarUrl() }}" alt="{{ __('Avatar du groupe :name', ['name' => $group->name]) }}" class="size-14 border-2 border-white object-cover dark:border-[#0c1815]" />
+                                        @else
+                                            <span class="grid size-14 place-items-center border-2 border-white bg-emerald-100 text-lg font-bold text-emerald-800 dark:border-[#0c1815] dark:bg-emerald-950 dark:text-emerald-200">{{ mb_strtoupper(mb_substr($group->name, 0, 1)) }}</span>
+                                        @endif
+                                        <div class="flex flex-wrap items-center justify-end gap-2">
+                                            <flux:badge size="sm" :color="$group->is_active ? 'emerald' : 'zinc'">{{ $group->is_active ? __('Ouvert') : __('Fermé') }}</flux:badge>
+                                            <flux:badge size="sm" color="emerald">{{ $group->members_count }} {{ __('membres') }}</flux:badge>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3 flex items-start justify-between gap-2">
+                                        <h4 class="min-w-0 break-words font-semibold">{{ $group->name }}</h4>
+                                        <flux:button type="button" wire:click="editGroup('{{ $group->id }}')" variant="ghost" size="sm" icon="pencil-square" aria-label="{{ __('Modifier :name', ['name' => $group->name]) }}">{{ __('Modifier') }}</flux:button>
+                                    </div>
+                                    @if ($group->description)
+                                        <p class="mt-1 line-clamp-3 text-sm leading-5 text-[#566b62] dark:text-[#a4b9b1]">{{ $group->description }}</p>
+                                    @endif
+                                    @if ($group->starts_at)
+                                        <p class="mt-2 flex items-center gap-1.5 text-xs text-[#64776f] dark:text-[#91a89f]"><flux:icon.calendar-days class="size-3.5" />{{ $group->starts_at->translatedFormat('d F Y · H:i') }}</p>
+                                    @endif
+                                </div>
+                            </article>
+                        @empty
+                            <flux:callout variant="secondary" icon="user-group" :heading="__('Aucun groupe Campus pour le moment.')">
+                                <flux:callout.text>{{ __('Créez un groupe pour le faire apparaître dans l’espace apprenant.') }}</flux:callout.text>
+                            </flux:callout>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+        </section>
     </div>
 </flux:main>

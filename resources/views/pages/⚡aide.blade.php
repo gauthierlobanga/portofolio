@@ -66,24 +66,18 @@ new #[Layout('layouts::main')] class extends Component
                     {{ __('Consultez nos guides et les réponses aux questions fréquentes, ou contactez notre équipe si vous avez besoin d’aide.') }}
                 </p>
 
-                <form action="{{ route('faq') }}" method="GET" role="search" class="mt-8 flex max-w-2xl items-center gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-2 shadow-sm dark:border-[#23332c] dark:bg-[#0c1712]">
+                <form action="{{ route('faq') }}" method="GET" role="search" class="mt-6 flex max-w-lg items-center gap-2 rounded-xs border border-emerald-950/12 bg-white p-1 transition focus-within:border-emerald-600/60 focus-within:ring-1 focus-within:ring-emerald-600/20 dark:border-white/12 dark:bg-[#0c1712] dark:focus-within:border-emerald-400/55 dark:focus-within:ring-emerald-400/20">
                     <label for="help-search" class="sr-only">{{ __('Rechercher dans le centre d’aide') }}</label>
-                    <svg aria-hidden="true" class="ml-3 size-5 shrink-0 text-zinc-400 dark:text-[#8ea39a]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-4-4"/></svg>
-                    <input id="help-search" name="q" type="search" placeholder="{{ __('Rechercher une question ou un sujet…') }}" class="h-12 min-w-0 flex-1 bg-transparent text-sm text-zinc-900 outline-none placeholder:text-zinc-400 dark:text-white dark:placeholder:text-[#73867e] sm:text-base">
-                    <button type="submit" class="shrink-0 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500">{{ __('Rechercher') }}</button>
+                    <flux:icon.magnifying-glass aria-hidden="true" class="ml-2.5 size-4 shrink-0 text-zinc-400 dark:text-[#8ea39a]" />
+                    <input id="help-search" name="q" type="search" placeholder="{{ __('Rechercher une question ou un sujet…') }}" class="!h-8.5 !min-h-0 min-w-0 flex-1 !border-0 !bg-transparent !px-1.5 !py-0 text-sm text-zinc-900 !shadow-none !ring-0 outline-none placeholder:text-zinc-400 focus:!border-0 focus:!outline-none focus:!ring-0 dark:text-white dark:placeholder:text-[#73867e]">
+                    <button type="submit" class="h-8 !min-h-0 shrink-0 rounded-xs bg-emerald-600 px-3.5 text-xs font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400">{{ __('Rechercher') }}</button>
                 </form>
-                <p class="mt-3 text-xs text-zinc-500 dark:text-[#71877d]">{{ $this->faqCount }} {{ __($this->faqCount === 1 ? 'réponse disponible' : 'réponses disponibles') }} {{ __('dans la FAQ') }}</p>
+                <p class="mt-2.5 text-xs text-zinc-500 dark:text-[#71877d]">{{ $this->faqCount }} {{ __($this->faqCount === 1 ? 'réponse disponible' : 'réponses disponibles') }} {{ __('dans la FAQ') }}</p>
             </div>
         </div>
     </section>
 
-    <nav aria-label="{{ __('Pages d’aide') }}" class="border-b border-zinc-200 dark:border-[#1d2a25]">
-        <div class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-5 sm:px-8 lg:px-12">
-            @foreach ([['help.center', 'Centre d’aide'], ['faq', 'FAQ'], ['support', 'Support'], ['community', 'Communauté']] as [$routeName, $label])
-                <a href="{{ route($routeName) }}" wire:navigate @if ($routeName === 'help.center') aria-current="page" @endif class="shrink-0 border-b-2 px-4 py-4 text-sm font-semibold transition {{ $routeName === 'help.center' ? 'border-emerald-500 text-zinc-950 dark:text-white' : 'border-transparent text-zinc-500 hover:text-emerald-700 dark:text-[#8ea39a] dark:hover:text-emerald-300' }}">{{ $label }}</a>
-            @endforeach
-        </div>
-    </nav>
+    <x-help-tabs active="help.center" />
 
     <main class="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
         <section aria-labelledby="help-topics-title">

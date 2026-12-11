@@ -5,7 +5,7 @@
 @source '../../../../vendor/livewire/flux/stubs/resources/views/flux/**/*.blade.php';
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
-@source '../../../../resources/views/components/phone-input.blade.php';
+@source '../../../../resources/views/components/**/*.blade.php';
 
 @theme {
     --font-sans: "Albert Sans", ui-sans-serif, system-ui, sans-serif;

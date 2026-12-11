@@ -304,16 +304,17 @@ new #[Layout('layouts::main')] class extends Component
             </div>
 
             <form wire:submit="updateCareerProfile" class="mt-5 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                <flux:field>
-                    <flux:label>{{ __('Objectif de carrière') }}</flux:label>
-                    <flux:select wire:model="careerGoal">
-                        <option value="full_stack">{{ __('Développeur Full-Stack') }}</option>
-                        <option value="backend">{{ __('Architecte Backend & API') }}</option>
-                        <option value="frontend">{{ __('Spécialiste Frontend UI') }}</option>
-                        <option value="freelance">{{ __('Freelance & Produit') }}</option>
-                        <option value="devops">{{ __('Tests, CI/CD & DevOps') }}</option>
-                    </flux:select>
-                </flux:field>
+                <x-listbox-select
+                    wire:model="careerGoal"
+                    :label="__('Objectif de carrière')"
+                    :options="[
+                        'full_stack' => __('Développeur Full-Stack'),
+                        'backend' => __('Architecte Backend & API'),
+                        'frontend' => __('Spécialiste Frontend UI'),
+                        'freelance' => __('Freelance & Produit'),
+                        'devops' => __('Tests, CI/CD & DevOps'),
+                    ]"
+                />
                 <flux:field>
                     <flux:label>{{ __('Domaine ou priorité (optionnel)') }}</flux:label>
                     <flux:input wire:model="careerFocus" placeholder="{{ __('Ex: Fintech RDC, SaaS B2B...') }}" />

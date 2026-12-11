@@ -6,6 +6,7 @@ use App\Models\Announcement;
 use App\Models\Assessment;
 use App\Models\AssessmentOption;
 use App\Models\AssessmentQuestion;
+use App\Models\CampusProject;
 use App\Models\Formation;
 use App\Models\FormationCertificate;
 use App\Models\FormationModule;
@@ -396,14 +397,22 @@ it('renders certificate suite templates, transcript annex, and public verificati
         'is_active' => true,
     ]);
 
-    $exam = Assessment::query()->create([
+    $moduleAssessment = Assessment::query()->create([
         'formation_id' => $formation->getKey(),
         'formation_module_id' => $module->getKey(),
-        'title' => 'Examen Final Laravel',
-        'type' => 'final_exam',
+        'title' => 'Quiz Eloquent',
+        'type' => 'quiz',
         'passing_score' => 70,
         'is_active' => true,
-        'is_mandatory' => true,
+    ]);
+
+    $exam = Assessment::query()->create([
+        'formation_id' => $formation->getKey(),
+        'formation_module_id' => null,
+        'title' => 'Examen Final Laravel',
+        'type' => 'exam',
+        'passing_score' => 70,
+        'is_active' => true,
     ]);
 
     $registration = FormationRegistration::query()->create([
@@ -419,6 +428,15 @@ it('renders certificate suite templates, transcript annex, and public verificati
         'formation_module_id' => $module->getKey(),
         'status' => 'completed',
         'completed_at' => now()->subDay(),
+    ]);
+
+    UserAssessmentAttempt::query()->create([
+        'user_id' => $learner->getKey(),
+        'assessment_id' => $moduleAssessment->getKey(),
+        'status' => 'graded',
+        'score' => 88,
+        'passed' => true,
+        'completed_at' => now(),
     ]);
 
     UserAssessmentAttempt::query()->create([
@@ -446,7 +464,7 @@ it('renders certificate suite templates, transcript annex, and public verificati
 
     get(route('certificates.verify', ['code' => $certificate->certificate_number]))
         ->assertOk()
-        ->assertSee('Certificat authentique et valide')
+        ->assertSee('Cette attestation est valide')
         ->assertSee('Clarisse Mbongo')
         ->assertSee($certificate->certificate_number);
 
@@ -539,4 +557,91 @@ it('opens a requested checkout without keeping its launch parameters in the refr
         ->assertSet('couponCode', 'RWD-MRRMDQ')
         ->assertSee('history.replaceState', false)
         ->assertSee('searchParams.delete', false);
+});
+
+it('renders campus Flux cards, listbox trainer picker, icon tabs, and work-with-us Flux controls', function (): void {
+    $learner = User::query()->findOrFail(User::factory()->create([
+        'email_verified_at' => now(),
+        'campus_status' => 'verified',
+        'campus_verified_at' => now(),
+        'campus_university' => 'Université GauDev',
+        'campus_consent_at' => now(),
+    ])->getKey());
+
+    $trainer = User::query()->findOrFail(User::factory()->create([
+        'name' => 'Gauthier Lobanga',
+        'is_active' => true,
+        'email_verified_at' => now(),
+        'professional_title' => 'Software Engineer',
+    ])->getKey());
+    $trainer->assignRole([
+        Role::findOrCreate('formateur', 'web'),
+        Role::findOrCreate('trainer', 'web'),
+    ]);
+
+    CampusProject::factory()->create([
+        'user_id' => $learner->getKey(),
+        'title' => 'Plateforme IA Campus',
+    ]);
+
+    $competition = Announcement::query()->create([
+        'created_by' => $trainer->getKey(),
+        'title' => 'Défi Laravel Architecture',
+        'message' => 'Défi ouvert',
+        'event_type' => 'competition',
+        'competition_format' => 'code_challenge',
+        'event_starts_at' => now()->addDay(),
+        'event_ends_at' => now()->addDays(5),
+        'is_active' => true,
+        'target_audience' => 'all',
+        'type' => 'info',
+    ]);
+
+    actingAs($learner)
+        ->get(route('dashboard.campus'))
+        ->assertOk()
+        ->assertSee('Accueil')
+        ->assertSee('Suivi TFC')
+        ->assertSee('Soutien et rendez-vous')
+        ->assertSee('Groupes')
+        ->assertSee('Confidentialité')
+        ->assertSee('Plateforme IA Campus')
+        ->assertSee('data-flux-checkbox-group-cards', false);
+
+    Livewire::actingAs($learner)
+        ->test('pages::campus')
+        ->call('setTab', 'meetings')
+        ->assertSee('Demander un rendez-vous')
+        ->assertSee('data-flux-radio-group-cards', false)
+        ->assertSee('Gauthier Lobanga')
+        ->call('setTab', 'privacy')
+        ->assertSee('Préférences de confidentialité Campus')
+        ->assertSee('data-flux-checkbox-group-cards', false);
+
+    actingAs($trainer)
+        ->get('/trainer/competitions')
+        ->assertOk()
+        ->assertSee('Défi Laravel Architecture')
+        ->assertSee('Gestion des concours');
+
+    actingAs($trainer)
+        ->get(route('trainer.competitions.corrections', $competition))
+        ->assertOk()
+        ->assertSee('Corrections du jury')
+        ->assertSee('Progression globale du jury');
+
+    actingAs($trainer)
+        ->get('/trainer/campus')
+        ->assertOk()
+        ->assertSee('Espace Campus')
+        ->assertSee('À vérifier');
+
+    get(route('concours.index'))
+        ->assertOk()
+        ->assertSee('Tous les formats');
+
+    get(route('work-with-us'))
+        ->assertOk()
+        ->assertSee('data-flux-radio-group-cards', false)
+        ->assertSee('data-flux-checkbox-group-cards', false);
 });

@@ -1,3 +1,2441 @@
+Aujourd'hui, les plateformes modernes d'apprentissage ne se limitent plus à proposer des vidéos, des cours PDF et des quiz. Elles évoluent vers de véritables écosystèmes numériques de formation, de suivi pédagogique, de vie estudiantine, de certification et d'insertion professionnelle.
+
+Ce que tu décris est particulièrement intéressant : une plateforme qui regroupe une académie de formation, un espace campus, un système de supervision des formateurs et un portail de concours professionnels.
+
+Je te propose d'explorer plusieurs modèles existants, puis de voir comment concevoir une plateforme beaucoup plus complète.
+
+1. Les plateformes modernes à étudier
+Voici quelques références intéressantes, notamment pour leurs approches pédagogiques et professionnelles.
+1. Moodle
+Gestion pédagogique
+
+- Gestion des cours et des classes.
+- Suivi des apprenants et des formateurs.
+- Devoirs, examens, quiz et notes.
+- Rapports de progression et certificats.
+Site : Moodle
+
+2. Open edX
+Formation à grande échelle
+
+- Parcours de formation structurés.
+- Cours interactifs.
+- Examens et évaluations.
+- Suivi des performances.
+- Certifications et programmes spécialisés.
+Site : Open edX
+
+3. 360Learning
+Suivi des formateurs
+
+- Les experts peuvent créer leurs formations.
+- Collaboration entre formateurs.
+- Suivi des apprenants.
+- Évaluation de l'efficacité pédagogique.
+- Tableaux de bord de formation.
+Site : 360Learning
+
+4. Coursera
+Certification professionnelle
+
+- Formations professionnelles.
+- Parcours spécialisés.
+- Évaluations.
+- Certifications.
+- Développement des compétences recherchées sur le marché du travail.
+Site : Coursera
+
+5. Kadea Academy
+Référence en RDC
+
+- Bootcamps professionnels.
+- Formation en développement web et marketing digital.
+- Parcours orientés vers l'emploi.
+- Programmes pour professionnels et entreprises.
+Site : Kadea Academy
+kadea.academy
+
+6. SciAut Academy
+Formation et suivi
+
+- Création et vente de formations.
+- Sessions en direct.
+- Suivi des groupes d'apprenants.
+- Paiements Mobile Money.
+- Certificats vérifiables et accès hors ligne.
+Site : SciAut Academy
+Plateforme de formation en ligne
+Il existe également des initiatives africaines intéressantes comme Etudesk, qui rapproche apprentissage, compétences et opportunités professionnelles. etudesk.com
+
+1. Les quatre grands espaces de la plateforme que tu envisages
+Je recommande de ne pas concevoir une simple plateforme LMS. Il faut envisager quatre grands environnements interconnectés.
+A. Académie de formation
+Learning
+dribbble.com
+Cet espace accueille les formations et les parcours pédagogiques.
+
+- Catalogue des formations gratuites et payantes.
+- Formations vidéo, PDF, EPUB et cours interactifs.
+- Classes virtuelles avec visioconférence.
+- Travaux pratiques et projets réels.
+- Examens, devoirs et évaluations.
+- Attestations et certificats.
+- Parcours par niveau : débutant, intermédiaire et avancé.
+B. Espace Campus
+Student Life
+lingk.io
+C'est un environnement numérique réservé à la vie des apprenants.
+- Tableau de bord étudiant.
+- Inscription aux formations et aux promotions.
+- Emploi du temps et calendrier académique.
+- Gestion des présences.
+- Notes, bulletins et résultats.
+- Bibliothèque numérique.
+- Messagerie entre étudiants et formateurs.
+- Forums, groupes et communautés.
+- Annonces et communiqués.
+- Demandes administratives et réclamations.
+- Paiement des frais de formation.
+- Carte étudiant numérique avec QR code.
+Une fonctionnalité intéressante : chaque apprenant possède un dossier académique numérique qui conserve son parcours, ses résultats, ses projets et ses certifications.
+C. Espace Formateurs
+Trainer Management
+dribbble.com
+Cet espace permet de superviser les activités et les performances des formateurs.
+- Profil professionnel du formateur.
+- Gestion des formations attribuées.
+- Création et publication des cours.
+- Gestion des classes et groupes.
+- Planification des séances.
+- Enregistrement des présences.
+- Suivi des devoirs et corrections.
+- Évaluation des apprenants.
+- Suivi du taux de réussite.
+- Évaluation des formateurs par les apprenants.
+- Rapports d'activité périodiques.
+- Suivi des heures de prestation et rémunérations.
+Supervision pédagogique : la direction peut savoir si un formateur respecte son programme, termine ses modules, organise ses séances et corrige les évaluations dans les délais.
+D. Espace Concours professionnels
+Competition
+statepress.com
+C'est une dimension particulièrement intéressante qui permet de transformer les compétences acquises en résultats concrets.
+- Concours informatique et programmation.
+- Concours de comptabilité et gestion.
+- Concours de marketing digital.
+- Concours de graphisme et design.
+- Concours de langues.
+- Concours de rédaction scientifique.
+- Challenges entrepreneuriaux.
+- Hackathons et compétitions interuniversitaires.
+- Olympiades professionnelles.
+- Examens de qualification.
+Les participants peuvent travailler individuellement ou en équipe, soumettre des projets et être évalués par un jury.
+
+3. Comment organiser les concours professionnels ?
+Je recommande de créer un véritable moteur de compétitions, indépendant du système classique d'examens.
+16
+Voici un exemple de fonctionnement :
+1. Publication : l'administration publie un concours avec son règlement, ses conditions et ses récompenses.
+1. Inscription : les candidats s'inscrivent individuellement ou en équipe.
+1. Qualification : un test initial permet de sélectionner les candidats.
+1. Épreuve : les candidats réalisent les exercices dans un temps défini.
+1. Soumission : ils déposent leurs projets, documents, codes ou vidéos.
+1. Correction : les formateurs et les membres du jury évaluent les travaux.
+1. Classement : le système calcule les scores et établit le classement.
+1. Récompenses : les gagnants obtiennent des certificats, trophées, prix ou opportunités professionnelles.
+Exemple de concours dans ton académie
+Challenge Full-Stack Developer 2027
+Exemple
+gietbbsr.edu.in
+Discipline
+
+Développement Web
+Durée
+
+7 jours
+Participants
+
+Individuels ou équipes
+Évaluation
+
+100 points
+Critères de notation
+Critère Points
+Architecture et qualité du code 25
+Interface utilisateur 20
+Fonctionnalités 25
+Sécurité 15
+Présentation du projet 15
+Total 100
+Résultats : classement général, classement par établissement, badges et certificats de participation ou de distinction.
+4. Une fonctionnalité supplémentaire : le réseau professionnel
+Il serait dommage que les apprenants terminent leurs formations sans bénéficier d'opportunités professionnelles.
+
+Je recommande un cinquième espace : Carrière et Employabilité.
+itrackglobal.com
+Il pourrait comprendre :
+
+- CV numérique et portfolio.
+- Profil de compétences.
+- Certifications vérifiables par QR code.
+- Offres d'emploi et de stages.
+- Missions professionnelles.
+- Recrutement par les entreprises partenaires.
+- Publication de projets réalisés.
+- Mise en relation avec des recruteurs.
+- Programme de mentorat.
+- Recommandations de formations selon les compétences recherchées.
+Des modèles comme SYNEDUC rapprochent déjà centres de formation, certifications et recrutement, tandis que Gestu met en avant les badges vérifiables et les cohortes en direct. SYNEDUC+1
+
+1. Architecture fonctionnelle globale
+Voici comment je structurerais l'ensemble du système.
+PLATEFORME ÉDUCATIVE
+Portail central • Web • Mobile • API
+Académie
+
+Cours et formations
+Campus
+
+Vie estudiantine
+Formateurs
+
+Suivi pédagogique
+Concours
+
+Challenges et jurys
+Carrière
+
+Stages et emplois
+Bibliothèque
+
+Ressources numériques
+Noyau administratif et décisionnel
+
+Utilisateurs • Rôles • Paiements • Notifications • Statistiques • Rapports • Audit
+Infrastructure technique
+
+API • Base de données • Stockage sécurisé • Visioconférence • Moteur d'évaluation • Intelligence artificielle
+Les rôles utilisateurs
+Rôle Responsabilité
+Super Administrateur Contrôle global de la plateforme
+Direction académique Gestion des programmes et résultats
+Responsable pédagogique Supervision des formations
+Formateur Cours, classes et évaluations
+Assistant pédagogique Présences et suivi administratif
+Jury Évaluation des concours
+Étudiant Apprentissage et campus
+Entreprise partenaire Stages et recrutement
+Parent / Tuteur Suivi autorisé d'un apprenant mineur
+6. Technologies recommandées pour développer cette plateforme
+Si tu souhaites construire ton propre produit, je recommande une architecture modulaire plutôt qu'une application monolithique désorganisée.
+Couche Technologie
+Backend Laravel 13
+Interface React + Inertia.js
+Administration Filament 5
+Design Tailwind CSS 4
+Base de données PostgreSQL
+Permissions Spatie Permission
+Gestion des fichiers Spatie Media Library
+Temps réel Laravel Reverb
+Vidéoconférence Jitsi ou intégration WebRTC
+Notifications Email, SMS, WhatsApp
+Stockage S3 compatible
+Application mobile API Laravel + React Native
+Modules métier à prévoir
+
+- Identity : utilisateurs, profils, rôles et permissions.
+- Academy : formations, programmes, modules et leçons.
+- Campus : inscriptions, promotions, calendrier et vie estudiantine.
+- Trainers : formateurs, affectations et supervision.
+- Assessments : examens, devoirs, notes et résultats.
+- Competitions : concours, épreuves, jurys et classements.
+- Certificates : diplômes, attestations et badges.
+- Library : bibliothèque numérique.
+- Career : stages, emplois et recrutement.
+- Finance : inscriptions, frais, paiements et rémunérations.
+- Analytics : indicateurs et rapports décisionnels.
+
+7. Les tableaux de bord que je recommande
+Direction générale
+
+Vue globale, finances, performances et statistiques.
+Formateur
+
+Cours, classes, présences, devoirs et résultats.
+Étudiant
+
+Progression, emploi du temps, examens et certificats.
+Concours
+
+Participants, épreuves, jurys et classements.
+8. Mon orientation pour ton projet
+Je verrais une plateforme qui combine les meilleures idées de Moodle, Open edX, Coursera, 360Learning et les nouvelles plateformes africaines.
+
+Elle pourrait même devenir un écosystème éducatif destiné aux centres de formation, académies, universités, écoles professionnelles et entreprises en RDC et à l'international.
+
+Pour commencer, il faudrait déterminer précisément le positionnement du produit.
+Définissons le positionnement de la plateforme
+
+1. Quel type de plateforme souhaites-tu créer ?
+Académie professionnelle privée
+Campus universitaire numérique
+Écosystème hybride : académie + campus + concours + emploi
+Marketplace de formations avec plusieurs formateurs indépendants
+2. Qui pourra utiliser la plateforme ?
+Étudiants, professionnels, formateurs et entreprises
+Étudiants et apprenants uniquement
+Centres de formation et entreprises
+Formateurs indépendants et apprenants
+3. Quel mode de formation ?
+100 % en ligne
+Hybride : présentiel et en ligne
+En ligne, présentiel et cours hybrides selon les établissements
+4. Quel système de certification ?
+Certificats professionnels délivrés par la plateforme
+Certifications avec établissements partenaires agréés
+Les deux, avec vérification et traçabilité
+Valider mes choix et préparer le projet
+Mon conseil : privilégier l'écosystème hybride. Il permettra de dépasser le simple LMS et de construire une véritable institution numérique de formation et de développement des compétences.
+
+Prépare l'architecture fonctionnelle et technique complète de ma plateforme éducative moderne avec ces choix : positionnement = hybrid ; public = all ; mode = both ; certification = professional. Inclus l'espace campus, le suivi des formateurs, les concours professionnels, les entreprises et l'employabilité.
+Architecture complète — Plateforme éducative hybride et professionnelle
+Architecture cible proposée
+ Web + Mobile + Campus physique
+
+L'objectif est de concevoir un véritable écosystème éducatif numérique qui rapproche la formation, l'enseignement, la vie estudiantine, les formateurs, les entreprises et le marché de l'emploi.
+
+La plateforme ne sera pas simplement un LMS (Learning Management System). Elle devra fonctionner comme une institution éducative numérique multi-établissements, avec des espaces indépendants, des processus administratifs, un système pédagogique, des concours professionnels et un environnement d'employabilité.
+
+Je recommande de construire le projet avec une architecture modulaire, évolutive et sécurisée, en commençant par un monolithe modulaire Laravel plutôt que par des microservices prématurés.
+EDTECH ECOSYSTEM
+Digital Learning & Professional Campus
+Une plateforme • Plusieurs établissements • Plusieurs parcours • Un écosystème professionnel
+timesofindia.indiatimes.com
+01
+
+Academy
+
+Formation et apprentissage
+02
+
+Campus
+
+Vie académique et estudiantine
+03
+
+Trainer Center
+
+Gestion et supervision pédagogique
+04
+
+Competitions
+
+Concours et challenges professionnels
+05
+
+Career Center
+
+Stages, emplois et recrutement
+06
+
+Institution Management
+
+Administration et gouvernance
+
+1. Vision et positionnement du produit
+1.1. Positionnement
+La plateforme sera une solution hybride destinée à quatre grandes catégories d'utilisateurs :
+Public Besoin principal
+Étudiants et apprenants Apprendre, progresser et obtenir des certifications
+Formateurs et enseignants Enseigner, encadrer et suivre les apprenants
+Centres de formation et universités Administrer leurs activités académiques
+Entreprises et recruteurs Identifier, évaluer et recruter des compétences
+Elle devra permettre à un apprenant de suivre un cours en ligne, participer à un cours présentiel, passer un examen, participer à un concours, obtenir une certification professionnelle et finalement trouver un stage ou un emploi.
+1.2. Les principes fondamentaux
+
+- Multi-établissements : plusieurs académies, centres et universités.
+- Multiformateurs : plusieurs enseignants et experts.
+- Multiformations : formations gratuites, payantes et financées par des partenaires.
+- Multimodalité : présentiel, distanciel et hybride.
+- Multi-publics : étudiants, professionnels, salariés et demandeurs d'emploi.
+- Évaluation continue : suivi de la progression et des compétences.
+- Certification professionnelle : attestations vérifiables.
+- Employabilité : connexion directe entre compétences et opportunités professionnelles.
+1.3. Modèle organisationnel
+Je propose trois niveaux d'organisation :
+
+1. Plateforme centrale : contrôle global, gestion des établissements, règles générales et statistiques consolidées.
+2. Établissements : universités, académies, centres de formation et organismes partenaires.
+3. Unités pédagogiques : facultés, départements, filières, promotions, classes et groupes.
+Une entreprise partenaire pourra également posséder son propre espace sans devenir un établissement académique.
+4. Architecture fonctionnelle globale
+Voici la décomposition fonctionnelle de la solution.
+PORTAIL CENTRAL
+
+Site public • Catalogue • Inscription • Authentification • Orientation
+ACADEMY
+
+Formations, cours, parcours
+CAMPUS
+
+Scolarité, classes, présences
+TRAINERS
+
+Enseignement, suivi, qualité
+COMPETITIONS
+
+Concours, jurys, classements
+CAREER
+
+Stages, emplois, recrutement
+LIBRARY
+
+Documents et ressources
+FINANCE
+
+Inscriptions et paiements
+ANALYTICS
+
+Indicateurs et rapports
+CORE PLATFORM
+
+Identity • Permissions • Workflow • Notifications • Audit • API
+INFRASTRUCTURE
+
+PostgreSQL • Redis • Queue • Object Storage • Search • Monitoring
+Les huit grands modules sont indépendants fonctionnellement, mais partagent une identité, des données de référence et des mécanismes de sécurité communs.
+3. Architecture fonctionnelle détaillée
+MODULE 01 — Academy : centre de formation
+Learning Management System
+thefrontkit.com
+Ce module gère l'ensemble du processus de formation.
+A. Catalogue des formations
+Chaque formation devra comporter :
+
+- Intitulé et description.
+- Domaine professionnel.
+- Objectifs pédagogiques.
+- Prérequis.
+- Niveau : débutant, intermédiaire, avancé, expert.
+- Durée totale.
+- Volume horaire théorique et pratique.
+- Formateur responsable.
+- Prix ou gratuité.
+- Mode : en ligne, présentiel ou hybride.
+- Conditions d'obtention du certificat.
+- Programme détaillé.
+Exemples de domaines :
+Domaine Exemples de formations
+Informatique Laravel, React, cybersécurité
+Gestion Comptabilité, finance, audit
+Entrepreneuriat Business plan, gestion d'entreprise
+Marketing Marketing digital, SEO
+Sciences Recherche scientifique, statistiques
+Langues Anglais professionnel, français
+Design UI/UX, graphisme
+Administration Secrétariat, bureautique
+B. Organisation pédagogique
+La structure devra être hiérarchisée :
+Formation
+ ├── Programme
+ │    ├── Module 1
+ │    │    ├── Leçon 1
+ │    │    ├── Leçon 2
+ │    │    ├── Ressources
+ │    │    └── Quiz
+ │    ├── Module 2
+ │    └── Module 3
+ ├── Travaux pratiques
+ ├── Projets
+ ├── Examens
+ └── Certification
+Chaque leçon peut contenir :
+- Vidéos pédagogiques.
+- Documents PDF.
+- Livres EPUB.
+- Présentations.
+- Audios.
+- Exercices interactifs.
+- Code source et fichiers pratiques.
+- Liens externes.
+- Questions de compréhension.
+C. Parcours d'apprentissage
+Il faut introduire un système de parcours personnalisés.
+
+Exemple :
+Parcours : Développeur Full-Stack Laravel
+
+1. Fondamentaux du Web
+   Prérequis validés
+   HTML, CSS, JavaScript, HTTP
+2. PHP et programmation orientée objet
+
+   Syntaxe, POO, Composer
+3. Laravel et architecture backend
+
+   MVC, Eloquent, API, sécurité
+4. React et développement frontend
+
+   Composants, hooks, Inertia
+5. Projet professionnel
+
+   Création d'une application complète
+6. Examen final et certification
+
+   Évaluation théorique et pratique
+Le moteur de progression doit enregistrer les leçons consultées, les activités terminées, les résultats et les compétences acquises.
+D. Évaluation
+Prévoir plusieurs mécanismes :
+
+- Quiz à choix multiples.
+- Questions ouvertes.
+- Examens chronométrés.
+- Exercices pratiques.
+- Travaux individuels.
+- Travaux en groupe.
+- Projets de fin de formation.
+- Évaluation par les pairs.
+- Correction manuelle par le formateur.
+Un moteur d'évaluation devra gérer les tentatives, les barèmes, les délais, les corrections, les recours et la publication des résultats.
+MODULE 02 — Campus : espace universitaire et estudiantin
+Digital Campus Management
+dribbble.com
+Ce module doit gérer la vie académique, aussi bien pour les formations courtes que pour les établissements d'enseignement.
+A. Gestion académique
+- Années académiques.
+- Semestres et trimestres.
+- Facultés et départements.
+- Filières et options.
+- Promotions.
+- Classes et groupes.
+- Inscriptions et réinscriptions.
+- Affectations des étudiants.
+- Gestion des unités d'enseignement.
+- Horaires et salles.
+- Calendriers académiques.
+B. Vie estudiantine
+Chaque étudiant disposera d'un espace personnel.
+Fonctionnalité Description
+Mon profil Identité et informations académiques
+Mon emploi du temps Cours en ligne et présentiels
+Mes présences Historique et taux de présence
+Mes notes Résultats par matière
+Mes examens Convocations et résultats
+Ma bibliothèque Livres et documents
+Mes paiements Frais et reçus
+Mes annonces Informations institutionnelles
+Mes demandes Attestations et réclamations
+Mes communautés Groupes et discussions
+C. Présences et ponctualité
+Il faut prévoir plusieurs modes de contrôle :
+- QR code temporaire.
+- Validation par le formateur.
+- Feuille de présence numérique.
+- Présence en visioconférence.
+- Pointage par borne dans les établissements.
+Les règles devront empêcher les validations multiples ou frauduleuses, avec une piste d'audit.
+D. Vie associative et communautaire
+C'est une fonctionnalité qui peut réellement différencier la plateforme.
+- Clubs scientifiques.
+- Clubs informatiques.
+- Associations étudiantes.
+- Communautés professionnelles.
+- Groupes de recherche.
+- Événements et conférences.
+- Séminaires et ateliers.
+- Forums de discussion.
+- Activités culturelles et sportives.
+E. Services administratifs numériques
+L'étudiant pourra demander :
+- Attestation de fréquentation.
+- Attestation de réussite.
+- Relevé de notes.
+- Carte étudiant.
+- Certificat de formation.
+- Lettre de recommandation.
+- Justificatif de paiement.
+Chaque demande aura un statut, un responsable et un historique.
+MODULE 03 — Trainer Center : gestion et supervision des formateurs
+Trainer Performance & Quality Management
+dribbble.com
+C'est l'un des modules les plus importants du projet.
+
+Il ne faut pas uniquement permettre aux formateurs de publier des cours. Il faut permettre à la direction de superviser réellement leur travail.
+A. Dossier professionnel du formateur
+Chaque formateur possède :
+
+- Profil professionnel.
+- Diplômes et qualifications déclarés.
+- Expériences professionnelles.
+- Domaines d'expertise.
+- Certifications.
+- CV.
+- Portfolio.
+- Documents justificatifs.
+- Contrats et statut de collaboration.
+- Disponibilités.
+- Historique des formations assurées.
+Les qualifications devront pouvoir être vérifiées avant validation du profil.
+B. Affectation des formations
+Le responsable pédagogique pourra :
+
+1. Sélectionner un formateur.
+2. Lui attribuer une formation.
+3. Définir ses modules.
+4. Lui affecter une promotion.
+5. Fixer les objectifs pédagogiques.
+6. Définir les heures de prestation.
+7. Planifier les séances.
+8. Suivre l'exécution du programme.
+C. Suivi automatique des activités
+Le système devra collecter des indicateurs objectifs.
+Indicateur Mesure
+Modules réalisés Modules terminés / prévus
+Séances effectuées Séances réalisées / planifiées
+Ponctualité Respect des horaires
+Assiduité Présence et activité pédagogique
+Corrections Devoirs corrigés dans les délais
+Évaluations Examens publiés et corrigés
+Progression Avancement du programme
+Satisfaction Avis des apprenants
+Réussite Résultats des apprenants
+D. Évaluation des formateurs
+Je recommande une évaluation multidimensionnelle.
+Exemple de tableau de bord du responsable pédagogique
+92%
+Programme exécuté
+96%
+Séances réalisées
+88%
+Corrections à temps
+4,6/5
+Satisfaction moyenne
+Valeurs fictives illustrant les indicateurs.
+Il faudra également prévoir :
+
+- Autoévaluation des formateurs.
+- Évaluation par les apprenants.
+- Observation pédagogique.
+- Évaluation par le responsable.
+- Plan de développement professionnel.
+- Signalement des difficultés.
+- Rapports mensuels et trimestriels.
+Point important : un taux de réussite élevé ne doit pas être le seul critère de qualité. Les indicateurs doivent être contextualisés par le niveau initial des apprenants, la difficulté des formations et les conditions d'enseignement. Les évaluations individuelles doivent rester confidentielles.
+E. Gestion des rémunérations
+- Contrats de prestation.
+- Heures réalisées.
+- Tarifs horaires ou forfaitaires.
+- Primes.
+- Retenues.
+- Paiements.
+- Historique des prestations.
+MODULE 04 — Competitions : concours et compétitions professionnelles
+Professional Challenges & Olympiads
+centralasian.uz
+Ce module doit devenir une véritable plateforme de compétition intellectuelle et professionnelle.
+A. Catégories de concours
+- Informatique et programmation.
+- Cybersécurité défensive.
+- Intelligence artificielle.
+- Comptabilité et finance.
+- Marketing et communication.
+- Entrepreneuriat.
+- Design et créativité.
+- Recherche scientifique.
+- Langues.
+- Innovation technologique.
+- Administration et gestion.
+B. Types de compétitions
+Type Fonctionnement
+QCM Questions chronométrées
+Challenge pratique Réalisation d'un exercice
+Hackathon Projet collectif
+Olympiade Plusieurs épreuves successives
+Concours de projets Dépôt et soutenance
+Étude de cas Résolution d'un problème réel
+Concours interuniversitaire Établissements en compétition
+C. Processus complet
+
+1. Publication du concours
+
+   Règlement, calendrier, conditions et récompenses.
+2. Inscription des candidats
+
+   Vérification des profils et des conditions d'admission.
+3. Qualification
+
+   Tests préliminaires et sélection.
+4. Déroulement des épreuves
+
+   Épreuves en ligne ou présentielles.
+5. Soumission des travaux
+
+   Documents, projets, vidéos et fichiers.
+6. Évaluation du jury
+
+   Grilles de notation, commentaires et délibérations.
+7. Publication des résultats
+
+   Classements et résultats officiels.
+8. Récompenses
+
+   Certificats, trophées, prix et opportunités professionnelles.
+D. Gestion du jury
+
+- Création des jurys.
+- Affectation des évaluateurs.
+- Déclaration des conflits d'intérêts.
+- Grilles de notation.
+- Évaluation indépendante.
+- Délibération.
+- Validation des résultats.
+- Gestion des réclamations.
+- Archivage des décisions.
+E. Classements
+- Classement individuel.
+- Classement par équipe.
+- Classement par établissement.
+- Classement par domaine.
+- Classement national ou international.
+- Historique des distinctions.
+Il faut distinguer les concours officiels des challenges d'entraînement. Les règles, les épreuves et les conditions de surveillance ne seront pas forcément les mêmes.
+MODULE 05 — Career Center : entreprises et employabilité
+Professional Integration
+dribbble.com
+Ce module constitue le pont entre la formation et l'emploi.
+A. Espace entreprises
+Chaque entreprise disposera d'un compte professionnel vérifié.
+
+Fonctionnalités :
+
+- Profil de l'entreprise.
+- Présentation des activités.
+- Secteurs d'activité.
+- Gestion des recruteurs.
+- Publication d'offres.
+- Recherche de candidats.
+- Gestion des candidatures.
+- Gestion des stages.
+- Organisation de tests techniques.
+- Planification d'entretiens.
+- Suivi des recrutements.
+B. Espace candidat
+Chaque apprenant disposera d'un portfolio professionnel.
+
+Il contiendra :
+
+- CV numérique.
+- Compétences techniques.
+- Compétences transversales.
+- Formations suivies.
+- Certifications obtenues.
+- Projets réalisés.
+- Expériences professionnelles.
+- Résultats des concours.
+- Références professionnelles.
+- Liens GitHub, LinkedIn et portfolio externe.
+C. Moteur de compétences
+Il faut développer un référentiel de compétences indépendant du catalogue de formations.
+
+Exemple :
+Compétence : Développement Web
+ ├── Frontend
+ │    ├── HTML
+ │    ├── CSS
+ │    └── React
+ ├── Backend
+ │    ├── PHP
+ │    ├── Laravel
+ │    └── API REST
+ ├── Database
+ │    ├── PostgreSQL
+ │    └── MySQL
+ └── Professional Skills
+      ├── Communication
+      ├── Travail en équipe
+      └── Gestion de projet
+Chaque compétence pourra avoir un niveau, une preuve et une méthode de validation.
+D. Cycle de recrutement
+
+1. Une entreprise publie une offre.
+2. Le système identifie les compétences demandées.
+3. Les candidats consultent l'offre.
+4. Ils déposent leurs candidatures.
+5. L'entreprise examine les profils.
+6. Des tests peuvent être organisés.
+7. Les entretiens sont planifiés.
+8. L'entreprise prend une décision.
+9. Le candidat reçoit le résultat.
+10. Le suivi d'intégration peut être assuré par la plateforme.
+Le matching automatique sera une aide à la sélection, pas une décision de recrutement automatique.
+E. Gestion des stages
+
+- Demandes de stage.
+- Conventions.
+- Affectation des encadreurs.
+- Journal des activités.
+- Rapports périodiques.
+- Évaluation de l'entreprise.
+- Évaluation du stagiaire.
+- Validation du stage.
+MODULE 06 — Professional Library : bibliothèque numérique
+inveniosoftware.org
+Un espace documentaire avec :
+- Livres PDF et EPUB.
+- Supports de cours.
+- Articles scientifiques.
+- Mémoires et travaux académiques.
+- Documents de recherche.
+- Vidéothèques.
+- Archives pédagogiques.
+- Moteur de recherche.
+- Gestion des droits d'accès.
+- Historique de lecture.
+- Favoris et annotations.
+Il faudra intégrer un lecteur numérique sécurisé avec des contrôles de téléchargement adaptés aux licences des documents, sans promettre une protection absolue contre la copie.
+MODULE 07 — Finance : gestion financière
+Le système financier doit être centralisé, tout en permettant des comptes et des rapports par établissement.
+
+Fonctionnalités :
+
+- Frais d'inscription.
+- Frais de formation.
+- Paiements par tranche.
+- Bourses.
+- Réductions.
+- Prise en charge par les entreprises.
+- Factures et reçus.
+- Remboursements.
+- Gestion des créances.
+- Rémunération des formateurs.
+- Rapports financiers.
+Pour le marché congolais, je recommande de prévoir une couche d'intégration indépendante des prestataires de paiement, afin de pouvoir ajouter progressivement Mobile Money et d'autres moyens de paiement disponibles.
+
+Les montants devront prendre en charge le CDF et l'USD, avec des règles de conversion et d'enregistrement explicites.
+MODULE 08 — Analytics : pilotage et intelligence décisionnelle
+entrinsik.com
+Les responsables devront disposer d'une vision consolidée.
+Domaine Indicateurs
+Académie Inscriptions, formations, progression
+Campus Effectifs, présences, réussite
+Formateurs Activités, qualité, corrections
+Concours Participation, résultats, classements
+Carrière Stages, candidatures, recrutements
+Finance Recettes, créances, dépenses
+Bibliothèque Lectures, consultations, ressources
+Il faut prévoir des filtres par établissement, période, formation, département, promotion et formateur.
+4. Architecture technique recommandée
+Pour ce projet, je recommande de conserver une architecture Laravel modulaire avec des interfaces React et un espace d'administration Filament.
+
+Cette approche permettra de développer chaque domaine métier séparément, sans multiplier inutilement les applications et les bases de données.
+4.1. Stack technologique
+Backend et logique métier
+Laravel 13
+
+Backend, API, services et workflows
+PHP 8.4+
+
+Langage serveur
+PostgreSQL
+
+Base relationnelle principale
+Redis
+
+Cache, files et temps réel
+Frontend et expérience utilisateur
+React + Inertia
+
+Application web
+TypeScript
+
+Typage et fiabilité
+Tailwind CSS 4
+
+Design system
+shadcn/ui
+
+Composants accessibles
+Administration et infrastructure
+
+- Filament 5 : back-office administratif.
+- Spatie Permission : permissions et rôles.
+- Spatie Media Library : gestion documentaire.
+- Laravel Reverb : événements temps réel.
+- Laravel Horizon : supervision des files Redis.
+- Laravel Sanctum : authentification API.
+- S3 compatible : stockage des médias.
+- Docker : environnements reproductibles.
+- GitHub Actions : intégration et déploiement continus.
+  
+  Mobile et services externes
+- React Native : application mobile ultérieure.
+- Jitsi ou WebRTC : classes virtuelles.
+- Service email et SMS : communications.
+- Passerelles de paiement : Mobile Money et cartes.
+- Moteur de recherche : PostgreSQL au départ, Meilisearch ensuite si nécessaire.
+Cette stack correspond également à l'orientation technique que tu as déjà retenue pour tes projets Laravel et React.
+4.2. Architecture logicielle
+Je recommande un modular monolith avec Domain-Driven Design (DDD).
+
+Cela signifie que l'application sera une seule application Laravel déployable, mais organisée en domaines métier autonomes.
+educational-platform/
+│
+├── app/
+│   ├── Core/
+│   │   ├── Identity/
+│   │   ├── Tenancy/
+│   │   ├── Authorization/
+│   │   ├── Notifications/
+│   │   ├── Audit/
+│   │   └── Shared/
+│   │
+│   └── Modules/
+│       ├── Institutions/
+│       ├── Academy/
+│       ├── Campus/
+│       ├── Trainers/
+│       ├── Assessments/
+│       ├── Competitions/
+│       ├── Certificates/
+│       ├── Career/
+│       ├── Library/
+│       ├── Finance/
+│       ├── Communication/
+│       └── Analytics/
+│
+├── resources/
+│   └── js/
+│       ├── app/
+│       ├── pages/
+│       ├── components/
+│       ├── layouts/
+│       ├── hooks/
+│       ├── features/
+│       │   ├── academy/
+│       │   ├── campus/
+│       │   ├── trainers/
+│       │   ├── competitions/
+│       │   ├── career/
+│       │   └── library/
+│       └── types/
+│
+├── routes/
+│   ├── web.php
+│   ├── api.php
+│   └── channels.php
+│
+├── database/
+│   ├── migrations/
+│   ├── seeders/
+│   └── factories/
+│
+├── tests/
+│   ├── Feature/
+│   ├── Unit/
+│   └── Architecture/
+│
+└── infrastructure/
+    ├── docker/
+    ├── nginx/
+    └── deployment/
+Chaque module métier devra posséder ses propres éléments :
+Modules/Academy/
+├── Domain/
+│   ├── Entities/
+│   ├── ValueObjects/
+│   ├── Events/
+│   └── Contracts/
+│
+├── Application/
+│   ├── Commands/
+│   ├── Queries/
+│   └── Services/
+│
+├── Infrastructure/
+│   ├── Persistence/
+│   └── Providers/
+│
+└── Presentation/
+    ├── Http/
+    └── Resources/
+Le but est de séparer les règles métier des contrôleurs HTTP, des modèles Eloquent et de l'interface utilisateur.
+
+Il ne faut pas créer une abstraction DDD complexe pour chaque simple CRUD : les patterns avancés seront réservés aux domaines qui possèdent réellement des règles métier importantes, comme les examens, les concours, les certifications et les paiements.
+4.3. Architecture multi-établissements
+C'est une décision structurante.
+
+Je recommande un modèle multi-tenant logique sur une base PostgreSQL commune au départ.
+PLATEFORME CENTRALE
+
+Identité • Gouvernance • Référentiels • Facturation globale
+Académie A
+
+Formations • Formateurs • Apprenants
+Université B
+
+Facultés • Promotions • Étudiants
+Centre C
+
+Cours • Classes • Examens
+Entreprise D
+
+Stages • Missions • Recrutement
+Règles d'isolation
+
+- Chaque établissement possède un identifiant institution_id.
+- Les données métier sont rattachées à leur établissement lorsqu'elles lui appartiennent.
+- Les accès sont limités au périmètre autorisé.
+- Un formateur peut intervenir dans plusieurs établissements.
+- Un étudiant peut avoir plusieurs inscriptions.
+- Une entreprise peut collaborer avec plusieurs établissements.
+- Le Super Administrateur possède un accès global contrôlé.
+- Les données partagées, comme certains catalogues de compétences, sont gérées au niveau central.
+Il faut distinguer les utilisateurs, les affiliations et les inscriptions : un utilisateur n'est pas nécessairement membre permanent d'un seul établissement.
+
+Pour les données réellement sensibles, prévoir des politiques d'accès PostgreSQL (RLS) en complément des policies Laravel, avec des tests d'isolation systématiques. Le cloisonnement ne doit pas reposer uniquement sur le filtrage des interfaces.
+
+Pourquoi ne pas commencer avec une base de données par établissement ?
+
+Parce que cela compliquerait les statistiques consolidées, les utilisateurs communs, les certifications et les concours interuniversitaires. Une base commune bien isolée est plus simple au démarrage. Une séparation physique pourra être envisagée pour les grands établissements qui auront des exigences particulières.
+5. Modèle de données et architecture de la base PostgreSQL
+Il faut concevoir le modèle de données avant de développer les écrans.
+
+Je propose une base organisée autour des domaines suivants.
+5.1. Tables du noyau central
+Table Responsabilité
+users Comptes utilisateurs
+profiles Profils personnels
+roles Rôles
+permissions Permissions
+institutions Établissements
+institution_memberships Affiliations
+departments Départements
+academic_years Années académiques
+notifications Notifications
+audit_logs Historique des opérations
+Les utilisateurs ne doivent pas être directement associés à un seul rôle global. Les rôles devront pouvoir être attribués dans un contexte institutionnel.
+5.2. Domaine Academy
+Table Responsabilité
+categories Domaines de formation
+programs Programmes
+courses Formations
+course_modules Modules
+lessons Leçons
+lesson_resources Ressources
+learning_paths Parcours
+learning_path_courses Composition des parcours
+enrollments Inscriptions aux formations
+lesson_progress Progression
+learning_sessions Séances
+course_instructors Affectations des formateurs
+5.3. Domaine Campus
+Table Responsabilité
+faculties Facultés
+academic_departments Départements académiques
+academic_programs Filières
+cohorts Promotions
+class_groups Groupes
+subjects Matières
+course_offerings Enseignements organisés
+student_enrollments Inscriptions académiques
+timetables Emplois du temps
+classrooms Salles
+attendance_sessions Séances de présence
+attendance_records Présences individuelles
+student_requests Demandes administratives
+academic_results Résultats
+Il faut distinguer les enrollments de l'Academy des student_enrollments du Campus. Une personne peut suivre une formation courte sans être inscrite dans une promotion universitaire.
+5.4. Domaine Trainers
+Table Responsabilité
+trainer_profiles Profils formateurs
+trainer_qualifications Qualifications
+trainer_experiences Expériences
+trainer_assignments Affectations
+trainer_sessions Séances assurées
+trainer_evaluations Évaluations
+trainer_observations Observations pédagogiques
+trainer_workloads Charges horaires
+trainer_contracts Contrats
+trainer_payments Rémunérations
+5.5. Domaine Assessments
+Table Responsabilité
+assessments Examens et évaluations
+assessment_sections Sections
+questions Questions
+question_options Choix de réponses
+assessment_attempts Tentatives
+answers Réponses
+submissions Soumissions
+grading_rubrics Barèmes
+grades Notes
+appeals Réclamations
+academic_transcripts Relevés de notes
+5.6. Domaine Competitions
+Table Responsabilité
+competitions Concours
+competition_categories Catégories
+competition_rules Règlements
+competition_rounds Phases
+competition_registrations Inscriptions
+competition_teams Équipes
+competition_team_members Membres
+competition_events Épreuves
+competition_submissions Travaux soumis
+juries Jurys
+jury_members Membres des jurys
+jury_evaluations Évaluations
+competition_results Résultats
+competition_awards Récompenses
+competition_appeals Recours
+5.7. Domaine Certification
+Table Responsabilité
+certificate_templates Modèles
+certificate_types Types de certificats
+certificate_criteria Conditions d'obtention
+certificates Certificats émis
+certificate_verifications Vérifications
+certificate_revocations Révocations
+credentials Compétences certifiées
+5.8. Domaine Career
+Table Responsabilité
+companies Entreprises
+company_members Représentants
+employer_profiles Profils recruteurs
+job_categories Catégories d'emplois
+job_offers Offres
+applications Candidatures
+candidate_profiles Profils candidats
+skills Référentiel de compétences
+candidate_skills Compétences des candidats
+projects Projets professionnels
+portfolios Portfolios
+internships Stages
+internship_supervisors Encadreurs
+interviews Entretiens
+recruitment_decisions Décisions de recrutement
+5.9. Relations essentielles
+Voici une représentation simplifiée des relations :
+# chatgpt-mermaid-_r_24p_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(237, 237, 237);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-_r_24p_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_24p_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_24p_ .error-icon{fill:rgb(48, 48, 48);}#chatgpt-mermaid-_r_24p_ .error-text{fill:rgb(237, 237, 237);stroke:rgb(237, 237, 237);}#chatgpt-mermaid-_r_24p_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-_r_24p_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-_r_24p_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-_r_24p_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-_r_24p_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-_r_24p_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-_r_24p_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_24p_ .marker.cross{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_24p_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-_r_24p_ p{margin:0;}#chatgpt-mermaid-_r_24p_ .entityBox{fill:rgb(52, 24, 11);stroke:rgb(172, 79, 35);}#chatgpt-mermaid-_r_24p_ .relationshipLabelBox{fill:rgb(48, 48, 48);opacity:0.7;background-color:rgb(48, 48, 48);}#chatgpt-mermaid-_r_24p_ .relationshipLabelBox rect{opacity:0.5;}#chatgpt-mermaid-_r_24p_ .labelBkg{background-color:rgba(48, 48, 48, 0.5);}#chatgpt-mermaid-_r_24p_ .edgeLabel{background-color:rgb(0, 0, 0);}#chatgpt-mermaid-_r_24p_ .edgeLabel .label rect{fill:rgb(0, 0, 0);}#chatgpt-mermaid-_r_24p_ .edgeLabel .label text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_24p_ .edgeLabel .label{fill:rgb(172, 79, 35);font-size:14px;}#chatgpt-mermaid-_r_24p_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_24p_ .edge-pattern-dashed{stroke-dasharray:8,8;}#chatgpt-mermaid-_r_24p_ .node rect,#chatgpt-mermaid-_r_24p_ .node circle,#chatgpt-mermaid-_r_24p_ .node ellipse,#chatgpt-mermaid-_r_24p_ .node polygon{fill:rgb(52, 24, 11);stroke:rgb(172, 79, 35);stroke-width:1px;}#chatgpt-mermaid-_r_24p_ .relationshipLine{stroke:rgb(175, 175, 175);stroke-width:1px;fill:none;}#chatgpt-mermaid-_r_24p_ .marker{fill:none!important;stroke:rgb(175, 175, 175)!important;stroke-width:1;}#chatgpt-mermaid-_r_24p_ [data-look=neo].labelBkg{background-color:rgba(48, 48, 48, 0.5);}#chatgpt-mermaid-_r_24p_ .node .neo-node{stroke:rgb(172, 79, 35);}#chatgpt-mermaid-_r_24p_ [data-look="neo"].node rect,#chatgpt-mermaid-_r_24p_ [data-look="neo"].cluster rect,#chatgpt-mermaid-_r_24p_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-_r_24p_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_24p_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-_r_24p_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-_r_24p_-gradient);stroke-width:1px;}#chatgpt-mermaid-_r_24p_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_24p_ [data-look="neo"].node .neo-line path{stroke:rgb(172, 79, 35);filter:none;}#chatgpt-mermaid-_r_24p_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-_r_24p_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_24p_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-_r_24p_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-_r_24p_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_24p_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-_r_24p_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_24p_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}INSTITUTIONSINSTITUTION_MEMBERSHIPSUSERSCOURSESCOURSE_MODULESLESSONSENROLLMENTSTRAINER_ASSIGNMENTSASSESSMENT_ATTEMPTSASSESSMENTSCOMPETITIONSCOMPETITION_REGISTRATIONSCOMPETITION_ROUNDSCOMPETITION_SUBMISSIONSCERTIFICATESCOMPANIESJOB_OFFERSAPPLICATIONShasbelongsownscontainscontainsregistersreceivesteachesassignedtakesreceiveshascontainsreceivesearnspublishesreceivessubmits
+Principes de conception des données
+
+- Utiliser des clés étrangères réelles.
+- Prévoir les index sur les colonnes de filtrage.
+- Utiliser des transactions pour les opérations financières et les validations de résultats.
+- Utiliser des contraintes uniques pour les identifiants de certification.
+- Prévoir les suppressions logiques lorsque l'historique doit être conservé.
+- Versionner les règlements de concours et les barèmes d'examen.
+- Éviter les colonnes JSON pour remplacer des relations métier importantes.
+- Conserver des traces des modifications sensibles.
+- Utiliser des UUID ou ULID pour les identifiants publics lorsque cela est pertinent.
+
+6. Gestion des certifications professionnelles
+Fonctionnalité stratégique
+La plateforme délivrera des certificats professionnels après validation des critères pédagogiques.
+6.1. Types de certificats
+1. Certificat de participation.
+1. Certificat de réussite.
+1. Certificat de compétence.
+1. Certificat de spécialisation.
+1. Certificat de distinction à un concours.
+1. Attestation de formation.
+Il faut bien différencier les attestations émises par la plateforme des diplômes d'État ou des titres officiellement reconnus. Une certification professionnelle de la plateforme ne doit pas être présentée comme un diplôme officiellement accrédité sans habilitation correspondante.
+6.2. Conditions de délivrance
+Exemple pour une formation Full-Stack :
+Condition Exigence
+Présence Minimum 80 %
+Modules Tous les modules obligatoires
+Quiz Moyenne minimale 60 %
+Projet final Validé
+Examen final Minimum 70 %
+Validation Responsable pédagogique
+Ces paramètres doivent être configurables par formation.
+6.3. Vérification par QR code
+educacion.enaproc.gob.mx
+Chaque certificat disposera :
+
+- D'un numéro unique.
+- D'un code QR.
+- D'un lien public de vérification.
+- Du nom du titulaire.
+- Du nom de la formation.
+- De la date d'émission.
+- De l'autorité émettrice.
+- Du niveau obtenu.
+- D'une signature numérique ou d'un mécanisme cryptographique de validation.
+Le lien de vérification devra permettre de confirmer l'authenticité et le statut du certificat, sans exposer les informations personnelles inutiles.
+
+Le système devra aussi gérer les certificats annulés ou révoqués.
+7. Workflow général de la plateforme
+L'un des éléments essentiels est l'interconnexion des différents modules.
+
+Voici le parcours complet d'un apprenant.
+Parcours de l'apprenant
+
+1. Création du compte
+
+   Inscription, validation de l'adresse et profil.
+2. Orientation
+
+   Choix d'un domaine, d'une formation ou d'un programme académique.
+3. Inscription
+
+   Admission, paiement éventuel et affectation.
+4. Intégration au Campus
+
+   Promotion, groupe, emploi du temps et accès aux services.
+5. Apprentissage
+
+   Cours, travaux pratiques, séances en direct et présences.
+6. Évaluation
+
+   Examens, projets et compétences validées.
+7. Concours professionnels
+
+   Participation aux challenges et compétitions.
+8. Certification
+
+   Délivrance et vérification du certificat.
+9. Insertion professionnelle
+
+   Portfolio, stages, offres et recrutement.
+Événements métier à prévoir
+Pour éviter que les modules deviennent trop dépendants les uns des autres, utiliser des événements internes Laravel.
+
+Exemples :
+Événement Conséquence
+EnrollmentApproved Création des accès à la formation
+LessonCompleted Mise à jour de la progression
+AssessmentPassed Validation d'une évaluation
+ProgramCompleted Vérification des conditions de certification
+CertificateIssued Mise à jour du portfolio
+CompetitionWon Attribution d'une distinction
+InternshipApproved Création du dossier de stage
+JobApplicationSubmitted Notification au recruteur
+Les traitements longs devront passer par les files d'attente. Les opérations critiques devront être idempotentes afin d'éviter les doubles inscriptions, doubles paiements ou doubles certificats.
+8. Architecture des interfaces et expérience utilisateur
+Je recommande une interface premium, avec un design system commun, mais des espaces de travail adaptés à chaque rôle.
+8.1. Portail public
+dribbble.com
+Pages :
+
+- Accueil.
+- À propos.
+- Catalogue des formations.
+- Établissements partenaires.
+- Concours professionnels.
+- Bibliothèque.
+- Entreprises partenaires.
+- Opportunités professionnelles.
+- Actualités.
+- Contact.
+- Connexion et inscription.
+8.2. Espaces applicatifs
+Interface Fonction principale
+/admin Administration centrale
+/institution Gestion des établissements
+/student Espace apprenant
+/trainer Espace formateur
+/campus Vie académique
+/competitions Concours
+/career Carrière et employabilité
+/employer Espace entreprise
+/jury Évaluation des concours
+Ces chemins sont des propositions. Les espaces devront partager le même système d'authentification, tout en appliquant des autorisations distinctes.
+Design system
+Je recommande :
+Identité visuelle proposée
+Emerald
+
+# 1B5E3B
+Slate
+
+# 2F3E46
+Lime
+
+# A7C957
+Off-white
+
+# F5F5F0
+Principes UX
+
+- Mode clair et sombre.
+- Navigation latérale adaptative.
+- Tableaux de bord par rôle.
+- Cartes de statistiques sobres.
+- Tableaux avec recherche et filtres.
+- Formulaires avec validation en temps réel.
+- Notifications discrètes.
+- Graphiques lisibles.
+- Responsive mobile, tablette et desktop.
+- Accessibilité WCAG 2.2 AA comme objectif.
+Il faut également prévoir un système de design tokens partagé entre les interfaces React et les écrans Filament, afin de ne pas avoir deux expériences visuelles différentes.
+
+9. Sécurité, confidentialité et fiabilité
+La plateforme conservera des données personnelles, académiques, financières et professionnelles. La sécurité doit donc être intégrée dès la conception.
+9.1. Sécurité des comptes
+
+- Vérification de l'adresse email.
+- Authentification multifactorielle pour les comptes sensibles.
+- Gestion des sessions.
+- Réinitialisation sécurisée des mots de passe.
+- Limitation des tentatives de connexion.
+- Journalisation des connexions.
+- Gestion des appareils.
+- Révocation des sessions.
+9.2. Contrôle d'accès
+Utiliser trois niveaux complémentaires :
+
+1. RBAC : rôle de l'utilisateur.
+2. Permissions : actions autorisées.
+3. Policies : accès à une ressource précise et à son établissement.
+Exemple :
+
+Un formateur peut corriger les travaux des apprenants auxquels il est affecté, mais pas les résultats d'une autre promotion.
+9.3. Sécurité des examens et concours
+
+- Questions tirées aléatoirement d'une banque.
+- Mélange des réponses.
+- Durée contrôlée côté serveur.
+- Enregistrement automatique des réponses.
+- Historique des tentatives.
+- Protection contre les soumissions multiples.
+- Journal des événements techniques.
+- Procédure de contestation.
+- Surveillance adaptée aux modalités de l'épreuve.
+La surveillance par caméra ou la biométrie ne doivent pas être activées par défaut : elles nécessitent une justification, une information claire, des mesures de protection des données et une politique de conservation adaptée.
+9.4. Protection des données
+Prévoir :
+- Politique de confidentialité.
+- Consentement adapté aux traitements.
+- Gestion des droits des utilisateurs.
+- Politique de conservation.
+- Sauvegardes chiffrées.
+- Chiffrement des communications HTTPS.
+- Gestion sécurisée des secrets.
+- Protection contre les injections SQL et XSS.
+- Protection CSRF.
+- Contrôle des fichiers téléchargés.
+- Analyse des fichiers sensibles.
+- Plan de reprise après sinistre.
+Les données concernant les mineurs devront faire l'objet de règles spécifiques et d'un accès parent ou tuteur strictement encadré lorsque nécessaire.
+ 1. Architecture API et intégrations externes
+Même si la première interface est construite avec Inertia, il faut prévoir une API versionnée pour les applications mobiles et les futurs partenaires.
+
+Exemple :
+/api/v1/
+│
+├── auth/
+├── institutions/
+├── academy/
+│   ├── courses/
+│   ├── modules/
+│   └── enrollments/
+│
+├── campus/
+│   ├── students/
+│   ├── attendance/
+│   └── timetable/
+│
+├── trainers/
+│
+├── assessments/
+│
+├── competitions/
+│
+├── certificates/
+│
+├── career/
+│   ├── companies/
+│   ├── jobs/
+│   └── applications/
+│
+├── library/
+│
+├── finance/
+│
+└── notifications/
+Intégrations à anticiper
+Service Utilité
+Jitsi Classes virtuelles
+Google Calendar / Outlook Synchronisation des calendriers
+Passerelles Mobile Money Paiements
+Email transactionnel Notifications
+SMS Alertes importantes
+WhatsApp Business Communications institutionnelles
+GitHub Portfolio des développeurs
+Stockage S3 Vidéos, documents et fichiers
+Services de signature Documents et contrats
+Il faudra intégrer ces services derrière des interfaces techniques internes, afin de pouvoir changer de prestataire sans modifier les règles métier.
+11. Architecture d'infrastructure et déploiement
+Je recommande de commencer avec une infrastructure de production simple, mais capable d'évoluer.
+Utilisateurs
+
+Web • Mobile • API • Entreprises
+Reverse Proxy / HTTPS
+
+Nginx • TLS • Rate limiting
+Application Laravel
+Web / Inertia
+
+React
+API
+
+Sanctum
+Queue Workers
+
+Horizon
+Realtime
+
+Reverb
+PostgreSQL
+
+Données métier
+Redis
+
+Cache et files
+Object Storage
+
+Médias et documents
+Media Services
+
+Vidéo et visioconférence
+Environnements
+
+- Local : développement.
+- Testing : tests automatisés.
+- Staging : validation avant production.
+- Production : utilisateurs réels.
+CI/CD
+À chaque livraison :
+
+1. Analyse statique PHP.
+2. Laravel Pint.
+3. PHPStan ou Larastan.
+4. ESLint et TypeScript.
+5. Tests PHPUnit ou Pest.
+6. Tests d'intégration.
+7. Compilation frontend.
+8. Contrôle des migrations.
+9. Déploiement staging.
+10. Validation puis déploiement production.
+Les migrations de base de données devront être compatibles avec les versions applicatives déployées pendant les mises à jour progressives.
+11. Plan de réalisation par phases
+Je déconseille de développer les huit modules simultanément. Il faut construire progressivement un produit fonctionnel, puis enrichir les domaines.
+
+Voici une feuille de route réaliste pour une première version ambitieuse.
+Roadmap de développement
+
+1. Phase 1 — Fondations
+   Priorité critique
+
+   Semaines 1–4
+   - Architecture Laravel.
+   - Authentification.
+   - Multi-établissements.
+   - Utilisateurs, rôles et permissions.
+   - Design system.
+   - Administration centrale.
+   - Audit et notifications.
+2. Phase 2 — Academy
+
+   Semaines 5–9
+   - Catalogue.
+   - Formations et modules.
+   - Leçons et ressources.
+   - Inscriptions.
+   - Parcours pédagogiques.
+   - Progression.
+   - Examens et évaluations.
+3. Phase 3 — Campus
+
+   Semaines 10–13
+   - Gestion académique.
+   - Promotions et groupes.
+   - Emplois du temps.
+   - Présences.
+   - Notes et résultats.
+   - Services estudiantins.
+4. Phase 4 — Trainer Center
+
+   Semaines 14–16
+   - Profils formateurs.
+   - Affectations.
+   - Suivi pédagogique.
+   - Évaluation.
+   - Rapports d'activité.
+   - Gestion des prestations.
+5. Phase 5 — Certification et concours
+
+   Semaines 17–20
+   - Certificats QR.
+   - Vérification publique.
+   - Concours.
+   - Épreuves.
+   - Jurys.
+   - Classements.
+   - Récompenses.
+6. Phase 6 — Career Center
+
+   Semaines 21–24
+   - Entreprises.
+   - Profils professionnels.
+   - Compétences.
+   - Offres d'emploi.
+   - Candidatures.
+   - Stages.
+   - Recrutement.
+7. Phase 7 — Industrialisation
+
+   Semaines 25–28
+   - Bibliothèque numérique.
+   - Paiements.
+   - Application mobile initiale.
+   - Analytics avancés.
+   - Sécurité et tests de charge.
+   - Déploiement et documentation.
+Estimations indicatives pour une équipe expérimentée, avec des ressources dédiées. Le calendrier devra être ajusté après les spécifications et les prototypes.
+8. Indicateurs de performance et de réussite du produit
+Il faut dès le départ définir des KPI pour mesurer l'efficacité de la plateforme.
+Domaine KPI principal
+Formation Taux de complétion
+Apprentissage Progression moyenne
+Campus Taux d'assiduité
+Formateurs Respect des programmes
+Examens Taux de réussite
+Concours Participation et taux de soumission
+Certifications Certificats délivrés et vérifiés
+Entreprises Partenaires actifs
+Emploi Taux d'insertion professionnelle
+Finance Taux de recouvrement
+Un indicateur particulièrement important sera le taux d'insertion professionnelle à 3, 6 et 12 mois après la formation. Il devra être calculé à partir de données vérifiées ou de déclarations clairement identifiées, et non de simples suppositions.
+9. Tests et critères de validation
+Avant chaque mise en production, je recommande de vérifier les scénarios suivants.
+Scénario Résultat attendu
+Un étudiant s'inscrit Inscription correctement enregistrée
+Un formateur est affecté Accès limité à ses formations
+Un cours est terminé Progression actualisée
+Un examen est validé Résultat correctement enregistré
+Un étudiant change d'établissement Pas de fuite de données
+Un concours est clôturé Aucune soumission tardive non autorisée
+Un jury valide les résultats Historique de délibération conservé
+Un certificat est émis QR code vérifiable
+Une entreprise publie un emploi Offre soumise aux règles de validation
+Un candidat postule Candidature accessible au recruteur autorisé
+Il faudra également tester les performances avec des milliers de connexions simultanées à terme, la récupération après incident, les sauvegardes et la sécurité des accès multi-établissements.
+10. Les fonctionnalités avancées à prévoir pour les versions futures
+Une fois le cœur de la plateforme stabilisé, plusieurs innovations pourront renforcer sa valeur.
+Intelligence artificielle pédagogique
+
+- Recommandation de formations.
+- Identification des lacunes.
+- Assistant pédagogique.
+- Génération assistée de quiz.
+- Analyse de progression.
+Campus virtuel
+- Espaces de travail collaboratifs.
+- Événements en direct.
+- Conférences.
+- Communautés par discipline.
+Skill Passport
+- Passeport numérique de compétences.
+- Preuves des réalisations.
+- Certifications vérifiables.
+- Historique des compétences.
+Apprentissage hors ligne
+- Téléchargement autorisé des cours.
+- Progression synchronisée.
+- Notifications mobiles.
+- Accès adapté aux connexions faibles.
+
+16. Décisions architecturales finales
+Voici les choix que je retiendrais pour lancer le développement.
+Élément Décision
+Positionnement Écosystème éducatif hybride
+Public Étudiants, professionnels, formateurs, établissements et entreprises
+Architecture Modular Monolith + DDD ciblé
+Backend Laravel 13
+Frontend React + Inertia + TypeScript
+Administration Filament 5
+Design Tailwind CSS 4 + shadcn/ui
+Base de données PostgreSQL
+Multi-tenant Isolation logique par établissement
+API REST versionnée
+Temps réel Laravel Reverb
+Cache et files Redis + Horizon
+Mobile React Native, en phase ultérieure
+Certifications Professionnelles, vérifiables par QR
+Déploiement Docker + CI/CD
+2. Les livrables techniques à produire avant le développement
+Pour éviter les erreurs d'architecture, je recommande de procéder dans cet ordre :
+3. Cahier des charges fonctionnel complet (spécifications par module).
+4. Cartographie des acteurs et matrice des rôles/permissions.
+5. Diagrammes UML : cas d'utilisation, classes, séquences et activités.
+6. Modèle conceptuel et logique de données.
+7. Architecture technique détaillée.
+8. Structure des modules Laravel.
+9. Design system et maquettes UI/UX.
+10. Spécification des API.
+11. Plan de sécurité et de tests.
+12. Plan de déploiement et de maintenance.
+13. Prochaine étape : définir l'identité et le modèle commercial
+Il reste trois décisions importantes qui influenceront directement les migrations, les permissions, les abonnements et l'architecture des établissements.
+Cadrage final du produit
+14. Quelle identité souhaites-tu donner à la plateforme ?
+Créer une nouvelle marque indépendante.
+Développer la plateforme sous N-XOTECH.
+L'intégrer à un projet ou une marque existante.
+15. Quel modèle économique souhaites-tu ?
+SaaS : les établissements paient un abonnement.
+Marketplace : commissions sur les formations.
+Hybride : abonnements + commissions + formations directes.
+Institutionnel : une plateforme centrale gérée par une organisation.
+16. Quel modèle d'isolation des établissements ?
+Base PostgreSQL commune avec isolation par établissement.
+Un schéma PostgreSQL par établissement.
+Une base de données distincte par établissement.
+Architecture flexible permettant plusieurs stratégies.
+17. Quelle ambition géographique ?
+RDC en priorité.
+RDC et Afrique francophone.
+International dès le lancement.
+Valider le cadrage stratégique
+Ma recommandation : construire d'abord une plateforme centrale multi-établissements, avec un noyau technique solide, puis ouvrir progressivement l'écosystème aux formateurs indépendants, aux universités et aux entreprises. C'est ce qui donnera à ce projet le potentiel de devenir une véritable infrastructure de formation et d'employabilité en RDC et en Afrique.
+
+Finalise le cadrage stratégique et technique de ma plateforme éducative avec les décisions suivantes : identité = new ; modèle économique = saas ; isolation = shared ; ambition géographique = drc. Prépare ensuite le cahier des charges détaillé, les diagrammes UML, le modèle de données PostgreSQL et le plan d'implémentation Laravel 13 + livewire 4 + Filament 5 + Tailwind CSS 4.
+Réfléchi pendant 40s
+Cadrage stratégique et dossier de conception de la plateforme éducative
+Les quatre décisions sont maintenant arrêtées. Elles définissent une plateforme indépendante, commercialisée en SaaS auprès des établissements de formation de la RDC, avec une base PostgreSQL mutualisée et une isolation stricte des données par établissement.
+Identité et positionnement retenus
+IDENTITÉ
+
+Nouvelle marque indépendante
+NEW
+MODÈLE ÉCONOMIQUE
+
+SaaS par abonnement
+SAAS
+ARCHITECTURE MULTI-ÉTABLISSEMENTS
+
+PostgreSQL partagé
+SHARED
+MARCHÉ DE LANCEMENT
+
+République démocratique du Congo
+DRC
+Positionnement : une plateforme numérique intégrée de formation, de gestion académique, de concours professionnels, de certification et d'insertion professionnelle.
+
+1. Décisions structurantes
+1.1 Identité indépendante
+La plateforme aura son propre nom, son logo, son domaine, sa charte graphique et sa communication. Elle ne sera pas présentée comme un simple module de N-XOTECH. N-XOTECH pourra éventuellement intervenir comme prestataire technique ou partenaire, mais la propriété de la marque et le positionnement commercial resteront indépendants.
+
+Nom de travail dans les documents techniques : EduPlatform. Il s'agit d'un identifiant provisoire, pas d'un nom commercial validé.
+1.2 Modèle SaaS
+Chaque établissement souscrit un abonnement et dispose de son propre espace de gestion.
+
+Le modèle commercial prévoit :
+
+- des plans d'abonnement selon le nombre d'apprenants, de formateurs, de campus et les fonctionnalités ;
+- une période d'essai configurable ;
+- des factures, renouvellements, échéances et historiques de paiement ;
+- des options supplémentaires facturables ;
+- une suspension progressive et contrôlée en cas d'impayé, sans suppression des données ;
+- un compte opérateur de la plateforme pour gérer les établissements, les abonnements et le support.
+La plateforme ne dépendra pas des commissions sur les formations pour assurer son modèle économique initial.
+1.3 PostgreSQL partagé
+Une base PostgreSQL hébergera les données de plusieurs établissements. Toutes les données métier appartenant à un établissement seront rattachées à un institution_id.
+
+La mutualisation ne signifie pas que les établissements peuvent consulter les données des autres. L'isolation sera assurée à plusieurs niveaux :
+
+1. Contexte d'établissement obligatoire pour chaque opération métier.
+2. Policies et autorisations Laravel.
+3. Contraintes de clés étrangères composées lorsque cela est pertinent.
+4. PostgreSQL Row-Level Security (RLS) pour les tables sensibles.
+5. Tests automatisés de non-divulgation entre établissements.
+Les données globales de la plateforme (plans, abonnements, catalogue global, configuration technique) seront séparées des données propres à chaque établissement.
+1.4 Marché RDC
+Le lancement sera adapté aux réalités opérationnelles congolaises :
+
+- Français comme langue initiale.
+- CDF et USD comme devises de gestion.
+- Fuseau horaire Africa/Kinshasa, avec possibilité de configuration.
+- Paiements Mobile Money et paiements bancaires via des intégrations adaptées.
+- Facturation et reçus.
+- Gestion des connexions instables et interfaces mobiles responsives.
+- Possibilité de télécharger certains supports pour un apprentissage à faible connectivité.
+L'extension internationale pourra être préparée dans la conception, mais elle ne sera pas un objectif de lancement.
+
+2. Cahier des charges fonctionnel détaillé
+2.1 Objectif général
+Construire une plateforme multi-établissements qui permet à une institution éducative, une université, un centre de formation ou une académie de gérer dans un seul environnement :
+
+- les formations en ligne, en présentiel et hybrides ;
+- les apprenants, les étudiants et les inscriptions ;
+- les formateurs et le suivi de leurs prestations ;
+- les campus et la gestion académique ;
+- les évaluations et examens ;
+- les concours professionnels ;
+- les certificats professionnels vérifiables ;
+- les entreprises partenaires et l'employabilité ;
+- les abonnements et la facturation SaaS.
+2.2 Acteurs et responsabilités
+Acteur Responsabilités principales
+Super administrateur plateforme Établissements, plans, abonnements, sécurité, supervision globale
+Administrateur établissement Configuration, utilisateurs, organisation et gestion globale de son établissement
+Responsable académique Programmes, filières, cours, calendrier et résultats
+Gestionnaire campus Inscriptions, classes, salles, horaires et dossiers étudiants
+Formateur Cours, séances, présences, évaluations et progression
+Apprenant / étudiant Formations, campus, examens, certificats et concours
+Responsable concours Règlement, inscriptions, épreuves, jurys et délibérations
+Membre du jury Évaluation des candidats selon un barème
+Entreprise Offres, stages, candidatures et suivi des recrutements
+Recruteur Gestion des offres et des candidatures autorisées
+Comptable Paiements, factures, frais académiques et rapprochements
+Support plateforme Assistance, tickets et diagnostic avec accès contrôlé
+Un utilisateur peut avoir plusieurs rôles et appartenir à plusieurs établissements. Ses autorisations sont toujours contextualisées par établissement.
+2.3 Périmètre fonctionnel par module
+A. Academy — Académie de formation
+
+LMS et gestion pédagogique
+
+- Catalogue de formations, catégories, niveaux et compétences.
+- Programmes, cours, chapitres, leçons et ressources.
+- Vidéos, PDF, EPUB, audio, liens et exercices.
+- Parcours d'apprentissage et prérequis.
+- Inscriptions, progression et suivi individuel.
+- Cours en ligne, présentiels et hybrides.
+- Quiz, devoirs, projets et examens.
+- Évaluations et attestations de fin de formation.
+  
+  B. Campus — Espace académique
+  
+  Scolarité et organisation institutionnelle
+- Facultés, départements, filières, promotions et groupes.
+- Années académiques et semestres.
+- Dossiers étudiants et inscriptions académiques.
+- Emplois du temps, salles et calendrier.
+- Présence, retards et absences.
+- Notes, moyennes, délibérations et relevés.
+- Demandes administratives et documents.
+- Annonces, clubs et communautés.
+  
+  C. Trainer Center — Espace formateurs
+  
+  Affectations et suivi des prestations
+- Profils, diplômes, expériences et qualifications.
+- Affectations aux cours et programmes.
+- Charges horaires et planification.
+- Séances réalisées, annulées et reportées.
+- Présences et ponctualité.
+- Suivi des contenus et évaluations corrigées.
+- Évaluations des apprenants et observations pédagogiques.
+- Rapports périodiques et suivi contractuel.
+  
+  D. Competitions — Concours professionnels
+  
+  Concours individuels et en équipes
+- Concours de programmation, cybersécurité défensive, IA, comptabilité, marketing, design et entrepreneuriat.
+- Appels à candidatures et règlement.
+- Inscriptions individuelles ou en équipes.
+- Épreuves, challenges, études de cas et hackathons.
+- Gestion des jurys et grilles de notation.
+- Délibérations, classements, recours et récompenses.
+  
+  E. Certificates — Certifications
+  
+  Titres professionnels et vérification publique
+- Attestation de participation.
+- Certificat de réussite.
+- Certificat de compétence.
+- Certificat de spécialisation.
+- Distinction de concours.
+- Numéro unique, QR code, page de vérification et révocation.
+  
+  F. Career — Entreprises et employabilité
+  
+  Passer de la formation à l'emploi
+- Entreprises vérifiées et comptes recruteurs.
+- Offres d'emploi, stages et missions.
+- CV, portfolio et compétences.
+- Candidatures et entretiens.
+- Conventions et suivi des stages.
+- Historique d'insertion professionnelle.
+  
+  G. Administration SaaS et services transversaux
+- Institutions, abonnements, plans et limites.
+- Facturation et paiements.
+- Bibliothèque numérique.
+- Notifications et communication.
+- Statistiques et tableaux de bord.
+- Audit, sécurité, sauvegardes et support.
+2.4 Règles métier essentielles
+Domaine Règle à appliquer
+Multi-établissements Toute donnée métier institutionnelle doit appartenir à un établissement
+Inscriptions Une inscription doit avoir un statut, une période et une origine
+Progression Une leçon validée ne doit pas être comptée plusieurs fois
+Présence Une séance possède une feuille de présence et un historique des modifications
+Notes Les notes publiées doivent être historisées et les corrections justifiées
+Formateurs Les indicateurs doivent prendre en compte la charge, le type de cours et les évaluations
+Concours Un membre du jury ne peut pas évaluer un candidat en cas de conflit d'intérêts déclaré
+Délibérations Les résultats publiés doivent être traçables et les recours enregistrés
+Certificats Un certificat révoqué doit rester vérifiable comme révoqué
+Entreprises Les recruteurs ne voient que les candidatures et profils auxquels ils sont autorisés à accéder
+SaaS Une expiration d'abonnement bloque les opérations selon une politique définie, sans supprimer les données
+Paiements Une confirmation de paiement doit être vérifiée côté serveur et idempotente
+2.5 Exigences non fonctionnelles
+- Interface responsive, utilisable sur téléphone, tablette et ordinateur.
+- Objectif d'accessibilité WCAG 2.2 AA.
+- Français au lancement, architecture prête pour d'autres langues.
+- Journalisation des opérations sensibles.
+- MFA pour les comptes administrateurs.
+- Chiffrement des communications HTTPS et protection des secrets.
+- Sauvegardes automatisées et procédures de restauration testées.
+- Tests de charge pour les inscriptions, examens et événements concurrents.
+- Temps de réponse cible à définir sur un environnement de référence ; viser moins de 500 ms au 95e percentile pour les opérations applicatives simples, hors médias et traitements asynchrones.
+
+3. Architecture technique retenue
+3.1 Stack de développement
+Architecture cible
+BACKEND
+
+Laravel 13
+
+PHP 8.3 minimum, PHP 8.4/8.5 selon compatibilité des dépendances.
+INTERACTIVITÉ
+
+Livewire 4
+
+Composants réactifs PHP et Blade.
+ADMINISTRATION
+
+Filament 5
+
+Panels, ressources, formulaires, tableaux et actions.
+DESIGN
+
+Tailwind CSS 4
+
+Configuration CSS-first, design system partagé.
+DONNÉES
+
+PostgreSQL
+
+Base mutualisée, contraintes et RLS.
+ASYNCHRONE
+
+Redis + Horizon
+
+Files d'attente, cache et traitements longs.
+Compléments recommandés :
+
+- Laravel Reverb pour les notifications et événements temps réel.
+- Laravel Sanctum pour les futures API mobiles et partenaires.
+- Spatie Permission pour les rôles et permissions.
+- Spatie Media Library pour les fichiers et médias.
+- Stockage compatible S3 pour les documents et ressources pédagogiques.
+- Pest pour les tests, PHPStan/Larastan pour l'analyse statique et Pint pour le formatage.
+- Vite pour compiler les ressources front-end.
+Laravel 13 est officiellement prévu pour PHP 8.3 à 8.5. Laravel PHP 13.x+1
+ Livewire 4 est documenté pour Laravel 10+ et PHP 8.1+, et Filament 5 exige notamment Tailwind CSS 4.1+.  Le plugin Vite officiel de Tailwind CSS 4 est la voie recommandée pour intégrer Tailwind à une application Laravel. Tailwind CSS
+
+3.2 Architecture applicative
+Je recommande un monolithe modulaire, organisé par domaines métier. Chaque module possède ses modèles, services, policies, composants Livewire, ressources Filament et tests. Les modules communiquent par des contrats explicites et des événements métier.
+                    UTILISATEURS
+                         |
+              Portail public / Connexion
+                         |
+                 Laravel 13 + Livewire 4
+                         |
+             Contexte utilisateur / institution
+                         |
+                 Couche d'autorisation
+                         |
+        +----------------+----------------+
+        |                |                |
+     Academy           Campus          Career
+        |                |                |
+     Trainers       Assessments      Companies
+        |                |                |
+     Competitions     Certificates     Finance
+        |                |                |
+        +----------------+----------------+
+                         |
+                 Services transversaux
+          Identity / Tenancy / Audit / Billing
+                         |
+          +--------------+---------------+
+          |              |               |
+      PostgreSQL       Redis          S3 Storage
+          |              |
+       RLS / SQL      Horizon / Queue
+                         |
+                    Reverb
+3.3 Organisation des interfaces
+Ne mélange pas tous les utilisateurs dans un seul panneau d'administration.
+Interface URL indicative Utilisateurs
+Portail public / Visiteurs
+Console plateforme /platform Super administrateur
+Administration établissement /admin Administrateurs institutionnels
+Campus /campus Étudiants et responsables
+Academy /learning Apprenants
+Formateurs /trainer Formateurs
+Concours /competitions Candidats et jurys
+Carrière /career Candidats
+Entreprises /employer Recruteurs
+Filament 5 servira principalement à la console plateforme, à l'administration des établissements et aux écrans de gestion. Livewire 4 servira à construire les expériences apprenants, formateurs, campus, concours et carrière. Il est possible de créer plusieurs panels Filament dans une même installation, mais les espaces publics et utilisateurs ne doivent pas forcément être des panels administratifs.
+3.4 Architecture multi-tenant
+# chatgpt-mermaid-_r_2b8_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(237, 237, 237);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-_r_2b8_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_2b8_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_2b8_ .error-icon{fill:rgb(48, 48, 48);}#chatgpt-mermaid-_r_2b8_ .error-text{fill:rgb(237, 237, 237);stroke:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2b8_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-_r_2b8_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-_r_2b8_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-_r_2b8_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-_r_2b8_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-_r_2b8_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-_r_2b8_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2b8_ .marker.cross{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2b8_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-_r_2b8_ p{margin:0;}#chatgpt-mermaid-_r_2b8_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2b8_ .cluster-label text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2b8_ .cluster-label span{color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2b8_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-_r_2b8_ .label text,#chatgpt-mermaid-_r_2b8_ span{fill:rgb(237, 237, 237);color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2b8_ .node rect,#chatgpt-mermaid-_r_2b8_ .node circle,#chatgpt-mermaid-_r_2b8_ .node ellipse,#chatgpt-mermaid-_r_2b8_ .node polygon,#chatgpt-mermaid-_r_2b8_ .node path{fill:rgb(52, 24, 11);stroke:rgb(172, 79, 35);stroke-width:1px;}#chatgpt-mermaid-_r_2b8_ .rough-node .label text,#chatgpt-mermaid-_r_2b8_ .node .label text,#chatgpt-mermaid-_r_2b8_ .image-shape .label,#chatgpt-mermaid-_r_2b8_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-_r_2b8_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-_r_2b8_ .rough-node .label,#chatgpt-mermaid-_r_2b8_ .node .label,#chatgpt-mermaid-_r_2b8_ .image-shape .label,#chatgpt-mermaid-_r_2b8_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-_r_2b8_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-_r_2b8_ .root .anchor path{fill:rgb(175, 175, 175)!important;stroke-width:0;stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2b8_ .arrowheadPath{fill:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2b8_ .edgePath .path{stroke:rgb(175, 175, 175);stroke-width:1px;}#chatgpt-mermaid-_r_2b8_ .flowchart-link{stroke:rgb(175, 175, 175);fill:none;}#chatgpt-mermaid-_r_2b8_ .edgeLabel{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-_r_2b8_ .edgeLabel p{background-color:rgb(0, 0, 0);}#chatgpt-mermaid-_r_2b8_ .edgeLabel rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-_r_2b8_ .labelBkg{background-color:rgba(0, 0, 0, 0.5);}#chatgpt-mermaid-_r_2b8_ .cluster rect{fill:rgb(48, 48, 48);stroke:rgba(255, 255, 255, 0.15);stroke-width:1px;}#chatgpt-mermaid-_r_2b8_ .cluster text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2b8_ .cluster span{color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2b8_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:12px;background:rgb(48, 48, 48);border:1px solid rgba(255, 255, 255, 0.15);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-_r_2b8_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2b8_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-_r_2b8_ .icon-shape,#chatgpt-mermaid-_r_2b8_ .image-shape{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-_r_2b8_ .icon-shape p,#chatgpt-mermaid-_r_2b8_ .image-shape p{background-color:rgb(0, 0, 0);padding:2px;}#chatgpt-mermaid-_r_2b8_ .icon-shape .label rect,#chatgpt-mermaid-_r_2b8_ .image-shape .label rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-_r_2b8_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-_r_2b8_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-_r_2b8_ .node .neo-node{stroke:rgb(172, 79, 35);}#chatgpt-mermaid-_r_2b8_ [data-look="neo"].node rect,#chatgpt-mermaid-_r_2b8_ [data-look="neo"].cluster rect,#chatgpt-mermaid-_r_2b8_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-_r_2b8_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2b8_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-_r_2b8_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-_r_2b8_-gradient);stroke-width:1px;}#chatgpt-mermaid-_r_2b8_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2b8_ [data-look="neo"].node .neo-line path{stroke:rgb(172, 79, 35);filter:none;}#chatgpt-mermaid-_r_2b8_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-_r_2b8_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2b8_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-_r_2b8_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-_r_2b8_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2b8_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-_r_2b8_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2b8_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(255, 183, 144);}#chatgpt-mermaid-_r_2b8_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(255, 183, 144);}#chatgpt-mermaid-_r_2b8_ .node tspan[font-weight="normal"],#chatgpt-mermaid-_r_2b8_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-_r_2b8_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(40, 17, 5);stroke:rgb(92, 56, 31);stroke-width:1px;}#chatgpt-mermaid-_r_2b8_ .node rect,#chatgpt-mermaid-_r_2b8_ .node circle,#chatgpt-mermaid-_r_2b8_ .node ellipse,#chatgpt-mermaid-_r_2b8_ .node polygon,#chatgpt-mermaid-_r_2b8_ .node path{fill:rgb(74, 34, 6);stroke:rgba(255, 255, 255, 0.1);stroke-width:1px;}#chatgpt-mermaid-_r_2b8_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-_r_2b8_ .mermaid-decision .label-container{fill:rgb(40, 17, 5);stroke:rgb(92, 56, 31);stroke-dasharray:2,2;}#chatgpt-mermaid-_r_2b8_ .edgePaths .flowchart-link{stroke:rgb(175, 175, 175);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-_r_2b8_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2b8_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}Utilisateur connectéContexte institutionnelAppartenance active ?Accès refuséPermissions LaravelPolicy métierRequête avec institution_idPostgreSQLRLS : contrôle supplémentaireDonnées autoriséesNonOui
+Règle fondamentale : ne jamais prendre l'identifiant de l'établissement directement depuis un champ de formulaire pour décider du périmètre d'accès. Il doit provenir du contexte institutionnel authentifié et être validé côté serveur.
+
+Pour PostgreSQL, les opérations sensibles doivent utiliser une transaction et une variable locale à la transaction, par exemple set_config('app.current_institution_id', ..., true). Cela évite de laisser un contexte d'établissement persister sur une connexion réutilisée. Les policies Laravel restent obligatoires : RLS est une seconde barrière, pas un remplacement de l'autorisation applicative.
+4. Diagrammes UML
+Les diagrammes ci-dessous représentent le périmètre métier de référence. Ils sont volontairement centrés sur les parcours structurants : abonnement, formation, campus, concours et insertion professionnelle.
+4.1 Diagramme de cas d'utilisation
+# chatgpt-mermaid-_r_2b9_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(237, 237, 237);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-_r_2b9_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_2b9_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_2b9_ .error-icon{fill:rgb(48, 48, 48);}#chatgpt-mermaid-_r_2b9_ .error-text{fill:rgb(237, 237, 237);stroke:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2b9_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-_r_2b9_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-_r_2b9_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-_r_2b9_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-_r_2b9_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-_r_2b9_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-_r_2b9_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2b9_ .marker.cross{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2b9_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-_r_2b9_ p{margin:0;}#chatgpt-mermaid-_r_2b9_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2b9_ .cluster-label text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2b9_ .cluster-label span{color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2b9_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-_r_2b9_ .label text,#chatgpt-mermaid-_r_2b9_ span{fill:rgb(237, 237, 237);color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2b9_ .node rect,#chatgpt-mermaid-_r_2b9_ .node circle,#chatgpt-mermaid-_r_2b9_ .node ellipse,#chatgpt-mermaid-_r_2b9_ .node polygon,#chatgpt-mermaid-_r_2b9_ .node path{fill:rgb(52, 24, 11);stroke:rgb(172, 79, 35);stroke-width:1px;}#chatgpt-mermaid-_r_2b9_ .rough-node .label text,#chatgpt-mermaid-_r_2b9_ .node .label text,#chatgpt-mermaid-_r_2b9_ .image-shape .label,#chatgpt-mermaid-_r_2b9_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-_r_2b9_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-_r_2b9_ .rough-node .label,#chatgpt-mermaid-_r_2b9_ .node .label,#chatgpt-mermaid-_r_2b9_ .image-shape .label,#chatgpt-mermaid-_r_2b9_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-_r_2b9_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-_r_2b9_ .root .anchor path{fill:rgb(175, 175, 175)!important;stroke-width:0;stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2b9_ .arrowheadPath{fill:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2b9_ .edgePath .path{stroke:rgb(175, 175, 175);stroke-width:1px;}#chatgpt-mermaid-_r_2b9_ .flowchart-link{stroke:rgb(175, 175, 175);fill:none;}#chatgpt-mermaid-_r_2b9_ .edgeLabel{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-_r_2b9_ .edgeLabel p{background-color:rgb(0, 0, 0);}#chatgpt-mermaid-_r_2b9_ .edgeLabel rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-_r_2b9_ .labelBkg{background-color:rgba(0, 0, 0, 0.5);}#chatgpt-mermaid-_r_2b9_ .cluster rect{fill:rgb(48, 48, 48);stroke:rgba(255, 255, 255, 0.15);stroke-width:1px;}#chatgpt-mermaid-_r_2b9_ .cluster text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2b9_ .cluster span{color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2b9_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:12px;background:rgb(48, 48, 48);border:1px solid rgba(255, 255, 255, 0.15);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-_r_2b9_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2b9_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-_r_2b9_ .icon-shape,#chatgpt-mermaid-_r_2b9_ .image-shape{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-_r_2b9_ .icon-shape p,#chatgpt-mermaid-_r_2b9_ .image-shape p{background-color:rgb(0, 0, 0);padding:2px;}#chatgpt-mermaid-_r_2b9_ .icon-shape .label rect,#chatgpt-mermaid-_r_2b9_ .image-shape .label rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-_r_2b9_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-_r_2b9_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-_r_2b9_ .node .neo-node{stroke:rgb(172, 79, 35);}#chatgpt-mermaid-_r_2b9_ [data-look="neo"].node rect,#chatgpt-mermaid-_r_2b9_ [data-look="neo"].cluster rect,#chatgpt-mermaid-_r_2b9_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-_r_2b9_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2b9_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-_r_2b9_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-_r_2b9_-gradient);stroke-width:1px;}#chatgpt-mermaid-_r_2b9_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2b9_ [data-look="neo"].node .neo-line path{stroke:rgb(172, 79, 35);filter:none;}#chatgpt-mermaid-_r_2b9_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-_r_2b9_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2b9_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-_r_2b9_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-_r_2b9_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2b9_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-_r_2b9_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2b9_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(255, 183, 144);}#chatgpt-mermaid-_r_2b9_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(255, 183, 144);}#chatgpt-mermaid-_r_2b9_ .node tspan[font-weight="normal"],#chatgpt-mermaid-_r_2b9_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-_r_2b9_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(40, 17, 5);stroke:rgb(92, 56, 31);stroke-width:1px;}#chatgpt-mermaid-_r_2b9_ .node rect,#chatgpt-mermaid-_r_2b9_ .node circle,#chatgpt-mermaid-_r_2b9_ .node ellipse,#chatgpt-mermaid-_r_2b9_ .node polygon,#chatgpt-mermaid-_r_2b9_ .node path{fill:rgb(74, 34, 6);stroke:rgba(255, 255, 255, 0.1);stroke-width:1px;}#chatgpt-mermaid-_r_2b9_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-_r_2b9_ .mermaid-decision .label-container{fill:rgb(40, 17, 5);stroke:rgb(92, 56, 31);stroke-dasharray:2,2;}#chatgpt-mermaid-_r_2b9_ .edgePaths .flowchart-link{stroke:rgb(175, 175, 175);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-_r_2b9_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2b9_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}Plateforme éducativeGérer les établissementsGérer les plans etabonnementsConfigurer l'établissementGérer les programmes et coursS'inscrire à une formationSuivre les leçonsParticiper aux évaluationsGérer les présences et notesSuivre les formateursOrganiser un concoursÉvaluer les candidatsDélivrer un certificatConsulter les offres d'emploiGérer les candidaturesPublier une offreConsulter les tableaux de bordSuper administrateurAdministrateur établissementÉtudiant / apprenantFormateurMembre du juryEntreprise / recruteur
+4.2 Diagramme de classes métier simplifié
+# chatgpt-mermaid-_r_2ba_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(237, 237, 237);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-_r_2ba_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_2ba_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_2ba_ .error-icon{fill:rgb(48, 48, 48);}#chatgpt-mermaid-_r_2ba_ .error-text{fill:rgb(237, 237, 237);stroke:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2ba_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-_r_2ba_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-_r_2ba_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-_r_2ba_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-_r_2ba_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-_r_2ba_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-_r_2ba_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2ba_ .marker.cross{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2ba_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-_r_2ba_ p{margin:0;}#chatgpt-mermaid-_r_2ba_ g.classGroup text{fill:rgb(172, 79, 35);stroke:none;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:10px;}#chatgpt-mermaid-_r_2ba_ g.classGroup text .title{font-weight:bolder;}#chatgpt-mermaid-_r_2ba_ .cluster-label text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2ba_ .cluster-label span{color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2ba_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-_r_2ba_ .cluster rect{fill:rgb(48, 48, 48);stroke:rgba(255, 255, 255, 0.15);stroke-width:1px;}#chatgpt-mermaid-_r_2ba_ .cluster text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2ba_ .cluster span{color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2ba_ .nodeLabel,#chatgpt-mermaid-_r_2ba_ .edgeLabel{color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2ba_ .noteLabel .nodeLabel,#chatgpt-mermaid-_r_2ba_ .noteLabel .edgeLabel{color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2ba_ .edgeLabel .label rect{fill:rgb(52, 24, 11);}#chatgpt-mermaid-_r_2ba_ .label text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2ba_ .labelBkg{background:rgb(52, 24, 11);}#chatgpt-mermaid-_r_2ba_ .edgeLabel .label span{background:rgb(52, 24, 11);}#chatgpt-mermaid-_r_2ba_ .classTitle{font-weight:bolder;}#chatgpt-mermaid-_r_2ba_ .node rect,#chatgpt-mermaid-_r_2ba_ .node circle,#chatgpt-mermaid-_r_2ba_ .node ellipse,#chatgpt-mermaid-_r_2ba_ .node polygon,#chatgpt-mermaid-_r_2ba_ .node path{fill:rgb(52, 24, 11);stroke:rgb(172, 79, 35);stroke-width:1;}#chatgpt-mermaid-_r_2ba_ .divider{stroke:rgb(172, 79, 35);stroke-width:1;}#chatgpt-mermaid-_r_2ba_ g.clickable{cursor:pointer;}#chatgpt-mermaid-_r_2ba_ g.classGroup rect{fill:rgb(52, 24, 11);stroke:rgb(172, 79, 35);}#chatgpt-mermaid-_r_2ba_ g.classGroup line{stroke:rgb(172, 79, 35);stroke-width:1;}#chatgpt-mermaid-_r_2ba_ .classLabel .box{stroke:none;stroke-width:0;fill:rgb(52, 24, 11);opacity:0.5;}#chatgpt-mermaid-_r_2ba_ .classLabel .label{fill:rgb(172, 79, 35);font-size:10px;}#chatgpt-mermaid-_r_2ba_ .relation{stroke:rgb(175, 175, 175);stroke-width:1;fill:none;}#chatgpt-mermaid-_r_2ba_ .dashed-line{stroke-dasharray:3;}#chatgpt-mermaid-_r_2ba_ .dotted-line{stroke-dasharray:1 2;}#chatgpt-mermaid-_r_2ba_ [id$="-compositionStart"],#chatgpt-mermaid-_r_2ba_ .composition{fill:rgb(175, 175, 175)!important;stroke:rgb(175, 175, 175)!important;stroke-width:1;}#chatgpt-mermaid-_r_2ba_ [id$="-compositionEnd"],#chatgpt-mermaid-_r_2ba_ .composition{fill:rgb(175, 175, 175)!important;stroke:rgb(175, 175, 175)!important;stroke-width:1;}#chatgpt-mermaid-_r_2ba_ [id$="-dependencyStart"],#chatgpt-mermaid-_r_2ba_ .dependency{fill:rgb(175, 175, 175)!important;stroke:rgb(175, 175, 175)!important;stroke-width:1;}#chatgpt-mermaid-_r_2ba_ [id$="-dependencyEnd"],#chatgpt-mermaid-_r_2ba_ .dependency{fill:rgb(175, 175, 175)!important;stroke:rgb(175, 175, 175)!important;stroke-width:1;}#chatgpt-mermaid-_r_2ba_ [id$="-extensionStart"],#chatgpt-mermaid-_r_2ba_ .extension{fill:transparent!important;stroke:rgb(175, 175, 175)!important;stroke-width:1;}#chatgpt-mermaid-_r_2ba_ [id$="-extensionEnd"],#chatgpt-mermaid-_r_2ba_ .extension{fill:transparent!important;stroke:rgb(175, 175, 175)!important;stroke-width:1;}#chatgpt-mermaid-_r_2ba_ [id$="-aggregationStart"],#chatgpt-mermaid-_r_2ba_ .aggregation{fill:transparent!important;stroke:rgb(175, 175, 175)!important;stroke-width:1;}#chatgpt-mermaid-_r_2ba_ [id$="-aggregationEnd"],#chatgpt-mermaid-_r_2ba_ .aggregation{fill:transparent!important;stroke:rgb(175, 175, 175)!important;stroke-width:1;}#chatgpt-mermaid-_r_2ba_ [id$="-lollipopStart"],#chatgpt-mermaid-_r_2ba_ .lollipop{fill:rgb(52, 24, 11)!important;stroke:rgb(175, 175, 175)!important;stroke-width:1;}#chatgpt-mermaid-_r_2ba_ [id$="-lollipopEnd"],#chatgpt-mermaid-_r_2ba_ .lollipop{fill:rgb(52, 24, 11)!important;stroke:rgb(175, 175, 175)!important;stroke-width:1;}#chatgpt-mermaid-_r_2ba_ .edgeTerminals{font-size:11px;line-height:initial;}#chatgpt-mermaid-_r_2ba_ .classTitleText{text-anchor:middle;font-size:18px;fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2ba_ .edgeLabel[data-look="neo"]{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-_r_2ba_ .edgeLabel[data-look="neo"] p{background-color:rgb(0, 0, 0);}#chatgpt-mermaid-_r_2ba_ .edgeLabel[data-look="neo"] rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-_r_2ba_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-_r_2ba_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-_r_2ba_ .node .neo-node{stroke:rgb(172, 79, 35);}#chatgpt-mermaid-_r_2ba_ [data-look="neo"].node rect,#chatgpt-mermaid-_r_2ba_ [data-look="neo"].cluster rect,#chatgpt-mermaid-_r_2ba_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-_r_2ba_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2ba_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-_r_2ba_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-_r_2ba_-gradient);stroke-width:1px;}#chatgpt-mermaid-_r_2ba_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2ba_ [data-look="neo"].node .neo-line path{stroke:rgb(172, 79, 35);filter:none;}#chatgpt-mermaid-_r_2ba_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-_r_2ba_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2ba_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-_r_2ba_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-_r_2ba_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2ba_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-_r_2ba_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2ba_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}User+uuid id+string name+string email+authenticate()Institution+uuid id+string name+string slug+string statusMembership+uuid id+uuid user_id+uuid institution_id+string statusSubscription+uuid id+string status+date starts_at+date ends_atPlan+uuid id+string name+json limitsProgram+uuid id+string title+string statusCourse+uuid id+string title+string delivery_modeEnrollment+uuid id+string status+datetime enrolled_atTrainerAssignment+uuid id+string role+decimal workload_hoursAssessment+uuid id+string type+decimal total_pointsCompetition+uuid id+string title+string statusCertificate+uuid id+string serial_number+string statusCompany+uuid id+string name+string verification_statusJobOffer+uuid id+string title+string statusApplication+uuid id+string status11111111111111111*****************
+4.3 Séquence : inscription d'un apprenant à une formation
+QueuePostgreSQLPoliciesEnrollmentServiceLivewireQueuePostgreSQLPoliciesEnrollmentServiceLivewire#chatgpt-mermaid-_r_2bb_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(237, 237, 237);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-_r_2bb_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_2bb_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_2bb_ .error-icon{fill:rgb(48, 48, 48);}#chatgpt-mermaid-_r_2bb_ .error-text{fill:rgb(237, 237, 237);stroke:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2bb_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-_r_2bb_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-_r_2bb_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-_r_2bb_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-_r_2bb_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-_r_2bb_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-_r_2bb_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2bb_ .marker.cross{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2bb_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-_r_2bb_ p{margin:0;}#chatgpt-mermaid-_r_2bb_ .actor{stroke:rgb(172, 79, 35);fill:rgb(52, 24, 11);stroke-width:1;}#chatgpt-mermaid-_r_2bb_ rect.actor.outer-path[data-look="neo"]{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bb_ rect.note[data-look="neo"]{stroke:rgb(217, 163, 55);fill:rgb(48, 48, 48);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bb_ text.actor>tspan{fill:rgb(237, 237, 237);stroke:none;}#chatgpt-mermaid-_r_2bb_ .actor-line{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2bb_ .innerArc{stroke-width:1.5;stroke-dasharray:none;}#chatgpt-mermaid-_r_2bb_ .messageLine0{stroke-width:1.5;stroke-dasharray:none;stroke:rgb(154, 154, 154);}#chatgpt-mermaid-_r_2bb_ .messageLine1{stroke-width:1.5;stroke-dasharray:2,2;stroke:rgb(154, 154, 154);}#chatgpt-mermaid-_r_2bb_ [id$="-arrowhead"] path{fill:rgb(154, 154, 154);stroke:rgb(154, 154, 154);}#chatgpt-mermaid-_r_2bb_ .sequenceNumber{fill:rgb(0, 0, 0);}#chatgpt-mermaid-_r_2bb_ [id$="-sequencenumber"]{fill:rgb(154, 154, 154);}#chatgpt-mermaid-_r_2bb_ [id$="-crosshead"] path{fill:rgb(154, 154, 154);stroke:rgb(154, 154, 154);}#chatgpt-mermaid-_r_2bb_ .messageText{fill:rgb(237, 237, 237);stroke:none;}#chatgpt-mermaid-_r_2bb_ .labelBox{stroke:rgba(255, 255, 255, 0.15);fill:rgb(0, 0, 0);filter:none;}#chatgpt-mermaid-_r_2bb_ .labelText,#chatgpt-mermaid-_r_2bb_ .labelText>tspan{fill:rgb(237, 237, 237);stroke:none;}#chatgpt-mermaid-_r_2bb_ .loopText,#chatgpt-mermaid-_r_2bb_ .loopText>tspan{fill:rgb(237, 237, 237);stroke:none;}#chatgpt-mermaid-_r_2bb_ .sectionTitle,#chatgpt-mermaid-_r_2bb_ .sectionTitle>tspan{fill:rgb(237, 237, 237);stroke:none;}#chatgpt-mermaid-_r_2bb_ .loopLine{stroke-width:2px;stroke-dasharray:2,2;stroke:rgba(255, 255, 255, 0.15);fill:rgba(255, 255, 255, 0.15);}#chatgpt-mermaid-_r_2bb_ .note{stroke:rgb(217, 163, 55);fill:rgb(48, 48, 48);}#chatgpt-mermaid-_r_2bb_ .noteText,#chatgpt-mermaid-_r_2bb_ .noteText>tspan{fill:rgb(237, 237, 237);stroke:none;font-weight:normal;}#chatgpt-mermaid-_r_2bb_ .activation0{fill:rgb(48, 48, 48);stroke:hsl(0, 0%, 8.8235294118%);}#chatgpt-mermaid-_r_2bb_ .activation1{fill:rgb(48, 48, 48);stroke:hsl(0, 0%, 8.8235294118%);}#chatgpt-mermaid-_r_2bb_ .activation2{fill:rgb(48, 48, 48);stroke:hsl(0, 0%, 8.8235294118%);}#chatgpt-mermaid-_r_2bb_ .actorPopupMenu{position:absolute;}#chatgpt-mermaid-_r_2bb_ .actorPopupMenuPanel{position:absolute;fill:rgb(52, 24, 11);box-shadow:0px 8px 16px 0px rgba(0,0,0,0.2);filter:drop-shadow(3px 5px 2px rgb(0 0 0 / 0.4));}#chatgpt-mermaid-_r_2bb_ .actor-man circle,#chatgpt-mermaid-_r_2bb_ line{fill:rgb(52, 24, 11);stroke-width:2px;}#chatgpt-mermaid-_r_2bb_ g rect.rect{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));stroke:rgb(172, 79, 35);}#chatgpt-mermaid-_r_2bb_ .node .neo-node{stroke:rgb(172, 79, 35);}#chatgpt-mermaid-_r_2bb_ [data-look="neo"].node rect,#chatgpt-mermaid-_r_2bb_ [data-look="neo"].cluster rect,#chatgpt-mermaid-_r_2bb_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-_r_2bb_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bb_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-_r_2bb_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-_r_2bb_-gradient);stroke-width:1px;}#chatgpt-mermaid-_r_2bb_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bb_ [data-look="neo"].node .neo-line path{stroke:rgb(172, 79, 35);filter:none;}#chatgpt-mermaid-_r_2bb_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-_r_2bb_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bb_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-_r_2bb_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-_r_2bb_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bb_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-_r_2bb_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bb_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}ApprenantDemande d'inscriptionenroll(user, course)Vérifier accès et prérequisAutoriséTransactionVérifier disponibilité et doublonCréer inscriptionCommitÉvénement EnrollmentCreatedNotification de confirmationAfficher statut d'inscriptionApprenant
+4.4 Séquence : organisation et délibération d'un concours
+NotificationPostgreSQLCompetitionServiceNotificationPostgreSQLCompetitionService#chatgpt-mermaid-_r_2bc_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(237, 237, 237);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-_r_2bc_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_2bc_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_2bc_ .error-icon{fill:rgb(48, 48, 48);}#chatgpt-mermaid-_r_2bc_ .error-text{fill:rgb(237, 237, 237);stroke:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2bc_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-_r_2bc_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-_r_2bc_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-_r_2bc_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-_r_2bc_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-_r_2bc_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-_r_2bc_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2bc_ .marker.cross{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2bc_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-_r_2bc_ p{margin:0;}#chatgpt-mermaid-_r_2bc_ .actor{stroke:rgb(172, 79, 35);fill:rgb(52, 24, 11);stroke-width:1;}#chatgpt-mermaid-_r_2bc_ rect.actor.outer-path[data-look="neo"]{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bc_ rect.note[data-look="neo"]{stroke:rgb(217, 163, 55);fill:rgb(48, 48, 48);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bc_ text.actor>tspan{fill:rgb(237, 237, 237);stroke:none;}#chatgpt-mermaid-_r_2bc_ .actor-line{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2bc_ .innerArc{stroke-width:1.5;stroke-dasharray:none;}#chatgpt-mermaid-_r_2bc_ .messageLine0{stroke-width:1.5;stroke-dasharray:none;stroke:rgb(154, 154, 154);}#chatgpt-mermaid-_r_2bc_ .messageLine1{stroke-width:1.5;stroke-dasharray:2,2;stroke:rgb(154, 154, 154);}#chatgpt-mermaid-_r_2bc_ [id$="-arrowhead"] path{fill:rgb(154, 154, 154);stroke:rgb(154, 154, 154);}#chatgpt-mermaid-_r_2bc_ .sequenceNumber{fill:rgb(0, 0, 0);}#chatgpt-mermaid-_r_2bc_ [id$="-sequencenumber"]{fill:rgb(154, 154, 154);}#chatgpt-mermaid-_r_2bc_ [id$="-crosshead"] path{fill:rgb(154, 154, 154);stroke:rgb(154, 154, 154);}#chatgpt-mermaid-_r_2bc_ .messageText{fill:rgb(237, 237, 237);stroke:none;}#chatgpt-mermaid-_r_2bc_ .labelBox{stroke:rgba(255, 255, 255, 0.15);fill:rgb(0, 0, 0);filter:none;}#chatgpt-mermaid-_r_2bc_ .labelText,#chatgpt-mermaid-_r_2bc_ .labelText>tspan{fill:rgb(237, 237, 237);stroke:none;}#chatgpt-mermaid-_r_2bc_ .loopText,#chatgpt-mermaid-_r_2bc_ .loopText>tspan{fill:rgb(237, 237, 237);stroke:none;}#chatgpt-mermaid-_r_2bc_ .sectionTitle,#chatgpt-mermaid-_r_2bc_ .sectionTitle>tspan{fill:rgb(237, 237, 237);stroke:none;}#chatgpt-mermaid-_r_2bc_ .loopLine{stroke-width:2px;stroke-dasharray:2,2;stroke:rgba(255, 255, 255, 0.15);fill:rgba(255, 255, 255, 0.15);}#chatgpt-mermaid-_r_2bc_ .note{stroke:rgb(217, 163, 55);fill:rgb(48, 48, 48);}#chatgpt-mermaid-_r_2bc_ .noteText,#chatgpt-mermaid-_r_2bc_ .noteText>tspan{fill:rgb(237, 237, 237);stroke:none;font-weight:normal;}#chatgpt-mermaid-_r_2bc_ .activation0{fill:rgb(48, 48, 48);stroke:hsl(0, 0%, 8.8235294118%);}#chatgpt-mermaid-_r_2bc_ .activation1{fill:rgb(48, 48, 48);stroke:hsl(0, 0%, 8.8235294118%);}#chatgpt-mermaid-_r_2bc_ .activation2{fill:rgb(48, 48, 48);stroke:hsl(0, 0%, 8.8235294118%);}#chatgpt-mermaid-_r_2bc_ .actorPopupMenu{position:absolute;}#chatgpt-mermaid-_r_2bc_ .actorPopupMenuPanel{position:absolute;fill:rgb(52, 24, 11);box-shadow:0px 8px 16px 0px rgba(0,0,0,0.2);filter:drop-shadow(3px 5px 2px rgb(0 0 0 / 0.4));}#chatgpt-mermaid-_r_2bc_ .actor-man circle,#chatgpt-mermaid-_r_2bc_ line{fill:rgb(52, 24, 11);stroke-width:2px;}#chatgpt-mermaid-_r_2bc_ g rect.rect{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));stroke:rgb(172, 79, 35);}#chatgpt-mermaid-_r_2bc_ .node .neo-node{stroke:rgb(172, 79, 35);}#chatgpt-mermaid-_r_2bc_ [data-look="neo"].node rect,#chatgpt-mermaid-_r_2bc_ [data-look="neo"].cluster rect,#chatgpt-mermaid-_r_2bc_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-_r_2bc_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bc_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-_r_2bc_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-_r_2bc_-gradient);stroke-width:1px;}#chatgpt-mermaid-_r_2bc_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bc_ [data-look="neo"].node .neo-line path{stroke:rgb(172, 79, 35);filter:none;}#chatgpt-mermaid-_r_2bc_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-_r_2bc_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bc_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-_r_2bc_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-_r_2bc_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bc_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-_r_2bc_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bc_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}OrganisateurCandidatJuryCréer concours et règlementEnregistrer concoursPublier inscriptionsSoumettre candidatureVérifier critères et enregistrerOuvrir épreuveSoumettre travailEnregistrer soumission horodatéeAffecter jurysNoter selon grilleEnregistrer évaluationsLancer délibérationCalculer et valider résultatsPublier notificationRésultat et procédure de recoursOrganisateurCandidatJury
+4.5 Diagramme d'états d'un abonnement
+# chatgpt-mermaid-_r_2bd_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(237, 237, 237);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-_r_2bd_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_2bd_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_2bd_ .error-icon{fill:rgb(48, 48, 48);}#chatgpt-mermaid-_r_2bd_ .error-text{fill:rgb(237, 237, 237);stroke:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2bd_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-_r_2bd_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-_r_2bd_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-_r_2bd_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-_r_2bd_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-_r_2bd_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-_r_2bd_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2bd_ .marker.cross{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2bd_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-_r_2bd_ p{margin:0;}#chatgpt-mermaid-_r_2bd_ defs [id$="-barbEnd"]{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2bd_ g.stateGroup text{fill:rgb(172, 79, 35);stroke:none;font-size:10px;}#chatgpt-mermaid-_r_2bd_ g.stateGroup text{fill:rgb(237, 237, 237);stroke:none;font-size:10px;}#chatgpt-mermaid-_r_2bd_ g.stateGroup .state-title{font-weight:bolder;fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2bd_ g.stateGroup rect{fill:rgb(52, 24, 11);stroke:rgb(172, 79, 35);}#chatgpt-mermaid-_r_2bd_ g.stateGroup line{stroke:rgb(175, 175, 175);stroke-width:1;}#chatgpt-mermaid-_r_2bd_ .transition{stroke:rgb(175, 175, 175);stroke-width:1;fill:none;}#chatgpt-mermaid-_r_2bd_ .stateGroup .composit{fill:transparent;border-bottom:1px;}#chatgpt-mermaid-_r_2bd_ .stateGroup .alt-composit{fill:#e0e0e0;border-bottom:1px;}#chatgpt-mermaid-_r_2bd_ .state-note{stroke:rgb(217, 163, 55);fill:rgb(48, 48, 48);}#chatgpt-mermaid-_r_2bd_ .state-note text{fill:rgb(237, 237, 237);stroke:none;font-size:10px;}#chatgpt-mermaid-_r_2bd_ .stateLabel .box{stroke:none;stroke-width:0;fill:rgb(52, 24, 11);opacity:0.5;}#chatgpt-mermaid-_r_2bd_ .edgeLabel .label rect{fill:rgb(52, 24, 11);opacity:0.5;}#chatgpt-mermaid-_r_2bd_ .edgeLabel{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-_r_2bd_ .edgeLabel p{background-color:rgb(0, 0, 0);}#chatgpt-mermaid-_r_2bd_ .edgeLabel rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-_r_2bd_ .edgeLabel .label text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2bd_ .label div .edgeLabel{color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2bd_ .stateLabel text{fill:rgb(237, 237, 237);font-size:10px;font-weight:bold;}#chatgpt-mermaid-_r_2bd_ .node circle.state-start{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2bd_ .node .fork-join{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2bd_ .node circle.state-end{fill:rgb(172, 79, 35);stroke:transparent;stroke-width:1.5;}#chatgpt-mermaid-_r_2bd_ .end-state-inner{fill:transparent;stroke-width:1.5;}#chatgpt-mermaid-_r_2bd_ .node rect{fill:rgb(52, 24, 11);stroke:rgb(172, 79, 35);stroke-width:1px;}#chatgpt-mermaid-_r_2bd_ .node polygon{fill:rgb(52, 24, 11);stroke:rgb(172, 79, 35);stroke-width:1px;}#chatgpt-mermaid-_r_2bd_ [id$="-barbEnd"]{fill:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2bd_ .statediagram-cluster rect{fill:rgb(52, 24, 11);stroke:rgb(172, 79, 35);stroke-width:1px;}#chatgpt-mermaid-_r_2bd_ .cluster-label,#chatgpt-mermaid-_r_2bd_ .nodeLabel{color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2bd_ .statediagram-cluster rect.outer{rx:5px;ry:5px;}#chatgpt-mermaid-_r_2bd_ .statediagram-state .divider{stroke:rgb(172, 79, 35);}#chatgpt-mermaid-_r_2bd_ .statediagram-state .title-state{rx:5px;ry:5px;}#chatgpt-mermaid-_r_2bd_ .statediagram-cluster.statediagram-cluster .inner{fill:transparent;}#chatgpt-mermaid-_r_2bd_ .statediagram-cluster.statediagram-cluster-alt .inner{fill:rgb(48, 48, 48);}#chatgpt-mermaid-_r_2bd_ .statediagram-cluster .inner{rx:0;ry:0;}#chatgpt-mermaid-_r_2bd_ .statediagram-state rect.basic{rx:5px;ry:5px;}#chatgpt-mermaid-_r_2bd_ .statediagram-state rect.divider{stroke-dasharray:10,10;fill:rgb(48, 48, 48);}#chatgpt-mermaid-_r_2bd_ .note-edge{stroke-dasharray:5;}#chatgpt-mermaid-_r_2bd_ .statediagram-note rect{fill:rgb(48, 48, 48);stroke:rgb(217, 163, 55);stroke-width:1px;rx:0;ry:0;}#chatgpt-mermaid-_r_2bd_ .statediagram-note rect{fill:rgb(48, 48, 48);stroke:rgb(217, 163, 55);stroke-width:1px;rx:0;ry:0;}#chatgpt-mermaid-_r_2bd_ .statediagram-note text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2bd_ .statediagram-note .nodeLabel{color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2bd_ .statediagram .edgeLabel{color:red;}#chatgpt-mermaid-_r_2bd_ [id$="-dependencyStart"],#chatgpt-mermaid-_r_2bd_ [id$="-dependencyEnd"]{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);stroke-width:1;}#chatgpt-mermaid-_r_2bd_ .statediagramTitleText{text-anchor:middle;font-size:18px;fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2bd_ [data-look="neo"].statediagram-cluster rect{fill:rgb(52, 24, 11);stroke:url(#chatgpt-mermaid-_r_2bd_-gradient);stroke-width:1;}#chatgpt-mermaid-_r_2bd_ [data-look="neo"].statediagram-cluster rect.outer{rx:5px;ry:5px;filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bd_ .node .neo-node{stroke:rgb(172, 79, 35);}#chatgpt-mermaid-_r_2bd_ [data-look="neo"].node rect,#chatgpt-mermaid-_r_2bd_ [data-look="neo"].cluster rect,#chatgpt-mermaid-_r_2bd_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-_r_2bd_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bd_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-_r_2bd_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-_r_2bd_-gradient);stroke-width:1px;}#chatgpt-mermaid-_r_2bd_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bd_ [data-look="neo"].node .neo-line path{stroke:rgb(172, 79, 35);filter:none;}#chatgpt-mermaid-_r_2bd_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-_r_2bd_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bd_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-_r_2bd_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-_r_2bd_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bd_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-_r_2bd_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2bd_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}TrialActiveExpiredPastDueSuspendedCancelledPaiement / validationFin de périodeÉchéance impayéePaiement confirméDélai de grâce dépasséRésiliationRégularisationRésiliation définitiveRéabonnement
+5. Modèle de données PostgreSQL
+Je recommande une base PostgreSQL organisée en domaines fonctionnels. On peut utiliser des schémas PostgreSQL pour séparer les domaines techniques, sans créer un schéma distinct pour chaque établissement.
+
+Exemple de répartition :
+
+- core : utilisateurs, établissements, rôles, autorisations.
+- billing : plans, abonnements et paiements SaaS.
+- academy : formations et apprentissage.
+- campus : scolarité et organisation académique.
+- trainers : formateurs et suivi pédagogique.
+- assessment : examens et évaluations.
+- competitions : concours et jurys.
+- certification : certificats.
+- career : entreprises et insertion professionnelle.
+- finance : paiements et frais académiques.
+- communication : notifications et annonces.
+- audit : journal des opérations.
+5.1 Modèle relationnel général
+# chatgpt-mermaid-_r_2be_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(237, 237, 237);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-_r_2be_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_2be_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_2be_ .error-icon{fill:rgb(48, 48, 48);}#chatgpt-mermaid-_r_2be_ .error-text{fill:rgb(237, 237, 237);stroke:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2be_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-_r_2be_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-_r_2be_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-_r_2be_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-_r_2be_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-_r_2be_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-_r_2be_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2be_ .marker.cross{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2be_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-_r_2be_ p{margin:0;}#chatgpt-mermaid-_r_2be_ .entityBox{fill:rgb(52, 24, 11);stroke:rgb(172, 79, 35);}#chatgpt-mermaid-_r_2be_ .relationshipLabelBox{fill:rgb(48, 48, 48);opacity:0.7;background-color:rgb(48, 48, 48);}#chatgpt-mermaid-_r_2be_ .relationshipLabelBox rect{opacity:0.5;}#chatgpt-mermaid-_r_2be_ .labelBkg{background-color:rgba(48, 48, 48, 0.5);}#chatgpt-mermaid-_r_2be_ .edgeLabel{background-color:rgb(0, 0, 0);}#chatgpt-mermaid-_r_2be_ .edgeLabel .label rect{fill:rgb(0, 0, 0);}#chatgpt-mermaid-_r_2be_ .edgeLabel .label text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2be_ .edgeLabel .label{fill:rgb(172, 79, 35);font-size:14px;}#chatgpt-mermaid-_r_2be_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2be_ .edge-pattern-dashed{stroke-dasharray:8,8;}#chatgpt-mermaid-_r_2be_ .node rect,#chatgpt-mermaid-_r_2be_ .node circle,#chatgpt-mermaid-_r_2be_ .node ellipse,#chatgpt-mermaid-_r_2be_ .node polygon{fill:rgb(52, 24, 11);stroke:rgb(172, 79, 35);stroke-width:1px;}#chatgpt-mermaid-_r_2be_ .relationshipLine{stroke:rgb(175, 175, 175);stroke-width:1px;fill:none;}#chatgpt-mermaid-_r_2be_ .marker{fill:none!important;stroke:rgb(175, 175, 175)!important;stroke-width:1;}#chatgpt-mermaid-_r_2be_ [data-look=neo].labelBkg{background-color:rgba(48, 48, 48, 0.5);}#chatgpt-mermaid-_r_2be_ .node .neo-node{stroke:rgb(172, 79, 35);}#chatgpt-mermaid-_r_2be_ [data-look="neo"].node rect,#chatgpt-mermaid-_r_2be_ [data-look="neo"].cluster rect,#chatgpt-mermaid-_r_2be_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-_r_2be_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2be_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-_r_2be_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-_r_2be_-gradient);stroke-width:1px;}#chatgpt-mermaid-_r_2be_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2be_ [data-look="neo"].node .neo-line path{stroke:rgb(172, 79, 35);filter:none;}#chatgpt-mermaid-_r_2be_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-_r_2be_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2be_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-_r_2be_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-_r_2be_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2be_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-_r_2be_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2be_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}USERSINSTITUTION_MEMBERSHIPSINSTITUTIONSSUBSCRIPTIONSPLANSACADEMIC_PROGRAMSCOURSESLESSONSENROLLMENTSTRAINER_ASSIGNMENTSASSESSMENT_ATTEMPTSASSESSMENTSCOMPETITIONSCOMPETITION_REGISTRATIONSJURY_EVALUATIONSCERTIFICATESCOMPANIESJOB_OFFERSAPPLICATIONSbelongshassubscribesdefinesownscontainscontainsregistersreceivesteachesassignedattemptshasorganizesacceptsentersevaluatesreceivespartnerspublishesreceivesapplies
+5.2 Tables du noyau central
+Table Champs principaux Utilité
+users id, name, email, password, status, email_verified_at Comptes utilisateurs
+user_profiles user_id, phone, avatar, address, date_of_birth Profils
+institutions id, name, slug, type, status, country_code Établissements
+institution_memberships id, institution_id, user_id, status, joined_at Appartenance
+institution_settings institution_id, key, value Configuration
+academic_years id, institution_id, name, starts_at, ends_at Années académiques
+departments id, institution_id, name, parent_id Organisation interne
+roles id, name, guard_name Rôles
+permissions id, name, guard_name Permissions
+audit_logs id, institution_id, actor_id, action, subject_type, subject_id, metadata Traçabilité
+Les rôles ne doivent pas être uniquement globaux. Un utilisateur peut être administrateur dans une institution et étudiant dans une autre. Il faut donc utiliser une attribution de rôle contextualisée par appartenance, ou configurer Spatie Permission avec un contexte institutionnel correctement testé.
+5.3 Tables SaaS et facturation
+Table Champs principaux
+plans id, code, name, price, currency, billing_interval, status
+plan_features id, plan_id, feature_key, enabled, limit_value
+subscriptions id, institution_id, plan_id, status, starts_at, ends_at, trial_ends_at
+subscription_items id, subscription_id, feature_key, quantity, unit_price
+invoices id, institution_id, subscription_id, invoice_number, total, currency, status
+invoice_items id, invoice_id, description, quantity, unit_price, total
+payments id, invoice_id, provider, provider_reference, amount, currency, status
+payment_transactions id, payment_id, transaction_reference, response_payload, status
+subscription_events id, subscription_id, event, occurred_at, metadata
+Attention à la facturation : une facture doit conserver un instantané de ses montants, taxes et lignes. Une modification ultérieure du plan ne doit jamais modifier les anciennes factures.
+
+Pour les paiements Mobile Money, créer une couche d'intégration par fournisseur, avec vérification serveur, signatures ou authentification selon le fournisseur, idempotence et rapprochement.
+5.4 Tables Academy
+Table Champs principaux
+categories id, institution_id, name, slug
+academic_programs id, institution_id, title, description, level, status
+courses id, institution_id, program_id, title, code, delivery_mode
+course_modules id, institution_id, course_id, title, position
+lessons id, institution_id, course_module_id, title, type, duration
+lesson_resources id, institution_id, lesson_id, media_id, resource_type
+learning_paths id, institution_id, title, description
+learning_path_courses id, learning_path_id, course_id, position
+enrollments id, institution_id, course_id, user_id, status, enrolled_at
+lesson_progress id, institution_id, lesson_id, user_id, completed_at, progress
+learning_sessions id, institution_id, user_id, course_id, started_at, ended_at
+course_instructors id, institution_id, course_id, user_id, assigned_at
+Il faut distinguer l'inscription à une formation (enrollments) de l'inscription académique d'un étudiant (student_enrollments).
+5.5 Tables Campus
+Table Champs principaux
+faculties id, institution_id, name
+academic_departments id, institution_id, faculty_id, name
+academic_programs id, institution_id, department_id, name, duration
+cohorts id, institution_id, academic_program_id, academic_year_id, name
+class_groups id, institution_id, cohort_id, name
+student_enrollments id, institution_id, user_id, cohort_id, status
+subjects id, institution_id, code, name, credits
+course_offerings id, institution_id, subject_id, academic_year_id, term
+timetables id, institution_id, course_offering_id, classroom_id, starts_at, ends_at
+classrooms id, institution_id, name, capacity
+attendance_sessions id, institution_id, course_offering_id, session_date
+attendance_records id, institution_id, attendance_session_id, student_id, status
+academic_results id, institution_id, student_id, course_offering_id, score, status
+student_requests id, institution_id, student_id, request_type, status
+5.6 Tables Trainers et Assessments
+Domaine Tables principales
+Formateurs trainer_profiles, trainer_qualifications, trainer_experiences
+Affectations trainer_assignments, trainer_sessions, trainer_workloads
+Suivi trainer_evaluations, trainer_observations, trainer_reports
+Contrats trainer_contracts, trainer_payments
+Évaluations assessments, assessment_sections, questions, question_options
+Passations assessment_attempts, answers, submissions
+Correction grading_rubrics, grades, appeals
+Résultats academic_transcripts, result_publications
+Il est important d'enregistrer les versions des évaluations et des barèmes. Une modification d'un examen ne doit pas altérer les tentatives déjà soumises.
+5.7 Tables Competitions et Certificates
+Domaine Tables principales
+Concours competitions, competition_categories, competition_rules
+Épreuves competition_rounds, competition_events, competition_submissions
+Candidats competition_registrations, competition_teams, competition_team_members
+Jurys juries, jury_members, jury_conflicts_of_interest
+Notation jury_evaluations, competition_results, competition_appeals
+Récompenses competition_awards
+Certificats certificate_templates, certificate_types, certificate_criteria
+Émission certificates, certificate_verifications, certificate_revocations
+Un concours doit avoir des phases clairement définies : brouillon, publication, inscriptions, qualification, épreuves, notation, délibération, publication des résultats et clôture.
+5.8 Tables Career et entreprises
+Table Champs principaux
+companies id, institution_id, name, registration_number, verification_status
+company_members id, company_id, user_id, role
+employer_profiles id, user_id, company_id
+skills id, name, category
+candidate_profiles id, user_id, headline, biography, visibility
+candidate_skills id, candidate_profile_id, skill_id, proficiency
+projects id, candidate_profile_id, title, description
+portfolios id, candidate_profile_id, visibility
+job_categories id, name
+job_offers id, company_id, title, description, status, expires_at
+applications id, job_offer_id, candidate_id, status, applied_at
+internships id, institution_id, company_id, student_id, starts_at, ends_at
+internship_supervisors id, internship_id, user_id, supervisor_type
+interviews id, application_id, scheduled_at, status
+recruitment_decisions id, application_id, decision, decided_at
+Les entreprises partenaires doivent être vérifiées. La visibilité des profils et des CV doit être configurable par le candidat.
+5.9 Conventions PostgreSQL
+Je recommande les conventions suivantes :
+
+- Identifiants UUID pour les tables métier exposées dans les URL.
+- BIGINT possible pour les tables de très gros volumes internes, si les performances le justifient.
+- TIMESTAMPTZ pour les dates et heures.
+- NUMERIC(14,2) pour les montants, jamais FLOAT.
+- JSONB pour les métadonnées flexibles, pas pour remplacer des colonnes relationnelles.
+- CHECK pour les contraintes métier simples.
+- UNIQUE pour les numéros de certificat, références de facture et identifiants de paiement.
+- Index composites incluant institution_id pour les requêtes multi-tenant.
+- Suppression logique pour les données qui doivent rester auditables.
+5.10 Exemple SQL de fondation
+Voici un extrait représentatif du modèle, et non l'ensemble des migrations finales.
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+CREATE SCHEMA IF NOT EXISTS core;
+CREATE SCHEMA IF NOT EXISTS billing;
+CREATE SCHEMA IF NOT EXISTS academy;
+
+CREATE TABLE core.institutions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(180) NOT NULL,
+    slug VARCHAR(180) NOT NULL UNIQUE,
+    type VARCHAR(40) NOT NULL,
+    country_code CHAR(2) NOT NULL DEFAULT 'CD',
+    timezone VARCHAR(80) NOT NULL DEFAULT 'Africa/Kinshasa',
+    status VARCHAR(30) NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT institutions_status_check
+        CHECK (status IN ('pending', 'active', 'suspended', 'archived'))
+);
+
+CREATE TABLE core.institution_memberships (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    institution_id UUID NOT NULL
+        REFERENCES core.institutions(id),
+    user_id UUID NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'active',
+    joined_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (institution_id, user_id),
+    UNIQUE (id, institution_id)
+);
+
+CREATE TABLE billing.plans (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    code VARCHAR(60) NOT NULL UNIQUE,
+    name VARCHAR(120) NOT NULL,
+    price NUMERIC(14,2) NOT NULL DEFAULT 0,
+    currency CHAR(3) NOT NULL DEFAULT 'USD',
+    billing_interval VARCHAR(20) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'active',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT plans_price_check CHECK (price >= 0),
+    CONSTRAINT plans_interval_check
+        CHECK (billing_interval IN ('monthly', 'quarterly', 'yearly'))
+);
+
+CREATE TABLE billing.subscriptions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    institution_id UUID NOT NULL
+        REFERENCES core.institutions(id),
+    plan_id UUID NOT NULL REFERENCES billing.plans(id),
+    status VARCHAR(30) NOT NULL DEFAULT 'trial',
+    starts_at TIMESTAMPTZ NOT NULL,
+    ends_at TIMESTAMPTZ,
+    trial_ends_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (id, institution_id)
+);
+
+CREATE TABLE academy.courses (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    institution_id UUID NOT NULL
+        REFERENCES core.institutions(id),
+    title VARCHAR(200) NOT NULL,
+    code VARCHAR(60) NOT NULL,
+    delivery_mode VARCHAR(20) NOT NULL DEFAULT 'online',
+    status VARCHAR(20) NOT NULL DEFAULT 'draft',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (institution_id, code),
+    UNIQUE (id, institution_id),
+    CONSTRAINT courses_delivery_mode_check
+        CHECK (delivery_mode IN ('online', 'onsite', 'hybrid'))
+);
+
+CREATE TABLE academy.enrollments (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    institution_id UUID NOT NULL,
+    course_id UUID NOT NULL,
+    user_id UUID NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'pending',
+    enrolled_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    FOREIGN KEY (course_id, institution_id)
+        REFERENCES academy.courses(id, institution_id),
+    UNIQUE (institution_id, course_id, user_id),
+    UNIQUE (id, institution_id)
+);
+
+CREATE INDEX courses_institution_status_idx
+    ON academy.courses (institution_id, status);
+
+CREATE INDEX enrollments_institution_user_idx
+    ON academy.enrollments (institution_id, user_id);
+
+CREATE INDEX subscriptions_institution_status_idx
+    ON billing.subscriptions (institution_id, status);
+
+Pour les tables qui utilisent user_id, la clé étrangère devra pointer vers la table réelle des utilisateurs, dans le schéma retenu pour Laravel. Dans cet exemple, elle est volontairement laissée à compléter.
+5.11 Sécurisation RLS
+Exemple de politique sur les cours :
+
+ALTER TABLE academy.courses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE academy.courses FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY courses_institution_isolation
+ON academy.courses
+USING (
+    institution_id =
+    NULLIF(
+        current_setting('app.current_institution_id', true),
+        ''
+    )::uuid
+)
+WITH CHECK (
+    institution_id =
+    NULLIF(
+        current_setting('app.current_institution_id', true),
+        ''
+    )::uuid
+);
+
+En production :
+
+1. Le rôle PostgreSQL utilisé par Laravel ne doit pas être superutilisateur ni avoir BYPASSRLS.
+2. Les propriétaires de tables et les rôles de migration doivent être séparés du rôle applicatif.
+3. Le contexte institutionnel doit être initialisé dans une transaction avec SET LOCAL ou set_config(..., true).
+4. Les jobs de queue doivent restaurer explicitement leur contexte institutionnel.
+5. Les tests doivent tenter d'accéder à une donnée d'une autre institution, même avec un UUID connu.
+6. Les tables globales doivent avoir leurs propres règles d'accès, sans être rendues accessibles à tous par inadvertance.
+Recommandation : réaliser un prototype RLS sur trois tables (cours, inscriptions, étudiants), avant de généraliser le dispositif à l'ensemble des domaines.
+7. Organisation du projet Laravel 13
+Je recommande une structure modulaire sous app/Modules, tout en respectant les conventions Laravel et en gardant les responsabilités techniques séparées.
+edu-platform/
+│
+├── app/
+│   ├── Core/
+│   │   ├── Identity/
+│   │   ├── Tenancy/
+│   │   ├── Authorization/
+│   │   ├── Audit/
+│   │   ├── Billing/
+│   │   ├── Notifications/
+│   │   └── Shared/
+│   │
+│   ├── Modules/
+│   │   ├── Institutions/
+│   │   ├── Academy/
+│   │   ├── Campus/
+│   │   ├── Trainers/
+│   │   ├── Assessments/
+│   │   ├── Competitions/
+│   │   ├── Certificates/
+│   │   ├── Career/
+│   │   ├── Companies/
+│   │   ├── Library/
+│   │   ├── Finance/
+│   │   └── Analytics/
+│   │
+│   ├── Providers/
+│   └── Support/
+│
+├── bootstrap/
+│   └── app.php
+│
+├── config/
+│   ├── tenancy.php
+│   ├── billing.php
+│   ├── education.php
+│   └── certificates.php
+│
+├── database/
+│   ├── migrations/
+│   ├── seeders/
+│   └── factories/
+│
+├── resources/
+│   ├── css/
+│   │   ├── app.css
+│   │   └── filament/
+│   ├── js/
+│   └── views/
+│       ├── layouts/
+│       ├── components/
+│       └── livewire/
+│
+├── routes/
+│   ├── web.php
+│   ├── console.php
+│   └── api.php
+│
+├── tests/
+│   ├── Feature/
+│   ├── Unit/
+│   ├── Architecture/
+│   └── Security/
+│
+└── storage/
+À l'intérieur de chaque module :
+Academy/
+├── Models/
+├── Actions/
+├── Services/
+├── DTOs/
+├── Enums/
+├── Events/
+├── Listeners/
+├── Jobs/
+├── Policies/
+├── Filament/
+│   ├── Resources/
+│   └── Pages/
+├── Livewire/
+│   ├── Pages/
+│   └── Components/
+├── Database/
+│   ├── Migrations/
+│   └── Seeders/
+└── Tests/
+6.1 Responsabilités des couches
+Couche Responsabilité
+Models Relations et représentation des données
+Actions Une opération métier précise
+Services Orchestration de plusieurs opérations
+DTOs Données structurées entre les couches
+Policies Contrôle des droits
+Events Événements métier
+Jobs Traitements asynchrones
+Livewire Interaction utilisateur
+Filament Administration et gestion
+Migrations Évolution du schéma de données
+Une règle importante : les décisions métier ne doivent pas être enfouies dans les composants Livewire ou les formulaires Filament. Une inscription, une délibération ou l'émission d'un certificat doit passer par une action métier testable indépendamment de l'interface.
+8. Plan d'implémentation Laravel 13
+Je recommande une livraison progressive sur environ 32 semaines pour une première version commerciale solide. La durée dépendra de la taille de l'équipe et du niveau de finition attendu.
+Feuille de route de réalisation
+9. Phase 1 — Fondations et sécurité
+   Semaines 1–4
+   - Initialisation Laravel 13 et Livewire 4.
+   - Installation Filament 5 et Tailwind CSS 4.
+   - Design system et identité visuelle.
+   - Authentification, profils et MFA.
+   - Institutions et memberships.
+   - Contexte multi-tenant et tests RLS.
+   - Audit et journalisation.
+     Livrable : socle sécurisé et premier espace institutionnel.
+10. Phase 2 — SaaS et administration
+   Semaines 5–7
+   - Console super administrateur.
+   - Plans, limites et fonctionnalités.
+   - Souscriptions, essais et échéances.
+   - Factures et paiements.
+   - Gestion des établissements.
+     Livrable : plateforme capable d'accueillir ses premiers clients.
+11. Phase 3 — Academy
+   Semaines 8–12
+   - Catalogue et programmes.
+   - Cours, modules, leçons et ressources.
+   - Inscriptions et progression.
+   - Quiz et devoirs.
+   - Tableau de bord apprenant.
+     Livrable : LMS utilisable en production pilote.
+12. Phase 4 — Campus
+   Semaines 13–16
+   - Facultés, départements et filières.
+   - Années académiques et inscriptions.
+   - Emplois du temps et salles.
+   - Présences et notes.
+   - Relevés et demandes administratives.
+     Livrable : espace de gestion académique.
+13. Phase 5 — Formateurs et évaluations
+   Semaines 17–19
+   - Profils et affectations.
+   - Charges horaires et séances.
+   - Évaluations des formateurs.
+   - Examens, barèmes et corrections.
+   - Historique et publication des résultats.
+     Livrable : centre de pilotage pédagogique.
+14. Phase 6 — Concours et certificats
+   Semaines 20–23
+   - Gestion des concours.
+   - Inscriptions individuelles et équipes.
+   - Épreuves et soumissions.
+   - Jurys, notation et délibérations.
+   - Génération et vérification des certificats.
+     Livrable : plateforme de concours professionnels.
+15. Phase 7 — Entreprises et employabilité
+   Semaines 24–27
+   - Vérification des entreprises.
+   - Profils candidats et portfolios.
+   - Offres et candidatures.
+   - Stages et entretiens.
+   - Statistiques d'insertion.
+     Livrable : espace carrière opérationnel.
+16. Phase 8 — Industrialisation et lancement
+   Semaines 28–32
+   - Bibliothèque numérique.
+   - Notifications temps réel.
+   - Optimisation des performances.
+   - Tests de charge et de sécurité.
+   - Sauvegardes et restauration.
+   - Documentation et formation des administrateurs.
+   - Déploiement pilote puis lancement.
+     Livrable : première version commerciale.
+7.1 Priorité des fonctionnalités
+Pour éviter un projet trop vaste qui retarde sa mise sur le marché, je recommande trois niveaux.
+Priorité Fonctionnalités
+P0 — Indispensable Multi-tenant, SaaS, utilisateurs, Academy, Campus, Formateurs, examens, sécurité
+P1 — Différenciation Concours, certificats, entreprises, carrière, paiements avancés
+P2 — Évolution Application mobile, visioconférence intégrée, IA pédagogique, recommandations, analytics avancés
+Les fonctionnalités P2 ne doivent pas retarder la sortie de la première version.
+17. Design system et expérience utilisateur
+Je propose de conserver une identité moderne, institutionnelle et premium, sans utiliser une esthétique scolaire trop classique.
+Direction visuelle proposée
+Émeraude
+# 1B5E3B
+Ardoise
+# 2F3E46
+Citron vert
+# A7C957
+Ivoire
+# F5F5F0
+Principes UI
+
+- Sidebar contextuelle et navigation claire.
+- Tableaux avec recherche, filtres, pagination et export.
+- Dashboards personnalisés selon le rôle.
+- Cartes de statistiques sans surcharge visuelle.
+- Formulaires avec validation immédiate et messages utiles.
+- États vides, chargement, erreur et succès bien conçus.
+- Modes clair et sombre.
+- Responsive et accessible.
+Écrans prioritaires à concevoir
+Dashboard établissement
+Effectifs, inscriptions, formations, revenus et activité.
+Espace apprenant
+Mes cours, progression, évaluations et certificats.
+Espace campus
+Présences, emplois du temps, résultats et demandes.
+Espace carrière
+Offres, candidatures, profils et insertion.
+
+9. Sécurité, qualité et critères de validation
+Les critères suivants doivent être obligatoires avant la mise en production.
+Domaine Critère d'acceptation
+Isolation Un utilisateur d'un établissement ne peut jamais consulter les données d'un autre
+Permissions Chaque action sensible est autorisée côté serveur
+Authentification MFA pour les administrateurs et protection contre les tentatives répétées
+Facturation Une notification de paiement répétée ne crée pas plusieurs paiements
+Examens Les tentatives et soumissions sont horodatées et historisées
+Concours Les évaluations et délibérations sont traçables
+Certificats Chaque numéro est unique et vérifiable
+Fichiers Contrôle des formats, tailles, droits d'accès et contenus
+Performance Tests de charge sur les scénarios critiques
+Sauvegarde Restauration testée sur un environnement séparé
+Qualité Tests unitaires, fonctionnels, sécurité et architecture
+Tests automatisés à prévoir
+1. TenantIsolationTest : séparation de deux établissements.
+1. InstitutionMembershipTest : vérification des appartenances.
+1. SubscriptionAccessTest : comportement selon l'état de l'abonnement.
+1. EnrollmentTest : inscription et prérequis.
+1. AttendanceTest : gestion des présences.
+1. AssessmentAttemptTest : tentatives et corrections.
+1. CompetitionJuryTest : conflits d'intérêts et notation.
+1. CertificateVerificationTest : vérification et révocation.
+1. PaymentIdempotencyTest : prévention des doublons.
+1. EmployerPrivacyTest : confidentialité des candidatures.
+1. Infrastructure et déploiement
+# chatgpt-mermaid-_r_2cr_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(237, 237, 237);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-_r_2cr_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_2cr_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_2cr_ .error-icon{fill:rgb(48, 48, 48);}#chatgpt-mermaid-_r_2cr_ .error-text{fill:rgb(237, 237, 237);stroke:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2cr_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-_r_2cr_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-_r_2cr_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-_r_2cr_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-_r_2cr_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-_r_2cr_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-_r_2cr_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2cr_ .marker.cross{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2cr_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-_r_2cr_ p{margin:0;}#chatgpt-mermaid-_r_2cr_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2cr_ .cluster-label text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2cr_ .cluster-label span{color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2cr_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-_r_2cr_ .label text,#chatgpt-mermaid-_r_2cr_ span{fill:rgb(237, 237, 237);color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2cr_ .node rect,#chatgpt-mermaid-_r_2cr_ .node circle,#chatgpt-mermaid-_r_2cr_ .node ellipse,#chatgpt-mermaid-_r_2cr_ .node polygon,#chatgpt-mermaid-_r_2cr_ .node path{fill:rgb(52, 24, 11);stroke:rgb(172, 79, 35);stroke-width:1px;}#chatgpt-mermaid-_r_2cr_ .rough-node .label text,#chatgpt-mermaid-_r_2cr_ .node .label text,#chatgpt-mermaid-_r_2cr_ .image-shape .label,#chatgpt-mermaid-_r_2cr_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-_r_2cr_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-_r_2cr_ .rough-node .label,#chatgpt-mermaid-_r_2cr_ .node .label,#chatgpt-mermaid-_r_2cr_ .image-shape .label,#chatgpt-mermaid-_r_2cr_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-_r_2cr_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-_r_2cr_ .root .anchor path{fill:rgb(175, 175, 175)!important;stroke-width:0;stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2cr_ .arrowheadPath{fill:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2cr_ .edgePath .path{stroke:rgb(175, 175, 175);stroke-width:1px;}#chatgpt-mermaid-_r_2cr_ .flowchart-link{stroke:rgb(175, 175, 175);fill:none;}#chatgpt-mermaid-_r_2cr_ .edgeLabel{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-_r_2cr_ .edgeLabel p{background-color:rgb(0, 0, 0);}#chatgpt-mermaid-_r_2cr_ .edgeLabel rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-_r_2cr_ .labelBkg{background-color:rgba(0, 0, 0, 0.5);}#chatgpt-mermaid-_r_2cr_ .cluster rect{fill:rgb(48, 48, 48);stroke:rgba(255, 255, 255, 0.15);stroke-width:1px;}#chatgpt-mermaid-_r_2cr_ .cluster text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2cr_ .cluster span{color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2cr_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:12px;background:rgb(48, 48, 48);border:1px solid rgba(255, 255, 255, 0.15);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-_r_2cr_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_2cr_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-_r_2cr_ .icon-shape,#chatgpt-mermaid-_r_2cr_ .image-shape{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-_r_2cr_ .icon-shape p,#chatgpt-mermaid-_r_2cr_ .image-shape p{background-color:rgb(0, 0, 0);padding:2px;}#chatgpt-mermaid-_r_2cr_ .icon-shape .label rect,#chatgpt-mermaid-_r_2cr_ .image-shape .label rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-_r_2cr_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-_r_2cr_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-_r_2cr_ .node .neo-node{stroke:rgb(172, 79, 35);}#chatgpt-mermaid-_r_2cr_ [data-look="neo"].node rect,#chatgpt-mermaid-_r_2cr_ [data-look="neo"].cluster rect,#chatgpt-mermaid-_r_2cr_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-_r_2cr_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2cr_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-_r_2cr_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-_r_2cr_-gradient);stroke-width:1px;}#chatgpt-mermaid-_r_2cr_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2cr_ [data-look="neo"].node .neo-line path{stroke:rgb(172, 79, 35);filter:none;}#chatgpt-mermaid-_r_2cr_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-_r_2cr_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2cr_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-_r_2cr_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-_r_2cr_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2cr_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-_r_2cr_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_2cr_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(255, 183, 144);}#chatgpt-mermaid-_r_2cr_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(255, 183, 144);}#chatgpt-mermaid-_r_2cr_ .node tspan[font-weight="normal"],#chatgpt-mermaid-_r_2cr_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-_r_2cr_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(40, 17, 5);stroke:rgb(92, 56, 31);stroke-width:1px;}#chatgpt-mermaid-_r_2cr_ .node rect,#chatgpt-mermaid-_r_2cr_ .node circle,#chatgpt-mermaid-_r_2cr_ .node ellipse,#chatgpt-mermaid-_r_2cr_ .node polygon,#chatgpt-mermaid-_r_2cr_ .node path{fill:rgb(74, 34, 6);stroke:rgba(255, 255, 255, 0.1);stroke-width:1px;}#chatgpt-mermaid-_r_2cr_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-_r_2cr_ .mermaid-decision .label-container{fill:rgb(40, 17, 5);stroke:rgb(92, 56, 31);stroke-dasharray:2,2;}#chatgpt-mermaid-_r_2cr_ .edgePaths .flowchart-link{stroke:rgb(175, 175, 175);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-_r_2cr_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_2cr_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}Navigateur / MobileDNS / CDN / HTTPSNginx ou serveur compatibleLaravel 13PostgreSQLRedisLaravel HorizonLaravel ReverbStockage S3 compatibleSauvegardes externaliséesLogs / Monitoring / Alertes
+Environnements
+
+- Local : Windows + WSL2 + Docker Desktop.
+- Development : intégration des fonctionnalités.
+- Staging : environnement de recette proche de la production.
+- Production : infrastructure sécurisée avec sauvegardes et monitoring.
+Il faudra prévoir au minimum des processus distincts pour le serveur web, les workers de queue, Reverb et les tâches planifiées. Les médias ne doivent pas être servis directement depuis un répertoire public sans contrôle d'accès lorsque leur contenu est privé.
+
+11. Livrables de conception à produire
+Voici la liste de contrôle des documents qui doivent accompagner le développement.
+Suivi des livrables
+0/12
+[ ] Cahier des charges fonctionnel validé
+[ ] Spécifications techniques détaillées
+[ ] Diagrammes UML : cas d'utilisation, classes, séquences et états
+[ ] MCD et MLD complets
+[ ] Dictionnaire de données PostgreSQL
+[ ] Matrice des rôles et permissions
+[ ] Spécification du multi-tenancy et des politiques RLS
+[ ] Architecture Laravel et conventions de développement
+[ ] Maquettes UX/UI et design system
+[ ] Spécification des API et intégrations de paiement
+[ ] Plan de tests fonctionnels et de sécurité
+[ ] Plan de déploiement, sauvegarde et maintenance
+2. Décisions techniques finales et points à valider
+Le cadrage est suffisamment défini pour lancer la conception détaillée et le socle technique. Il reste toutefois quatre sujets qui doivent être arrêtés avant les migrations définitives et les workflows de production :
+3. Nom commercial : la marque est indépendante, mais son nom définitif n'est pas encore choisi.
+4. Organisation académique : faut-il permettre à un établissement de gérer plusieurs campus physiques et plusieurs facultés ? Je recommande oui.
+5. Abonnement : faut-il commercialiser les abonnements mensuellement, trimestriellement et annuellement ? Je recommande les trois.
+6. Certification : les certificats seront-ils émis par la plateforme au nom de l'établissement, ou par la plateforme elle-même sous sa propre autorité ? Cette distinction est importante juridiquement et commercialement. Je recommande de permettre les deux, selon l'émetteur autorisé.
+Ma recommandation de réalisation : commencer par le socle Identity + Tenancy + Institutions + Billing, puis construire Academy et Campus. C'est le meilleur ordre pour obtenir une plateforme réellement commercialisable, plutôt que de développer d'abord un ensemble de fonctionnalités pédagogiques sans fondation SaaS fiable.
+
+Les documents techniques de référence sont disponibles dans les documentations officielles : Laravel 13, Livewire 4, Filament 5 et Tailwind CSS 4.
+
+La prochaine étape concrète est de transformer ce cadrage en MCD/MLD exhaustif, dictionnaire de données et migrations Laravel 13 exécutables, en commençant par le noyau multi-tenant et SaaS.
+
 FORMATION COMPLÈTE SQL — LMD & LCT/LCD sur MySQL 8
 
 **Public** : développeurs et étudiants souhaitant maîtriser la manipulation des données en SQL, du niveau débutant au niveau avancé.

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Announcements\StartAnnouncementRegistrationController;
 use App\Http\Controllers\Auth\SocialiteController;
 use App\Http\Controllers\EventCalendarController;
+use App\Http\Controllers\Events\AnnouncementEventAccessController;
 use App\Http\Controllers\FormationCertificateController;
 use App\Http\Controllers\FormationMediaController;
 use App\Http\Controllers\FormationModuleMediaController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PostPreviewController;
 use App\Http\Controllers\site\SitemapController;
 use App\Http\Controllers\UserProjectEvidenceController;
+use App\Http\Controllers\WorldLocationController;
 use App\Livewire\Announcements\RegisterForAnnouncement;
 use App\Livewire\Assessments\TakeAssessment;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +27,7 @@ use Illuminate\Support\Facades\Route;
 // Rediriger l'ancienne URL de connexion Filament vers la page de connexion publique
 Route::redirect('/admin/login', '/login');
 Route::post('/locale', [LocaleController::class, 'update'])->middleware('throttle:20,1')->name('locale.update');
+Route::get('/locations/city-search', [WorldLocationController::class, 'cities'])->middleware('throttle:120,1')->name('locations.cities');
 Route::get('/auth/{provider}/redirect', [SocialiteController::class, 'redirect'])
     ->whereIn('provider', ['google', 'github'])
     ->middleware('throttle:10,1')
@@ -51,6 +54,9 @@ Route::livewire('/premium', 'pages::premium')->name('premium.index');
 Route::get('/events/{announcement}/ics', EventCalendarController::class)
     ->middleware('throttle:30,1')
     ->name('events.ics');
+Route::get('/events/{announcement}/access/{registration?}', AnnouncementEventAccessController::class)
+    ->middleware('throttle:30,1')
+    ->name('events.access');
 Route::get('/announcements/{announcement}/registration', StartAnnouncementRegistrationController::class)
     ->middleware('throttle:5,1')
     ->name('announcements.registration.start');

@@ -1,3 +1,15 @@
+@php
+    $formationLearningParameters = ['formation' => $formation?->slug];
+    if ($formation && $assessment->module) {
+        $formationLearningParameters['module'] = $assessment->module->slug;
+    }
+    $formationLearningUrl = $formation
+        ? route('formations.learn', $formationLearningParameters)
+        : route('dashboard');
+    $formationReturnUrl = $formation && $isAdmissionAssessment
+        ? route('formations.show', $formation->slug)
+        : $formationLearningUrl;
+@endphp
 <div id="assessment-page" data-no-global-animations>
 @if ($showResults)
     @php
@@ -26,7 +38,7 @@
             <nav class="mb-5 flex flex-wrap items-center gap-3 text-sm text-[#5a6e67] dark:text-[#8da79f]" aria-label="{{ __('Fil d’Ariane') }}">
                 <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                     @if ($formation)
-                        <a href="{{ route('formations.show', $formation->slug) }}" wire:navigate class="max-w-full truncate hover:text-emerald-700 dark:hover:text-emerald-300">{{ $formation->localized('title') }}</a>
+                        <a href="{{ $formationReturnUrl }}" wire:navigate class="max-w-full truncate hover:text-emerald-700 dark:hover:text-emerald-300">{{ $formation->localized('title') }}</a>
                         <flux:icon.chevron-right class="size-4 shrink-0" />
                     @endif
                     <span aria-current="page" class="font-semibold text-[#0e1f1b] dark:text-white">{{ __('Résultats') }}</span>
@@ -230,7 +242,7 @@
 
                 <div class="flex flex-wrap gap-2.5 pt-1 print:hidden">
                     @if ($formation)
-                        <a href="{{ route('formations.show', $formation->slug) }}" wire:navigate class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-700 to-emerald-500 px-4 py-2.5 text-sm font-semibold text-white dark:from-emerald-400 dark:to-teal-300 dark:text-[#06100e]"><flux:icon.arrow-left class="size-4" />{{ $assessment->type === 'admission' && $formation->requires_admission_test && $formation->admission_assessment_id === $assessment->getKey() && $attempt->passed ? 'Poursuivre vers l’inscription' : 'Retour à la formation' }}</a>
+                        <a href="{{ $formationReturnUrl }}" wire:navigate class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-700 to-emerald-500 px-4 py-2.5 text-sm font-semibold text-white dark:from-emerald-400 dark:to-teal-300 dark:text-[#06100e]"><flux:icon.arrow-left class="size-4" />{{ $assessment->type === 'admission' && $formation->requires_admission_test && $formation->admission_assessment_id === $assessment->getKey() && $attempt->passed ? 'Poursuivre vers l’inscription' : 'Retour à la formation' }}</a>
                     @endif
                     @if ($attempt->status === 'graded' && ! $attempt->passed && $attemptsRemaining > 0)
                         <button type="button" wire:click="retry" wire:loading.attr="disabled" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-emerald-950/10 bg-white px-4 py-2.5 text-sm font-semibold text-[#0e1f1b] hover:border-emerald-600/40 disabled:opacity-60 dark:border-emerald-50/10 dark:bg-[#12221e] dark:text-white dark:hover:border-emerald-300/40"><flux:icon.arrow-path class="size-4" /> {{ __('Recommencer (:count restante)', ['count' => $attemptsRemaining]) }}</button>
@@ -257,7 +269,7 @@
         <nav class="mb-6 flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="{{ __('Fil d’Ariane') }}">
             <div class="flex flex-wrap items-center gap-2 text-zinc-500 dark:text-zinc-400">
                 @if ($formation)
-                    <a href="{{ route('formations.show', $formation->slug) }}" wire:navigate class="font-medium text-emerald-800 hover:text-emerald-700 dark:text-emerald-300">{{ $formation->localized('title') }}</a>
+                    <a href="{{ $formationReturnUrl }}" wire:navigate class="font-medium text-emerald-800 hover:text-emerald-700 dark:text-emerald-300">{{ $formation->localized('title') }}</a>
                     <flux:icon.chevron-right class="size-4" />
                 @endif
                 <span aria-current="page" class="font-medium text-zinc-800 dark:text-zinc-200">{{ $assessmentTypeLabel }}</span>
@@ -269,7 +281,7 @@
                         <flux:icon.clock class="size-4" /> <span x-text="formatTime()"></span>
                     </span>
                 @endif
-                <a href="{{ $isAdmissionAssessment && $formation ? route('formations.show', $formation->slug) : ($formation ? route('formations.learn', $formation) : route('dashboard')) }}" wire:navigate class="inline-flex items-center gap-2 font-medium text-zinc-600 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white">
+                <a href="{{ $formationReturnUrl }}" wire:navigate class="inline-flex items-center gap-2 font-medium text-zinc-600 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white">
                     <flux:icon.arrow-left class="size-4" /> {{ $isAdmissionAssessment ? __('Retour à la formation') : __('Quitter l’évaluation') }}
                 </a>
             </div>
@@ -361,17 +373,11 @@
                             <h2 id="question-{{ $question->id }}" class="max-w-3xl text-xl font-semibold leading-8 text-zinc-950 dark:text-white sm:text-2xl">{{ $question->localized('question_text') }}</h2>
 
                             @if (in_array($question->type, ['multiple_choice', 'qcm'], true))
-                                <flux:radio.group wire:model.live="answers.{{ $question->id }}" label="{{ __('Sélectionnez la meilleure réponse.') }}" variant="cards" class="mt-6 flex-col">
+                                <flux:radio.group wire:model.live="answers.{{ $question->id }}" label="{{ __('Sélectionnez la meilleure réponse.') }}" variant="cards" class="mt-6 grid grid-cols-1 gap-3">
                                     @foreach ($question->options as $option)
                                         <flux:radio wire:key="assessment-option-{{ $option->id }}" :value="$option->id" :label="$option->localized('option_text')" />
                                     @endforeach
                                 </flux:radio.group>
-                                @if (isset($instantFeedback[$question->id]))
-                                    <div class="mt-4 flex items-start gap-3 rounded-lg border p-4 text-sm {{ $instantFeedback[$question->id]['is_correct'] ? 'border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-100' : 'border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100' }}" role="status" aria-live="polite">
-                                        <flux:icon :name="$instantFeedback[$question->id]['is_correct'] ? 'check-circle' : 'light-bulb'" class="mt-0.5 size-5 shrink-0" />
-                                        <div><p class="font-semibold">{{ $instantFeedback[$question->id]['is_correct'] ? 'Bonne réponse' : 'Gardez ce point en tête' }}</p>@unless ($instantFeedback[$question->id]['is_correct'])<p class="mt-1">Réponse attendue : {{ $instantFeedback[$question->id]['correct_answer'] }}</p>@endunless</div>
-                                    </div>
-                                @endif
                             @elseif ($question->type === 'text')
                                 <label class="mt-6 block">
                                     <span class="mb-2 block text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Votre réponse') }}</span>
@@ -399,7 +405,7 @@
                             @if ($assessment->type === 'exam')
                                 L’examen est corrigé après l’envoi. Les réponses libres et le code peuvent nécessiter une correction du formateur.
                             @else
-                                Les réponses à choix sont corrigées à la sélection. Les réponses libres et le code peuvent nécessiter une correction du formateur.
+                                Vos réponses seront corrigées après l’envoi. Les réponses libres et le code peuvent nécessiter une correction du formateur.
                             @endif
                         </p>
                         <div class="flex shrink-0 flex-wrap gap-2 sm:justify-end">

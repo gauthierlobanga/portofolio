@@ -600,16 +600,20 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                             autocomplete="email" placeholder="vous@exemple.com"
                             label="{{ __('Adresse e-mail') }}" />
 
-                        <flux:button type="submit" variant="primary" wire:loading.attr="disabled"
+                        <flux:button type="submit" variant="primary" :loading="false" wire:loading.attr="disabled"
                             wire:target="subscribeToNewsletter"
-                            class="group w-full justify-between gap-4 rounded-xl! py-3.5! shadow-sm shadow-emerald-950/10 transition hover:-translate-y-px">
-                            <span wire:loading.remove wire:target="subscribeToNewsletter">{{ __('S’abonner') }}</span>
-                            <span wire:loading
-                                wire:target="subscribeToNewsletter">{{ __('Inscription en cours…') }}</span>
-                            <flux:icon.arrow-right class="size-4 transition-transform group-hover:translate-x-0.5"
-                                wire:loading.remove wire:target="subscribeToNewsletter" />
-                            <flux:icon.arrow-path class="size-4 animate-spin" wire:loading
-                                wire:target="subscribeToNewsletter" />
+                            class="group w-full justify-center rounded-xl! py-3.5! shadow-sm shadow-emerald-950/10 transition hover:-translate-y-px">
+                            <span wire:loading.remove wire:target="subscribeToNewsletter"
+                                class="inline-flex items-center justify-center gap-2">
+                                <span>{{ __('S’abonner') }}</span>
+                                <flux:icon.arrow-right
+                                    class="size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                            </span>
+                            <span wire:loading.inline-flex wire:target="subscribeToNewsletter"
+                                class="items-center justify-center gap-2">
+                                <flux:icon.arrow-path class="size-4 shrink-0 animate-spin" />
+                                <span>{{ __('Inscription en cours…') }}</span>
+                            </span>
                         </flux:button>
                     </form>
                 @endif

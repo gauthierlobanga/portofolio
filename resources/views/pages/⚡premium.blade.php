@@ -471,7 +471,7 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
 
                 <flux:field>
                     <flux:label>{{ __('Code promo (optionnel)') }}</flux:label>
-                    <flux:input wire:model.live.debounce.350ms="couponCode" placeholder="EX: RWD-AB12CD" />
+                    <flux:input wire:model.live.debounce.350ms="couponCode" placeholder="EX: RWD-AB12CD" copyable />
                     @if (filled($couponCode) && $this->couponPreview['message'] !== '')
                         <p class="mt-1 text-xs font-medium {{ $this->couponPreview['valid'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
                             {{ $this->couponPreview['message'] }}

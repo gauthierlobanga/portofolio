@@ -57,7 +57,6 @@ class ContactForm
                                         PhoneInput::make('telephone')
                                             ->label('Téléphone')
                                             ->countryField('telephone_country')
-                                            ->maxLength(40)
                                             ->rules(['nullable', (new Phone)->countryField('telephone_country')]),
 
                                         Hidden::make('telephone_country')

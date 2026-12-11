@@ -43,7 +43,7 @@
         $shortCode = strtoupper(substr($certificate->certificate_number, 0, 12));
     @endphp
 
-    <main class="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 print:max-w-none print:px-0 print:py-0"
+    <main class="mx-auto w-full min-w-0 max-w-7xl overflow-x-clip px-3 py-6 sm:px-6 sm:py-8 lg:px-8 print:max-w-none print:px-0 print:py-0"
         x-data="{ activeSheet: @js(in_array(request('sheet'), ['classic', 'emerald', 'dark', 'transcript'], true) ? request('sheet') : 'classic') }">
 
         {{-- Toolbar & Sélecteur de suite certificat --}}
@@ -82,7 +82,7 @@
             </div>
 
             {{-- Onglets des 4 documents de la suite --}}
-            <div class="flex flex-wrap gap-2 border-t border-[#e5eee9] pt-4 dark:border-[#1a332c]" role="tablist"
+            <div class="flex flex-nowrap gap-2 overflow-x-auto border-t border-[#e5eee9] pt-4 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0 dark:border-[#1a332c]" role="tablist"
                 aria-label="{{ __('Modèles de certificat et annexe') }}">
                 @foreach ([['id' => 'classic', 'label' => __('Classique officiel'), 'icon' => 'document-check'], ['id' => 'emerald', 'label' => __('Moderne émeraude'), 'icon' => 'sparkles'], ['id' => 'dark', 'label' => __('Édition sombre'), 'icon' => 'moon'], ['id' => 'transcript', 'label' => __('Relevé de résultats & compétences'), 'icon' => 'table-cells']] as $tab)
                     <button type="button" role="tab" x-on:click="activeSheet = '{{ $tab['id'] }}'"
@@ -91,7 +91,7 @@
                             ?
                             'border-emerald-600 bg-emerald-600 text-white shadow-xs dark:border-emerald-400 dark:bg-emerald-400 dark:text-zinc-950' :
                             'border-[#dce9e4] bg-[#f7fbf9] text-[#405e54] hover:border-emerald-400 dark:border-[#1a332c] dark:bg-[#08120e] dark:text-[#a6b9b1]'"
-                        class="inline-flex min-h-9 items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-semibold transition">
+                        class="inline-flex min-h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition">
                         <flux:icon :name="$tab['icon']" class="size-3.5" />
                         <span>{{ $tab['label'] }}</span>
                     </button>
@@ -100,21 +100,20 @@
         </section>
 
         @if (!$isValid)
-            <div
-                class="mb-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200 print:hidden">
-                @if ($certificate->revoked_at)
-                    Ce certificat a été révoqué le
-                    {{ $certificate->revoked_at?->translatedFormat('j F Y') }}.
-                @else
-                    Ce certificat n’est plus valide car l’inscription associée n’est plus active ou son paiement n’est
-                    plus confirmé.
-                @endif
-            </div>
+            <flux:callout variant="danger" icon="x-circle" class="mb-4 print:hidden" :heading="__('Certificat non valide')">
+                <flux:callout.text>
+                    @if ($certificate->revoked_at)
+                        {{ __('Ce certificat a été révoqué le :date.', ['date' => $certificate->revoked_at?->translatedFormat('j F Y')]) }}
+                    @else
+                        {{ __('Ce certificat n’est plus valide car l’inscription associée n’est plus active ou son paiement n’est plus confirmé.') }}
+                    @endif
+                </flux:callout.text>
+            </flux:callout>
         @endif
 
         {{-- 1. CLASSIQUE OFFICIEL (Maquette 384d4a3e) --}}
         <article x-show="activeSheet === 'classic'" x-cloak
-            class="relative mx-auto flex min-h-[680px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-[#cfe0d9] bg-white p-6 text-[#0b1a16] shadow-xl shadow-emerald-950/5 sm:p-10 lg:p-12 print:min-h-[210mm] print:w-[297mm] print:rounded-none print:shadow-none">
+            class="relative mx-auto flex w-full flex-col justify-between overflow-hidden rounded-2xl border border-[#cfe0d9] bg-white p-5 text-[#0b1a16] shadow-xl shadow-emerald-950/5 sm:p-10 lg:min-h-[680px] lg:p-12 print:min-h-[210mm] print:w-[297mm] print:rounded-none print:shadow-none">
             <div aria-hidden="true"
                 class="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600">
             </div>
@@ -152,17 +151,17 @@
                         {{ __('Formation professionnelle (:mode) · du :start au :end', ['mode' => $deliveryLabel, 'start' => $startedFormatted, 'end' => $issuedFormatted]) }}
                     </p>
 
-                    <div class="mt-8 flex flex-wrap gap-8 border-t border-zinc-200 pt-5">
+                    <div class="mt-8 grid grid-cols-1 gap-4 border-t border-zinc-200 pt-5 sm:flex sm:flex-wrap sm:gap-8">
                         <div>
                             <p class="text-[11px] font-medium text-zinc-500">{{ __('Durée') }}</p>
                             <p class="mt-0.5 text-base font-bold text-zinc-950">{{ $durationLabel }}</p>
                         </div>
-                        <div class="border-l border-zinc-200 pl-8">
+                        <div class="sm:border-l sm:border-zinc-200 sm:pl-8">
                             <p class="text-[11px] font-medium text-zinc-500">{{ __('Résultat final') }}</p>
                             <p class="mt-0.5 text-base font-bold tabular-nums text-zinc-950">
                                 {{ number_format($finalScore, 0) }} %</p>
                         </div>
-                        <div class="border-l border-zinc-200 pl-8">
+                        <div class="sm:border-l sm:border-zinc-200 sm:pl-8">
                             <p class="text-[11px] font-medium text-zinc-500">{{ __('Mention') }}</p>
                             <p class="mt-0.5 text-base font-bold text-emerald-700">{{ $mention }}</p>
                         </div>
@@ -206,7 +205,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="max-w-xs text-right text-[10px] leading-4 text-zinc-500">
+                <div class="max-w-xs text-left text-[10px] leading-4 text-zinc-500 sm:text-right">
                     <p>{{ __('Délivré le :date · Authentification sur :host/verification', ['date' => $issuedFormatted, 'host' => $applicationHost]) }}
                     </p>
                     <p class="mt-1">
@@ -218,7 +217,7 @@
 
         {{-- 2. MODERNE ÉMERAUDE (Maquette 27c00f8f) --}}
         <article x-show="activeSheet === 'emerald'" x-cloak
-            class="relative mx-auto grid min-h-[680px] w-full overflow-hidden rounded-2xl border border-[#cfe0d9] bg-white text-[#0b1a16] shadow-xl lg:grid-cols-[31%_minmax(0,1fr)] print:min-h-[210mm] print:w-[297mm] print:grid-cols-[31%_minmax(0,1fr)] print:rounded-none print:shadow-none">
+            class="relative mx-auto grid w-full overflow-hidden rounded-2xl border border-[#cfe0d9] bg-white text-[#0b1a16] shadow-xl lg:min-h-[680px] lg:grid-cols-[31%_minmax(0,1fr)] print:min-h-[210mm] print:w-[297mm] print:grid-cols-[31%_minmax(0,1fr)] print:rounded-none print:shadow-none">
             <aside class="relative flex flex-col justify-between overflow-hidden bg-[#064e3b] p-7 text-white sm:p-9">
                 <div aria-hidden="true"
                     class="pointer-events-none absolute -right-12 -top-12 size-44 rounded-full border-[20px] border-emerald-400/20">

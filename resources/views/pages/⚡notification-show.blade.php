@@ -320,6 +320,7 @@ new #[Title('Détail de la notification')] #[Layout('layouts::app.sidebar')] cla
                 in_array($type, ['project_submission_received', 'assessment_attempt_submitted'], true) => 'Travail à corriger',
                 in_array($type, ['project_submission_reviewed', 'assessment_attempt_reviewed'], true) => 'Retour de correction',
                 str_contains($type, 'question') => 'Questions-réponses',
+                $type === 'campus_update' && ($data['update_type'] ?? null) === 'meeting_reminder' => 'Rendez-vous Campus',
                 $type === 'announcement_published' => 'Annonce',
                 $type === 'announcement_access_available' => 'Accès événement',
                 $type === 'account_created' => 'Compte',

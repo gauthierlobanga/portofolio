@@ -27,21 +27,41 @@ class CalendarEventPresenter
             : $start->addHours(2);
 
         $styles = $this->stylesForType((string) $announcement->event_type);
-        $hasConfirmedRegistration = $registration !== null && ($announcement->isPaidEvent()
+        $hasConfirmedRegistration = $registration !== null && ((float) $announcement->price > 0
             ? $registration->isPaid()
             : in_array($registration->payment_status, [
                 AnnouncementRegistration::PAYMENT_FREE,
                 AnnouncementRegistration::PAYMENT_PAID,
             ], true));
-        $hasAccess = $includeAccessDetails || $hasConfirmedRegistration;
-        $canExportCalendar = $hasAccess || (! $announcement->isPaidEvent() && $registration === null);
-
-        $safeActionUrl = null;
-        if ($hasAccess && is_string($announcement->action_url)) {
-            $scheme = strtolower((string) parse_url($announcement->action_url, PHP_URL_SCHEME));
-            if (in_array($scheme, ['http', 'https'], true)) {
-                $safeActionUrl = $announcement->action_url;
-            }
+        $hasAccess = $includeAccessDetails
+            || $hasConfirmedRegistration
+            || (! $announcement->isPaidEvent() && $registration === null);
+        $accessUnavailable = $announcement->eventAccessIsExpired();
+        $accessUrl = $hasAccess && ! $accessUnavailable
+            ? app(AnnouncementEventAccessLink::class)->make($announcement, $registration)
+            : null;
+        $registrationUrl = ! $accessUnavailable
+            && $registration === null
+            && $announcement->isPaidEvent()
+            && $announcement->acceptsRegistrations()
+                ? route('announcements.registration.start', $announcement)
+                : null;
+        $canExportCalendar = ! $accessUnavailable
+            && ($hasAccess || (! $announcement->isPaidEvent() && $registration === null));
+        $rawLocation = $hasAccess ? (string) ($announcement->localized('event_location') ?? '') : '';
+        $locationIsUrl = filter_var($rawLocation, FILTER_VALIDATE_URL) !== false;
+        $location = $locationIsUrl
+            ? ($accessUrl ? __('Lien privé · ouvrir via le bouton sécurisé') : null)
+            : ($rawLocation ?: null);
+        $accessMessage = ! $announcement->is_active
+            ? __('L’organisateur a clôturé cet événement. Les liens de session et les accès participants sont désactivés.')
+            : __('La période ou l’échéance de cet événement est passée. Les liens de session et les accès participants ont expiré.');
+        $calendarLocation = $accessUrl !== null && ($locationIsUrl || in_array($announcement->event_format, ['online', 'hybrid'], true))
+            ? $accessUrl
+            : (string) ($location ?? '');
+        $calendarDetails = (string) ($announcement->message ?? '');
+        if ($accessUrl !== null) {
+            $calendarDetails .= "\n\n".__('Accès à la session : :url', ['url' => $accessUrl]);
         }
 
         return [
@@ -57,17 +77,19 @@ class CalendarEventPresenter
             'time' => $start->format('H:i'),
             'timeRange' => $start->format('H:i').' – '.$end->format('H:i'),
             'dateLabel' => $start->translatedFormat('l j F Y'),
-            'location' => $hasAccess ? $announcement->event_location : null,
+            'location' => $location,
             'statusLabel' => $registration ? $this->registrationStatusLabel($registration) : null,
-            'actionUrl' => $safeActionUrl ?: ($registration === null ? route('announcements.registration.start', $announcement) : null),
-            'actionLabel' => $safeActionUrl ? ($announcement->action_text ?: __('Accéder à la session')) : ($registration === null ? __('S’inscrire') : null),
+            'actionUrl' => $accessUrl ?? $registrationUrl,
+            'actionLabel' => $accessUrl ? ($announcement->action_text ?: __('Accéder à la session')) : ($registrationUrl ? __('S’inscrire') : null),
+            'accessUnavailable' => $accessUnavailable,
+            'accessMessage' => $accessUnavailable ? $accessMessage : null,
             'icsUrl' => $canExportCalendar ? route('events.ics', $announcement) : null,
             'googleCalendarUrl' => $canExportCalendar ? $this->googleCalendarUrl(
                 (string) $announcement->title,
                 $start,
                 $end,
-                (string) ($announcement->message ?? ''),
-                $hasAccess ? (string) ($announcement->event_location ?? '') : '',
+                $calendarDetails,
+                $calendarLocation,
             ) : null,
             ...$styles,
         ];

@@ -503,7 +503,26 @@ new #[Title('Mes favoris')] #[Layout('layouts::app.sidebar')] class extends Comp
             @foreach ($collections as $collection)
                 <div wire:key="favorite-collection-{{ $collection->getKey() }}" class="flex min-h-24 items-center gap-3 rounded-xl border px-4 py-4 {{ $collectionFilter === (string) $collection->getKey() ? 'border-emerald-600 bg-emerald-50 dark:border-emerald-500 dark:bg-emerald-950/30' : 'border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]' }}">
                     <button type="button" wire:click="$set('collectionFilter', '{{ $collection->getKey() }}')" class="flex min-w-0 flex-1 items-center gap-3 text-left"><span class="grid size-10 shrink-0 place-items-center rounded-lg bg-[#eaf5f1] text-emerald-800 dark:bg-[#12251f] dark:text-emerald-300"><flux:icon.folder class="size-5" /></span><span class="min-w-0"><span class="block truncate text-sm font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ $collection->name }}</span><span class="mt-1 block text-xs text-[#587068] dark:text-[#8aa39c]">{{ $collection->items_count }} contenu(s)</span></span></button>
-                    <flux:button variant="ghost" size="sm" icon="trash" wire:click="deleteCollection('{{ $collection->getKey() }}')" wire:confirm="Supprimer cette collection ? Vos favoris resteront enregistrés." aria-label="Supprimer {{ $collection->name }}" class="!size-9 !shrink-0 !rounded-lg !p-0 !text-[#71877f] hover:!bg-rose-50 hover:!text-rose-800 dark:hover:!bg-rose-950/40 dark:hover:!text-rose-300" />
+                    <flux:button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        icon="trash"
+                        x-data
+                        @click="$dispatch('gaudev-confirm', {
+                            componentId: $el.closest('[wire\\:id]')?.getAttribute('wire:id'),
+                            method: 'deleteCollection',
+                            params: [@js((string) $collection->getKey())],
+                            kicker: @js(__('Collection')),
+                            title: @js(__('Supprimer « :name » ?', ['name' => $collection->name])),
+                            message: @js(__('Supprimer cette collection ? Vos favoris resteront enregistrés.')),
+                            confirmLabel: @js(__('Supprimer la collection')),
+                            variant: 'danger',
+                            icon: 'trash',
+                        })"
+                        aria-label="Supprimer {{ $collection->name }}"
+                        class="!size-9 !shrink-0 !rounded-lg !p-0 !text-[#71877f] hover:!bg-rose-50 hover:!text-rose-800 dark:hover:!bg-rose-950/40 dark:hover:!text-rose-300"
+                    />
                 </div>
             @endforeach
         </div>

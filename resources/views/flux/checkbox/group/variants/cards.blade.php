@@ -24,7 +24,7 @@ if (! isset($name)) {
 }
 
 $classes = Flux::classes()
-    ->add('flex gap-3')
+    ->add(str_contains((string) $attributes->get('class'), 'grid') ? 'gap-3 min-w-0' : 'flex flex-col sm:flex-row sm:flex-wrap gap-3 min-w-0')
     ;
 @endphp
 

@@ -14,16 +14,27 @@
                 true,
             );
         $eventHasStarted = $announcement->event_starts_at?->isPast() ?? false;
-        $eventUrl = $announcement->requires_paid_registration
+        $eventAccessExpired = $announcement->eventAccessIsExpired();
+        $eventAccessUrl = ! $eventAccessExpired
+            ? app(\App\Services\AnnouncementEventAccessLink::class)->make($announcement, $registration)
+            : null;
+        $eventUrl = $announcement->isPaidEvent()
             ? ($registrationIsConfirmed
-                ? $announcement->action_url
+                ? $eventAccessUrl
                 : ($announcement->acceptsRegistrations()
                     ? route('announcements.registration.start', ['announcement' => $announcement])
                     : null))
-            : ($announcement->action_url ?:
-            ($announcement->formation
-                ? route('formations.show', ['formation' => $announcement->formation->slug])
-                : null));
+            : ($announcement->event_type !== null
+                ? ($eventAccessUrl ?: ($announcement->formation
+                    ? route('formations.show', ['formation' => $announcement->formation->slug])
+                    : null))
+                : ($announcement->action_url ?: ($announcement->formation
+                    ? route('formations.show', ['formation' => $announcement->formation->slug])
+                    : null)));
+        $displayEventLocation = $announcement->localized('event_location');
+        if (is_string($displayEventLocation) && filter_var($displayEventLocation, FILTER_VALIDATE_URL) !== false) {
+            $displayEventLocation = $eventAccessUrl !== null ? __('Lien privé · via l’accès sécurisé') : null;
+        }
         $eventStartsAt = $announcement->event_starts_at;
         $eventEndsAt = $announcement->event_ends_at;
     @endphp
@@ -101,10 +112,15 @@
                         @endif
                     </p>
                 @endif
+                @if ($eventAccessExpired)
+                    <flux:callout class="mt-3 w-full" variant="warning" icon="clock" :heading="__('Accès à l’événement expiré')">
+                        <flux:callout.text>{{ __('La période ou l’échéance est passée. Les inscriptions et liens de session ne sont plus actifs.') }}</flux:callout.text>
+                    </flux:callout>
+                @endif
 
                 @if (
                     $eventFormat ||
-                        (filled($announcement->localized('event_location')) && (!$announcement->requires_paid_registration || $registrationIsConfirmed)))
+                        (filled($displayEventLocation) && (!$announcement->isPaidEvent() || $registrationIsConfirmed)))
                     <div
                         class="announcement-banner__metadata mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.8125rem] font-medium">
                         @if ($eventFormat)
@@ -113,10 +129,10 @@
                                 {{ $eventFormat }}
                             </span>
                         @endif
-                        @if (filled($announcement->localized('event_location')) && (!$announcement->requires_paid_registration || $registrationIsConfirmed))
+                        @if (filled($displayEventLocation) && (!$announcement->isPaidEvent() || $registrationIsConfirmed))
                             <span class="inline-flex items-center gap-2">
                                 <flux:icon.map-pin variant="mini" class="size-4" />
-                                <span class="wrap-break-word">{{ $announcement->localized('event_location') }}</span>
+                                <span class="wrap-break-word">{{ $displayEventLocation }}</span>
                             </span>
                         @endif
                     </div>

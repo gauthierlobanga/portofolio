@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\Announcement;
 use App\Models\User;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Services\AnnouncementEventAccessLink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -34,8 +35,18 @@ final class AnnouncementPublished extends Notification implements ShouldQueue
             ->greeting('Bonjour '.$notifiable->name.' !')
             ->line($this->announcement->message);
 
-        if ($this->announcement->requires_paid_registration) {
+        if ($this->announcement->isPaidEvent()) {
             return $mail->action($this->announcement->action_text ?: 'Réserver ma place', $this->actionUrl());
+        }
+
+        if ($this->announcement->event_type !== null) {
+            $eventAccessUrl = app(AnnouncementEventAccessLink::class)->make($this->announcement);
+
+            if ($eventAccessUrl !== null) {
+                return $mail->action($this->announcement->action_text ?: 'Accéder à l’événement', $eventAccessUrl);
+            }
+
+            return $mail->action('Ouvrir les notifications', route('notifications'));
         }
 
         if (filled($this->announcement->action_url)) {
@@ -54,8 +65,10 @@ final class AnnouncementPublished extends Notification implements ShouldQueue
             'message' => Str::limit(strip_tags($this->announcement->message), 500),
             'announcement_id' => $this->announcement->getKey(),
             'announcement_type' => $this->announcement->type,
-            'url' => $this->announcement->requires_paid_registration ? $this->actionUrl() : route('notifications'),
-            'action_url' => $this->announcement->requires_paid_registration
+            'url' => $this->announcement->isPaidEvent() || $this->announcement->event_type !== null
+                ? $this->actionUrl()
+                : route('notifications'),
+            'action_url' => $this->announcement->isPaidEvent() || $this->announcement->event_type !== null
                 ? $this->actionUrl()
                 : $this->announcement->action_url,
             'action_text' => $this->announcement->action_text,
@@ -64,6 +77,11 @@ final class AnnouncementPublished extends Notification implements ShouldQueue
 
     private function actionUrl(): string
     {
-        return route('announcements.registration.start', ['announcement' => $this->announcement]);
+        if ($this->announcement->isPaidEvent()) {
+            return route('announcements.registration.start', ['announcement' => $this->announcement]);
+        }
+
+        return app(AnnouncementEventAccessLink::class)->make($this->announcement)
+            ?? route('notifications');
     }
 }

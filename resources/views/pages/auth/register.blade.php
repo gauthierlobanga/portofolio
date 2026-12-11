@@ -34,7 +34,7 @@
         @endif
 
         @error('social')
-            <flux:text role="alert" class="text-sm text-rose-600 dark:text-rose-400">{{ $message }}</flux:text>
+            <flux:callout variant="danger" icon="x-circle" :heading="$message" role="alert" />
         @enderror
 
         <form method="POST" action="{{ route('register.store') }}" class="flex flex-col gap-4">
@@ -103,19 +103,23 @@
 
                 <ul class="space-y-1.5 text-xs">
                     <li class="flex items-center gap-2" :class="hasLength ? 'font-medium text-emerald-600 dark:text-emerald-400' : 'text-zinc-500 dark:text-zinc-400'">
-                        <flux:icon :name="hasLength ? 'check' : 'minus'" class="size-4" :class="hasLength ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-400 dark:text-zinc-500'" aria-hidden="true" />
+                        <flux:icon.check x-show="hasLength" class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        <flux:icon.minus x-show="!hasLength" class="size-4 text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
                         <span>{{ __('Au moins 8 caractères') }}</span>
                     </li>
                     <li class="flex items-center gap-2" :class="hasCases ? 'font-medium text-emerald-600 dark:text-emerald-400' : 'text-zinc-500 dark:text-zinc-400'">
-                        <flux:icon :name="hasCases ? 'check' : 'minus'" class="size-4" :class="hasCases ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-400 dark:text-zinc-500'" aria-hidden="true" />
+                        <flux:icon.check x-show="hasCases" class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        <flux:icon.minus x-show="!hasCases" class="size-4 text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
                         <span>{{ __('Une majuscule et une minuscule') }}</span>
                     </li>
                     <li class="flex items-center gap-2" :class="hasNumber ? 'font-medium text-emerald-600 dark:text-emerald-400' : 'text-zinc-500 dark:text-zinc-400'">
-                        <flux:icon :name="hasNumber ? 'check' : 'minus'" class="size-4" :class="hasNumber ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-400 dark:text-zinc-500'" aria-hidden="true" />
+                        <flux:icon.check x-show="hasNumber" class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        <flux:icon.minus x-show="!hasNumber" class="size-4 text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
                         <span>{{ __('Un chiffre') }}</span>
                     </li>
                     <li class="flex items-center gap-2" :class="hasSymbol ? 'font-medium text-emerald-600 dark:text-emerald-400' : 'text-zinc-500 dark:text-zinc-400'">
-                        <flux:icon :name="hasSymbol ? 'check' : 'minus'" class="size-4" :class="hasSymbol ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-400 dark:text-zinc-500'" aria-hidden="true" />
+                        <flux:icon.check x-show="hasSymbol" class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        <flux:icon.minus x-show="!hasSymbol" class="size-4 text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
                         <span>{{ __('Un symbole (! ? @ #...)') }}</span>
                     </li>
                 </ul>

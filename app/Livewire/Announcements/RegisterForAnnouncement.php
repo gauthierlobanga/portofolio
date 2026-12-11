@@ -7,6 +7,7 @@ use App\Models\AnnouncementRegistration;
 use App\Models\User;
 use App\Notifications\AnnouncementAccessAvailable;
 use App\Notifications\AnnouncementRegistrationReceived;
+use App\Services\AnnouncementEventAccessLink;
 use App\Services\CompetitionService;
 use App\Services\PhoneInputService;
 use Illuminate\Database\QueryException;
@@ -109,6 +110,10 @@ class RegisterForAnnouncement extends Component
                 Rule::in(array_keys($availableReminderChannels)),
             ],
         ], [
+            'fullName.required' => 'Indiquez votre nom complet pour finaliser votre inscription.',
+            'email.required' => 'Saisissez votre adresse e-mail pour recevoir la confirmation.',
+            'email.email' => 'Saisissez une adresse e-mail valide.',
+            'participantType.required' => 'Choisissez votre profil.',
             'termsAccepted.accepted' => 'Vous devez accepter de recevoir le lien de la session et les informations relatives à votre inscription.',
             'paymentReference.required' => 'Effectuez le règlement en suivant les consignes, puis saisissez sa référence.',
             'email.unique' => 'Une inscription avec cette adresse e-mail existe déjà pour cet événement.',
@@ -140,7 +145,7 @@ class RegisterForAnnouncement extends Component
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                abort_unless($lockedAnnouncement->requires_paid_registration, 404);
+                abort_unless($lockedAnnouncement->isPaidEvent(), 404);
 
                 if (! $lockedAnnouncement->acceptsRegistrations()) {
                     throw ValidationException::withMessages([
@@ -225,10 +230,9 @@ class RegisterForAnnouncement extends Component
     {
         $announcement = Announcement::query()
             ->whereKey($this->announcementId)
-            ->where('is_active', true)
             ->firstOrFail();
 
-        abort_unless($announcement->requires_paid_registration, 404);
+        abort_unless($announcement->isPaidEvent(), 404);
         abort_unless($this->userCanView($announcement), 404);
 
         return $announcement;
@@ -273,6 +277,12 @@ class RegisterForAnnouncement extends Component
     private function flashRegistrationTicket(AnnouncementRegistration $registration): void
     {
         $announcement = $registration->announcement;
+        $eventAccessUrl = app(AnnouncementEventAccessLink::class)->make($announcement, $registration);
+        $eventLocation = $announcement->localized('event_location');
+
+        if (is_string($eventLocation) && filter_var($eventLocation, FILTER_VALIDATE_URL) !== false) {
+            $eventLocation = __('Lien privé · ouvrir via le billet sécurisé');
+        }
 
         session()->flash('announcement-registration-ticket', [
             'id' => strtoupper(substr(str_replace('-', '', (string) $registration->getKey()), 0, 10)),
@@ -283,9 +293,10 @@ class RegisterForAnnouncement extends Component
                 'title' => $announcement->localized('title'),
                 'starts_at' => $announcement->event_starts_at?->toIso8601String(),
                 'ends_at' => $announcement->event_ends_at?->toIso8601String(),
+                'access_expires_at' => $announcement->eventAccessExpiresAt()?->toIso8601String(),
                 'format' => Announcement::eventFormats()[$announcement->event_format] ?? $announcement->event_format,
-                'location' => $announcement->localized('event_location'),
-                'url' => $announcement->action_url ?: route('home'),
+                'location' => $eventLocation,
+                'url' => $eventAccessUrl,
             ],
         ]);
     }

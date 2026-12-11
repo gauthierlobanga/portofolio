@@ -2,6 +2,7 @@
 
 use App\Models\Formation;
 use App\Models\FormationRegistration;
+use App\Models\Project;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -41,4 +42,47 @@ it('renders an accessible empty state in the project gallery', function () {
         ->test('pages::site.gallery')
         ->assertSee('Aucun contenu trouvé')
         ->assertSee(route('contact', absolute: false), false);
+});
+
+it('renders public learners with their active formations and pinned projects on the learners index page', function () {
+    $learner = User::factory()->create([
+        'name' => 'Amina Kabasele',
+        'public_learning_profile' => true,
+        'is_active' => true,
+        'email_verified_at' => now(),
+    ]);
+
+    $formation = Formation::factory()->create([
+        'title' => 'Laravel Architecture Moderne',
+        'price' => 0,
+        'is_active' => true,
+        'published_at' => now()->subDay(),
+    ]);
+
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $learner->getKey(),
+        'payment_status' => FormationRegistration::PAYMENT_FREE,
+    ]);
+
+    $activeProject = Project::factory()->create([
+        'title' => 'API Portfolio Temps Réel',
+        'is_active' => true,
+    ]);
+
+    $inactiveProject = Project::factory()->create([
+        'title' => 'Projet Brouillon Caché',
+        'is_active' => false,
+    ]);
+
+    $learner->pinnedProjects()->attach($activeProject->getKey(), ['position' => 1]);
+    $learner->pinnedProjects()->attach($inactiveProject->getKey(), ['position' => 2]);
+
+    $this->withoutVite()
+        ->get(route('learners.index'))
+        ->assertOk()
+        ->assertSee('Amina Kabasele')
+        ->assertSee('Laravel Architecture Moderne')
+        ->assertSee('API Portfolio Temps Réel')
+        ->assertDontSee('Projet Brouillon Caché');
 });

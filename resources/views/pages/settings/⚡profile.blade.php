@@ -207,7 +207,7 @@ new #[Title('Paramètres du profil')] class extends Component {
 <x-pages::settings.layout :heading="__('Profil')" :subheading="$this->isTrainer
     ? __('Gérez votre fiche formateur, votre biographie, vos réseaux sociaux et vos préférences.')
     : __('Gérez votre identité d’apprenant, votre photo et vos objectifs d’apprentissage.')">
-    <form wire:submit="updateProfileInformation" class="w-full space-y-6" data-no-global-animations>
+    <form wire:submit="updateProfileInformation" novalidate class="w-full space-y-6" data-no-global-animations>
         {{-- Photo de profil --}}
         <div
             class="flex flex-col gap-4 rounded-xl border border-zinc-200/45 bg-zinc-50/40 p-4 dark:border-zinc-800/45 dark:bg-zinc-900/30 sm:flex-row sm:items-center sm:justify-between">
@@ -304,16 +304,13 @@ new #[Title('Paramètres du profil')] class extends Component {
                     <flux:input wire:model="careerGoal" :label="__('Objectif principal d’apprentissage')" type="text"
                         :placeholder="__('Ex : Devenir développeur Full-Stack Laravel')" />
                 @endif
-                <flux:field class="{{ $this->isTrainer ? 'sm:col-span-2' : '' }}">
-                    <flux:label>{{ __('Fréquence des e-mails de suivi') }}</flux:label>
-                    <select wire:model="emailFrequency"
-                        class="min-h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
-                        <option value="immediate">{{ __('En temps réel') }}</option>
-                        <option value="daily">{{ __('Résumé quotidien') }}</option>
-                        <option value="weekly">{{ __('Résumé hebdomadaire') }}</option>
-                        <option value="never">{{ __('Désactivé') }}</option>
-                    </select>
-                </flux:field>
+                <x-listbox-select wire:model="emailFrequency"
+                    class="w-full {{ $this->isTrainer ? 'sm:col-span-2' : '' }}" :label="__('Fréquence des e-mails de suivi')" :options="[
+                        'immediate' => __('En temps réel'),
+                        'daily' => __('Résumé quotidien'),
+                        'weekly' => __('Résumé hebdomadaire'),
+                        'never' => __('Désactivé'),
+                    ]" />
             </div>
             @if (!$this->isTrainer)
                 <flux:checkbox wire:model="publicLearningProfile"

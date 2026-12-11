@@ -613,12 +613,12 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
     ] as $filterKey => $filterMeta)
                 @php $activeFilter = $statusFilter === $filterKey; @endphp
                 <button type="button" wire:click="setStatusFilter('{{ $filterKey }}')"
-                    class="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition {{ $activeFilter
+                    class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition {{ $activeFilter
                         ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:border-emerald-500/50 dark:bg-emerald-500/15 dark:text-emerald-300'
                         : 'border-[#cfe3dc] bg-white text-zinc-600 hover:border-emerald-400/50 hover:text-zinc-950 dark:border-[#1a332c] dark:bg-[#0c1815] dark:text-zinc-300 dark:hover:text-white' }}">
                     <span>{{ $filterMeta['label'] }}</span>
                     <span
-                        class="rounded-full px-1.5 py-0.5 text-2xs tabular-nums {{ $activeFilter ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400' }}">
+                        class="rounded-md px-1.5 py-0.5 text-2xs tabular-nums {{ $activeFilter ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400' }}">
                         {{ $filterMeta['count'] }}
                     </span>
                 </button>
@@ -642,10 +642,10 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                     @endphp
                     <div wire:key="tx-{{ $tx['key'] }}" wire:click="selectTransaction('{{ $tx['key'] }}')"
                         role="button" tabindex="0"
-                        class="group flex cursor-pointer items-center justify-between gap-4 rounded-2xl border p-4 transition sm:p-4.5 {{ $isSelected
+                        class="group flex min-w-0 cursor-pointer flex-col items-start justify-between gap-3 rounded-2xl border p-4 transition sm:flex-row sm:items-center sm:gap-4 sm:p-4.5 {{ $isSelected
                             ? 'border-emerald-500 bg-emerald-50/40 ring-1 ring-emerald-500/35 dark:border-emerald-500/80 dark:bg-emerald-950/25'
                             : 'border-[#cfe3dc] bg-white hover:border-emerald-400/60 dark:border-[#1a332c] dark:bg-[#0c1815] dark:hover:border-emerald-600/50' }}">
-                        <div class="flex min-w-0 items-center gap-3.5">
+                        <div class="flex w-full min-w-0 items-center gap-3.5 sm:w-auto sm:flex-1">
                             <div
                                 class="flex size-10 shrink-0 items-center justify-center rounded-xl {{ $isSelected ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' }}">
                                 @if ($tx['is_presential'])
@@ -656,7 +656,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                                     <flux:icon.play-circle class="size-5" />
                                 @endif
                             </div>
-                            <div class="min-w-0">
+                            <div class="min-w-0 flex-1">
                                 <p class="truncate text-sm font-semibold text-zinc-950 dark:text-white">
                                     {{ $tx['title'] }}</p>
                                 <p class="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
@@ -665,7 +665,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                             </div>
                         </div>
 
-                        <div class="flex shrink-0 items-center gap-2.5">
+                        <div class="flex w-full shrink-0 items-center justify-between gap-2.5 border-t border-zinc-100 pt-2.5 sm:w-auto sm:justify-end sm:border-0 sm:pt-0 dark:border-zinc-800/70">
                             <span
                                 class="text-sm font-semibold tabular-nums text-zinc-950 dark:text-white">{{ $tx['formatted_amount'] }}</span>
                             <flux:badge size="sm" :color="$badgeColor">{{ $tx['status_label'] }}</flux:badge>
@@ -826,20 +826,20 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
         </div>
 
         {{-- Modal Checkout : Finaliser votre inscription --}}
-        <flux:modal wire:model="showPaymentModal" class="w-full max-w-4xl">
-            <div class="space-y-6">
+        <flux:modal wire:model="showPaymentModal" class="w-[calc(100vw-1rem)] max-w-4xl">
+            <div class="min-w-0 space-y-6">
                 <div>
                     <p
                         class="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400">
                         {{ __('Paiement sécurisé') }}</p>
-                    <h2 class="mt-1 text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
+                    <h2 class="mt-1 text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
                         {{ __('Finaliser votre inscription') }}</h2>
                     <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
                         {{ __('Choisissez votre mode de paiement. Vous recevrez une confirmation par e-mail.') }}</p>
                 </div>
 
-                <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-                    <div class="space-y-5">
+                <div class="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+                    <div class="min-w-0 space-y-5">
                         {{-- Étape 1 : Vos informations --}}
                         <div class="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
                             <div class="flex items-center gap-2.5">
@@ -855,7 +855,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                                     <p class="mt-0.5 text-sm font-medium text-zinc-900 dark:text-zinc-100">
                                         {{ $this->user->name }}</p>
                                 </div>
-                                <div>
+                                <div class="min-w-0">
                                     <p class="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
                                         {{ __('Adresse e-mail') }}</p>
                                     <p class="mt-0.5 truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
@@ -864,7 +864,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                             </div>
                         </div>
 
-                        {{-- Étape 2 : Mode de paiement --}}
+                        {{-- Étape 2 : Mode de paiement (Flux UI radio cards) --}}
                         <div class="space-y-4 rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
                             <div class="flex items-center gap-2.5">
                                 <span
@@ -873,81 +873,50 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                                     {{ __('Mode de paiement') }}</h3>
                             </div>
 
-                            <div class="space-y-2.5">
-                                <label
-                                    class="flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition {{ $paymentMethod === 'mobile_money' ? 'border-emerald-500 bg-emerald-50/40 dark:border-emerald-500/80 dark:bg-emerald-950/25' : 'border-zinc-200 hover:border-emerald-400/50 dark:border-zinc-800' }}">
-                                    <input type="radio" wire:model.live="paymentMethod" value="mobile_money"
-                                        class="size-4 accent-emerald-600">
-                                    <div
-                                        class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-                                        <flux:icon.device-phone-mobile class="size-4" />
-                                    </div>
-                                    <div class="min-w-0">
-                                        <p class="text-sm font-semibold text-zinc-950 dark:text-white">
-                                            {{ __('Mobile Money RDC') }}</p>
-                                        <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                                            {{ __('Payez depuis votre téléphone, sans frais cachés.') }}</p>
-                                    </div>
-                                </label>
-
+                            <flux:radio.group wire:model.live="paymentMethod" :label="__('Choisissez un moyen de règlement')" variant="cards" class="flex-col">
+                                <flux:radio
+                                    value="mobile_money"
+                                    icon="device-phone-mobile"
+                                    :label="__('Mobile Money RDC')"
+                                    :description="__('Payez depuis votre téléphone, sans frais cachés.')"
+                                />
                                 @if ($this->stripeAvailable)
-                                    <label
-                                        class="flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition {{ $paymentMethod === 'stripe' ? 'border-emerald-500 bg-emerald-50/40 dark:border-emerald-500/80 dark:bg-emerald-950/25' : 'border-zinc-200 hover:border-emerald-400/50 dark:border-zinc-800' }}">
-                                        <input type="radio" wire:model.live="paymentMethod" value="stripe"
-                                            class="size-4 accent-emerald-600">
-                                        <div
-                                            class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-                                            <flux:icon.credit-card class="size-4" />
-                                        </div>
-                                        <div class="min-w-0">
-                                            <p class="text-sm font-semibold text-zinc-950 dark:text-white">
-                                                {{ __('Carte bancaire (Stripe)') }}</p>
-                                            <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                                                {{ __('Visa, Mastercard : paiement immédiat et sécurisé.') }}</p>
-                                        </div>
-                                    </label>
+                                    <flux:radio
+                                        value="stripe"
+                                        icon="credit-card"
+                                        :label="__('Carte bancaire (Stripe)')"
+                                        :description="__('Visa, Mastercard : paiement immédiat et sécurisé.')"
+                                    />
                                 @endif
-
-                                <label
-                                    class="flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition {{ $paymentMethod === 'bank_transfer' ? 'border-emerald-500 bg-emerald-50/40 dark:border-emerald-500/80 dark:bg-emerald-950/25' : 'border-zinc-200 hover:border-emerald-400/50 dark:border-zinc-800' }}">
-                                    <input type="radio" wire:model.live="paymentMethod" value="bank_transfer"
-                                        class="size-4 accent-emerald-600">
-                                    <div
-                                        class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-                                        <flux:icon.building-library class="size-4" />
-                                    </div>
-                                    <div class="min-w-0">
-                                        <p class="text-sm font-semibold text-zinc-950 dark:text-white">
-                                            {{ __('Virement bancaire') }}</p>
-                                        <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                                            {{ __('Accès activé dès réception du virement.') }}</p>
-                                    </div>
-                                </label>
-                            </div>
+                                <flux:radio
+                                    value="bank_transfer"
+                                    icon="building-library"
+                                    :label="__('Virement bancaire')"
+                                    :description="__('Accès activé dès réception du virement.')"
+                                />
+                            </flux:radio.group>
 
                             @if ($paymentMethod === 'mobile_money')
-                                <div class="grid gap-3 pt-1 sm:grid-cols-2">
-                                    <flux:field>
-                                        <flux:label>{{ __('Opérateur') }}</flux:label>
-                                        <flux:select wire:model.live="paymentProvider">
-                                            @foreach ($this->mobileMoneyProviders as $providerKey => $provider)
-                                                <option value="{{ $providerKey }}">{{ $provider['label'] }}</option>
-                                            @endforeach
-                                        </flux:select>
-                                    </flux:field>
+                                <flux:radio.group wire:model.live="paymentProvider" :label="__('Opérateur Mobile Money')" variant="cards" class="grid grid-cols-1 sm:grid-cols-2">
+                                    @foreach ($this->mobileMoneyProviders as $providerKey => $provider)
+                                        <flux:radio
+                                            value="{{ $providerKey }}"
+                                            :label="$provider['label']"
+                                            :description="$provider['number'] ?? null"
+                                        />
+                                    @endforeach
+                                </flux:radio.group>
 
-                                    <flux:field>
-                                        <flux:label>{{ __('Référence de transaction') }}</flux:label>
-                                        <flux:input wire:model="paymentReference" placeholder="EX: MP261205.9981" />
-                                        <flux:error name="paymentReference" />
-                                    </flux:field>
-                                </div>
+                                <flux:field>
+                                    <flux:label>{{ __('Référence de transaction') }}</flux:label>
+                                    <flux:input wire:model="paymentReference" placeholder="EX: MP261205.9981" />
+                                    <flux:error name="paymentReference" />
+                                </flux:field>
 
                                 @if (isset($this->mobileMoneyProviders[$paymentProvider]))
-                                    <p
-                                        class="rounded-xl border border-emerald-500/20 bg-emerald-50/40 p-3 text-xs text-zinc-700 dark:bg-emerald-950/20 dark:text-zinc-300">
-                                        {{ $this->mobileMoneyProviders[$paymentProvider]['instructions'] }}
-                                    </p>
+                                    <flux:callout variant="secondary" color="emerald" icon="information-circle" :heading="__('Instructions opérateur')">
+                                        <flux:callout.text>{{ $this->mobileMoneyProviders[$paymentProvider]['instructions'] }}</flux:callout.text>
+                                    </flux:callout>
                                 @endif
                             @elseif ($paymentMethod !== 'stripe')
                                 <flux:field>
@@ -958,17 +927,17 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                             @endif
                         </div>
 
-                        <div class="flex flex-wrap items-center justify-end gap-2">
-                            <flux:button wire:click="$set('showPaymentModal', false)" variant="ghost">
+                        <div class="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+                            <flux:button wire:click="$set('showPaymentModal', false)" variant="ghost" class="w-full sm:w-auto">
                                 {{ __('Fermer') }}</flux:button>
-                            <flux:button wire:click="submitUnifiedPayment" icon="lock-closed" variant="primary">
+                            <flux:button wire:click="submitUnifiedPayment" icon="lock-closed" variant="primary" class="w-full sm:w-auto">
                                 {{ $checkout ? __('Payer :amount', ['amount' => $checkout['amount_label']]) : __('Envoyer') }}
                             </flux:button>
                         </div>
                     </div>
 
                     {{-- Colonne Récapitulatif --}}
-                    <aside class="space-y-4">
+                    <aside class="min-w-0 space-y-4">
                         <div
                             class="rounded-2xl border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
                             <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400">
@@ -990,7 +959,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                             <div class="mt-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">
                                 <flux:field>
                                     <flux:label>{{ __('Code promo (optionnel)') }}</flux:label>
-                                    <flux:input wire:model="couponCode" placeholder="EX: RWD-AB12CD" />
+                                    <flux:input wire:model="couponCode" placeholder="EX: RWD-AB12CD" copyable />
                                     <flux:error name="couponCode" />
                                 </flux:field>
 
@@ -1008,15 +977,9 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                             </div>
                         </div>
 
-                        <div
-                            class="space-y-2.5 rounded-2xl border border-zinc-200 p-4 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
-                            <p class="flex items-center gap-2 font-semibold text-zinc-900 dark:text-zinc-200">
-                                <flux:icon.lock-closed class="size-3.5 text-emerald-600" />
-                                {{ __('Paiement sécurisé & chiffré') }}
-                            </p>
-                            <p>{{ __('Vos transactions sont vérifiées et archivées dans votre espace apprenant avec reçu officiel.') }}
-                            </p>
-                        </div>
+                        <flux:callout variant="success" color="emerald" icon="lock-closed" :heading="__('Paiement sécurisé & chiffré')">
+                            <flux:callout.text>{{ __('Vos transactions sont vérifiées et archivées dans votre espace apprenant avec reçu officiel.') }}</flux:callout.text>
+                        </flux:callout>
                     </aside>
                 </div>
             </div>

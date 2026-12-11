@@ -275,7 +275,7 @@
         :aria-expanded="open ? 'true' : 'false'"
         :aria-activedescendant="open && filteredOptions.length ? '{{ $id }}-option-' + activeIndex : null"
         x-on:click="toggle()"
-        class="group flex min-h-12 w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-[#c7d9d1] bg-white px-3.5 py-2.5 text-left text-sm font-medium text-[#20362f] shadow-sm outline-none transition duration-150 hover:border-emerald-600 hover:shadow-md focus-visible:border-emerald-700 focus-visible:ring-4 focus-visible:ring-emerald-700/15 dark:border-[#29453b] dark:bg-[#091410] dark:text-[#d5e1dc] dark:hover:border-emerald-500 dark:focus-visible:border-emerald-400 dark:focus-visible:ring-emerald-400/15">
+        class="group flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-sm border border-emerald-950/12 bg-white px-3.5 py-2 text-left text-sm font-medium text-[#10251d] outline-none transition duration-150 hover:border-emerald-600/50 focus-visible:border-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-500/20 dark:border-white/10 dark:bg-white/10 dark:text-[#e8f2ef] dark:hover:border-emerald-400/50 dark:focus-visible:border-emerald-400 dark:focus-visible:ring-emerald-400/20">
         <span class="min-w-0 flex-1 truncate text-left"
             x-text="selectedOption ? selectedOption.label : @js($placeholder)"></span>
         <svg aria-hidden="true"
@@ -287,9 +287,9 @@
     </button>
 
     <div x-cloak x-show="open" x-transition id="{{ $listboxId }}-panel" x-ref="menu" :style="positionStyle"
-        class="fixed z-100 min-w-0 overflow-hidden rounded-2xl border border-[#c7d9d1] bg-white/95 p-1.5 shadow-[0_18px_48px_-18px_rgba(5,30,20,0.38)] backdrop-blur-xl dark:border-[#29453b] dark:bg-[#0b1712]/95 dark:shadow-[0_18px_48px_-18px_rgba(0,0,0,0.85)]">
+        class="fixed z-[130] min-w-0 overflow-hidden rounded-sm border border-emerald-950/12 bg-white ring-1 ring-emerald-950/[0.04] dark:border-white/10 dark:bg-[#0c1814] dark:ring-white/[0.05]">
         @if ($searchable)
-            <div class="border-b border-[#e3eee9] p-1.5 dark:border-[#1a332c]">
+            <div class="border-b border-emerald-950/[0.08] p-2 dark:border-white/[0.08]">
                 <div class="relative">
                     <svg aria-hidden="true"
                         class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#849990] dark:text-[#758d83]"
@@ -297,10 +297,10 @@
                         <circle cx="8.8" cy="8.8" r="5.8" stroke="currentColor" stroke-width="1.6" />
                         <path d="m13.2 13.2 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
                     </svg>
-                    <input x-ref="search" x-model="search" x-on:input="activeIndex = 0; positionMenu()" type="search"
+                    <input data-gaudev-select-search x-ref="search" x-model="search" x-on:input="activeIndex = 0; positionMenu()" type="search"
                         autocomplete="off" aria-label="{{ __('Rechercher une option') }}"
                         placeholder="{{ __('Rechercher…') }}"
-                        class="min-h-10 w-full min-w-0 rounded-xl border border-transparent bg-[#f4faf7] py-2 pl-10 pr-3 text-sm text-[#20362f] outline-none transition placeholder:text-[#849990] focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-700/15 dark:bg-[#07110d] dark:text-[#e7f0ec] dark:placeholder:text-[#758d83] dark:focus:border-emerald-500 dark:focus:bg-[#0b1712]" />
+                        class="min-h-9 w-full min-w-0 rounded-xs border border-emerald-950/[0.08] !bg-[#f7fbf9] py-1.5 pl-9 pr-3 text-sm text-[#10251d] outline-none transition placeholder:text-[#849990] focus:!border-emerald-600/55 focus:!bg-white focus:outline-none dark:border-white/[0.08] dark:!bg-[#07110d] dark:text-[#e8f2ef] dark:placeholder:text-[#758d83] dark:focus:!border-emerald-400/50 dark:focus:!bg-[#0a1612]" />
                 </div>
             </div>
         @endif
@@ -308,18 +308,18 @@
         <div id="{{ $listboxId }}" role="listbox"
             @if ($label) aria-labelledby="{{ $labelId }}" @else aria-label="{{ $ariaLabel ?? $placeholder }}" @endif
             :style="`max-height: max(3rem, calc(${menuMaxHeight} - ${searchable ? '4rem' : '1rem'}))`"
-            class="overflow-y-auto overscroll-contain p-1">
+            class="overflow-y-auto overscroll-contain p-1.5">
             <template x-for="(option, index) in filteredOptions" :key="option.value">
                 <button type="button" role="option" tabindex="-1" :id="'{{ $id }}-option-' + index"
                     :data-option-index="index" :aria-selected="selectedValue === option.value ? 'true' : 'false'"
                     x-on:mouseenter="activeIndex = index" x-on:click.stop="choose(option)"
                     :class="[
                         activeIndex === index ?
-                        'bg-emerald-50 text-emerald-950 dark:bg-emerald-950/50 dark:text-emerald-100' :
-                        'text-[#20362f] hover:bg-[#f4faf7] dark:text-[#d5e1dc] dark:hover:bg-[#12251f]',
+                        'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' :
+                        'text-[#20362f] hover:bg-emerald-50/70 dark:text-[#d5e1dc] dark:hover:bg-white/[5%]',
                         selectedValue === option.value ? 'font-semibold' : 'font-medium'
                     ]"
-                    class="flex min-h-11 w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:focus-visible:ring-emerald-400">
+                    class="flex min-h-10 w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400">
                     <span class="min-w-0 flex-1 whitespace-normal break-words [overflow-wrap:anywhere]"
                         x-text="option.label"></span>
                     <svg x-show="selectedValue === option.value" aria-hidden="true"

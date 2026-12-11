@@ -155,22 +155,16 @@ new #[Layout('layouts::main')] class extends Component
                 <p class="inline-flex items-center gap-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400"><span class="h-px w-8 bg-emerald-600 dark:bg-emerald-400" aria-hidden="true"></span>{{ __('Foire aux questions') }}</p>
                 <h1 class="mt-5 text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-zinc-950 dark:text-white sm:text-6xl">{{ __('Les réponses à') }} <span class="text-emerald-600 dark:text-emerald-400">{{ __('vos questions.') }}</span></h1>
                 <p class="mt-5 max-w-2xl text-base leading-8 text-zinc-600 dark:text-[#9aada5] sm:text-lg">{{ __('Formations, évaluations, paiements, compte : trouvez rapidement des réponses claires aux questions que vous vous posez.') }}</p>
-                <div class="relative mt-7 max-w-2xl">
-                    <svg aria-hidden="true" class="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-zinc-400 dark:text-[#8ea39a]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-4-4"/></svg>
-                    <input id="faq-search-input" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('Rechercher une question ou un sujet…') }}" autocomplete="off" class="h-14 w-full rounded-2xl border border-zinc-200 bg-zinc-50 pl-12 pr-12 text-sm text-zinc-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-[#23332c] dark:bg-[#0c1712] dark:text-white dark:placeholder:text-[#73867e] sm:text-base" aria-label="{{ __('Rechercher dans la FAQ') }}">
-                    <button type="button" wire:click="clearFilters" @if ($search === '' && $category === 'Toutes') hidden @endif class="absolute right-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-zinc-500 transition hover:bg-zinc-200 hover:text-zinc-900 dark:text-[#9aada5] dark:hover:bg-[#1a2a23] dark:hover:text-white" aria-label="{{ __('Effacer la recherche et les filtres') }}">×</button>
+                <div class="relative mt-6 max-w-lg">
+                    <flux:icon.magnifying-glass aria-hidden="true" class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-zinc-400 dark:text-[#8ea39a]" />
+                    <input data-gaudev-select-search id="faq-search-input" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('Rechercher une question ou un sujet…') }}" autocomplete="off" class="h-10.5 w-full rounded-xs border border-emerald-950/12 bg-white pl-10 pr-10 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-emerald-600/60 dark:border-white/12 dark:bg-[#0c1712] dark:text-white dark:placeholder:text-[#73867e] dark:focus:border-emerald-400/55" aria-label="{{ __('Rechercher dans la FAQ') }}">
+                    <button type="button" wire:click="clearFilters" @if ($search === '' && $category === 'Toutes') hidden @endif class="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-xs text-zinc-500 transition hover:bg-zinc-200 hover:text-zinc-900 dark:text-[#9aada5] dark:hover:bg-[#1a2a23] dark:hover:text-white" aria-label="{{ __('Effacer la recherche et les filtres') }}">×</button>
                 </div>
             </div>
         </div>
     </section>
 
-    <nav aria-label="{{ __('Pages d’aide') }}" class="border-b border-zinc-200 dark:border-[#1d2a25]">
-        <div class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-5 sm:px-8 lg:px-12">
-            @foreach ([['help.center', 'Centre d’aide'], ['faq', 'FAQ'], ['support', 'Support'], ['community', 'Communauté']] as [$routeName, $label])
-                <a href="{{ route($routeName) }}" wire:navigate @if ($routeName === 'faq') aria-current="page" @endif class="shrink-0 border-b-2 px-4 py-4 text-sm font-semibold transition {{ $routeName === 'faq' ? 'border-emerald-500 text-zinc-950 dark:text-white' : 'border-transparent text-zinc-500 hover:text-emerald-700 dark:text-[#8ea39a] dark:hover:text-emerald-300' }}">{{ $label }}</a>
-            @endforeach
-        </div>
-    </nav>
+    <x-help-tabs active="faq" />
 
     <main class="mx-auto grid max-w-7xl items-start gap-7 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[15rem_minmax(0,1fr)] lg:px-12">
         <aside class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-[#1d2a25] dark:bg-[#0b1511]">

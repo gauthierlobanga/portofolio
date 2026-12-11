@@ -1,83 +1,595 @@
- M app/Actions/Questions/GenerateQuestionAssistantAnswer.php
- M app/Concerns/HasLocalizedContent.php
+ M app/Filament/Pages/ManageAboutPage.php
+ M app/Filament/Pages/ManageAppSettings.php
  M app/Filament/Resources/AnnouncementRegistrations/AnnouncementRegistrationResource.php
- M app/Filament/Resources/Announcements/Schemas/AnnouncementForm.php
- M app/Filament/Resources/Faqs/Schemas/FaqForm.php
- M app/Filament/Resources/FormationModules/Schemas/FormationModuleForm.php
- M app/Filament/Resources/Formations/Schemas/FormationForm.php
- M app/Filament/Resources/ModuleProjects/Schemas/ModuleProjectForm.php
- M app/Filament/Resources/NewsletterCampaigns/Schemas/NewsletterCampaignForm.php
- M app/Filament/Resources/Posts/Schemas/PostForm.php
- M app/Filament/Resources/Projects/Schemas/ProjectForm.php
- M app/Filament/Resources/Services/Schemas/ServiceForm.php
+ M app/Filament/Resources/Assessments/Schemas/AssessmentForm.php
+ M app/Filament/Resources/Categories/Schemas/CategoryForm.php
+ M app/Filament/Resources/Contacts/Schemas/ContactForm.php
+ M app/Filament/Resources/FormationCategories/Schemas/FormationCategoryForm.php
+ M app/Filament/Resources/PaymentCoupons/Tables/PaymentCouponsTable.php
+ M app/Filament/Resources/PlanAbonnements/Schemas/PlanAbonnementForm.php
+ M app/Filament/Resources/RewardCatalogItems/Schemas/RewardCatalogItemForm.php
+ M app/Filament/Resources/SkillCategories/Schemas/SkillCategoryForm.php
+ M app/Filament/Resources/Skills/Schemas/SkillForm.php
  M app/Filament/Resources/TeamMembers/Schemas/TeamMemberForm.php
- M app/Filament/Resources/UserProjectSubmissions/Schemas/UserProjectSubmissionForm.php
+ M app/Filament/Resources/Testimonials/Schemas/TestimonialForm.php
+ M app/Filament/Resources/UserSubscriptions/Schemas/UserSubscriptionForm.php
  M app/Filament/Resources/Users/Schemas/UserForm.php
- M app/Filament/Resources/Users/Tables/UsersTable.php
+ M app/Filament/Widgets/PlatformOverviewStatsWidget.php
+ M app/Http/Controllers/Announcements/StartAnnouncementRegistrationController.php
+ M app/Http/Controllers/EventCalendarController.php
+ M app/Http/Controllers/FormationCertificateController.php
+ M app/Livewire/Announcements/RegisterForAnnouncement.php
+ M app/Livewire/Dashboard/LearningSearch.php
  M app/Models/Announcement.php
  M app/Models/AnnouncementRegistration.php
- M app/Models/FormationModule.php
- M app/Models/ModuleProject.php
- M app/Models/User.php
- M app/Notifications/FormationQuestionAnswered.php
+ M app/Models/Assessment.php
+ M app/Models/AssessmentOption.php
+ M app/Models/AssessmentQuestion.php
+ M app/Models/FormationCategory.php
+ M app/Models/PlanAbonnement.php
+ M app/Models/PostCategory.php
+ M app/Models/RewardCatalogItem.php
+ M app/Models/Skill.php
+ M app/Models/SkillCategory.php
+ M app/Models/TeamMember.php
+ M app/Models/Testimonial.php
+ M app/Notifications/AnnouncementRegistrationPaid.php
+ M app/Notifications/AnnouncementRegistrationReceived.php
+ M app/Notifications/FormationModulePurchaseAdminAlert.php
+ M app/Notifications/FormationPaymentReceipt.php
+ M app/Notifications/FormationRegistrationAdminAlert.php
  M config/localized_content.php
  M resources/views/components/announcement-banner.blade.php
- M "resources/views/components/blog/\342\232\241blog/blog.blade.php"
- M "resources/views/components/dashboard/\342\232\241formations-widget/formations-widget.blade.php"
+ M resources/views/components/assessment-row.blade.php
+ M "resources/views/components/assistant/\342\232\241floating-coach.blade.php"
+ M "resources/views/components/equipe/\342\232\241equipe/equipe.blade.php"
  M resources/views/components/formation/formation.blade.php
+ M resources/views/components/formations/in-person-index.blade.php
  M resources/views/components/formations/in-person-show.blade.php
  M resources/views/components/formations/online-show.blade.php
- M resources/views/components/project-assessment-row.blade.php
- M "resources/views/components/projects/\342\232\241projects/projects.blade.php"
- M resources/views/components/responsive-select.blade.php
- M "resources/views/components/service/\342\232\241service/service.blade.php"
- M resources/views/components/trainer-card.blade.php
+ M "resources/views/components/skill/\342\232\241skill/skill.blade.php"
+ M resources/views/components/stat-card.blade.php
+ M "resources/views/components/testimonials/\342\232\241testimonials/testimonials.blade.php"
  M resources/views/dashboard.blade.php
  M resources/views/emails/layout/modern.blade.php
- M resources/views/formations/suivi.blade.php
- M resources/views/layouts/app/header.blade.php
+ M resources/views/flux/navlist/group.blade.php
+ M resources/views/layouts/app.blade.php
  M resources/views/layouts/app/sidebar.blade.php
+ M resources/views/layouts/main.blade.php
  M resources/views/livewire/announcements/register-for-announcement.blade.php
  M resources/views/livewire/assessments/take-assessment.blade.php
- M resources/views/livewire/formations/submit-module-project.blade.php
- M "resources/views/pages/apprenants/\342\232\241index.blade.php"
  M "resources/views/pages/apprenants/\342\232\241show.blade.php"
  M resources/views/pages/assessments/exam.blade.php
+ M "resources/views/pages/concours/\342\232\241index.blade.php"
  M "resources/views/pages/formations/\342\232\241index.blade.php"
  M "resources/views/pages/formations/\342\232\241learn.blade.php"
- M "resources/views/pages/formations/\342\232\241project.blade.php"
  M "resources/views/pages/formations/\342\232\241registration.blade.php"
- M "resources/views/pages/formations/\342\232\241show.blade.php"
  M "resources/views/pages/formations/\342\232\241suivi.blade.php"
+ M resources/views/pages/payments/invoice.blade.php
  M "resources/views/pages/posts/\342\232\241index.blade.php"
  M "resources/views/pages/posts/\342\232\241show.blade.php"
- M resources/views/pages/projets/index.blade.php
- M resources/views/pages/projets/show.blade.php
- M "resources/views/pages/services/\342\232\241index.blade.php"
- M "resources/views/pages/services/\342\232\241show.blade.php"
  M "resources/views/pages/settings/\342\232\241formations.blade.php"
  M "resources/views/pages/settings/\342\232\241profile.blade.php"
- M "resources/views/pages/site/\342\232\241about.blade.php"
- M "resources/views/pages/site/\342\232\241gallery.blade.php"
- M "resources/views/pages/site/\342\232\241home.blade.php"
  M "resources/views/pages/site/\342\232\241search.blade.php"
+ M "resources/views/pages/site/\342\232\241work-with-us.blade.php"
  M "resources/views/pages/skills/\342\232\241index.blade.php"
- M resources/views/pages/trainer-exams.blade.php
+ M resources/views/pages/trainer-events.blade.php
+ M resources/views/pages/trainer-exam-review.blade.php
  M resources/views/pages/trainer-learners.blade.php
- M resources/views/pages/trainer-reviewed-submissions.blade.php
+ M resources/views/pages/trainer-submission-review.blade.php
  M "resources/views/pages/\342\232\241billing.blade.php"
- M "resources/views/pages/\342\232\241community.blade.php"
+ M "resources/views/pages/\342\232\241campus.blade.php"
  M "resources/views/pages/\342\232\241dashboard.blade.php"
- M "resources/views/pages/\342\232\241my-events.blade.php"
- M "resources/views/pages/\342\232\241questions.blade.php"
- M "resources/views/pages/\342\232\241wishlist.blade.php"
- M resources/views/partials/head.blade.php
- M resources/views/posts/preview.blade.php
- M routes/web.php
-?? app/Filament/Components/LocalizedContentTranslationsSection.php
-?? database/migrations/2026_12_07_102646_add_campus_profile_fields_to_users_table.php
-?? database/migrations/2026_12_07_102650_add_competition_details_to_announcements_and_registrations.php
-?? resources/views/components/social-links-horizontal.blade.php
-?? "resources/views/pages/concours/\342\232\241index.blade.php"
-?? "resources/views/pages/concours/\342\232\241show.blade.php"
-?? "resources/views/pages/\342\232\241campus.blade.php"
+ M "resources/views/pages/\342\232\241portfolio-analytics.blade.php"
+ M "resources/views/pages/\342\232\241premium.blade.php"
+ M "resources/views/pages/\342\232\241rewards.blade.php"
+?? app/Filament/Forms/Components/PhoneInput.php
+?? app/Services/PhoneInputService.php
+?? app/View/Components/PhoneInput.php
+?? database/migrations/2026_12_08_170604_add_created_by_to_announcements_table.php
+?? lang/vendor/world/ar/country.php
+?? lang/vendor/world/ar/response.php
+?? lang/vendor/world/az/country.php
+?? lang/vendor/world/az/response.php
+?? lang/vendor/world/bn/country.php
+?? lang/vendor/world/bn/response.php
+?? lang/vendor/world/br/country.php
+?? lang/vendor/world/br/response.php
+?? lang/vendor/world/de/country.php
+?? lang/vendor/world/de/response.php
+?? lang/vendor/world/en/country.php
+?? lang/vendor/world/en/response.php
+?? lang/vendor/world/es/country.php
+?? lang/vendor/world/es/response.php
+?? lang/vendor/world/fa/country.php
+?? lang/vendor/world/fa/response.php
+?? lang/vendor/world/fr/country.php
+?? lang/vendor/world/fr/response.php
+?? lang/vendor/world/hr/country.php
+?? lang/vendor/world/hr/response.php
+?? lang/vendor/world/hu/country.php
+?? lang/vendor/world/hu/response.php
+?? lang/vendor/world/hy/country.php
+?? lang/vendor/world/hy/response.php
+?? lang/vendor/world/it/country.php
+?? lang/vendor/world/it/response.php
+?? lang/vendor/world/ja/country.php
+?? lang/vendor/world/ja/response.php
+?? lang/vendor/world/kr/country.php
+?? lang/vendor/world/kr/response.php
+?? lang/vendor/world/ne/country.php
+?? lang/vendor/world/ne/response.php
+?? lang/vendor/world/nl/country.php
+?? lang/vendor/world/nl/response.php
+?? lang/vendor/world/pl/country.php
+?? lang/vendor/world/pl/response.php
+?? lang/vendor/world/pt/country.php
+?? lang/vendor/world/pt/response.php
+?? lang/vendor/world/ro/country.php
+?? lang/vendor/world/ro/response.php
+?? lang/vendor/world/ru/country.php
+?? lang/vendor/world/ru/response.php
+?? lang/vendor/world/sw/country.php
+?? lang/vendor/world/sw/response.php
+?? lang/vendor/world/tr/country.php
+?? lang/vendor/world/tr/response.php
+?? lang/vendor/world/zh/country.php
+?? lang/vendor/world/zh/response.php
+?? resources/views/components/phone-input.blade.php
+?? resources/views/filament/forms/components/phone-input.blade.php
+?? resources/views/flux/accent.blade.php
+?? resources/views/flux/aside.blade.php
+?? resources/views/flux/avatar/group.blade.php
+?? resources/views/flux/avatar/index.blade.php
+?? resources/views/flux/badge/close.blade.php
+?? resources/views/flux/badge/index.blade.php
+?? resources/views/flux/brand.blade.php
+?? resources/views/flux/breadcrumbs/index.blade.php
+?? resources/views/flux/breadcrumbs/item.blade.php
+?? resources/views/flux/button/group.blade.php
+?? resources/views/flux/button/index.blade.php
+?? resources/views/flux/callout/heading.blade.php
+?? resources/views/flux/callout/index.blade.php
+?? resources/views/flux/callout/link.blade.php
+?? resources/views/flux/callout/text.blade.php
+?? resources/views/flux/card/actions.blade.php
+?? resources/views/flux/card/bleed.blade.php
+?? resources/views/flux/card/body.blade.php
+?? resources/views/flux/card/footer.blade.php
+?? resources/views/flux/card/header.blade.php
+?? resources/views/flux/card/heading.blade.php
+?? resources/views/flux/card/index.blade.php
+?? resources/views/flux/card/subheading.blade.php
+?? resources/views/flux/checkbox/all.blade.php
+?? resources/views/flux/checkbox/group/index.blade.php
+?? resources/views/flux/checkbox/group/variants/buttons.blade.php
+?? resources/views/flux/checkbox/group/variants/cards.blade.php
+?? resources/views/flux/checkbox/group/variants/default.blade.php
+?? resources/views/flux/checkbox/group/variants/pills.blade.php
+?? resources/views/flux/checkbox/index.blade.php
+?? resources/views/flux/checkbox/indicator.blade.php
+?? resources/views/flux/checkbox/variants/buttons.blade.php
+?? resources/views/flux/checkbox/variants/cards.blade.php
+?? resources/views/flux/checkbox/variants/default.blade.php
+?? resources/views/flux/checkbox/variants/pills.blade.php
+?? resources/views/flux/container.blade.php
+?? resources/views/flux/description.blade.php
+?? resources/views/flux/dropdown.blade.php
+?? resources/views/flux/error.blade.php
+?? resources/views/flux/field.blade.php
+?? resources/views/flux/fieldset.blade.php
+?? resources/views/flux/flag.blade.php
+?? resources/views/flux/footer.blade.php
+?? resources/views/flux/header.blade.php
+?? resources/views/flux/heading.blade.php
+?? resources/views/flux/icon/academic-cap.blade.php
+?? resources/views/flux/icon/adjustments-horizontal.blade.php
+?? resources/views/flux/icon/adjustments-vertical.blade.php
+?? resources/views/flux/icon/archive-box-arrow-down.blade.php
+?? resources/views/flux/icon/archive-box-x-mark.blade.php
+?? resources/views/flux/icon/archive-box.blade.php
+?? resources/views/flux/icon/arrow-down-circle.blade.php
+?? resources/views/flux/icon/arrow-down-left.blade.php
+?? resources/views/flux/icon/arrow-down-on-square-stack.blade.php
+?? resources/views/flux/icon/arrow-down-on-square.blade.php
+?? resources/views/flux/icon/arrow-down-right.blade.php
+?? resources/views/flux/icon/arrow-down-tray.blade.php
+?? resources/views/flux/icon/arrow-down.blade.php
+?? resources/views/flux/icon/arrow-left-circle.blade.php
+?? resources/views/flux/icon/arrow-left-end-on-rectangle.blade.php
+?? resources/views/flux/icon/arrow-left-start-on-rectangle.blade.php
+?? resources/views/flux/icon/arrow-left.blade.php
+?? resources/views/flux/icon/arrow-long-down.blade.php
+?? resources/views/flux/icon/arrow-long-left.blade.php
+?? resources/views/flux/icon/arrow-long-right.blade.php
+?? resources/views/flux/icon/arrow-long-up.blade.php
+?? resources/views/flux/icon/arrow-path-rounded-square.blade.php
+?? resources/views/flux/icon/arrow-path.blade.php
+?? resources/views/flux/icon/arrow-right-circle.blade.php
+?? resources/views/flux/icon/arrow-right-end-on-rectangle.blade.php
+?? resources/views/flux/icon/arrow-right-start-on-rectangle.blade.php
+?? resources/views/flux/icon/arrow-right.blade.php
+?? resources/views/flux/icon/arrow-top-right-on-square.blade.php
+?? resources/views/flux/icon/arrow-trending-down.blade.php
+?? resources/views/flux/icon/arrow-trending-up.blade.php
+?? resources/views/flux/icon/arrow-turn-down-left.blade.php
+?? resources/views/flux/icon/arrow-turn-down-right.blade.php
+?? resources/views/flux/icon/arrow-turn-left-down.blade.php
+?? resources/views/flux/icon/arrow-turn-left-up.blade.php
+?? resources/views/flux/icon/arrow-turn-right-down.blade.php
+?? resources/views/flux/icon/arrow-turn-right-up.blade.php
+?? resources/views/flux/icon/arrow-turn-up-left.blade.php
+?? resources/views/flux/icon/arrow-turn-up-right.blade.php
+?? resources/views/flux/icon/arrow-up-circle.blade.php
+?? resources/views/flux/icon/arrow-up-left.blade.php
+?? resources/views/flux/icon/arrow-up-on-square-stack.blade.php
+?? resources/views/flux/icon/arrow-up-on-square.blade.php
+?? resources/views/flux/icon/arrow-up-right.blade.php
+?? resources/views/flux/icon/arrow-up-tray.blade.php
+?? resources/views/flux/icon/arrow-up.blade.php
+?? resources/views/flux/icon/arrow-uturn-down.blade.php
+?? resources/views/flux/icon/arrow-uturn-left.blade.php
+?? resources/views/flux/icon/arrow-uturn-right.blade.php
+?? resources/views/flux/icon/arrow-uturn-up.blade.php
+?? resources/views/flux/icon/arrows-pointing-in.blade.php
+?? resources/views/flux/icon/arrows-pointing-out.blade.php
+?? resources/views/flux/icon/arrows-right-left.blade.php
+?? resources/views/flux/icon/arrows-up-down.blade.php
+?? resources/views/flux/icon/at-symbol.blade.php
+?? resources/views/flux/icon/backspace.blade.php
+?? resources/views/flux/icon/backward.blade.php
+?? resources/views/flux/icon/banknotes.blade.php
+?? resources/views/flux/icon/bars-2.blade.php
+?? resources/views/flux/icon/bars-3-bottom-left.blade.php
+?? resources/views/flux/icon/bars-3-bottom-right.blade.php
+?? resources/views/flux/icon/bars-3-center-left.blade.php
+?? resources/views/flux/icon/bars-3.blade.php
+?? resources/views/flux/icon/bars-4.blade.php
+?? resources/views/flux/icon/bars-arrow-down.blade.php
+?? resources/views/flux/icon/bars-arrow-up.blade.php
+?? resources/views/flux/icon/battery-0.blade.php
+?? resources/views/flux/icon/battery-100.blade.php
+?? resources/views/flux/icon/battery-50.blade.php
+?? resources/views/flux/icon/beaker.blade.php
+?? resources/views/flux/icon/bell-alert.blade.php
+?? resources/views/flux/icon/bell-slash.blade.php
+?? resources/views/flux/icon/bell-snooze.blade.php
+?? resources/views/flux/icon/bell.blade.php
+?? resources/views/flux/icon/bold.blade.php
+?? resources/views/flux/icon/bolt-slash.blade.php
+?? resources/views/flux/icon/bolt.blade.php
+?? resources/views/flux/icon/book-open.blade.php
+?? resources/views/flux/icon/bookmark-slash.blade.php
+?? resources/views/flux/icon/bookmark-square.blade.php
+?? resources/views/flux/icon/bookmark.blade.php
+?? resources/views/flux/icon/briefcase.blade.php
+?? resources/views/flux/icon/bug-ant.blade.php
+?? resources/views/flux/icon/building-library.blade.php
+?? resources/views/flux/icon/building-office-2.blade.php
+?? resources/views/flux/icon/building-office.blade.php
+?? resources/views/flux/icon/building-storefront.blade.php
+?? resources/views/flux/icon/cake.blade.php
+?? resources/views/flux/icon/calculator.blade.php
+?? resources/views/flux/icon/calendar-date-range.blade.php
+?? resources/views/flux/icon/calendar-days.blade.php
+?? resources/views/flux/icon/calendar.blade.php
+?? resources/views/flux/icon/camera.blade.php
+?? resources/views/flux/icon/chart-bar-square.blade.php
+?? resources/views/flux/icon/chart-bar.blade.php
+?? resources/views/flux/icon/chart-pie.blade.php
+?? resources/views/flux/icon/chat-bubble-bottom-center-text.blade.php
+?? resources/views/flux/icon/chat-bubble-bottom-center.blade.php
+?? resources/views/flux/icon/chat-bubble-left-ellipsis.blade.php
+?? resources/views/flux/icon/chat-bubble-left-right.blade.php
+?? resources/views/flux/icon/chat-bubble-left.blade.php
+?? resources/views/flux/icon/chat-bubble-oval-left-ellipsis.blade.php
+?? resources/views/flux/icon/chat-bubble-oval-left.blade.php
+?? resources/views/flux/icon/check-badge.blade.php
+?? resources/views/flux/icon/check-circle.blade.php
+?? resources/views/flux/icon/check.blade.php
+?? resources/views/flux/icon/chevron-double-down.blade.php
+?? resources/views/flux/icon/chevron-double-left.blade.php
+?? resources/views/flux/icon/chevron-double-right.blade.php
+?? resources/views/flux/icon/chevron-double-up.blade.php
+?? resources/views/flux/icon/chevron-down.blade.php
+?? resources/views/flux/icon/chevron-left.blade.php
+?? resources/views/flux/icon/chevron-right.blade.php
+?? resources/views/flux/icon/chevron-up-down.blade.php
+?? resources/views/flux/icon/chevron-up.blade.php
+?? resources/views/flux/icon/circle-stack.blade.php
+?? resources/views/flux/icon/clipboard-document-check.blade.php
+?? resources/views/flux/icon/clipboard-document-list.blade.php
+?? resources/views/flux/icon/clipboard-document.blade.php
+?? resources/views/flux/icon/clipboard.blade.php
+?? resources/views/flux/icon/clock.blade.php
+?? resources/views/flux/icon/cloud-arrow-down.blade.php
+?? resources/views/flux/icon/cloud-arrow-up.blade.php
+?? resources/views/flux/icon/cloud.blade.php
+?? resources/views/flux/icon/code-bracket-square.blade.php
+?? resources/views/flux/icon/code-bracket.blade.php
+?? resources/views/flux/icon/cog-6-tooth.blade.php
+?? resources/views/flux/icon/cog-8-tooth.blade.php
+?? resources/views/flux/icon/cog.blade.php
+?? resources/views/flux/icon/command-line.blade.php
+?? resources/views/flux/icon/computer-desktop.blade.php
+?? resources/views/flux/icon/cpu-chip.blade.php
+?? resources/views/flux/icon/credit-card.blade.php
+?? resources/views/flux/icon/cube-transparent.blade.php
+?? resources/views/flux/icon/cube.blade.php
+?? resources/views/flux/icon/currency-bangladeshi.blade.php
+?? resources/views/flux/icon/currency-dollar.blade.php
+?? resources/views/flux/icon/currency-euro.blade.php
+?? resources/views/flux/icon/currency-pound.blade.php
+?? resources/views/flux/icon/currency-rupee.blade.php
+?? resources/views/flux/icon/currency-yen.blade.php
+?? resources/views/flux/icon/cursor-arrow-rays.blade.php
+?? resources/views/flux/icon/cursor-arrow-ripple.blade.php
+?? resources/views/flux/icon/device-phone-mobile.blade.php
+?? resources/views/flux/icon/device-tablet.blade.php
+?? resources/views/flux/icon/divide.blade.php
+?? resources/views/flux/icon/document-arrow-down.blade.php
+?? resources/views/flux/icon/document-arrow-up.blade.php
+?? resources/views/flux/icon/document-chart-bar.blade.php
+?? resources/views/flux/icon/document-check.blade.php
+?? resources/views/flux/icon/document-currency-bangladeshi.blade.php
+?? resources/views/flux/icon/document-currency-dollar.blade.php
+?? resources/views/flux/icon/document-currency-euro.blade.php
+?? resources/views/flux/icon/document-currency-pound.blade.php
+?? resources/views/flux/icon/document-currency-rupee.blade.php
+?? resources/views/flux/icon/document-currency-yen.blade.php
+?? resources/views/flux/icon/document-duplicate.blade.php
+?? resources/views/flux/icon/document-magnifying-glass.blade.php
+?? resources/views/flux/icon/document-minus.blade.php
+?? resources/views/flux/icon/document-plus.blade.php
+?? resources/views/flux/icon/document-text.blade.php
+?? resources/views/flux/icon/document.blade.php
+?? resources/views/flux/icon/ellipsis-horizontal-circle.blade.php
+?? resources/views/flux/icon/ellipsis-horizontal.blade.php
+?? resources/views/flux/icon/ellipsis-vertical.blade.php
+?? resources/views/flux/icon/envelope-open.blade.php
+?? resources/views/flux/icon/envelope.blade.php
+?? resources/views/flux/icon/equals.blade.php
+?? resources/views/flux/icon/exclamation-circle.blade.php
+?? resources/views/flux/icon/exclamation-triangle.blade.php
+?? resources/views/flux/icon/eye-dropper.blade.php
+?? resources/views/flux/icon/eye-slash.blade.php
+?? resources/views/flux/icon/eye.blade.php
+?? resources/views/flux/icon/face-frown.blade.php
+?? resources/views/flux/icon/face-smile.blade.php
+?? resources/views/flux/icon/film.blade.php
+?? resources/views/flux/icon/finger-print.blade.php
+?? resources/views/flux/icon/fire.blade.php
+?? resources/views/flux/icon/flag.blade.php
+?? resources/views/flux/icon/folder-arrow-down.blade.php
+?? resources/views/flux/icon/folder-minus.blade.php
+?? resources/views/flux/icon/folder-open.blade.php
+?? resources/views/flux/icon/folder-plus.blade.php
+?? resources/views/flux/icon/folder.blade.php
+?? resources/views/flux/icon/forward.blade.php
+?? resources/views/flux/icon/funnel.blade.php
+?? resources/views/flux/icon/gif.blade.php
+?? resources/views/flux/icon/gift-top.blade.php
+?? resources/views/flux/icon/gift.blade.php
+?? resources/views/flux/icon/globe-alt.blade.php
+?? resources/views/flux/icon/globe-americas.blade.php
+?? resources/views/flux/icon/globe-asia-australia.blade.php
+?? resources/views/flux/icon/globe-europe-africa.blade.php
+?? resources/views/flux/icon/h1.blade.php
+?? resources/views/flux/icon/h2.blade.php
+?? resources/views/flux/icon/h3.blade.php
+?? resources/views/flux/icon/hand-raised.blade.php
+?? resources/views/flux/icon/hand-thumb-down.blade.php
+?? resources/views/flux/icon/hand-thumb-up.blade.php
+?? resources/views/flux/icon/hashtag.blade.php
+?? resources/views/flux/icon/heart.blade.php
+?? resources/views/flux/icon/home-modern.blade.php
+?? resources/views/flux/icon/home.blade.php
+?? resources/views/flux/icon/identification.blade.php
+?? resources/views/flux/icon/inbox-arrow-down.blade.php
+?? resources/views/flux/icon/inbox-stack.blade.php
+?? resources/views/flux/icon/inbox.blade.php
+?? resources/views/flux/icon/index.blade.php
+?? resources/views/flux/icon/information-circle.blade.php
+?? resources/views/flux/icon/italic.blade.php
+?? resources/views/flux/icon/key.blade.php
+?? resources/views/flux/icon/language.blade.php
+?? resources/views/flux/icon/lifebuoy.blade.php
+?? resources/views/flux/icon/light-bulb.blade.php
+?? resources/views/flux/icon/link-slash.blade.php
+?? resources/views/flux/icon/link.blade.php
+?? resources/views/flux/icon/list-bullet.blade.php
+?? resources/views/flux/icon/loading.blade.php
+?? resources/views/flux/icon/lock-closed.blade.php
+?? resources/views/flux/icon/lock-open.blade.php
+?? resources/views/flux/icon/magnifying-glass-circle.blade.php
+?? resources/views/flux/icon/magnifying-glass-minus.blade.php
+?? resources/views/flux/icon/magnifying-glass-plus.blade.php
+?? resources/views/flux/icon/magnifying-glass.blade.php
+?? resources/views/flux/icon/map-pin.blade.php
+?? resources/views/flux/icon/map.blade.php
+?? resources/views/flux/icon/megaphone.blade.php
+?? resources/views/flux/icon/microphone.blade.php
+?? resources/views/flux/icon/minus-circle.blade.php
+?? resources/views/flux/icon/minus.blade.php
+?? resources/views/flux/icon/moon.blade.php
+?? resources/views/flux/icon/musical-note.blade.php
+?? resources/views/flux/icon/newspaper.blade.php
+?? resources/views/flux/icon/no-symbol.blade.php
+?? resources/views/flux/icon/numbered-list.blade.php
+?? resources/views/flux/icon/paint-brush.blade.php
+?? resources/views/flux/icon/paper-airplane.blade.php
+?? resources/views/flux/icon/paper-clip.blade.php
+?? resources/views/flux/icon/pause-circle.blade.php
+?? resources/views/flux/icon/pause.blade.php
+?? resources/views/flux/icon/pencil-square.blade.php
+?? resources/views/flux/icon/pencil.blade.php
+?? resources/views/flux/icon/percent-badge.blade.php
+?? resources/views/flux/icon/phone-arrow-down-left.blade.php
+?? resources/views/flux/icon/phone-arrow-up-right.blade.php
+?? resources/views/flux/icon/phone-x-mark.blade.php
+?? resources/views/flux/icon/phone.blade.php
+?? resources/views/flux/icon/photo.blade.php
+?? resources/views/flux/icon/play-circle.blade.php
+?? resources/views/flux/icon/play-pause.blade.php
+?? resources/views/flux/icon/play.blade.php
+?? resources/views/flux/icon/plus-circle.blade.php
+?? resources/views/flux/icon/plus.blade.php
+?? resources/views/flux/icon/power.blade.php
+?? resources/views/flux/icon/presentation-chart-bar.blade.php
+?? resources/views/flux/icon/presentation-chart-line.blade.php
+?? resources/views/flux/icon/printer.blade.php
+?? resources/views/flux/icon/puzzle-piece.blade.php
+?? resources/views/flux/icon/qr-code.blade.php
+?? resources/views/flux/icon/question-mark-circle.blade.php
+?? resources/views/flux/icon/queue-list.blade.php
+?? resources/views/flux/icon/radio.blade.php
+?? resources/views/flux/icon/receipt-percent.blade.php
+?? resources/views/flux/icon/receipt-refund.blade.php
+?? resources/views/flux/icon/rectangle-group.blade.php
+?? resources/views/flux/icon/rectangle-stack.blade.php
+?? resources/views/flux/icon/rocket-launch.blade.php
+?? resources/views/flux/icon/rss.blade.php
+?? resources/views/flux/icon/scale.blade.php
+?? resources/views/flux/icon/scissors.blade.php
+?? resources/views/flux/icon/server-stack.blade.php
+?? resources/views/flux/icon/server.blade.php
+?? resources/views/flux/icon/share.blade.php
+?? resources/views/flux/icon/shield-check.blade.php
+?? resources/views/flux/icon/shield-exclamation.blade.php
+?? resources/views/flux/icon/shopping-bag.blade.php
+?? resources/views/flux/icon/shopping-cart.blade.php
+?? resources/views/flux/icon/signal-slash.blade.php
+?? resources/views/flux/icon/signal.blade.php
+?? resources/views/flux/icon/slash.blade.php
+?? resources/views/flux/icon/sparkles.blade.php
+?? resources/views/flux/icon/speaker-wave.blade.php
+?? resources/views/flux/icon/speaker-x-mark.blade.php
+?? resources/views/flux/icon/square-2-stack.blade.php
+?? resources/views/flux/icon/square-3-stack-3d.blade.php
+?? resources/views/flux/icon/squares-2x2.blade.php
+?? resources/views/flux/icon/squares-plus.blade.php
+?? resources/views/flux/icon/star.blade.php
+?? resources/views/flux/icon/stop-circle.blade.php
+?? resources/views/flux/icon/stop.blade.php
+?? resources/views/flux/icon/strikethrough.blade.php
+?? resources/views/flux/icon/sun.blade.php
+?? resources/views/flux/icon/swatch.blade.php
+?? resources/views/flux/icon/table-cells.blade.php
+?? resources/views/flux/icon/tag.blade.php
+?? resources/views/flux/icon/ticket.blade.php
+?? resources/views/flux/icon/trash.blade.php
+?? resources/views/flux/icon/trophy.blade.php
+?? resources/views/flux/icon/truck.blade.php
+?? resources/views/flux/icon/tv.blade.php
+?? resources/views/flux/icon/underline.blade.php
+?? resources/views/flux/icon/user-circle.blade.php
+?? resources/views/flux/icon/user-group.blade.php
+?? resources/views/flux/icon/user-minus.blade.php
+?? resources/views/flux/icon/user-plus.blade.php
+?? resources/views/flux/icon/user.blade.php
+?? resources/views/flux/icon/users.blade.php
+?? resources/views/flux/icon/variable.blade.php
+?? resources/views/flux/icon/video-camera-slash.blade.php
+?? resources/views/flux/icon/video-camera.blade.php
+?? resources/views/flux/icon/view-columns.blade.php
+?? resources/views/flux/icon/viewfinder-circle.blade.php
+?? resources/views/flux/icon/wallet.blade.php
+?? resources/views/flux/icon/wifi.blade.php
+?? resources/views/flux/icon/window.blade.php
+?? resources/views/flux/icon/wrench-screwdriver.blade.php
+?? resources/views/flux/icon/wrench.blade.php
+?? resources/views/flux/icon/x-circle.blade.php
+?? resources/views/flux/icon/x-mark.blade.php
+?? resources/views/flux/input/clearable.blade.php
+?? resources/views/flux/input/copyable.blade.php
+?? resources/views/flux/input/expandable.blade.php
+?? resources/views/flux/input/file.blade.php
+?? resources/views/flux/input/group/affix.blade.php
+?? resources/views/flux/input/group/index.blade.php
+?? resources/views/flux/input/group/prefix.blade.php
+?? resources/views/flux/input/group/suffix.blade.php
+?? resources/views/flux/input/index.blade.php
+?? resources/views/flux/input/viewable.blade.php
+?? resources/views/flux/item/actions.blade.php
+?? resources/views/flux/item/group.blade.php
+?? resources/views/flux/item/heading.blade.php
+?? resources/views/flux/item/index.blade.php
+?? resources/views/flux/item/media.blade.php
+?? resources/views/flux/item/subheading.blade.php
+?? resources/views/flux/label.blade.php
+?? resources/views/flux/legend.blade.php
+?? resources/views/flux/link.blade.php
+?? resources/views/flux/main.blade.php
+?? resources/views/flux/menu/checkbox/group.blade.php
+?? resources/views/flux/menu/checkbox/index.blade.php
+?? resources/views/flux/menu/group.blade.php
+?? resources/views/flux/menu/heading.blade.php
+?? resources/views/flux/menu/index.blade.php
+?? resources/views/flux/menu/item.blade.php
+?? resources/views/flux/menu/radio/group.blade.php
+?? resources/views/flux/menu/radio/index.blade.php
+?? resources/views/flux/menu/separator.blade.php
+?? resources/views/flux/menu/submenu.blade.php
+?? resources/views/flux/modal/close.blade.php
+?? resources/views/flux/modal/index.blade.php
+?? resources/views/flux/modal/trigger.blade.php
+?? resources/views/flux/navbar/badge.blade.php
+?? resources/views/flux/navbar/index.blade.php
+?? resources/views/flux/navbar/item.blade.php
+?? resources/views/flux/navlist/badge.blade.php
+?? resources/views/flux/navlist/index.blade.php
+?? resources/views/flux/navlist/item.blade.php
+?? resources/views/flux/navmenu/index.blade.php
+?? resources/views/flux/navmenu/item.blade.php
+?? resources/views/flux/navmenu/separator.blade.php
+?? resources/views/flux/otp/group.blade.php
+?? resources/views/flux/otp/index.blade.php
+?? resources/views/flux/otp/input.blade.php
+?? resources/views/flux/otp/separator.blade.php
+?? resources/views/flux/profile.blade.php
+?? resources/views/flux/progress.blade.php
+?? resources/views/flux/radio/group/index.blade.php
+?? resources/views/flux/radio/group/variants/buttons.blade.php
+?? resources/views/flux/radio/group/variants/cards.blade.php
+?? resources/views/flux/radio/group/variants/default.blade.php
+?? resources/views/flux/radio/group/variants/pills.blade.php
+?? resources/views/flux/radio/group/variants/segmented.blade.php
+?? resources/views/flux/radio/index.blade.php
+?? resources/views/flux/radio/indicator.blade.php
+?? resources/views/flux/radio/variants/buttons.blade.php
+?? resources/views/flux/radio/variants/cards.blade.php
+?? resources/views/flux/radio/variants/default.blade.php
+?? resources/views/flux/radio/variants/pills.blade.php
+?? resources/views/flux/radio/variants/segmented.blade.php
+?? resources/views/flux/select/group/index.blade.php
+?? resources/views/flux/select/group/variants/default.blade.php
+?? resources/views/flux/select/index.blade.php
+?? resources/views/flux/select/option/index.blade.php
+?? resources/views/flux/select/option/variants/default.blade.php
+?? resources/views/flux/select/variants/default.blade.php
+?? resources/views/flux/separator.blade.php
+?? resources/views/flux/sidebar/backdrop.blade.php
+?? resources/views/flux/sidebar/brand.blade.php
+?? resources/views/flux/sidebar/collapse.blade.php
+?? resources/views/flux/sidebar/group.blade.php
+?? resources/views/flux/sidebar/header.blade.php
+?? resources/views/flux/sidebar/index.blade.php
+?? resources/views/flux/sidebar/item.blade.php
+?? resources/views/flux/sidebar/nav.blade.php
+?? resources/views/flux/sidebar/profile.blade.php
+?? resources/views/flux/sidebar/search.blade.php
+?? resources/views/flux/sidebar/spacer.blade.php
+?? resources/views/flux/sidebar/toggle.blade.php
+?? resources/views/flux/skeleton/group.blade.php
+?? resources/views/flux/skeleton/index.blade.php
+?? resources/views/flux/skeleton/line.blade.php
+?? resources/views/flux/spacer.blade.php
+?? resources/views/flux/subheading.blade.php
+?? resources/views/flux/switch.blade.php
+?? resources/views/flux/text.blade.php
+?? resources/views/flux/textarea.blade.php
+?? resources/views/flux/toast/group.blade.php
+?? resources/views/flux/toast/index.blade.php
+?? resources/views/flux/toggle.blade.php
+?? resources/views/flux/tooltip/content.blade.php
+?? resources/views/flux/tooltip/index.blade.php

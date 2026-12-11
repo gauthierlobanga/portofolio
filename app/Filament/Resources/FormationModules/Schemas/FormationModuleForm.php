@@ -8,6 +8,7 @@ use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TextColor;
 use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
@@ -61,9 +62,25 @@ class FormationModuleForm
                             ->columnSpanFull(),
                     ]),
 
-                Section::make('Contenu')
+                Section::make('Vidéo du module')
+                    ->description('Ajoutez la vidéo de cette leçon. Chaque module possède sa propre vidéo, chargée lorsque l’apprenant ouvre ce module.')
+                    ->icon('heroicon-o-video-camera')
+                    ->schema([
+                        SpatieMediaLibraryFileUpload::make('videos')
+                            ->label('Vidéo de la leçon')
+                            ->collection('videos')
+                            ->disk('local')
+                            ->acceptedFileTypes(FormationModule::VIDEO_MIME_TYPES)
+                            ->maxSize(102400)
+                            ->helperText('Formats acceptés : MP4, WebM et OGG. Une seule vidéo est associée à ce module.')
+                            ->columnSpanFull(),
+                    ]),
+
+                Section::make('Contenu de la leçon')
                     ->schema([
                         RichEditor::make('description')
+                            ->label('Cours à lire par les apprenants')
+                            ->helperText('Rédigez ici le contenu complet de ce module. Il s’affichera directement dans l’espace d’apprentissage, sous le titre de la leçon.')
                             ->textColors(self::richEditorTextColors())
                             ->toolbarButtons(self::richEditorToolbarButtons())
                             ->floatingToolbars(self::richEditorFloatingToolbars())

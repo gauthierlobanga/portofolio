@@ -15,24 +15,20 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class extends Component
 {
-    /** @var array<string, list<array{title: string, url: string, reason: string}>> */
-    #[Locked]
-    public array $recommendations = [];
-
     public string $careerGoal = UserPreferences::DEFAULT_LEARNING_CAREER_GOAL;
 
     public string $careerGoalContext = '';
 
     public bool $careerGoalSaved = false;
 
-    public function mount(BuildLearningRecommendations $buildRecommendations): void
+    public function mount(): void
     {
         $user = auth()->user();
 
@@ -43,11 +39,10 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                 ? $careerGoal
                 : UserPreferences::DEFAULT_LEARNING_CAREER_GOAL;
             $this->careerGoalContext = is_string($careerGoalContext) ? $careerGoalContext : '';
-            $this->recommendations = $buildRecommendations->execute($user);
         }
     }
 
-    public function saveCareerGoal(BuildLearningRecommendations $buildRecommendations): void
+    public function saveCareerGoal(): void
     {
         $user = auth()->user();
         abort_unless($user instanceof User && $user->canAccessLearnerDashboard(), 403);
@@ -64,7 +59,6 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
         ]);
 
         $this->careerGoalContext = $careerGoalContext;
-        $this->recommendations = $buildRecommendations->execute($user);
         $this->careerGoalSaved = true;
     }
 
@@ -78,9 +72,23 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
         $this->careerGoalSaved = false;
     }
 
-    /** @return array<string, mixed> */
-    public function with(GenerateFormationCertificateQrCode $qrCodeGenerator): array
+    #[Computed]
+    public function dashboardAudience(): string
     {
+        $user = auth()->user();
+
+        if ($user instanceof User && $user->canAccessTrainerDashboard()) {
+            return 'trainer';
+        }
+
+        return $user instanceof User && $user->canAccessLearnerDashboard() ? 'learner' : 'restricted';
+    }
+
+    /** @return array<string, mixed> */
+    #[Computed]
+    public function dashboardData(): array
+    {
+        $qrCodeGenerator = app(GenerateFormationCertificateQrCode::class);
         $user = auth()->user();
 
         if ($user->canAccessTrainerDashboard()) {
@@ -150,7 +158,6 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
 
             return [
                 'dashboardAudience' => 'trainer',
-                'hasLearningAccess' => true,
                 'trainerFormations' => $trainerFormations,
                 'trainerCharts' => $trainerCharts,
                 'recentExamAttempts' => $recentExamAttempts,
@@ -175,9 +182,10 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
         if (! $user->canAccessLearnerDashboard()) {
             return [
                 'dashboardAudience' => 'restricted',
-                'hasLearningAccess' => false,
             ];
         }
+
+        $recommendations = app(BuildLearningRecommendations::class)->execute($user);
 
         $registrations = $user
             ->formationRegistrations()
@@ -279,7 +287,6 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
 
         return [
             'dashboardAudience' => 'learner',
-            'hasLearningAccess' => true,
             'registrations' => $registrations,
             'accessibleRegistrations' => $accessibleRegistrations,
             'publishedCertificates' => $publishedCertificates,
@@ -309,6 +316,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
             'quizAttemptsCount' => $quizAttemptsCount,
             'moduleStats' => $moduleStats,
             'notifications' => $user->unreadNotifications()->latest()->limit(4)->get(),
+            'recommendations' => $recommendations,
             'chartData' => [
                 'activity' => [
                     'labels' => $weekDays->map(fn (CarbonImmutable $day): string => Str::ucfirst($day->translatedFormat('D')))->all(),
@@ -325,6 +333,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
             'careerGoalOptions' => $this->careerGoalLabels(),
             'careerPlanSteps' => $this->buildCareerPlanSteps(
                 $gradedAttempts->isNotEmpty() ? (float) $gradedAttempts->avg('score') : 0,
+                $recommendations,
             ),
         ];
     }
@@ -342,13 +351,18 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
     }
 
     /**
+     * @param  array{
+     *     formations: list<array{title: string, url: string, reason: string}>,
+     *     projects: list<array{title: string, url: string, reason: string}>,
+     *     articles: list<array{title: string, url: string, reason: string}>
+     * }  $recommendations
      * @return list<array{label: string, title: string, detail: string, url: string}>
      */
-    private function buildCareerPlanSteps(float $assessmentAverage): array
+    private function buildCareerPlanSteps(float $assessmentAverage, array $recommendations): array
     {
-        $formation = $this->recommendations['formations'][0] ?? null;
-        $project = $this->recommendations['projects'][0] ?? null;
-        $article = $this->recommendations['articles'][0] ?? null;
+        $formation = $recommendations['formations'][0] ?? null;
+        $project = $recommendations['projects'][0] ?? null;
+        $article = $recommendations['articles'][0] ?? null;
 
         return [
             [
@@ -378,7 +392,16 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
 
 <flux:main data-no-global-animations class="min-h-dvh w-full min-w-0 overflow-x-clip bg-[#f4faf8] px-3 py-5 dark:bg-[#050d0b] sm:px-6 sm:py-8 lg:px-8">
     <div class="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6 sm:gap-8">
-        @if ($dashboardAudience === 'trainer')
+        @island(name: 'trainer-dashboard', lazy: true, skip: $this->dashboardAudience !== 'trainer')
+        @if ($this->dashboardAudience === 'trainer')
+            @php
+                $dashboardData = $this->dashboardData;
+                $trainerFormations = $dashboardData['trainerFormations'];
+                $trainerCharts = $dashboardData['trainerCharts'];
+                $recentExamAttempts = $dashboardData['recentExamAttempts'];
+                $trainerStats = $dashboardData['trainerStats'];
+                $notifications = $dashboardData['notifications'];
+            @endphp
             <header class="relative isolate flex flex-wrap items-start justify-between gap-6 overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white p-5 shadow-sm dark:border-[#1a332c] dark:bg-[#0c1815] sm:items-end sm:p-10">
                 <div class="min-w-0 flex-1">
                 <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
@@ -607,7 +630,30 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                     @endforelse
                 </div>
             </section>
-        @elseif (! $hasLearningAccess)
+        @endif
+        @placeholder
+            @if ($this->dashboardAudience === 'trainer')
+                <section class="space-y-5" role="status" aria-live="polite" aria-busy="true" aria-label="{{ __('Chargement du tableau de bord formateur') }}">
+                    <span class="sr-only">{{ __('Chargement des formations, inscriptions et retours récents…') }}</span>
+                    <div class="animate-pulse rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8">
+                        <div class="h-6 w-48 max-w-full rounded bg-[#eaf5f1] dark:bg-[#12251f]"></div>
+                        <div class="mt-4 h-4 w-2/3 max-w-full rounded bg-[#eaf5f1] dark:bg-[#12251f]"></div>
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                        @foreach (range(1, 4) as $skeletonCard)
+                            <div wire:key="trainer-dashboard-placeholder-{{ $skeletonCard }}" class="h-28 animate-pulse rounded-xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
+                        @endforeach
+                    </div>
+                    <div class="grid gap-5 xl:grid-cols-2">
+                        <div class="h-64 animate-pulse rounded-2xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
+                        <div class="h-64 animate-pulse rounded-2xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
+                    </div>
+                </section>
+            @endif
+        @endplaceholder
+        @endisland
+
+        @if ($this->dashboardAudience === 'restricted')
             <section class="relative isolate min-w-0 overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white p-5 shadow-sm dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-10" aria-labelledby="learning-access-title">
                 <div class="pointer-events-none absolute -right-24 -top-24 -z-10 size-72 rounded-full bg-emerald-400/15 blur-3xl" aria-hidden="true"></div>
                 <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
@@ -628,7 +674,29 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                     {{ __('Découvrir les formations') }} <flux:icon.arrow-right class="size-4" />
                 </a>
             </section>
-        @else
+        @endif
+
+        @island(name: 'learner-dashboard', lazy: true, skip: $this->dashboardAudience !== 'learner')
+        @if ($this->dashboardAudience === 'learner')
+        @php
+            $dashboardData = $this->dashboardData;
+            $accessibleRegistrations = $dashboardData['accessibleRegistrations'];
+            $publishedCertificates = $dashboardData['publishedCertificates'];
+            $certificateDownloadQrCodes = $dashboardData['certificateDownloadQrCodes'];
+            $stats = $dashboardData['stats'];
+            $lastProgress = $dashboardData['lastProgress'];
+            $resumeProgressPercentage = $dashboardData['resumeProgressPercentage'];
+            $resumeCompletedModules = $dashboardData['resumeCompletedModules'];
+            $resumeTotalModules = $dashboardData['resumeTotalModules'];
+            $resumeModuleNumber = $dashboardData['resumeModuleNumber'];
+            $quizAttemptsCount = $dashboardData['quizAttemptsCount'];
+            $moduleStats = $dashboardData['moduleStats'];
+            $notifications = $dashboardData['notifications'];
+            $chartData = $dashboardData['chartData'];
+            $careerGoalOptions = $dashboardData['careerGoalOptions'];
+            $careerPlanSteps = $dashboardData['careerPlanSteps'];
+            $recommendations = $dashboardData['recommendations'];
+        @endphp
         <header
             class="relative isolate min-w-0 overflow-hidden rounded-2xl border border-[#cfe3dc] bg-white px-4 py-6 dark:border-[#1a332c] dark:bg-[#0c1815] sm:px-9 sm:py-10">
             <div class="pointer-events-none absolute -right-20 -top-28 -z-10 size-80 rounded-full bg-emerald-400/15 blur-3xl"
@@ -804,17 +872,12 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                     <p class="mt-3 text-sm leading-6 text-[#587068] dark:text-[#a6b9b1]">{{ __('Le parcours s’appuie sur vos compétences consultées, vos inscriptions et vos évaluations. Ajustez votre objectif pour orienter les prochaines suggestions.') }}</p>
 
                     <form wire:submit="saveCareerGoal" class="mt-5 space-y-4">
-                        <div>
-                            <label for="career-goal" class="mb-1.5 block text-sm font-semibold text-[#20362f] dark:text-[#d5e1dc]">{{ __('Objectif professionnel') }}</label>
-                            <select id="career-goal" wire:model="careerGoal" aria-describedby="career-goal-error" class="min-h-12 w-full min-w-0 rounded-xl border border-[#b7d1c7] bg-white px-3 py-2.5 text-sm text-[#20362f] focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-[#29463d] dark:bg-[#091410] dark:text-[#e8f2ef] dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20">
-                                @foreach ($careerGoalOptions as $goal => $label)
-                                    <option value="{{ $goal }}">{{ $label }}</option>
-                                @endforeach
-                            </select>
-                            @error('careerGoal')
-                                <p id="career-goal-error" class="mt-1.5 text-sm text-red-700 dark:text-red-300">{{ $message }}</p>
-                            @enderror
-                        </div>
+                        <x-listbox-select
+                            id="career-goal"
+                            wire:model="careerGoal"
+                            :label="__('Objectif professionnel')"
+                            :options="$careerGoalOptions"
+                        />
                         <div>
                             <label for="career-goal-context" class="mb-1.5 block text-sm font-semibold text-[#20362f] dark:text-[#d5e1dc]">{{ __('Précisez votre objectif (facultatif)') }}</label>
                             <textarea id="career-goal-context" wire:model="careerGoalContext" rows="3" maxlength="180" aria-describedby="career-goal-context-help career-goal-context-error" placeholder="{{ __('Ex. : créer des applications métier avec Laravel et décrocher mes premiers contrats.') }}" class="w-full min-w-0 resize-y rounded-xl border border-[#b7d1c7] bg-white px-3 py-2.5 text-sm leading-6 text-[#20362f] placeholder:text-[#71877f] focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-[#29463d] dark:bg-[#091410] dark:text-[#e8f2ef] dark:placeholder:text-[#71877f] dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20"></textarea>
@@ -831,7 +894,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                                 <flux:icon.arrow-right wire:loading.remove wire:target="saveCareerGoal" class="size-4" />
                             </button>
                             <div class="min-h-5" aria-live="polite">
-                                @if ($careerGoalSaved)
+                                @if ($this->careerGoalSaved)
                                     <p role="status" class="text-sm font-medium text-emerald-800 dark:text-emerald-300">{{ __('Votre objectif et vos suggestions sont à jour.') }}</p>
                                 @endif
                             </div>
@@ -843,7 +906,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                     <div class="flex flex-wrap items-end justify-between gap-3">
                         <div>
                             <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ __('Votre plan personnalisé') }}</p>
-                            <p class="mt-1 break-words text-sm font-medium text-[#405e54] dark:text-[#b8c9c2]">{{ $careerGoalOptions[$careerGoal] ?? __('Développement Full-Stack') }}@if (filled($careerGoalContext)) <span class="font-normal">· {{ $careerGoalContext }}</span>@endif</p>
+                            <p class="mt-1 break-words text-sm font-medium text-[#405e54] dark:text-[#b8c9c2]">{{ $careerGoalOptions[$this->careerGoal] ?? __('Développement Full-Stack') }}@if (filled($this->careerGoalContext)) <span class="font-normal">· {{ $this->careerGoalContext }}</span>@endif</p>
                         </div>
                         <p class="text-xs text-[#71877f] dark:text-[#8aa39c]">{{ __('Mis à jour selon votre activité') }}</p>
                     </div>
@@ -1258,5 +1321,26 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                 @endif
             </section>
         @endif
+        @placeholder
+            @if ($this->dashboardAudience === 'learner')
+                <section class="space-y-5" role="status" aria-live="polite" aria-busy="true" aria-label="{{ __('Chargement du tableau de bord apprenant') }}">
+                    <span class="sr-only">{{ __('Chargement de vos formations, de votre progression et de vos notifications…') }}</span>
+                    <div class="animate-pulse rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8">
+                        <div class="h-6 w-48 max-w-full rounded bg-[#eaf5f1] dark:bg-[#12251f]"></div>
+                        <div class="mt-4 h-4 w-2/3 max-w-full rounded bg-[#eaf5f1] dark:bg-[#12251f]"></div>
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        @foreach (range(1, 6) as $skeletonCard)
+                            <div wire:key="learner-dashboard-placeholder-{{ $skeletonCard }}" class="h-28 animate-pulse rounded-xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
+                        @endforeach
+                    </div>
+                    <div class="grid gap-5 xl:grid-cols-2">
+                        <div class="h-64 animate-pulse rounded-2xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
+                        <div class="h-64 animate-pulse rounded-2xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
+                    </div>
+                </section>
+            @endif
+        @endplaceholder
+        @endisland
         </div>
     </flux:main>

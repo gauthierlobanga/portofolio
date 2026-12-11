@@ -147,21 +147,18 @@ new #[Layout('layouts::main')] class extends Component
                                 </div>
                             </dl>
 
-                            <div class="flex flex-wrap gap-2.5 pt-2" x-data="{ copied: false }">
-                                <a href="{{ route('formations.certificates.show', $cert->certificate_number) }}" wire:navigate
-                                    class="inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-zinc-950 transition hover:bg-emerald-400">
-                                    <flux:icon.document-check class="size-4" /> {{ __('Ouvrir la suite certificat') }}
-                                </a>
-                                <button type="button"
+                            <div class="flex flex-col gap-2.5 pt-2 sm:flex-row sm:flex-wrap" x-data="{ copied: false }">
+                                <flux:button :href="route('formations.certificates.show', $cert->certificate_number)" wire:navigate variant="primary" icon="document-check" class="w-full sm:w-auto">
+                                    {{ __('Ouvrir la suite certificat') }}
+                                </flux:button>
+                                <flux:button type="button"
                                     x-on:click="navigator.clipboard?.writeText('{{ route('certificates.verify', ['code' => $cert->certificate_number]) }}'); copied = true"
-                                    class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-zinc-200 transition hover:bg-white/10">
-                                    <flux:icon.link class="size-4" />
+                                    variant="outline" icon="link" class="w-full sm:w-auto">
                                     <span x-text="copied ? '{{ __('Lien copié !') }}' : '{{ __('Copier le lien de vérification') }}'">{{ __('Copier le lien de vérification') }}</span>
-                                </button>
-                                <a href="{{ route('support') }}" wire:navigate
-                                    class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/15 px-4 text-xs font-semibold text-zinc-300 hover:text-white">
+                                </flux:button>
+                                <flux:button :href="route('support')" wire:navigate variant="ghost" class="w-full sm:w-auto">
                                     {{ __('Signaler un problème') }}
-                                </a>
+                                </flux:button>
                             </div>
                         </div>
 
@@ -181,25 +178,17 @@ new #[Layout('layouts::main')] class extends Component
                         </div>
                     </div>
                 @elseif ($cert)
-                    <div class="space-y-3">
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-500/20 px-3 py-1 text-xs font-semibold text-rose-300">
-                            {{ __('Attestation révoquée ou suspendue') }}
-                        </span>
-                        <h2 class="text-xl font-bold text-white">{{ __('Cette attestation n’est plus active') }}</h2>
-                        <p class="text-sm text-zinc-300">
+                    <flux:callout variant="danger" icon="x-circle" :heading="__('Attestation révoquée ou suspendue · Cette attestation n’est plus active')">
+                        <flux:callout.text>
                             {{ $cert->revoked_at ? __('Révoquée le :date.', ['date' => $cert->revoked_at->translatedFormat('d F Y')]) : __('Le dossier associé n’est plus actif.') }}
-                        </p>
-                    </div>
+                        </flux:callout.text>
+                    </flux:callout>
                 @else
-                    <div class="space-y-3">
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-500/20 px-3 py-1 text-xs font-semibold text-rose-300">
-                            {{ __('Attestation introuvable') }}
-                        </span>
-                        <h2 class="text-xl font-bold text-white">{{ __('Aucun certificat ne correspond au numéro saisi') }}</h2>
-                        <p class="text-sm text-zinc-300">
+                    <flux:callout variant="danger" icon="exclamation-triangle" :heading="__('Attestation introuvable · Aucun certificat trouvé pour ce code')">
+                        <flux:callout.text>
                             {{ __('Vérifiez les caractères saisis (sans espaces superflus) ou scannez directement le QR code imprimé sur l’attestation.') }}
-                        </p>
-                    </div>
+                        </flux:callout.text>
+                    </flux:callout>
                 @endif
             </section>
         @endif
@@ -228,10 +217,11 @@ new #[Layout('layouts::main')] class extends Component
                 @endforeach
             </div>
 
-            <div class="flex items-start gap-3 rounded-2xl border border-white/10 bg-[#08130f] px-5 py-4 text-xs leading-5 text-zinc-400">
-                <flux:icon.shield-check class="mt-0.5 size-4 shrink-0 text-emerald-400" />
-                <p>{{ __('Pour protéger la vie privée des titulaires, cette page n’affiche que le nom, la formation et la date de délivrance. Aucune autre donnée personnelle n’est visible.') }}</p>
-            </div>
+            <flux:callout variant="secondary" color="emerald" icon="shield-check" :heading="__('Protection des données personnelles')">
+                <flux:callout.text>
+                    {{ __('Pour protéger la vie privée des titulaires, cette page n’affiche que le nom, la formation et la date de délivrance. Aucune autre donnée personnelle n’est visible.') }}
+                </flux:callout.text>
+            </flux:callout>
         </section>
     </div>
 </main>

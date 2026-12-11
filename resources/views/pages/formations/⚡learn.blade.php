@@ -490,50 +490,43 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
 
                         @if ($moduleVideo && $selectedModule->slug)
                             <figure class="mt-8 w-full overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-slate-900/10 dark:ring-white/10">
-                                <video controls playsinline preload="metadata" @if ($moduleVideo->getCustomProperty('poster')) poster="{{ $moduleVideo->getCustomProperty('poster') }}" @endif class="block aspect-video w-full bg-slate-950">
+                                <video wire:key="module-video-{{ $selectedModule->getKey() }}-{{ $moduleVideo->getKey() }}" controls playsinline preload="metadata" @if ($moduleVideo->getCustomProperty('poster')) poster="{{ $moduleVideo->getCustomProperty('poster') }}" @endif class="block aspect-video w-full bg-slate-950">
                                     <source src="{{ route('formations.modules.media', [$formation->slug, $selectedModule->slug, $moduleVideo->getKey()]) }}" type="{{ $moduleVideo->mime_type }}">
                                     {{ __('Votre navigateur ne prend pas en charge la lecture vidéo.') }}
                                 </video>
                                 <figcaption class="px-4 py-3 text-xs text-slate-300">{{ __('Tutoriel vidéo · :title', ['title' => $selectedModule->localized('title')]) }}</figcaption>
                             </figure>
-                        @elseif ($formationVideos->isNotEmpty())
-                            @php
-                                $featuredFormationVideo = $formationVideos->first();
-                            @endphp
-                            <figure class="mt-8 w-full overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-slate-900/10 dark:ring-white/10">
-                                <video controls playsinline preload="metadata" @if ($featuredFormationVideo->getCustomProperty('poster')) poster="{{ $featuredFormationVideo->getCustomProperty('poster') }}" @endif class="block aspect-video w-full bg-slate-950">
-                                    <source src="{{ route('formations.media', [$formation->slug, $featuredFormationVideo->getKey()]) }}" type="{{ $featuredFormationVideo->mime_type }}">
-                                    {{ __('Votre navigateur ne prend pas en charge la lecture vidéo.') }}
-                                </video>
-                                <figcaption class="px-4 py-3 text-xs text-slate-300">{{ $featuredFormationVideo->name ?: $selectedModule->localized('title') }}</figcaption>
-                            </figure>
                         @else
-                            <figure class="relative mt-8 grid aspect-video w-full overflow-hidden rounded-2xl border border-zinc-800 bg-[#07120e] text-white">
-                                <div aria-hidden="true" class="absolute inset-0 bg-[linear-gradient(to_right,rgba(148,163,184,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.08)_1px,transparent_1px)] bg-[size:40px_40px]"></div>
-                                <div aria-hidden="true" class="absolute -right-24 -top-24 size-96 rounded-full bg-emerald-500/10 blur-3xl"></div>
-                                <div class="relative flex flex-col items-center justify-center gap-4 px-6 text-center">
-                                    <span class="grid size-16 place-items-center rounded-full border border-emerald-400/30 bg-emerald-500/10 text-emerald-300"><flux:icon.play class="size-7" /></span>
-                                    <div><p class="font-semibold text-white">{{ __('Vidéo de la leçon') }}</p><p class="mt-1 text-sm text-zinc-400">{{ __('Le formateur ajoutera cette ressource prochainement.') }}</p></div>
-                                </div>
-                                <figcaption class="absolute bottom-0 left-0 right-0 border-t border-white/10 px-4 py-3 text-xs text-zinc-400">{{ $selectedModule->localized('title') }}</figcaption>
-                            </figure>
+                            <flux:callout variant="secondary" icon="information-circle" :heading="__('Aucune vidéo pour ce module')" class="mt-8">
+                                <flux:callout.text>{{ __('Ouvrez l’onglet « Résumé » juste en dessous pour lire le contenu du cours.') }}</flux:callout.text>
+                            </flux:callout>
                         @endif
 
-                        <div class="mt-7" x-data="{ activeTab: 'overview' }">
-                            <div class="flex gap-1 overflow-x-auto border-b border-slate-200 dark:border-zinc-800" role="tablist" aria-label="{{ __('Contenu de la leçon') }}">
-                                <button type="button" role="tab" id="lesson-tab-overview" aria-controls="lesson-panel-overview" x-bind:aria-selected="activeTab === 'overview'" x-bind:tabindex="activeTab === 'overview' ? 0 : -1" x-on:click="activeTab = 'overview'" x-bind:class="activeTab === 'overview' ? 'border-emerald-600 text-emerald-800 dark:border-emerald-400 dark:text-emerald-300' : 'border-transparent text-slate-600 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white'" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/50"><flux:icon.document-text class="size-4" />{{ __('Aperçu') }}</button>
-                                <button type="button" role="tab" id="lesson-tab-notes" aria-controls="lesson-panel-notes" x-bind:aria-selected="activeTab === 'notes'" x-bind:tabindex="activeTab === 'notes' ? 0 : -1" x-on:click="activeTab = 'notes'" x-bind:class="activeTab === 'notes' ? 'border-emerald-600 text-emerald-800 dark:border-emerald-400 dark:text-emerald-300' : 'border-transparent text-slate-600 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white'" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/50"><flux:icon.pencil-square class="size-4" />{{ __('Notes') }}</button>
-                                <button type="button" role="tab" id="lesson-tab-resources" aria-controls="lesson-panel-resources" x-bind:aria-selected="activeTab === 'resources'" x-bind:tabindex="activeTab === 'resources' ? 0 : -1" x-on:click="activeTab = 'resources'" x-bind:class="activeTab === 'resources' ? 'border-emerald-600 text-emerald-800 dark:border-emerald-400 dark:text-emerald-300' : 'border-transparent text-slate-600 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white'" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/50"><flux:icon.paper-clip class="size-4" />{{ __('Ressources') }}</button>
-                                <button type="button" role="tab" id="lesson-tab-discussion" aria-controls="lesson-panel-discussion" x-bind:aria-selected="activeTab === 'discussion'" x-bind:tabindex="activeTab === 'discussion' ? 0 : -1" x-on:click="activeTab = 'discussion'" x-bind:class="activeTab === 'discussion' ? 'border-emerald-600 text-emerald-800 dark:border-emerald-400 dark:text-emerald-300' : 'border-transparent text-slate-600 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white'" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/50"><flux:icon.chat-bubble-left-right class="size-4" />{{ __('Discussion') }}</button>
+                        <div class="mt-7" x-data="{
+                            activeTab: 'summary',
+                            focusTab(direction) {
+                                const tabs = Array.from(this.$el.querySelectorAll('[role=tab]'));
+                                const currentIndex = tabs.indexOf(document.activeElement);
+                                const nextIndex = direction === 'first' ? 0 : direction === 'last' ? tabs.length - 1 : (currentIndex + direction + tabs.length) % tabs.length;
+                                const nextTab = tabs[nextIndex];
+
+                                if (!nextTab) {
+                                    return;
+                                }
+
+                                nextTab.focus();
+                                this.activeTab = nextTab.dataset.tab;
+                            },
+                        }" wire:key="lesson-tabs-{{ $selectedModule->getKey() }}">
+                            <div class="flex gap-1 overflow-x-auto bg-slate-100/70 px-2 pt-2 dark:bg-zinc-900/70" role="tablist" aria-orientation="horizontal" aria-label="{{ __('Contenu de la leçon') }}">
+                                <button type="button" role="tab" data-tab="overview" id="lesson-tab-overview" aria-controls="lesson-panel-overview" x-bind:aria-selected="activeTab === 'overview'" x-bind:tabindex="activeTab === 'overview' ? 0 : -1" x-on:click="activeTab = 'overview'" x-on:keydown.right.prevent="focusTab(1)" x-on:keydown.left.prevent="focusTab(-1)" x-on:keydown.home.prevent="focusTab('first')" x-on:keydown.end.prevent="focusTab('last')" x-bind:class="activeTab === 'overview' ? 'border-emerald-600 bg-white text-emerald-800 shadow-sm dark:border-emerald-400 dark:bg-zinc-800 dark:text-emerald-200' : 'border-transparent text-slate-600 hover:bg-white/70 hover:text-slate-950 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-white'" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 border-transparent px-4 text-sm font-semibold transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/50"><flux:icon.document-text class="size-4" />{{ __('Aperçu') }}</button>
+                                <button type="button" role="tab" data-tab="summary" id="lesson-tab-summary" aria-controls="lesson-panel-summary" x-bind:aria-selected="activeTab === 'summary'" x-bind:tabindex="activeTab === 'summary' ? 0 : -1" x-on:click="activeTab = 'summary'" x-on:keydown.right.prevent="focusTab(1)" x-on:keydown.left.prevent="focusTab(-1)" x-on:keydown.home.prevent="focusTab('first')" x-on:keydown.end.prevent="focusTab('last')" x-bind:class="activeTab === 'summary' ? 'border-emerald-600 bg-white text-emerald-800 shadow-sm dark:border-emerald-400 dark:bg-zinc-800 dark:text-emerald-200' : 'border-transparent text-slate-600 hover:bg-white/70 hover:text-slate-950 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-white'" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 border-transparent px-4 text-sm font-semibold transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/50"><flux:icon.book-open-text class="size-4" />{{ __('Résumé') }}</button>
+                                <button type="button" role="tab" data-tab="notes" id="lesson-tab-notes" aria-controls="lesson-panel-notes" x-bind:aria-selected="activeTab === 'notes'" x-bind:tabindex="activeTab === 'notes' ? 0 : -1" x-on:click="activeTab = 'notes'" x-on:keydown.right.prevent="focusTab(1)" x-on:keydown.left.prevent="focusTab(-1)" x-on:keydown.home.prevent="focusTab('first')" x-on:keydown.end.prevent="focusTab('last')" x-bind:class="activeTab === 'notes' ? 'border-emerald-600 bg-white text-emerald-800 shadow-sm dark:border-emerald-400 dark:bg-zinc-800 dark:text-emerald-200' : 'border-transparent text-slate-600 hover:bg-white/70 hover:text-slate-950 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-white'" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 border-transparent px-4 text-sm font-semibold transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/50"><flux:icon.pencil-square class="size-4" />{{ __('Notes') }}</button>
+                                <button type="button" role="tab" data-tab="resources" id="lesson-tab-resources" aria-controls="lesson-panel-resources" x-bind:aria-selected="activeTab === 'resources'" x-bind:tabindex="activeTab === 'resources' ? 0 : -1" x-on:click="activeTab = 'resources'" x-on:keydown.right.prevent="focusTab(1)" x-on:keydown.left.prevent="focusTab(-1)" x-on:keydown.home.prevent="focusTab('first')" x-on:keydown.end.prevent="focusTab('last')" x-bind:class="activeTab === 'resources' ? 'border-emerald-600 bg-white text-emerald-800 shadow-sm dark:border-emerald-400 dark:bg-zinc-800 dark:text-emerald-200' : 'border-transparent text-slate-600 hover:bg-white/70 hover:text-slate-950 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-white'" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 border-transparent px-4 text-sm font-semibold transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/50"><flux:icon.paper-clip class="size-4" />{{ __('Ressources') }}</button>
+                                <button type="button" role="tab" data-tab="discussion" id="lesson-tab-discussion" aria-controls="lesson-panel-discussion" x-bind:aria-selected="activeTab === 'discussion'" x-bind:tabindex="activeTab === 'discussion' ? 0 : -1" x-on:click="activeTab = 'discussion'" x-on:keydown.right.prevent="focusTab(1)" x-on:keydown.left.prevent="focusTab(-1)" x-on:keydown.home.prevent="focusTab('first')" x-on:keydown.end.prevent="focusTab('last')" x-bind:class="activeTab === 'discussion' ? 'border-emerald-600 bg-white text-emerald-800 shadow-sm dark:border-emerald-400 dark:bg-zinc-800 dark:text-emerald-200' : 'border-transparent text-slate-600 hover:bg-white/70 hover:text-slate-950 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-white'" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 border-transparent px-4 text-sm font-semibold transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/50"><flux:icon.chat-bubble-left-right class="size-4" />{{ __('Discussion') }}</button>
                             </div>
 
-                            <section id="lesson-panel-overview" role="tabpanel" aria-labelledby="lesson-tab-overview" x-cloak x-show="activeTab === 'overview'" x-transition.opacity.duration.150ms class="pt-6">
-                                @if (filled($moduleDescription))
-                                    <div class="prose prose-slate max-w-3xl text-[0.95rem] leading-7 dark:prose-invert prose-p:my-3 prose-ul:my-3 prose-ol:my-3 prose-li:my-1.5">{!! $moduleDescription !!}</div>
-                                @else
-                                    <p class="text-sm leading-6 text-slate-600 dark:text-zinc-400">{{ __('Le formateur n’a pas encore ajouté de présentation à cette leçon.') }}</p>
-                                @endif
-
+                            <section id="lesson-panel-overview" role="tabpanel" aria-labelledby="lesson-tab-overview" x-cloak x-show="activeTab === 'overview'" x-transition.opacity.duration.150ms class="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-8 lg:px-10">
                         @if (is_array($selectedModule->objectives) && count($selectedModule->objectives) > 0)
                             <section class="mt-8" aria-labelledby="module-objectives-title">
                                 <h3 id="module-objectives-title" class="text-base font-semibold text-slate-950 dark:text-white">{{ __('Objectifs d’apprentissage') }}</h3>
@@ -579,8 +572,131 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
 
                             </section>
 
-                            <section id="lesson-panel-notes" role="tabpanel" aria-labelledby="lesson-tab-notes" x-cloak x-show="activeTab === 'notes'" x-transition.opacity.duration.150ms class="pt-6">
-                                <div class="max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6">
+                            <section id="lesson-panel-summary" role="tabpanel" aria-labelledby="lesson-tab-summary" x-cloak x-show="activeTab === 'summary'" x-transition.opacity.duration.150ms class="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-8 lg:px-10">
+                                <div class="flex items-center gap-3">
+                                    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"><flux:icon.book-open-text class="size-5" /></span>
+                                    <div>
+                                        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300">{{ __('Module :number sur :total', ['number' => str_pad((string) $moduleNumber, 2, '0', STR_PAD_LEFT), 'total' => $moduleCount]) }}</p>
+                                        <h3 id="module-lesson-content-title" class="mt-1 text-lg font-semibold text-slate-950 dark:text-white">{{ __('Contenu du cours') }}</h3>
+                                    </div>
+                                </div>
+
+                                <div
+                                    class="mt-4 grid gap-6 lg:gap-10"
+                                    x-bind:class="headings.length > 0 ? 'lg:grid-cols-[13rem_minmax(0,1fr)]' : 'lg:grid-cols-1'"
+                                    wire:key="module-summary-layout-{{ $selectedModule->getKey() }}"
+                                    x-data="{
+                                        headings: [],
+                                        activeHeading: null,
+                                        observer: null,
+                                        init() {
+                                            const article = this.$refs.article;
+                                            const elements = Array.from(article.querySelectorAll('h1, h2, h3, h4, h5, h6'));
+
+                                            this.headings = elements.map((element, index) => {
+                                                const label = element.textContent.trim();
+
+                                                if (!label) {
+                                                    return null;
+                                                }
+
+                                                if (!element.id) {
+                                                    element.id = 'module-summary-{{ $selectedModule->getKey() }}-' + index;
+                                                }
+
+                                                return {
+                                                    id: element.id,
+                                                    label,
+                                                    level: Number(element.tagName.substring(1)),
+                                                };
+                                            }).filter(Boolean);
+
+                                            this.activeHeading = this.headings[0]?.id ?? null;
+
+                                            if (!this.headings.length || !('IntersectionObserver' in window)) {
+                                                return;
+                                            }
+
+                                            this.observer = new IntersectionObserver((entries) => {
+                                                const visibleEntries = entries.filter((entry) => entry.isIntersecting);
+
+                                                if (!visibleEntries.length) {
+                                                    return;
+                                                }
+
+                                                const activationLine = window.innerHeight * 0.18;
+                                                const activeEntry = visibleEntries.reduce((closest, entry) => {
+                                                    const entryDistance = Math.abs(entry.boundingClientRect.top - activationLine);
+                                                    const closestDistance = Math.abs(closest.boundingClientRect.top - activationLine);
+
+                                                    return entryDistance < closestDistance ? entry : closest;
+                                                });
+
+                                                this.activeHeading = activeEntry.target.id;
+                                            }, { rootMargin: '-18% 0px -72% 0px', threshold: 0 });
+
+                                            elements.forEach((element) => this.observer.observe(element));
+                                        },
+                                        goToHeading(headingId) {
+                                            this.activeHeading = headingId;
+                                            const heading = document.getElementById(headingId);
+
+                                            if (!heading) {
+                                                return;
+                                            }
+
+                                            window.history.replaceState(null, '', '#' + headingId);
+                                            heading.scrollIntoView({
+                                                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                                                block: 'start',
+                                            });
+                                        },
+                                        destroy() {
+                                            this.observer?.disconnect();
+                                        },
+                                    }"
+                                >
+                                    <aside x-show="headings.length > 0" x-cloak class="min-w-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:border-r lg:border-slate-200/70 lg:pr-6 dark:border-zinc-800/70">
+                                        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-zinc-500">{{ __('Sur cette page') }}</p>
+                                        <nav class="mt-3" aria-label="{{ __('Sections du résumé') }}">
+                                            <ol class="flex w-full gap-2 overflow-x-auto overscroll-x-contain pb-2 lg:flex-col lg:gap-0 lg:overflow-x-visible lg:pb-0">
+                                                <template x-for="heading in headings" :key="heading.id">
+                                                    <li class="min-w-0 shrink-0 lg:shrink">
+                                                        <a
+                                                            :href="'#' + heading.id"
+                                                            x-on:click.prevent="goToHeading(heading.id)"
+                                                            :aria-current="activeHeading === heading.id ? 'location' : null"
+                                                            :class="{
+                                                                'border-emerald-500 bg-emerald-50 text-emerald-950 dark:border-emerald-400 dark:bg-emerald-950/40 dark:text-emerald-200': activeHeading === heading.id,
+                                                                'border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white': activeHeading !== heading.id,
+                                                                'lg:pl-3': heading.level <= 2,
+                                                                'lg:pl-6': heading.level === 3,
+                                                                'lg:pl-9': heading.level >= 4,
+                                                            }"
+                                                            class="block min-h-10 rounded-lg border px-3 py-2 text-left text-sm leading-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/50 lg:min-h-0 lg:w-full lg:rounded-none lg:border-y-0 lg:border-r-0 lg:border-l-2"
+                                                        >
+                                                            <span x-text="heading.label"></span>
+                                                        </a>
+                                                    </li>
+                                                </template>
+                                            </ol>
+                                        </nav>
+                                    </aside>
+
+                                    <article x-ref="article" class="min-w-0 border-y border-slate-200/60 bg-transparent py-6 dark:border-zinc-800/60 sm:py-8">
+                                        @if (filled($moduleDescription))
+                                            <div class="prose prose-slate max-w-none text-[0.95rem] leading-7 dark:prose-invert prose-p:my-4 prose-ul:my-4 prose-ol:my-4 prose-li:my-1.5 prose-headings:scroll-mt-24">{!! $moduleDescription !!}</div>
+                                        @else
+                                            <flux:callout variant="warning" icon="book-open" :heading="__('Le contenu de cette leçon n’est pas encore disponible')">
+                                                <flux:callout.text>{{ __('Le formateur ajoutera ici le cours à lire pour ce module. Vous pouvez poursuivre avec les objectifs, les ressources et les activités disponibles.') }}</flux:callout.text>
+                                            </flux:callout>
+                                        @endif
+                                    </article>
+                                </div>
+                            </section>
+
+                            <section id="lesson-panel-notes" role="tabpanel" aria-labelledby="lesson-tab-notes" x-cloak x-show="activeTab === 'notes'" x-transition.opacity.duration.150ms class="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-8 lg:px-10">
+                                <div class="mx-auto max-w-3xl border-y border-slate-200/60 py-5 dark:border-zinc-800/60 sm:py-6">
                                     <div class="flex items-start gap-3">
                                         <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"><flux:icon.pencil-square class="size-5" /></span>
                                         <div><h3 class="font-semibold text-slate-950 dark:text-white">{{ __('Mes notes sur cette leçon') }}</h3><p class="mt-1 text-sm leading-6 text-slate-600 dark:text-zinc-400">{{ __('Vos notes sont enregistrées pour ce module et vous les retrouverez à votre prochaine visite.') }}</p></div>
@@ -601,8 +717,8 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                                 </div>
                             </section>
 
-                            <section id="lesson-panel-resources" role="tabpanel" aria-labelledby="lesson-tab-resources" x-cloak x-show="activeTab === 'resources'" x-transition.opacity.duration.150ms class="pt-6">
-                                <div class="max-w-3xl">
+                            <section id="lesson-panel-resources" role="tabpanel" aria-labelledby="lesson-tab-resources" x-cloak x-show="activeTab === 'resources'" x-transition.opacity.duration.150ms class="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-8 lg:px-10">
+                                <div class="mx-auto max-w-3xl">
                                     <h3 class="font-semibold text-slate-950 dark:text-white">{{ __('Ressources de la formation') }}</h3>
                                     @if ($formationVideos->isNotEmpty())
                                         <ul class="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
@@ -619,8 +735,8 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                                 </div>
                             </section>
 
-                            <section id="lesson-panel-discussion" role="tabpanel" aria-labelledby="lesson-tab-discussion" x-cloak x-show="activeTab === 'discussion'" x-transition.opacity.duration.150ms class="pt-6">
-                                <div class="max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6">
+                            <section id="lesson-panel-discussion" role="tabpanel" aria-labelledby="lesson-tab-discussion" x-cloak x-show="activeTab === 'discussion'" x-transition.opacity.duration.150ms class="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-8 lg:px-10">
+                                <div class="mx-auto max-w-3xl border-y border-slate-200/60 py-5 dark:border-zinc-800/60 sm:py-6">
                                     <span class="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"><flux:icon.chat-bubble-left-right class="size-5" /></span>
                                     <h3 class="mt-4 font-semibold text-slate-950 dark:text-white">{{ __('Échangez avec le formateur et les apprenants') }}</h3>
                                     <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-zinc-400">{{ __('Posez une question sur cette leçon et retrouvez les réponses dans l’espace Questions-réponses.') }}</p>

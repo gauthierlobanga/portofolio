@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\AnnouncementRegistration;
+use App\Services\AnnouncementEventAccessLink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -39,8 +40,9 @@ final class AnnouncementRegistrationReceived extends Notification implements Sho
                 $message->line(__('Lieu ou plateforme : :location', ['location' => $announcement->localized('event_location')]));
             }
 
-            if (filled($announcement->action_url)) {
-                $message->action($announcement->localized('action_text') ?: __('Accéder à l’événement'), $announcement->action_url);
+            $eventAccessUrl = app(AnnouncementEventAccessLink::class)->make($announcement, $this->registration);
+            if ($eventAccessUrl !== null) {
+                $message->action($announcement->localized('action_text') ?: __('Accéder à l’événement'), $eventAccessUrl);
             }
 
             return $message

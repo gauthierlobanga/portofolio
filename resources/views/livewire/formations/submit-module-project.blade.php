@@ -63,78 +63,141 @@
     @endif
 
     @if ($canSubmit)
-        <form wire:submit="submit" class="mt-5 grid gap-4">
-            <div>
-                <label for="project-submission-url-{{ $project->getKey() }}"
-                    class="block text-sm font-medium text-zinc-800 dark:text-zinc-200">{{ __('Lien du dépôt, site ou livrable') }}
-                    <span class="font-normal text-zinc-500">(facultatif)</span></label>
-                <input id="project-submission-url-{{ $project->getKey() }}" type="url" inputmode="url"
-                    wire:model="submissionUrl" maxlength="2048"
-                    placeholder="{{ __('https://github.com/votre-compte/votre-projet') }}"
-                    aria-describedby="project-submission-url-help-{{ $project->getKey() }}"
-                    class="mt-1.5 block w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 shadow-sm outline-none transition placeholder:text-zinc-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500" />
-                <p id="project-submission-url-help-{{ $project->getKey() }}"
-                    class="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">{{ __('Un dépôt GitHub/GitLab ou un lien
-                    partageable est accepté.') }}</p>
+        <form wire:submit="submit" novalidate class="mt-5 grid gap-4"
+            x-data="{ repositoryOpen: false, sourceEditorOpen: false }">
+            <section class="rounded-2xl border border-zinc-200 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/60 sm:p-4">
+                <button id="project-repository-toggle-{{ $project->getKey() }}" type="button"
+                    x-on:click="repositoryOpen = ! repositoryOpen"
+                    x-bind:aria-expanded="repositoryOpen.toString()"
+                    aria-controls="project-repository-panel-{{ $project->getKey() }}"
+                    class="flex min-h-12 w-full items-center gap-3 rounded-xl text-left outline-none transition focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900">
+                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                        <flux:icon.code-bracket class="size-5" aria-hidden="true" />
+                    </span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ __('Lien du dépôt GitHub/GitLab') }}</span>
+                        <span class="mt-0.5 block text-xs leading-5 text-zinc-600 dark:text-zinc-400">{{ __('Facultatif · à utiliser si votre projet contient du code') }}</span>
+                    </span>
+                    <span class="hidden shrink-0 text-xs font-semibold text-emerald-800 dark:text-emerald-300 sm:inline">
+                        <span x-show="!repositoryOpen">{{ __('Ajouter un lien') }}</span>
+                        <span x-cloak x-show="repositoryOpen">{{ __('Fermer') }}</span>
+                    </span>
+                    <flux:icon.chevron-down class="size-4 shrink-0 text-zinc-500 transition-transform duration-200 dark:text-zinc-400"
+                        x-bind:class="repositoryOpen ? 'rotate-180' : ''" aria-hidden="true" />
+                </button>
+
+                <div id="project-repository-panel-{{ $project->getKey() }}" x-cloak x-show="repositoryOpen"
+                    x-transition:enter="transition ease-out duration-150"
+                    x-transition:enter-start="translate-y-1 opacity-0"
+                    x-transition:enter-end="translate-y-0 opacity-100"
+                    x-transition:leave="transition ease-in duration-100"
+                    x-transition:leave-start="translate-y-0 opacity-100"
+                    x-transition:leave-end="translate-y-1 opacity-0"
+                    class="mt-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+                    <label for="project-submission-url-{{ $project->getKey() }}"
+                        class="block text-sm font-medium text-zinc-800 dark:text-zinc-200">{{ __('URL complète du dépôt') }}
+                        <span class="font-normal text-zinc-500">(facultatif)</span></label>
+                    <div class="relative mt-1.5">
+                        <flux:icon.link class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-zinc-400"
+                            aria-hidden="true" />
+                        <input id="project-submission-url-{{ $project->getKey() }}" type="url" inputmode="url"
+                            wire:model="submissionUrl" maxlength="2048"
+                            placeholder="{{ __('https://github.com/votre-compte/votre-depot') }}"
+                            aria-describedby="project-submission-url-help-{{ $project->getKey() }}"
+                            class="block min-h-11 w-full rounded-xl border border-zinc-300 bg-white py-2.5 pl-10 pr-3.5 text-sm text-zinc-950 shadow-sm outline-none transition placeholder:text-zinc-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500" />
+                    </div>
+                    <p id="project-submission-url-help-{{ $project->getKey() }}"
+                        class="mt-2 text-xs leading-5 text-zinc-600 dark:text-zinc-400">{{ __('Collez le lien du dépôt GitHub/GitLab ou d’une démonstration. Vérifiez que le formateur peut y accéder ; ne partagez jamais de mot de passe ni de jeton.') }}</p>
+                </div>
                 @error('submissionUrl')
-                    <p class="mt-1.5 text-sm text-red-600 dark:text-red-400" role="alert">{{ $message }}</p>
+                    <p class="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">{{ $message }}</p>
                 @enderror
-            </div>
+            </section>
 
-            <div class="module-project-code-field" x-data="moduleProjectCodeEditor($wire.entangle('sourceCode'))">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <label class="block text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                            {{ __('Code source') }}
-                            <span class="font-normal text-zinc-500">(facultatif)</span>
-                        </label>
-                        <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                            {{ __('Coloration syntaxique, numéros de ligne et indentation automatique.') }}
-                        </p>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <label for="project-submission-language-{{ $project->getKey() }}"
-                            class="text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                            {{ __('Langage') }}
-                        </label>
-                        <select id="project-submission-language-{{ $project->getKey() }}" x-model="mode"
-                            @change="changeMode()"
-                            class="min-h-9 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
-                            <option value="php">PHP</option>
-                            <option value="javascript">JavaScript</option>
-                            <option value="python">Python</option>
-                            <option value="html">HTML</option>
-                            <option value="css">CSS</option>
-                            <option value="json">JSON</option>
-                            <option value="sql">SQL</option>
-                            <option value="text">Texte brut</option>
-                        </select>
-                    </div>
-                </div>
+            <section class="rounded-2xl border border-zinc-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-900/40 sm:p-4">
+                <button id="project-code-editor-toggle-{{ $project->getKey() }}" type="button"
+                    x-on:click="sourceEditorOpen = ! sourceEditorOpen"
+                    x-bind:aria-expanded="sourceEditorOpen.toString()"
+                    aria-controls="project-code-editor-panel-{{ $project->getKey() }}"
+                    class="flex min-h-12 w-full items-center gap-3 rounded-xl text-left outline-none transition focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900">
+                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                        <flux:icon.code-bracket-square class="size-5" aria-hidden="true" />
+                    </span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ __('Éditeur de code source') }}</span>
+                        <span class="mt-0.5 block text-xs leading-5 text-zinc-600 dark:text-zinc-400">{{ __('Facultatif · ouvrez-le uniquement si vous souhaitez coller votre code ici') }}</span>
+                    </span>
+                    <span class="hidden shrink-0 text-xs font-semibold text-emerald-800 dark:text-emerald-300 sm:inline">
+                        <span x-show="!sourceEditorOpen">{{ __('Ouvrir') }}</span>
+                        <span x-cloak x-show="sourceEditorOpen">{{ __('Fermer') }}</span>
+                    </span>
+                    <flux:icon.chevron-down class="size-4 shrink-0 text-zinc-500 transition-transform duration-200 dark:text-zinc-400"
+                        x-bind:class="sourceEditorOpen ? 'rotate-180' : ''" aria-hidden="true" />
+                </button>
 
-                <div class="mt-3 overflow-hidden rounded-xl border border-zinc-300 bg-[#262a33] dark:border-zinc-700">
-                    <div class="flex items-center justify-between border-b border-[#363b46] bg-[#222630] px-3.5 py-2">
-                        <span class="text-[11px] font-medium text-zinc-400" x-text="mode.toUpperCase()"></span>
-                        <span class="text-[11px] tabular-nums text-zinc-500" x-text="`${lineCount} lignes`"></span>
-                    </div>
-                    <div class="relative min-h-[18rem]">
-                        <div x-cloak x-show="ready" x-ref="editor" wire:ignore
-                            class="submission-code-editor h-[18rem] w-full sm:h-[22rem]"
-                            role="textbox" aria-multiline="true" aria-label="{{ __('Code source à remettre') }}"></div>
-                        <textarea x-show="!ready" id="project-submission-code-{{ $project->getKey() }}"
-                            wire:model="sourceCode" rows="10" maxlength="100000" spellcheck="false"
-                            class="block min-h-[18rem] w-full resize-y rounded-none border-0 bg-[#262a33] px-4 py-3 font-mono text-xs leading-6 text-zinc-100 outline-none placeholder:text-zinc-500 focus:ring-0"
-                            aria-label="{{ __('Code source à remettre') }}"
-                            placeholder="{{ __('Collez le code à examiner…') }}"></textarea>
-                    </div>
+                <div id="project-code-editor-panel-{{ $project->getKey() }}" x-cloak x-show="sourceEditorOpen"
+                    x-transition:enter="transition ease-out duration-150"
+                    x-transition:enter-start="translate-y-1 opacity-0"
+                    x-transition:enter-end="translate-y-0 opacity-100"
+                    x-transition:leave="transition ease-in duration-100"
+                    x-transition:leave-start="translate-y-0 opacity-100"
+                    x-transition:leave-end="translate-y-1 opacity-0"
+                    class="mt-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+                    <template x-if="sourceEditorOpen">
+                        <div class="module-project-code-field"
+                            x-data="moduleProjectCodeEditor($wire.entangle('sourceCode'))">
+                            <div class="flex flex-wrap items-end justify-between gap-3">
+                                <div>
+                                    <label for="project-submission-code-{{ $project->getKey() }}"
+                                        class="block text-sm font-medium text-zinc-800 dark:text-zinc-200">{{ __('Code source') }}</label>
+                                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                                        {{ __('Coloration syntaxique, numéros de ligne et indentation automatique.') }}
+                                    </p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <label for="project-submission-language-{{ $project->getKey() }}"
+                                        class="text-xs font-medium text-zinc-600 dark:text-zinc-400">{{ __('Langage') }}</label>
+                                    <select id="project-submission-language-{{ $project->getKey() }}" x-model="mode"
+                                        @change="changeMode()"
+                                        class="min-h-9 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                                        <option value="php">PHP</option>
+                                        <option value="javascript">JavaScript</option>
+                                        <option value="python">Python</option>
+                                        <option value="html">HTML</option>
+                                        <option value="css">CSS</option>
+                                        <option value="json">JSON</option>
+                                        <option value="sql">SQL</option>
+                                        <option value="text">Texte brut</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="mt-3 overflow-hidden rounded-xl border border-zinc-300 bg-[#262a33] dark:border-zinc-700">
+                                <div class="flex items-center justify-between border-b border-[#363b46] bg-[#222630] px-3.5 py-2">
+                                    <span class="text-[11px] font-medium text-zinc-400" x-text="mode.toUpperCase()"></span>
+                                    <span class="text-[11px] tabular-nums text-zinc-500" x-text="`${lineCount} lignes`"></span>
+                                </div>
+                                <div class="relative min-h-[18rem]">
+                                    <div x-cloak x-show="ready" x-ref="editor" wire:ignore
+                                        class="submission-code-editor h-[18rem] w-full sm:h-[22rem]"
+                                        role="textbox" aria-multiline="true" aria-label="{{ __('Code source à remettre') }}"></div>
+                                    <textarea x-show="!ready" id="project-submission-code-{{ $project->getKey() }}"
+                                        wire:model="sourceCode" rows="10" maxlength="100000" spellcheck="false"
+                                        class="block min-h-[18rem] w-full resize-y rounded-none border-0 bg-[#262a33] px-4 py-3 font-mono text-xs leading-6 text-zinc-100 outline-none placeholder:text-zinc-500 focus:ring-0"
+                                        aria-label="{{ __('Code source à remettre') }}"
+                                        placeholder="{{ __('Collez le code à examiner…') }}"></textarea>
+                                </div>
+                            </div>
+                            <p x-cloak x-show="error" class="mt-2 text-xs text-amber-700 dark:text-amber-300" role="status">
+                                {{ __('L’éditeur enrichi est indisponible. Vous pouvez toujours coller ou écrire votre code dans la zone de texte.') }}
+                            </p>
+                        </div>
+                    </template>
                 </div>
-                <p x-cloak x-show="error" class="mt-2 text-xs text-amber-700 dark:text-amber-300" role="status">
-                    {{ __('L’éditeur enrichi est indisponible. Vous pouvez toujours coller ou écrire votre code dans la zone de texte.') }}
-                </p>
                 @error('sourceCode')
-                    <p class="mt-1.5 text-sm text-red-600 dark:text-red-400" role="alert">{{ $message }}</p>
+                    <p class="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">{{ $message }}</p>
                 @enderror
-            </div>
+            </section>
 
             <div>
                 <label for="project-evidence-{{ $project->getKey() }}"

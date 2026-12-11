@@ -39,7 +39,7 @@
         @endif
 
         @error('social')
-            <flux:text role="alert" class="text-sm text-rose-600 dark:text-rose-400">{{ $message }}</flux:text>
+            <flux:callout variant="danger" icon="x-circle" :heading="$message" role="alert" />
         @enderror
 
         <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-4">
