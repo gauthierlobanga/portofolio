@@ -695,7 +695,7 @@
                                 @else
                                     <button type="button" x-data
                                         @click="$dispatch('gaudev-confirm', {
-                                            componentId: $el.closest('[wire\\:id]')?.getAttribute('wire:id'),
+                                            componentId: @js($this->getId()),
                                             method: 'submit',
                                             kicker: @js($assessmentTypeLabel),
                                             title: @js(__('Soumettre votre évaluation ?')),

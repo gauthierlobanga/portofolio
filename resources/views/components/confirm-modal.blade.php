@@ -41,12 +41,17 @@
             this.errorMessage = '';
 
             try {
-                if (this.componentId && this.method && window.Livewire) {
-                    const component = window.Livewire.find(this.componentId);
-                    if (component) {
-                        await component.call(this.method, ...this.params);
-                    }
+                if (! this.componentId || ! this.method || ! window.Livewire) {
+                    throw new Error('Livewire action target is unavailable.');
                 }
+
+                const component = window.Livewire.find(this.componentId);
+
+                if (! component || typeof component[this.method] !== 'function') {
+                    throw new Error('Livewire action could not be resolved.');
+                }
+
+                await component[this.method](...this.params);
                 this.closeConfirm();
             } catch (e) {
                 this.errorMessage = @js(__('Une erreur est survenue lors de l’exécution de cette action.'));

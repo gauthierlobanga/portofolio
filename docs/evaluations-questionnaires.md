@@ -56,6 +56,10 @@ Le compte à rebours et les rappels partagent la même valeur Alpine `remainingS
 
 Quand l’apprenant quitte l’évaluation avec la navigation Livewire ou ferme/recharge l’onglet, le navigateur envoie une requête de fermeture en arrière-plan. La route `assessments.finish-on-leave` exige une session authentifiée, vérifie que la tentative appartient à l’utilisateur, applique une limite de débit et utilise une transaction avec verrouillage. Elle complète les réponses manquantes, corrige les choix et réponses acceptées, conserve les réponses rédigées pour correction manuelle, et rend le résultat accessible lors du prochain affichage de l’évaluation.
 
+### Soumettre manuellement
+
+Le bouton final ouvre la fenêtre de confirmation commune. Elle reçoit l’identifiant Livewire exact du composant `TakeAssessment`, puis appelle son action `submit()` via le proxy JavaScript documenté de Livewire (`Livewire.find(id)[action]()`); elle n’infère plus la cible à partir d’un sélecteur CSS ni d’une méthode `call()` non documentée. Si le composant ou l’action est introuvable, la fenêtre affiche une erreur et reste ouverte au lieu de se fermer sans soumettre. L’examen et l’exercice de module utilisent le même composant et le même chemin d’envoi.
+
 ## Fenêtre d’accès et formations en présentiel
 
 Les champs `assessments.opens_at` et `assessments.closes_at` forment une période d’accès. Ils sont modifiables dans Filament, ressource **Évaluations**, onglet **Détails**. La fermeture doit être postérieure à l’ouverture.
