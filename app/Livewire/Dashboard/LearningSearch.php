@@ -152,21 +152,25 @@ class LearningSearch extends Component
 
                 if (in_array($this->scope, ['all', 'courses'], true)) {
                     $courses = $this->searchCourses($search, $user, $isTrainer, $canManageAllFormations)
-                        ->map(fn (Formation $formation): array => [
-                            'title' => $formation->localized('title'),
-                            'detail' => filled($formation->localized('subtitle')) ? $formation->localized('subtitle') : __('Formation publiée'),
-                            'href' => route('formations.show', ['formation' => $formation->slug]),
-                            'icon' => 'academic-cap',
-                            'type' => __('Formation'),
-                        ]);
+                        ->map(function (Formation $formation): array {
+                            $subtitle = $this->normalizeDisplayLabel($formation->localized('subtitle'));
+
+                            return [
+                                'title' => $this->normalizeDisplayLabel($formation->localized('title')),
+                                'detail' => $subtitle !== '' ? $subtitle : __('Formation publiée'),
+                                'href' => route('formations.show', ['formation' => $formation->slug]),
+                                'icon' => 'academic-cap',
+                                'type' => __('Formation'),
+                            ];
+                        });
                 }
 
                 if (in_array($this->scope, ['all', 'modules'], true)) {
                     $modules = $this->searchModules($search, $user, $isTrainer, $canManageAllFormations)
                         ->filter(fn (FormationModule $module): bool => $module->formation instanceof Formation)
                         ->map(fn (FormationModule $module): array => [
-                            'title' => $module->localized('title'),
-                            'detail' => $module->formation->localized('title'),
+                            'title' => $this->normalizeDisplayLabel($module->localized('title')),
+                            'detail' => $this->normalizeDisplayLabel($module->formation->localized('title')),
                             'href' => route('formations.show', [
                                 'formation' => $module->formation->slug,
                                 'module' => $module->slug,
@@ -259,12 +263,12 @@ class LearningSearch extends Component
                     ?? $data['project_title']
                     ?? $data['assessment_title']
                     ?? $data['formation_title']
-                    ?? Str::headline((string) ($data['type'] ?? 'Notification'));
+                    ?? Str::headline($this->normalizeDisplayLabel($data['type'] ?? 'Notification'));
                 $detail = $data['message'] ?? $data['feedback'] ?? __('Mise à jour de votre espace');
 
                 return [
-                    'title' => (string) $title,
-                    'detail' => mb_substr(Str::squish((string) $detail), 0, 140),
+                    'title' => $this->normalizeDisplayLabel($title),
+                    'detail' => mb_substr($this->normalizeDisplayLabel($detail), 0, 140),
                     'href' => route('notifications.show', ['notificationId' => $notification->getKey()]),
                     'icon' => $badge['icon'],
                     'badge' => $badge,
@@ -519,7 +523,13 @@ class LearningSearch extends Component
                 'group' => __('Compte'),
                 'keywords' => 'securite mot passe 2fa authentification',
             ],
-        ]);
+        ])->map(function (array $item): array {
+            foreach (['title', 'detail', 'href', 'icon', 'group', 'keywords'] as $key) {
+                $item[$key] = $this->normalizeDisplayLabel($item[$key] ?? '');
+            }
+
+            return $item;
+        });
     }
 
     /**
@@ -535,7 +545,7 @@ class LearningSearch extends Component
                 ->limit(2)
                 ->get(['id', 'title', 'slug', 'subtitle'])
                 ->map(fn (Formation $formation): array => [
-                    'title' => $formation->localized('title'),
+                    'title' => $this->normalizeDisplayLabel($formation->localized('title')),
                     'detail' => __('Gérer votre formation'),
                     'href' => route('formations.show', ['formation' => $formation->slug]),
                     'icon' => 'academic-cap',
@@ -553,7 +563,7 @@ class LearningSearch extends Component
             ->get()
             ->filter(fn (FormationRegistration $registration): bool => $registration->formation instanceof Formation)
             ->map(fn (FormationRegistration $registration): array => [
-                'title' => $registration->formation->localized('title'),
+                'title' => $this->normalizeDisplayLabel($registration->formation->localized('title')),
                 'detail' => __('Reprendre votre apprentissage'),
                 'href' => route('formations.learn', ['formation' => $registration->formation->slug]),
                 'icon' => 'play-circle',
@@ -587,10 +597,10 @@ class LearningSearch extends Component
                 $isCompetition = method_exists($announcement, 'isCompetition') && $announcement->isCompetition();
 
                 return [
-                    'title' => $announcement->localized('title'),
+                    'title' => $this->normalizeDisplayLabel($announcement->localized('title')),
                     'detail' => $announcement->event_starts_at
                         ? $announcement->event_starts_at->translatedFormat('d M Y · H:i')
-                        : mb_substr(Str::squish(strip_tags((string) $announcement->localized('message'))), 0, 90),
+                        : mb_substr($this->normalizeDisplayLabel($announcement->localized('message')), 0, 90),
                     'href' => $isCompetition
                         ? route('concours.show', ['announcement' => $announcement])
                         : ($isTrainer ? route('trainer.events') : route('dashboard.events')),
