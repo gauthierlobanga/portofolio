@@ -109,6 +109,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                         'assessments' => function (Builder|HasMany $assessmentQuery): void {
                             $assessmentQuery
                                 ->where('is_active', true)
+                                ->with('formation')
                                 ->orderBy('created_at');
                         },
                     ]);
@@ -116,6 +117,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
             'assessments' => function (Builder|HasMany $query): void {
                 $query
                     ->where('is_active', true)
+                    ->with('formation')
                     ->orderBy('created_at');
             },
         ]);
@@ -238,13 +240,15 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
 
     public function assessmentRows(): Collection
     {
+        $user = Auth::user();
         $assessments = $this->formation->modules
             ->flatMap(fn (FormationModule $module): Collection => $module->assessments)
             ->concat($this->formation->assessments)
+            ->filter(fn (Assessment $assessment): bool => ! $assessment->requiresRegisteredParticipants()
+                || $assessment->hasActiveParticipant($user instanceof User ? $user : null))
             ->unique('id')
             ->values();
 
-        $user = Auth::user();
         $latestAttempts = $user instanceof User && $assessments->isNotEmpty()
             ? $user->assessmentAttempts()
                 ->whereIn('assessment_id', $assessments->pluck('id')->all())
@@ -281,10 +285,10 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
         }
 
         if ($assessment->type === 'admission') {
-            return true;
+            return $assessment->availabilityState() === 'available';
         }
 
-        return $this->assessmentAccessEnabled;
+        return $this->assessmentAccessEnabled && $assessment->isAvailableFor($user);
     }
 
     public function sanitizedModuleDescription(?string $description): string
@@ -372,49 +376,67 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
     };
 @endphp
 
-<div id="formation-learning-workspace" data-no-global-animations class="no-transition min-h-screen bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100">
-    <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/95">
-        <div class="mx-auto flex min-h-16 max-w-[1680px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+<div id="formation-learning-workspace" data-no-global-animations class="no-transition min-h-screen bg-[#f4faf8] text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1]" x-data="{ sidebarHidden: false }">
+    <header class="sticky top-0 z-40 border-b border-emerald-950/[0.08] bg-white/95 backdrop-blur-sm dark:border-white/[0.08] dark:bg-[#0c1815]/95">
+        <div class="mx-auto flex min-h-14 max-w-[1680px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <div class="flex min-w-0 items-center gap-3">
-                <a href="{{ route('formations.show', $formation) }}" wire:navigate aria-label="{{ __('Retour à la présentation de la formation') }}" class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:border-emerald-300 hover:text-emerald-800 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-emerald-700 dark:hover:text-emerald-300">
+                <a href="{{ route('formations.show', $formation) }}" wire:navigate aria-label="{{ __('Retour à la présentation de la formation') }}"
+                    class="inline-flex size-9 shrink-0 items-center justify-center rounded-xs border border-emerald-950/[0.1] bg-[#f8fbf9] text-[#345448] transition-colors hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#b8cdc4] dark:hover:text-emerald-300">
                     <flux:icon.arrow-left class="size-4" />
                 </a>
                 <div class="min-w-0">
-                    <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">{{ __('Espace d’apprentissage') }}</p>
-                    <p class="truncate text-sm font-semibold text-slate-900 dark:text-white">{{ $formation->localized('title') }}</p>
+                    <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Espace d’apprentissage') }}</p>
+                    <p class="truncate text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ $formation->localized('title') }}</p>
                 </div>
             </div>
             <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+                <button type="button" @click="sidebarHidden = !sidebarHidden"
+                    class="hidden h-9 items-center gap-1.5 rounded-xs border border-emerald-950/[0.1] bg-[#f8fbf9] px-2.5 text-xs font-semibold text-[#173d31] transition-colors hover:border-emerald-600/35 lg:inline-flex dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#d5e7df]">
+                    <flux:icon.bars-3-bottom-right class="size-4 text-emerald-600 dark:text-emerald-400" />
+                    <span x-text="sidebarHidden ? '{{ __('Afficher le sommaire') }}' : '{{ __('Mode focus') }}'"></span>
+                </button>
                 @auth
-                    <a href="{{ route('formations.suivi') }}" wire:navigate class="hidden min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 sm:inline-flex dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white">
-                        <flux:icon.chart-bar class="size-4" /> {{ __('Mon suivi') }}
+                    <a href="{{ route('formations.suivi') }}" wire:navigate
+                        class="hidden h-9 items-center gap-1.5 rounded-xs border border-emerald-950/[0.1] bg-[#f8fbf9] px-3 text-xs font-semibold text-[#173d31] hover:border-emerald-600/35 sm:inline-flex dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#d5e7df]">
+                        <flux:icon.chart-bar class="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                        {{ __('Mon suivi') }}
                     </a>
                 @else
-                    <a href="{{ route('login') }}" class="hidden min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 sm:inline-flex dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white">{{ __('Se connecter') }}</a>
+                    <a href="{{ route('login') }}"
+                        class="hidden h-9 items-center gap-1.5 rounded-xs border border-emerald-950/[0.1] bg-[#f8fbf9] px-3 text-xs font-semibold text-[#173d31] sm:inline-flex dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#d5e7df]">
+                        {{ __('Se connecter') }}
+                    </a>
                 @endauth
                 <div class="hidden min-w-40 sm:block">
-                    <div class="flex items-center justify-between gap-3 text-xs"><span class="font-semibold text-slate-700 dark:text-zinc-300">{{ $progressPercent }} % terminé</span><span class="text-slate-500 dark:text-zinc-400">{{ $completedModuleCount }} sur {{ $moduleCount }}</span></div>
-                    <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800" role="progressbar" aria-label="{{ __('Progression de la formation') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progressPercent }}"><div class="h-full rounded-full bg-emerald-700 dark:bg-emerald-400" style="width: {{ $progressPercent }}%"></div></div>
+                    <div class="flex items-center justify-between gap-3 text-[11px]">
+                        <span class="font-semibold text-[#0b1f1a] dark:text-white">{{ $progressPercent }} % terminé</span>
+                        <span class="font-mono text-[#5c7d71] dark:text-[#8ea99e]">{{ $completedModuleCount }}/{{ $moduleCount }}</span>
+                    </div>
+                    <div class="mt-1.5 h-1.5 overflow-hidden rounded-xs bg-emerald-950/[0.08] dark:bg-white/[0.08]" role="progressbar" aria-label="{{ __('Progression de la formation') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progressPercent }}">
+                        <div class="h-full rounded-xs bg-emerald-600 dark:bg-emerald-400" style="width: {{ $progressPercent }}%"></div>
+                    </div>
                 </div>
             </div>
         </div>
     </header>
 
-    <main class="grid w-full lg:grid-cols-[minmax(0,1fr)_minmax(19rem,23rem)]">
-        <aside class="order-2 max-h-[34rem] overflow-y-auto border-t border-slate-200 bg-white lg:col-start-2 lg:row-start-1 lg:order-2 lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:max-h-none lg:border-l lg:border-t-0 dark:border-zinc-800 dark:bg-zinc-900/70" aria-label="{{ __('Contenu du cours') }}">
-            <div class="border-b border-slate-200 p-5 dark:border-zinc-800 sm:p-6">
-                <p class="text-xs font-semibold uppercase tracking-[0.13em] text-emerald-700 dark:text-emerald-300">{{ __('Formation') }}</p>
-                <h1 class="mt-1.5 text-lg font-semibold tracking-tight text-slate-950 dark:text-white">{{ __('Contenu du cours') }}</h1>
-                <div class="mt-5 flex items-end justify-between gap-3">
-                    <div><p class="text-sm font-medium text-slate-700 dark:text-zinc-300">{{ $completedModuleCount }} sur {{ $moduleCount }} leçons terminées</p><p class="mt-1 text-xs text-slate-500 dark:text-zinc-400">{{ $formation->localized('title') }}</p></div>
-                    <span class="text-sm font-semibold tabular-nums text-emerald-800 dark:text-emerald-300">{{ $progressPercent }} %</span>
+    <main class="grid w-full" :class="sidebarHidden ? 'lg:grid-cols-1' : 'lg:grid-cols-[minmax(0,1fr)_22rem]'">
+        <aside x-show="!sidebarHidden" x-cloak
+            class="order-2 max-h-[34rem] overflow-y-auto border-t border-emerald-950/[0.08] bg-white lg:col-start-2 lg:row-start-1 lg:order-2 lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] lg:max-h-none lg:border-l lg:border-t-0 dark:border-white/[0.08] dark:bg-[#0c1815]"
+            aria-label="{{ __('Contenu du cours') }}">
+            <div class="border-b border-emerald-950/[0.08] p-5 dark:border-white/[0.08]">
+                <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Sommaire du cours') }}</p>
+                <h1 class="mt-1 text-base font-bold tracking-tight text-[#0b1f1a] dark:text-white">{{ __('Contenu du cours') }}</h1>
+                <div class="mt-4 flex items-end justify-between gap-3">
+                    <p class="text-xs font-medium text-[#4f6d63] dark:text-[#9cb2a9]">{{ $completedModuleCount }} sur {{ $moduleCount }} leçons terminées</p>
+                    <span class="font-mono text-xs font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{{ $progressPercent }} %</span>
                 </div>
-                <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800" role="progressbar" aria-label="{{ __('Progression de la formation') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progressPercent }}">
-                    <div class="h-full rounded-full bg-emerald-600 dark:bg-emerald-400" style="width: {{ $progressPercent }}%"></div>
+                <div class="mt-2 h-1.5 overflow-hidden rounded-xs bg-emerald-950/[0.08] dark:bg-white/[0.08]" role="progressbar" aria-label="{{ __('Progression de la formation') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progressPercent }}">
+                    <div class="h-full rounded-xs bg-emerald-600 dark:bg-emerald-400" style="width: {{ $progressPercent }}%"></div>
                 </div>
             </div>
 
-            <ol class="divide-y divide-slate-100 dark:divide-zinc-800">
+            <ol class="divide-y divide-emerald-950/[0.06] dark:divide-white/[0.06]">
                 @forelse ($modules as $module)
                     @php
                         $isCompleted = in_array((string) $module->getKey(), $completedModuleIds, true);
@@ -423,29 +445,39 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                         $moduleProject = $module->projects->first();
                     @endphp
                     <li wire:key="learning-path-module-{{ $module->getKey() }}">
-                        <button type="button" wire:click="selectModule('{{ $module->getKey() }}')" @disabled($isLocked) aria-current="{{ $isSelected ? 'step' : 'false' }}" class="flex w-full gap-3 px-5 py-4 text-left sm:px-6 {{ $isSelected ? 'bg-emerald-50/80 dark:bg-emerald-950/30' : 'hover:bg-slate-50 dark:hover:bg-zinc-800/60' }} {{ $isLocked ? 'cursor-not-allowed opacity-60' : '' }}">
-                            <span class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full {{ $isCompleted ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200' : ($isSelected ? 'bg-emerald-700 text-white dark:bg-emerald-400 dark:text-emerald-950' : 'bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300') }}">
-                                @if ($isCompleted)<flux:icon.check class="size-4" />@elseif ($isLocked)<flux:icon.lock-closed class="size-4" />@else<span class="text-xs font-semibold tabular-nums">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>@endif
+                        <button type="button" wire:click="selectModule('{{ $module->getKey() }}')" @disabled($isLocked) aria-current="{{ $isSelected ? 'step' : 'false' }}"
+                            class="flex w-full gap-3 border-l-2 px-4 py-3.5 text-left transition-colors sm:px-5 {{ $isSelected ? 'border-l-emerald-600 bg-emerald-500/[0.07] dark:border-l-emerald-400 dark:bg-emerald-500/[0.09]' : 'border-l-transparent hover:bg-[#f8fbf9] dark:hover:bg-[#08120e]' }} {{ $isLocked ? 'cursor-not-allowed opacity-60' : '' }}">
+                            <span class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-xs border text-xs font-semibold {{ $isCompleted ? 'border-emerald-600/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : ($isSelected ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-[#05120d]' : 'border-emerald-950/[0.1] bg-[#f8fbf9] text-[#4f6d63] dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#9cb2a9]') }}">
+                                @if ($isCompleted)
+                                    <flux:icon.check class="size-3.5" />
+                                @elseif ($isLocked)
+                                    <flux:icon.lock-closed class="size-3.5" />
+                                @else
+                                    <span class="font-mono text-[11px] tabular-nums">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
+                                @endif
                             </span>
                             <span class="min-w-0 flex-1">
-                                <span class="block text-sm font-semibold leading-5 text-slate-900 dark:text-white">{{ $module->localized('title') }}</span>
-                                <span class="mt-1 block text-xs font-medium {{ $isCompleted ? 'text-emerald-700 dark:text-emerald-300' : ($isLocked ? 'text-slate-500 dark:text-zinc-400' : 'text-slate-500 dark:text-zinc-400') }}">
+                                <span class="block text-xs font-semibold leading-5 text-[#0b1f1a] dark:text-white">{{ $module->localized('title') }}</span>
+                                <span class="mt-0.5 block text-[11px] font-medium {{ $isCompleted ? 'text-emerald-700 dark:text-emerald-400' : 'text-[#5c7d71] dark:text-[#8ea99e]' }}">
                                     {{ $isCompleted ? 'Module terminé' : ($isLocked ? 'Prérequis à terminer' : ($module->projects->isNotEmpty() ? $module->projects->count().' atelier'.($module->projects->count() > 1 ? 's' : '').' pratique'.($module->projects->count() > 1 ? 's' : '') : 'Leçon guidée')) }}
                                 </span>
                                 @if ($moduleProject)
-                                    <span class="mt-2 block text-xs leading-5 text-slate-600 dark:text-zinc-400">{{ $moduleProject->localized('title') }}</span>
+                                    <span class="mt-1 inline-flex items-center gap-1 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-1.5 py-0.5 text-[10px] text-[#345448] dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#b8cdc4]">
+                                        <flux:icon.code-bracket class="size-3 text-emerald-600 dark:text-emerald-400" />
+                                        {{ \Illuminate\Support\Str::limit($moduleProject->localized('title'), 32) }}
+                                    </span>
                                 @endif
                             </span>
                         </button>
                     </li>
                 @empty
-                    <li class="p-6 text-sm text-slate-600 dark:text-zinc-400">{{ __('Le programme de cette formation sera bientôt disponible.') }}</li>
+                    <li class="p-6 text-xs text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Le programme de cette formation sera bientôt disponible.') }}</li>
                 @endforelse
             </ol>
-            <section class="m-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-zinc-800 dark:bg-zinc-950/60 sm:m-6 sm:p-5" aria-labelledby="learning-certificate-title">
-                <span class="grid size-11 place-items-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"><flux:icon.trophy class="size-5" /></span>
-                <h2 id="learning-certificate-title" class="mt-4 font-semibold text-slate-950 dark:text-white">{{ __('Certificat de réussite') }}</h2>
-                <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-zinc-400">{{ __('Terminez toutes les leçons et le projet final pour l’obtenir.') }}</p>
+            <section class="m-4 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120e]" aria-labelledby="learning-certificate-title">
+                <span class="grid size-9 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"><flux:icon.trophy class="size-4" /></span>
+                <h2 id="learning-certificate-title" class="mt-3 text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ __('Certificat de réussite') }}</h2>
+                <p class="mt-1 text-xs leading-5 text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Terminez toutes les leçons et les projets obligatoires pour le débloquer.') }}</p>
             </section>
         </aside>
 
@@ -456,32 +488,57 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                     $selectedModuleLocked = $this->isModuleLocked($selectedModule);
                     $selectedModuleAccessible = $this->canAccessModule($selectedModule);
                 @endphp
-                <div class="w-full min-w-0">
-                    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">
-                        <span>Module {{ str_pad((string) $moduleNumber, 2, '0', STR_PAD_LEFT) }}</span>
-                        <span aria-hidden="true" class="size-1 rounded-full bg-slate-300 dark:bg-zinc-600"></span>
-                        <span>{{ $selectedModuleAccessible ? 'Leçon guidée' : 'Accès au module' }}</span>
-                    </div>
-                    <div class="mt-3 flex flex-wrap items-start justify-between gap-4">
-                        <h2 id="module-title" class="max-w-3xl text-2xl font-semibold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-[1.8rem]">{{ $selectedModule->localized('title') }}</h2>
-                        <button type="button" data-share-url="{{ route('formations.learn', ['formation' => $formation->slug, 'module' => $selectedModule->slug]) }}" x-data="{ copied: false, async copy() { try { await navigator.clipboard.writeText(this.$el.dataset.shareUrl); this.copied = true; } catch { this.copied = false; } } }" x-on:click="copy" class="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 hover:border-emerald-300 hover:text-emerald-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:text-emerald-300">
-                            <flux:icon.share class="size-4" /> <span x-text="copied ? 'Lien copié' : 'Partager'">{{ __('Partager') }}</span>
-                        </button>
-                    </div>
-                    <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600 dark:text-zinc-400">
-                        @if ($selectedModule->projects->isNotEmpty())<span class="inline-flex items-center gap-2"><flux:icon.document-text class="size-4 text-emerald-700 dark:text-emerald-300" />{{ $selectedModule->projects->count() }} atelier{{ $selectedModule->projects->count() > 1 ? 's' : '' }} pratique{{ $selectedModule->projects->count() > 1 ? 's' : '' }}</span>@endif
-                        @if ($selectedModule->skills->isNotEmpty())<span class="inline-flex items-center gap-2"><flux:icon.sparkles class="size-4 text-emerald-700 dark:text-emerald-300" />{{ $selectedModule->skills->count() }} compétences ciblées</span>@endif
-                        @if ($selectedModuleCompleted)<span class="inline-flex items-center gap-2 font-medium text-emerald-700 dark:text-emerald-300"><flux:icon.check-circle class="size-4" /> {{ __('Module validé') }}</span>@endif
+                <div class="mx-auto w-full max-w-5xl min-w-0">
+                    <div class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 sm:p-6 dark:border-white/[0.08] dark:bg-[#0c1815]">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
+                                <span>Module {{ str_pad((string) $moduleNumber, 2, '0', STR_PAD_LEFT) }}</span>
+                                <span aria-hidden="true" class="text-[#5c7d71]">·</span>
+                                <span>{{ $selectedModuleAccessible ? __('Leçon guidée') : __('Accès au module') }}</span>
+                                @if ($selectedModuleCompleted)
+                                    <span class="inline-flex items-center gap-1 rounded-xs border border-emerald-600/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-normal text-emerald-700 dark:text-emerald-300">
+                                        <flux:icon.check-circle class="size-3" /> {{ __('Validé') }}
+                                    </span>
+                                @endif
+                            </div>
+                            <button type="button" data-share-url="{{ route('formations.learn', ['formation' => $formation->slug, 'module' => $selectedModule->slug]) }}"
+                                x-data="{ copied: false, async copy() { try { await navigator.clipboard.writeText(this.$el.dataset.shareUrl); this.copied = true; setTimeout(() => { this.copied = false; }, 2000); } catch { this.copied = false; } } }"
+                                x-on:click="copy"
+                                class="inline-flex h-8 items-center gap-1.5 rounded-xs border border-emerald-950/[0.1] bg-[#f8fbf9] px-2.5 text-xs font-semibold text-[#173d31] hover:border-emerald-600/35 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#d5e7df]">
+                                <flux:icon.share class="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                                <span x-text="copied ? '{{ __('Lien copié') }}' : '{{ __('Partager') }}'">{{ __('Partager') }}</span>
+                            </button>
+                        </div>
+
+                        <h2 id="module-title" class="mt-2.5 text-xl font-bold leading-snug tracking-tight text-[#0b1f1a] dark:text-white sm:text-2xl">
+                            {{ $selectedModule->localized('title') }}
+                        </h2>
+
+                        <div class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#4f6d63] dark:text-[#9cb2a9]">
+                            @if ($selectedModule->projects->isNotEmpty())
+                                <span class="inline-flex items-center gap-1.5"><flux:icon.code-bracket class="size-3.5 text-emerald-600 dark:text-emerald-400" />{{ $selectedModule->projects->count() }} atelier{{ $selectedModule->projects->count() > 1 ? 's' : '' }} pratique{{ $selectedModule->projects->count() > 1 ? 's' : '' }}</span>
+                            @endif
+                            @if ($selectedModule->skills->isNotEmpty())
+                                <span class="inline-flex items-center gap-1.5"><flux:icon.sparkles class="size-3.5 text-emerald-600 dark:text-emerald-400" />{{ $selectedModule->skills->count() }} compétences ciblées</span>
+                            @endif
+                        </div>
                     </div>
 
                     @if ($selectedModuleLocked)
-                        <div class="mt-9 border-l-2 border-amber-400 pl-4" role="status">
-                            <h3 class="text-base font-semibold text-slate-950 dark:text-white">{{ __('Un prérequis reste à valider') }}</h3>
-                            <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-zinc-400">{{ __('Terminez le module précédent pour ouvrir cette étape et ses ressources.') }}</p>
+                        <div class="mt-5 rounded-sm border border-amber-500/30 bg-white p-5 dark:border-amber-400/25 dark:bg-[#0c1815]" role="status">
+                            <h3 class="text-sm font-bold text-[#0b1f1a] dark:text-white">{{ __('Un prérequis reste à valider') }}</h3>
+                            <p class="mt-1 text-xs leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Terminez le module précédent pour ouvrir cette étape et ses ressources.') }}</p>
                         </div>
                     @elseif (! $selectedModuleAccessible)
-                        <div class="mt-9 rounded-2xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-900/70 dark:bg-amber-950/30 sm:p-6">
-                            <div class="flex items-start gap-3"><span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-amber-800 dark:bg-zinc-900 dark:text-amber-300"><flux:icon.lock-closed class="size-5" /></span><div><h3 class="font-semibold text-amber-950 dark:text-amber-100">{{ $selectedModule->is_paid ? 'Module à accès payant' : 'Accès à la formation requis' }}</h3><p class="mt-1 text-sm leading-6 text-amber-900 dark:text-amber-200">{{ __('Le contenu, les objectifs et les projets de cette étape s’afficheront lorsque votre accès sera activé.') }}</p><a href="{{ route('formations.show', $formation) }}" wire:navigate class="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg bg-amber-900 px-3.5 py-2 text-sm font-semibold text-white hover:bg-amber-800 dark:bg-amber-200 dark:text-amber-950">{{ __('Voir les options d’accès') }} <flux:icon.arrow-right class="size-4" /></a></div></div>
+                        <div class="mt-5 rounded-sm border border-amber-500/30 bg-amber-500/10 p-5 sm:p-6">
+                            <div class="flex items-start gap-3">
+                                <span class="flex size-9 shrink-0 items-center justify-center rounded-xs bg-white text-amber-800 dark:bg-[#0c1815] dark:text-amber-300"><flux:icon.lock-closed class="size-4" /></span>
+                                <div>
+                                    <h3 class="text-sm font-bold text-amber-950 dark:text-amber-100">{{ $selectedModule->is_paid ? 'Module à accès payant' : 'Accès à la formation requis' }}</h3>
+                                    <p class="mt-1 text-xs leading-6 text-amber-900 dark:text-amber-200">{{ __('Le contenu, les objectifs et les projets de cette étape s’afficheront lorsque votre accès sera activé.') }}</p>
+                                    <a href="{{ route('formations.show', $formation) }}" wire:navigate class="mt-3 inline-flex h-9 items-center gap-1.5 rounded-xs bg-amber-900 px-3.5 text-xs font-semibold text-white hover:bg-amber-800 dark:bg-amber-300 dark:text-amber-950">{{ __('Voir les options d’accès') }} <flux:icon.arrow-right class="size-3.5" /></a>
+                                </div>
+                            </div>
                         </div>
                     @else
                         @php
@@ -489,95 +546,128 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                         @endphp
 
                         @if ($moduleVideo && $selectedModule->slug)
-                            <figure class="mt-8 w-full overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-slate-900/10 dark:ring-white/10">
-                                <video wire:key="module-video-{{ $selectedModule->getKey() }}-{{ $moduleVideo->getKey() }}" controls playsinline preload="metadata" @if ($moduleVideo->getCustomProperty('poster')) poster="{{ $moduleVideo->getCustomProperty('poster') }}" @endif class="block aspect-video w-full bg-slate-950">
+                            <figure class="mt-5 w-full overflow-hidden rounded-sm border border-emerald-950/[0.1] bg-[#06140f] dark:border-white/[0.1]">
+                                <video wire:key="module-video-{{ $selectedModule->getKey() }}-{{ $moduleVideo->getKey() }}" controls playsinline preload="metadata" @if ($moduleVideo->getCustomProperty('poster')) poster="{{ $moduleVideo->getCustomProperty('poster') }}" @endif class="block aspect-video w-full bg-[#06140f]">
                                     <source src="{{ route('formations.modules.media', [$formation->slug, $selectedModule->slug, $moduleVideo->getKey()]) }}" type="{{ $moduleVideo->mime_type }}">
-                                    {{ __('Votre navigateur ne prend pas en charge la lecture vidéo.') }}
+                                    {{ __('Votre navigateur ne prend pas pas en charge la lecture vidéo.') }}
                                 </video>
-                                <figcaption class="px-4 py-3 text-xs text-slate-300">{{ __('Tutoriel vidéo · :title', ['title' => $selectedModule->localized('title')]) }}</figcaption>
+                                <figcaption class="border-t border-white/[0.08] px-4 py-2.5 text-xs text-emerald-100/80">{{ __('Tutoriel vidéo · :title', ['title' => $selectedModule->localized('title')]) }}</figcaption>
                             </figure>
-                        @else
-                            <flux:callout variant="secondary" icon="information-circle" :heading="__('Aucune vidéo pour ce module')" class="mt-8">
-                                <flux:callout.text>{{ __('Ouvrez l’onglet « Résumé » juste en dessous pour lire le contenu du cours.') }}</flux:callout.text>
-                            </flux:callout>
                         @endif
 
-                        <div class="mt-7" x-data="{
-                            activeTab: 'summary',
-                            focusTab(direction) {
-                                const tabs = Array.from(this.$el.querySelectorAll('[role=tab]'));
-                                const currentIndex = tabs.indexOf(document.activeElement);
-                                const nextIndex = direction === 'first' ? 0 : direction === 'last' ? tabs.length - 1 : (currentIndex + direction + tabs.length) % tabs.length;
-                                const nextTab = tabs[nextIndex];
-
-                                if (!nextTab) {
-                                    return;
-                                }
-
-                                nextTab.focus();
-                                this.activeTab = nextTab.dataset.tab;
-                            },
-                        }" wire:key="lesson-tabs-{{ $selectedModule->getKey() }}">
-                            <div class="flex gap-1 overflow-x-auto bg-slate-100/70 px-2 pt-2 dark:bg-zinc-900/70" role="tablist" aria-orientation="horizontal" aria-label="{{ __('Contenu de la leçon') }}">
-                                <button type="button" role="tab" data-tab="overview" id="lesson-tab-overview" aria-controls="lesson-panel-overview" x-bind:aria-selected="activeTab === 'overview'" x-bind:tabindex="activeTab === 'overview' ? 0 : -1" x-on:click="activeTab = 'overview'" x-on:keydown.right.prevent="focusTab(1)" x-on:keydown.left.prevent="focusTab(-1)" x-on:keydown.home.prevent="focusTab('first')" x-on:keydown.end.prevent="focusTab('last')" x-bind:class="activeTab === 'overview' ? 'border-emerald-600 bg-white text-emerald-800 shadow-sm dark:border-emerald-400 dark:bg-zinc-800 dark:text-emerald-200' : 'border-transparent text-slate-600 hover:bg-white/70 hover:text-slate-950 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-white'" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 border-transparent px-4 text-sm font-semibold transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/50"><flux:icon.document-text class="size-4" />{{ __('Aperçu') }}</button>
-                                <button type="button" role="tab" data-tab="summary" id="lesson-tab-summary" aria-controls="lesson-panel-summary" x-bind:aria-selected="activeTab === 'summary'" x-bind:tabindex="activeTab === 'summary' ? 0 : -1" x-on:click="activeTab = 'summary'" x-on:keydown.right.prevent="focusTab(1)" x-on:keydown.left.prevent="focusTab(-1)" x-on:keydown.home.prevent="focusTab('first')" x-on:keydown.end.prevent="focusTab('last')" x-bind:class="activeTab === 'summary' ? 'border-emerald-600 bg-white text-emerald-800 shadow-sm dark:border-emerald-400 dark:bg-zinc-800 dark:text-emerald-200' : 'border-transparent text-slate-600 hover:bg-white/70 hover:text-slate-950 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-white'" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 border-transparent px-4 text-sm font-semibold transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/50"><flux:icon.book-open-text class="size-4" />{{ __('Résumé') }}</button>
-                                <button type="button" role="tab" data-tab="notes" id="lesson-tab-notes" aria-controls="lesson-panel-notes" x-bind:aria-selected="activeTab === 'notes'" x-bind:tabindex="activeTab === 'notes' ? 0 : -1" x-on:click="activeTab = 'notes'" x-on:keydown.right.prevent="focusTab(1)" x-on:keydown.left.prevent="focusTab(-1)" x-on:keydown.home.prevent="focusTab('first')" x-on:keydown.end.prevent="focusTab('last')" x-bind:class="activeTab === 'notes' ? 'border-emerald-600 bg-white text-emerald-800 shadow-sm dark:border-emerald-400 dark:bg-zinc-800 dark:text-emerald-200' : 'border-transparent text-slate-600 hover:bg-white/70 hover:text-slate-950 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-white'" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 border-transparent px-4 text-sm font-semibold transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/50"><flux:icon.pencil-square class="size-4" />{{ __('Notes') }}</button>
-                                <button type="button" role="tab" data-tab="resources" id="lesson-tab-resources" aria-controls="lesson-panel-resources" x-bind:aria-selected="activeTab === 'resources'" x-bind:tabindex="activeTab === 'resources' ? 0 : -1" x-on:click="activeTab = 'resources'" x-on:keydown.right.prevent="focusTab(1)" x-on:keydown.left.prevent="focusTab(-1)" x-on:keydown.home.prevent="focusTab('first')" x-on:keydown.end.prevent="focusTab('last')" x-bind:class="activeTab === 'resources' ? 'border-emerald-600 bg-white text-emerald-800 shadow-sm dark:border-emerald-400 dark:bg-zinc-800 dark:text-emerald-200' : 'border-transparent text-slate-600 hover:bg-white/70 hover:text-slate-950 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-white'" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 border-transparent px-4 text-sm font-semibold transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/50"><flux:icon.paper-clip class="size-4" />{{ __('Ressources') }}</button>
-                                <button type="button" role="tab" data-tab="discussion" id="lesson-tab-discussion" aria-controls="lesson-panel-discussion" x-bind:aria-selected="activeTab === 'discussion'" x-bind:tabindex="activeTab === 'discussion' ? 0 : -1" x-on:click="activeTab = 'discussion'" x-on:keydown.right.prevent="focusTab(1)" x-on:keydown.left.prevent="focusTab(-1)" x-on:keydown.home.prevent="focusTab('first')" x-on:keydown.end.prevent="focusTab('last')" x-bind:class="activeTab === 'discussion' ? 'border-emerald-600 bg-white text-emerald-800 shadow-sm dark:border-emerald-400 dark:bg-zinc-800 dark:text-emerald-200' : 'border-transparent text-slate-600 hover:bg-white/70 hover:text-slate-950 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-white'" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 border-transparent px-4 text-sm font-semibold transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/50"><flux:icon.chat-bubble-left-right class="size-4" />{{ __('Discussion') }}</button>
+                        <div class="mt-5 rounded-sm border border-emerald-950/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#0c1815]"
+                            x-data="{
+                                activeTab: '{{ $selectedModule->projects->isNotEmpty() && request()->query('tab') === 'projects' ? 'projects' : 'summary' }}',
+                                focusTab(direction) {
+                                    const tabs = Array.from(this.$el.querySelectorAll('[role=tab]'));
+                                    const currentIndex = tabs.indexOf(document.activeElement);
+                                    const nextIndex = direction === 'first' ? 0 : direction === 'last' ? tabs.length - 1 : (currentIndex + direction + tabs.length) % tabs.length;
+                                    const nextTab = tabs[nextIndex];
+                                    if (!nextTab) { return; }
+                                    nextTab.focus();
+                                    this.activeTab = nextTab.dataset.tab;
+                                },
+                            }" wire:key="lesson-tabs-{{ $selectedModule->getKey() }}">
+                            <div class="flex gap-1 overflow-x-auto border-b border-emerald-950/[0.08] bg-[#f8fbf9] px-3 pt-2 dark:border-white/[0.08] dark:bg-[#08120e]" role="tablist" aria-orientation="horizontal" aria-label="{{ __('Contenu de la leçon') }}">
+                                <button type="button" role="tab" data-tab="overview" id="lesson-tab-overview" aria-controls="lesson-panel-overview" x-bind:aria-selected="activeTab === 'overview'" x-bind:tabindex="activeTab === 'overview' ? 0 : -1" x-on:click="activeTab = 'overview'" x-on:keydown.right.prevent="focusTab(1)" x-on:keydown.left.prevent="focusTab(-1)" x-on:keydown.home.prevent="focusTab('first')" x-on:keydown.end.prevent="focusTab('last')" x-bind:class="activeTab === 'overview' ? 'border-emerald-600 bg-white text-emerald-800 dark:border-emerald-400 dark:bg-[#0c1815] dark:text-emerald-300' : 'border-transparent text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'" class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-t-xs border-b-2 px-3.5 text-xs font-semibold transition-colors"><flux:icon.document-text class="size-4" />{{ __('Aperçu') }}</button>
+                                <button type="button" role="tab" data-tab="summary" id="lesson-tab-summary" aria-controls="lesson-panel-summary" x-bind:aria-selected="activeTab === 'summary'" x-bind:tabindex="activeTab === 'summary' ? 0 : -1" x-on:click="activeTab = 'summary'" x-on:keydown.right.prevent="focusTab(1)" x-on:keydown.left.prevent="focusTab(-1)" x-on:keydown.home.prevent="focusTab('first')" x-on:keydown.end.prevent="focusTab('last')" x-bind:class="activeTab === 'summary' ? 'border-emerald-600 bg-white text-emerald-800 dark:border-emerald-400 dark:bg-[#0c1815] dark:text-emerald-300' : 'border-transparent text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'" class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-t-xs border-b-2 px-3.5 text-xs font-semibold transition-colors"><flux:icon.book-open-text class="size-4" />{{ __('Cours & résumé') }}</button>
+                                @if ($selectedModule->projects->isNotEmpty())
+                                    <button type="button" role="tab" data-tab="projects" id="lesson-tab-projects" aria-controls="lesson-panel-projects" x-bind:aria-selected="activeTab === 'projects'" x-bind:tabindex="activeTab === 'projects' ? 0 : -1" x-on:click="activeTab = 'projects'" x-on:keydown.right.prevent="focusTab(1)" x-on:keydown.left.prevent="focusTab(-1)" x-on:keydown.home.prevent="focusTab('first')" x-on:keydown.end.prevent="focusTab('last')" x-bind:class="activeTab === 'projects' ? 'border-emerald-600 bg-white text-emerald-800 dark:border-emerald-400 dark:bg-[#0c1815] dark:text-emerald-300' : 'border-transparent text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'" class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-t-xs border-b-2 px-3.5 text-xs font-semibold transition-colors"><flux:icon.code-bracket class="size-4" />{{ __('Remise de projet') }}<span class="rounded-xs bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] text-emerald-800 dark:text-emerald-300">{{ $selectedModule->projects->count() }}</span></button>
+                                @endif
+                                <button type="button" role="tab" data-tab="notes" id="lesson-tab-notes" aria-controls="lesson-panel-notes" x-bind:aria-selected="activeTab === 'notes'" x-bind:tabindex="activeTab === 'notes' ? 0 : -1" x-on:click="activeTab = 'notes'" x-on:keydown.right.prevent="focusTab(1)" x-on:keydown.left.prevent="focusTab(-1)" x-on:keydown.home.prevent="focusTab('first')" x-on:keydown.end.prevent="focusTab('last')" x-bind:class="activeTab === 'notes' ? 'border-emerald-600 bg-white text-emerald-800 dark:border-emerald-400 dark:bg-[#0c1815] dark:text-emerald-300' : 'border-transparent text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'" class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-t-xs border-b-2 px-3.5 text-xs font-semibold transition-colors"><flux:icon.pencil-square class="size-4" />{{ __('Notes') }}</button>
+                                <button type="button" role="tab" data-tab="resources" id="lesson-tab-resources" aria-controls="lesson-panel-resources" x-bind:aria-selected="activeTab === 'resources'" x-bind:tabindex="activeTab === 'resources' ? 0 : -1" x-on:click="activeTab = 'resources'" x-on:keydown.right.prevent="focusTab(1)" x-on:keydown.left.prevent="focusTab(-1)" x-on:keydown.home.prevent="focusTab('first')" x-on:keydown.end.prevent="focusTab('last')" x-bind:class="activeTab === 'resources' ? 'border-emerald-600 bg-white text-emerald-800 dark:border-emerald-400 dark:bg-[#0c1815] dark:text-emerald-300' : 'border-transparent text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'" class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-t-xs border-b-2 px-3.5 text-xs font-semibold transition-colors"><flux:icon.paper-clip class="size-4" />{{ __('Ressources') }}</button>
+                                <button type="button" role="tab" data-tab="discussion" id="lesson-tab-discussion" aria-controls="lesson-panel-discussion" x-bind:aria-selected="activeTab === 'discussion'" x-bind:tabindex="activeTab === 'discussion' ? 0 : -1" x-on:click="activeTab = 'discussion'" x-on:keydown.right.prevent="focusTab(1)" x-on:keydown.left.prevent="focusTab(-1)" x-on:keydown.home.prevent="focusTab('first')" x-on:keydown.end.prevent="focusTab('last')" x-bind:class="activeTab === 'discussion' ? 'border-emerald-600 bg-white text-emerald-800 dark:border-emerald-400 dark:bg-[#0c1815] dark:text-emerald-300' : 'border-transparent text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'" class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-t-xs border-b-2 px-3.5 text-xs font-semibold transition-colors"><flux:icon.chat-bubble-left-right class="size-4" />{{ __('Discussion') }}</button>
                             </div>
 
-                            <section id="lesson-panel-overview" role="tabpanel" aria-labelledby="lesson-tab-overview" x-cloak x-show="activeTab === 'overview'" x-transition.opacity.duration.150ms class="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-8 lg:px-10">
-                        @if (is_array($selectedModule->objectives) && count($selectedModule->objectives) > 0)
-                            <section class="mt-8" aria-labelledby="module-objectives-title">
-                                <h3 id="module-objectives-title" class="text-base font-semibold text-slate-950 dark:text-white">{{ __('Objectifs d’apprentissage') }}</h3>
-                                <ul class="mt-3 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
-                                    @foreach ($selectedModule->objectives as $objective)
-                                        <li wire:key="learning-objective-{{ $selectedModule->getKey() }}-{{ $loop->index }}" class="flex items-start gap-2.5 text-sm leading-6 text-slate-700 dark:text-zinc-300"><flux:icon.check class="mt-1 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" /><span>{{ $objective }}</span></li>
-                                    @endforeach
-                                </ul>
-                            </section>
-                        @endif
+                            <section id="lesson-panel-overview" role="tabpanel" aria-labelledby="lesson-tab-overview" x-cloak x-show="activeTab === 'overview'" x-transition.opacity.duration.150ms class="p-5 sm:p-7">
+                                @if (is_array($selectedModule->objectives) && count($selectedModule->objectives) > 0)
+                                    <section aria-labelledby="module-objectives-title">
+                                        <h3 id="module-objectives-title" class="text-sm font-bold text-[#0b1f1a] dark:text-white">{{ __('Objectifs d’apprentissage') }}</h3>
+                                        <ul class="mt-3 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
+                                            @foreach ($selectedModule->objectives as $objective)
+                                                <li wire:key="learning-objective-{{ $selectedModule->getKey() }}-{{ $loop->index }}" class="flex items-start gap-2.5 text-xs leading-6 text-[#345448] dark:text-[#b8cdc4]"><flux:icon.check-circle class="mt-1 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" /><span>{{ $objective }}</span></li>
+                                            @endforeach
+                                        </ul>
+                                    </section>
+                                @endif
 
-                        @if ($selectedModule->skills->isNotEmpty())
-                            <section class="mt-8" aria-labelledby="module-skills-title">
-                                <h3 id="module-skills-title" class="text-base font-semibold text-slate-950 dark:text-white">{{ __('Compétences travaillées') }}</h3>
-                                <ul class="mt-3 flex flex-wrap gap-2">
-                                    @foreach ($selectedModule->skills as $skill)
-                                        <li wire:key="learning-skill-{{ $selectedModule->getKey() }}-{{ $skill->getKey() }}" class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">{{ $skill->localized('name') }}</li>
-                                    @endforeach
-                                </ul>
-                            </section>
-                        @endif
+                                @if ($selectedModule->skills->isNotEmpty())
+                                    <section class="mt-7" aria-labelledby="module-skills-title">
+                                        <h3 id="module-skills-title" class="text-sm font-bold text-[#0b1f1a] dark:text-white">{{ __('Compétences travaillées') }}</h3>
+                                        <ul class="mt-3 flex flex-wrap gap-1.5">
+                                            @foreach ($selectedModule->skills as $skill)
+                                                <li wire:key="learning-skill-{{ $selectedModule->getKey() }}-{{ $skill->getKey() }}" class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2.5 py-1 text-xs font-medium text-[#173d31] dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#d5e7df]">{{ $skill->localized('name') }}</li>
+                                            @endforeach
+                                        </ul>
+                                    </section>
+                                @endif
 
-                        @if ($selectedModule->projects->isNotEmpty())
-                            <section class="mt-9" aria-labelledby="module-project-title">
-                                <div class="flex flex-wrap items-end justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300">{{ __('Mise en pratique') }}</p><h3 id="module-project-title" class="mt-1 text-base font-semibold text-slate-950 dark:text-white">{{ __('Projets de ce module') }}</h3></div><span class="text-xs text-slate-500 dark:text-zinc-400">{{ $selectedModule->projects->count() }} atelier{{ $selectedModule->projects->count() > 1 ? 's' : '' }}</span></div>
-                                <div class="mt-4 divide-y divide-slate-200 border-y border-slate-200 dark:divide-zinc-800 dark:border-zinc-800">
-                                    @foreach ($selectedModule->projects as $project)
-                                        <article wire:key="learning-project-{{ $project->getKey() }}" class="py-5" x-data="{ openSubmission: false }">
-                                            <div class="flex flex-wrap items-start justify-between gap-3"><h4 class="font-semibold text-slate-950 dark:text-white">{{ $project->localized('title') }}</h4><div class="flex flex-wrap gap-1.5">@if ($project->deadline_days)<span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-zinc-800 dark:text-zinc-300">{{ $project->deadline_days }} j</span>@endif @if ($project->points)<span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-zinc-800 dark:text-zinc-300">{{ $project->points }} pts</span>@endif @if ($project->is_mandatory)<span class="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">{{ __('Obligatoire') }}</span>@endif</div></div>
-                                            @if (filled($project->localized('description')))<p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600 dark:text-zinc-400">{{ $project->localized('description') }}</p>@endif
-                                            <a href="{{ route('formations.projects.show', ['formation' => $formation->slug, 'project' => $project->slug]) }}" wire:navigate class="mt-3 inline-flex min-h-9 items-center gap-2 rounded-lg text-sm font-semibold text-emerald-800 hover:text-emerald-700 dark:text-emerald-300 dark:hover:text-emerald-200">{{ __('Consulter l’énoncé complet') }} <flux:icon.arrow-right class="size-4" /></a>
-                                            <button type="button" x-on:click="openSubmission = ! openSubmission" x-bind:aria-expanded="openSubmission.toString()" class="mt-3 inline-flex min-h-9 items-center gap-2 rounded-lg text-sm font-semibold text-emerald-800 hover:text-emerald-700 dark:text-emerald-300 dark:hover:text-emerald-200">
-                                                <flux:icon.arrow-up-tray class="size-4" /> <span x-text="openSubmission ? 'Fermer la remise' : 'Remettre mon projet'">{{ __('Remettre mon projet') }}</span>
-                                            </button>
-                                            <div x-cloak x-show="openSubmission" class="mt-3 border-t border-slate-200 pt-1 dark:border-zinc-800">
-                                                <livewire:formations.submit-module-project :project="$project" :key="'learning-project-submission-'.$project->getKey()" />
-                                            </div>
-                                        </article>
-                                    @endforeach
-                                </div>
-                            </section>
-                        @endif
-
+                                @if ($selectedModule->projects->isNotEmpty())
+                                    <div class="mt-7 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-emerald-600/25 bg-emerald-500/[0.06] p-4">
+                                        <div>
+                                            <p class="text-xs font-bold text-[#0b1f1a] dark:text-white">{{ __('Ateliers pratiques à remettre') }}</p>
+                                            <p class="mt-0.5 text-xs text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Ce module comporte :count projet(s) à soumettre au formateur.', ['count' => $selectedModule->projects->count()]) }}</p>
+                                        </div>
+                                        <button type="button" @click="activeTab = 'projects'"
+                                            class="inline-flex h-9 items-center gap-1.5 rounded-xs bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#05120d]">
+                                            <flux:icon.arrow-up-tray class="size-3.5" />
+                                            {{ __('Ouvrir la remise de projet') }}
+                                        </button>
+                                    </div>
+                                @endif
                             </section>
 
-                            <section id="lesson-panel-summary" role="tabpanel" aria-labelledby="lesson-tab-summary" x-cloak x-show="activeTab === 'summary'" x-transition.opacity.duration.150ms class="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-8 lg:px-10">
+                            @if ($selectedModule->projects->isNotEmpty())
+                                <section id="lesson-panel-projects" role="tabpanel" aria-labelledby="lesson-tab-projects" x-cloak x-show="activeTab === 'projects'" x-transition.opacity.duration.150ms class="p-5 sm:p-7">
+                                    <div class="flex flex-wrap items-end justify-between gap-3 border-b border-emerald-950/[0.08] pb-4 dark:border-white/[0.08]">
+                                        <div>
+                                            <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-400">{{ __('Mise en pratique') }}</p>
+                                            <h3 id="module-project-title" class="mt-1 text-base font-bold text-[#0b1f1a] dark:text-white">{{ __('Projets de ce module') }}</h3>
+                                        </div>
+                                        <span class="font-mono text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ $selectedModule->projects->count() }} atelier{{ $selectedModule->projects->count() > 1 ? 's' : '' }}</span>
+                                    </div>
+                                    <div class="divide-y divide-emerald-950/[0.08] dark:divide-white/[0.08]">
+                                        @foreach ($selectedModule->projects as $project)
+                                            <article wire:key="learning-project-{{ $project->getKey() }}" class="py-5" x-data="{ openSubmission: {{ $loop->first ? 'true' : 'false' }} }">
+                                                <div class="flex flex-wrap items-start justify-between gap-3">
+                                                    <div>
+                                                        <h4 class="text-sm font-bold text-[#0b1f1a] dark:text-white">{{ $project->localized('title') }}</h4>
+                                                        @if (filled($project->localized('description')))
+                                                            <p class="mt-1.5 max-w-3xl text-xs leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">{{ $project->localized('description') }}</p>
+                                                        @endif
+                                                    </div>
+                                                    <div class="flex flex-wrap gap-1.5">
+                                                        @if ($project->deadline_days)<span class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2 py-0.5 font-mono text-[11px] font-medium text-[#4f6d63] dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]">{{ $project->deadline_days }} j</span>@endif
+                                                        @if ($project->points)<span class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2 py-0.5 font-mono text-[11px] font-medium text-[#4f6d63] dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]">{{ $project->points }} pts</span>@endif
+                                                        @if ($project->is_mandatory)<span class="rounded-xs border border-emerald-600/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">{{ __('Obligatoire') }}</span>@endif
+                                                    </div>
+                                                </div>
+                                                <div class="mt-3 flex flex-wrap items-center gap-3">
+                                                    <a href="{{ route('formations.projects.show', ['formation' => $formation->slug, 'project' => $project->slug]) }}" wire:navigate
+                                                        class="inline-flex h-8 items-center gap-1.5 rounded-xs border border-emerald-950/[0.1] bg-[#f8fbf9] px-3 text-xs font-semibold text-[#173d31] hover:border-emerald-600/35 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#d5e7df]">
+                                                        {{ __('Page complète de l’exercice') }} <flux:icon.arrow-up-right class="size-3.5" />
+                                                    </a>
+                                                    <button type="button" x-on:click="openSubmission = ! openSubmission" x-bind:aria-expanded="openSubmission.toString()"
+                                                        class="inline-flex h-8 items-center gap-1.5 rounded-xs bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#05120d]">
+                                                        <flux:icon.arrow-up-tray class="size-3.5" />
+                                                        <span x-text="openSubmission ? '{{ __('Masquer la remise') }}' : '{{ __('Remettre mon projet') }}'"></span>
+                                                    </button>
+                                                </div>
+                                                <div x-cloak x-show="openSubmission" class="mt-3">
+                                                    <livewire:formations.submit-module-project :project="$project" :key="'learning-project-submission-'.$project->getKey()" />
+                                                </div>
+                                            </article>
+                                        @endforeach
+                                    </div>
+                                </section>
+                            @endif
+
+                            <section id="lesson-panel-summary" role="tabpanel" aria-labelledby="lesson-tab-summary" x-cloak x-show="activeTab === 'summary'" x-transition.opacity.duration.150ms class="p-5 sm:p-7">
                                 <div class="flex items-center gap-3">
-                                    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"><flux:icon.book-open-text class="size-5" /></span>
+                                    <span class="grid size-10 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"><flux:icon.book-open-text class="size-5" /></span>
                                     <div>
-                                        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300">{{ __('Module :number sur :total', ['number' => str_pad((string) $moduleNumber, 2, '0', STR_PAD_LEFT), 'total' => $moduleCount]) }}</p>
-                                        <h3 id="module-lesson-content-title" class="mt-1 text-lg font-semibold text-slate-950 dark:text-white">{{ __('Contenu du cours') }}</h3>
+                                        <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-400">{{ __('Module :number sur :total', ['number' => str_pad((string) $moduleNumber, 2, '0', STR_PAD_LEFT), 'total' => $moduleCount]) }}</p>
+                                        <h3 id="module-lesson-content-title" class="mt-0.5 text-base font-bold text-[#0b1f1a] dark:text-white">{{ __('Contenu du cours') }}</h3>
                                     </div>
                                 </div>
 
@@ -695,110 +785,148 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                                 </div>
                             </section>
 
-                            <section id="lesson-panel-notes" role="tabpanel" aria-labelledby="lesson-tab-notes" x-cloak x-show="activeTab === 'notes'" x-transition.opacity.duration.150ms class="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-8 lg:px-10">
-                                <div class="mx-auto max-w-3xl border-y border-slate-200/60 py-5 dark:border-zinc-800/60 sm:py-6">
+                            <section id="lesson-panel-notes" role="tabpanel" aria-labelledby="lesson-tab-notes" x-cloak x-show="activeTab === 'notes'" x-transition.opacity.duration.150ms class="p-5 sm:p-7">
+                                <div class="mx-auto max-w-3xl">
                                     <div class="flex items-start gap-3">
-                                        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"><flux:icon.pencil-square class="size-5" /></span>
-                                        <div><h3 class="font-semibold text-slate-950 dark:text-white">{{ __('Mes notes sur cette leçon') }}</h3><p class="mt-1 text-sm leading-6 text-slate-600 dark:text-zinc-400">{{ __('Vos notes sont enregistrées pour ce module et vous les retrouverez à votre prochaine visite.') }}</p></div>
+                                        <span class="grid size-9 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"><flux:icon.pencil-square class="size-4" /></span>
+                                        <div><h3 class="text-sm font-bold text-[#0b1f1a] dark:text-white">{{ __('Mes notes sur cette leçon') }}</h3><p class="mt-1 text-xs leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Vos notes sont enregistrées pour ce module et vous les retrouverez à votre prochaine visite.') }}</p></div>
                                     </div>
                                     @if (auth()->check())
-                                        <form wire:submit="saveLessonNote" class="mt-5">
-                                            <label for="lesson-note-{{ $selectedModule->getKey() }}" class="mb-2 block text-sm font-medium text-slate-800 dark:text-zinc-200">{{ __('Notes personnelles') }}</label>
-                                            <textarea id="lesson-note-{{ $selectedModule->getKey() }}" wire:model="lessonNote" rows="7" maxlength="10000" placeholder="{{ __('Notez ici les notions à retenir, vos questions ou vos exemples…') }}" class="block w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-600/10 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500"></textarea>
-                                            @error('lessonNote')<p class="mt-2 text-sm text-rose-700 dark:text-rose-300">{{ $message }}</p>@enderror
+                                        <form wire:submit="saveLessonNote" class="mt-4">
+                                            <flux:textarea id="lesson-note-{{ $selectedModule->getKey() }}" wire:model="lessonNote" rows="7" maxlength="10000"
+                                                label="{{ __('Notes personnelles') }}"
+                                                placeholder="{{ __('Notez ici les notions à retenir, vos questions ou vos exemples…') }}" />
+                                            <flux:error name="lessonNote" />
                                             <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
-                                                <p class="text-xs text-slate-500 dark:text-zinc-400">{{ __('10 000 caractères maximum.') }} @if ($lessonNoteSaved)<span class="ml-1 inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-300"><flux:icon.check-circle class="size-4" />{{ __('Enregistré') }}</span>@endif</p>
-                                                <button type="submit" wire:loading.attr="disabled" wire:target="saveLessonNote" class="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60 dark:bg-emerald-400 dark:text-emerald-950 dark:hover:bg-emerald-300"><flux:icon.arrow-down-tray wire:loading.remove wire:target="saveLessonNote" class="size-4" /><flux:icon.arrow-path wire:loading wire:target="saveLessonNote" class="size-4 animate-spin" />{{ __('Enregistrer mes notes') }}</button>
+                                                <p class="text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ __('10 000 caractères maximum.') }} @if ($lessonNoteSaved)<span class="ml-1 inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-300"><flux:icon.check-circle class="size-4" />{{ __('Enregistré') }}</span>@endif</p>
+                                                <flux:button variant="primary" type="submit" wire:loading.attr="disabled" wire:target="saveLessonNote" class="rounded-xs">
+                                                    <span wire:loading.remove wire:target="saveLessonNote">{{ __('Enregistrer mes notes') }}</span>
+                                                    <span wire:loading wire:target="saveLessonNote">{{ __('Enregistrement…') }}</span>
+                                                </flux:button>
                                             </div>
                                         </form>
                                     @else
-                                        <a href="{{ route('login') }}" wire:navigate class="mt-5 inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-400 dark:text-emerald-950">{{ __('Connectez-vous pour enregistrer vos notes') }} <flux:icon.arrow-right class="size-4" /></a>
+                                        <a href="{{ route('login') }}" wire:navigate class="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xs bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#05120d]">{{ __('Connectez-vous pour enregistrer vos notes') }} <flux:icon.arrow-right class="size-3.5" /></a>
                                     @endif
                                 </div>
                             </section>
 
-                            <section id="lesson-panel-resources" role="tabpanel" aria-labelledby="lesson-tab-resources" x-cloak x-show="activeTab === 'resources'" x-transition.opacity.duration.150ms class="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-8 lg:px-10">
+                            <section id="lesson-panel-resources" role="tabpanel" aria-labelledby="lesson-tab-resources" x-cloak x-show="activeTab === 'resources'" x-transition.opacity.duration.150ms class="p-5 sm:p-7">
                                 <div class="mx-auto max-w-3xl">
-                                    <h3 class="font-semibold text-slate-950 dark:text-white">{{ __('Ressources de la formation') }}</h3>
+                                    <h3 class="text-sm font-bold text-[#0b1f1a] dark:text-white">{{ __('Ressources de la formation') }}</h3>
                                     @if ($formationVideos->isNotEmpty())
-                                        <ul class="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+                                        <ul class="mt-4 divide-y divide-emerald-950/[0.08] rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] dark:divide-white/[0.08] dark:border-white/[0.08] dark:bg-[#08120e]">
                                             @foreach ($formationVideos as $formationVideo)
-                                                <li wire:key="formation-learning-resource-{{ $formationVideo->getKey() }}" class="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
-                                                    <span class="flex min-w-0 items-center gap-3"><span class="grid size-10 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"><flux:icon.video-camera class="size-5" /></span><span class="min-w-0"><span class="block truncate text-sm font-semibold text-slate-900 dark:text-white">{{ $formationVideo->name ?: __('Vidéo de la formation') }}</span><span class="mt-0.5 block text-xs text-slate-500 dark:text-zinc-400">{{ __('Ressource vidéo') }}</span></span></span>
-                                                    <a href="{{ route('formations.media', [$formation->slug, $formationVideo->getKey()]) }}" target="_blank" rel="noopener" class="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:border-emerald-400 hover:text-emerald-800 dark:border-zinc-700 dark:text-zinc-200 dark:hover:text-emerald-300">{{ __('Ouvrir') }} <flux:icon.arrow-top-right-on-square class="size-4" /></a>
+                                                <li wire:key="formation-learning-resource-{{ $formationVideo->getKey() }}" class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+                                                    <span class="flex min-w-0 items-center gap-3"><span class="grid size-9 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"><flux:icon.video-camera class="size-4" /></span><span class="min-w-0"><span class="block truncate text-xs font-semibold text-[#0b1f1a] dark:text-white">{{ $formationVideo->name ?: __('Vidéo de la formation') }}</span><span class="mt-0.5 block text-[11px] text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Ressource vidéo') }}</span></span></span>
+                                                    <a href="{{ route('formations.media', [$formation->slug, $formationVideo->getKey()]) }}" target="_blank" rel="noopener" class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xs border border-emerald-950/[0.1] bg-white px-3 text-xs font-semibold text-[#173d31] hover:border-emerald-600/35 dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-[#d5e7df]">{{ __('Ouvrir') }} <flux:icon.arrow-top-right-on-square class="size-3.5" /></a>
                                                 </li>
                                             @endforeach
                                         </ul>
                                     @else
-                                        <p class="mt-3 rounded-xl border border-dashed border-slate-300 p-5 text-sm text-slate-600 dark:border-zinc-700 dark:text-zinc-400">{{ __('Aucune ressource supplémentaire n’est disponible pour le moment.') }}</p>
+                                        <p class="mt-3 rounded-xs border border-dashed border-emerald-950/[0.15] p-5 text-xs text-[#4f6d63] dark:border-white/[0.15] dark:text-[#9cb2a9]">{{ __('Aucune ressource supplémentaire n’est disponible pour le moment.') }}</p>
                                     @endif
                                 </div>
                             </section>
 
-                            <section id="lesson-panel-discussion" role="tabpanel" aria-labelledby="lesson-tab-discussion" x-cloak x-show="activeTab === 'discussion'" x-transition.opacity.duration.150ms class="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-8 lg:px-10">
-                                <div class="mx-auto max-w-3xl border-y border-slate-200/60 py-5 dark:border-zinc-800/60 sm:py-6">
-                                    <span class="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"><flux:icon.chat-bubble-left-right class="size-5" /></span>
-                                    <h3 class="mt-4 font-semibold text-slate-950 dark:text-white">{{ __('Échangez avec le formateur et les apprenants') }}</h3>
-                                    <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-zinc-400">{{ __('Posez une question sur cette leçon et retrouvez les réponses dans l’espace Questions-réponses.') }}</p>
-                                    <a href="{{ route('questions.index', ['module' => $selectedModule->getKey()]) }}" wire:navigate class="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-emerald-700/20 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-300/20 dark:bg-emerald-400/10 dark:text-emerald-200 dark:hover:bg-emerald-400/15">{{ __('Ouvrir la discussion de ce module') }} <flux:icon.arrow-right class="size-4" /></a>
+                            <section id="lesson-panel-discussion" role="tabpanel" aria-labelledby="lesson-tab-discussion" x-cloak x-show="activeTab === 'discussion'" x-transition.opacity.duration.150ms class="p-5 sm:p-7">
+                                <div class="mx-auto max-w-3xl">
+                                    <span class="grid size-9 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"><flux:icon.chat-bubble-left-right class="size-4" /></span>
+                                    <h3 class="mt-3 text-sm font-bold text-[#0b1f1a] dark:text-white">{{ __('Échangez avec le formateur et les apprenants') }}</h3>
+                                    <p class="mt-1 text-xs leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Posez une question sur cette leçon et retrouvez les réponses dans l’espace Questions-réponses.') }}</p>
+                                    <a href="{{ route('questions.index', ['module' => $selectedModule->getKey()]) }}" wire:navigate class="mt-3.5 inline-flex h-9 items-center gap-1.5 rounded-xs border border-emerald-600/25 bg-emerald-500/10 px-3.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-500/15 dark:text-emerald-300">{{ __('Ouvrir la discussion de ce module') }} <flux:icon.arrow-right class="size-3.5" /></a>
                                 </div>
                             </section>
                         </div>
 
-                        <section class="mt-9 border-t border-slate-200 pt-7 dark:border-zinc-800" aria-labelledby="module-assessment-title">
-                            <div class="flex items-start gap-3"><span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"><flux:icon.clipboard-document-check class="size-5" /></span><div><p class="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300">{{ __('Étape de validation') }}</p><h3 id="module-assessment-title" class="mt-1 text-base font-semibold text-slate-950 dark:text-white">{{ __('Évaluation du module') }}</h3><p class="mt-1 max-w-2xl text-sm leading-6 text-slate-600 dark:text-zinc-400">{{ __('Répondez aux questions sur cette leçon. La progression est mise à jour après la réussite de l’évaluation et l’approbation des projets obligatoires.') }}</p></div></div>
-                            <div class="mt-4 divide-y divide-slate-200 border-y border-slate-200 dark:divide-zinc-800 dark:border-zinc-800">
+                        <section class="mt-5 rounded-sm border border-emerald-950/[0.08] bg-white p-5 sm:p-6 dark:border-white/[0.08] dark:bg-[#0c1815]" aria-labelledby="module-assessment-title">
+                            <div class="flex items-start gap-3">
+                                <span class="flex size-9 shrink-0 items-center justify-center rounded-xs border border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"><flux:icon.clipboard-document-check class="size-4" /></span>
+                                <div>
+                                    <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-400">{{ __('Étape de validation') }}</p>
+                                    <h3 id="module-assessment-title" class="mt-0.5 text-base font-bold text-[#0b1f1a] dark:text-white">{{ __('Évaluation du module') }}</h3>
+                                    <p class="mt-1 max-w-2xl text-xs leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Répondez aux questions sur cette leçon. La progression est mise à jour après la réussite de l’évaluation et l’approbation des projets obligatoires.') }}</p>
+                                </div>
+                            </div>
+                            <div class="mt-4 divide-y divide-emerald-950/[0.08] border-t border-emerald-950/[0.08] dark:divide-white/[0.08] dark:border-white/[0.08]">
                                 <?php if ($selectedAssessmentRows->isNotEmpty()): ?>
                                     <?php foreach ($selectedAssessmentRows as $assessmentRow): ?>
                                     @php
                                         $assessment = $assessmentRow['assessment'];
                                         $attempt = $assessmentRow['attempt'];
+                                        $availabilityState = $assessment->availabilityState();
                                         $assessmentStatus = match (true) {
-                                            $attempt?->status === 'completed' => ['Correction en cours', 'text-amber-800 dark:text-amber-200'],
-                                            $attempt?->status === 'graded' && $attempt->passed => ['Réussie', 'text-emerald-800 dark:text-emerald-200'],
-                                            $attempt?->status === 'graded' => ['À retenter', 'text-rose-800 dark:text-rose-200'],
-                                            $attempt?->status === 'started' => ['En cours', 'text-sky-800 dark:text-sky-200'],
-                                            default => ['À commencer', 'text-slate-500 dark:text-zinc-400'],
+                                            $attempt?->status === 'graded' && $attempt->passed => ['Réussie', 'text-emerald-700 dark:text-emerald-300'],
+                                            $attempt?->status === 'graded' => ['À retenter', 'text-rose-700 dark:text-rose-300'],
+                                            $attempt?->status === 'completed' => ['Correction en cours', 'text-amber-700 dark:text-amber-300'],
+                                            $availabilityState === 'upcoming' => ['Ouverture programmée', 'text-sky-700 dark:text-sky-300'],
+                                            $availabilityState === 'closed' => ['Évaluation clôturée', 'text-[#5c7d71] dark:text-[#8ea99e]'],
+                                            $availabilityState === 'unscheduled' => ['Dates à définir', 'text-amber-700 dark:text-amber-300'],
+                                            $attempt?->status === 'started' => ['En cours', 'text-sky-700 dark:text-sky-300'],
+                                            default => ['À commencer', 'text-[#5c7d71] dark:text-[#8ea99e]'],
                                         };
-                                        $assessmentAction = $attempt?->status === 'graded' && ! $attempt->passed ? 'Recommencer' : ($attempt?->status === 'graded' ? 'Voir le résultat' : 'Commencer');
+                                        $assessmentAction = match (true) {
+                                            $attempt?->status === 'started' => __('Reprendre'),
+                                            $attempt?->status === 'completed' => __('Voir la correction'),
+                                            $attempt?->status === 'graded' && ! $attempt->passed => __('Recommencer'),
+                                            $attempt?->status === 'graded' => __('Voir le résultat'),
+                                            default => __('Commencer'),
+                                        };
+                                        $canResumeExpiredAttempt = $attempt?->status === 'started' && $availabilityState === 'closed';
+                                        $canViewAssessmentResult = in_array($attempt?->status, ['completed', 'graded'], true);
                                     @endphp
                                     <article wire:key="learning-assessment-{{ $assessment->getKey() }}" class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
                                         <div class="min-w-0">
-                                            <h4 class="text-sm font-semibold text-slate-950 dark:text-white">{{ $assessment->localized('title') }}</h4>
-                                            <p class="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+                                            <h4 class="text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ $assessment->localized('title') }}</h4>
+                                            <p class="mt-0.5 text-xs text-[#5c7d71] dark:text-[#8ea99e]">
                                                 {{ ucfirst($assessment->type) }} · seuil de réussite {{ number_format((float) $assessment->passing_score, 0) }}%
                                                 <?php if ($assessment->duration_minutes): ?> · {{ $assessment->duration_minutes }} min<?php endif; ?>
                                             </p>
+                                            @if ($assessment->opens_at && $availabilityState === 'upcoming')
+                                                <p class="mt-1 text-xs font-medium text-sky-700 dark:text-sky-300">{{ __('Ouverture le :date', ['date' => $assessment->opens_at->translatedFormat('d M Y à H:i')]) }}</p>
+                                            @elseif ($assessment->closes_at && $availabilityState === 'available')
+                                                <p class="mt-1 text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Accessible jusqu’au :date', ['date' => $assessment->closes_at->translatedFormat('d M Y à H:i')]) }}</p>
+                                            @elseif ($availabilityState === 'closed')
+                                                <p class="mt-1 text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ __('La période de passation est terminée.') }}</p>
+                                            @elseif ($availabilityState === 'unscheduled')
+                                                <p class="mt-1 text-xs text-amber-700 dark:text-amber-300">{{ __('Les dates de cette évaluation en présentiel seront communiquées par le formateur.') }}</p>
+                                            @elseif ($assessment->requiresRegisteredParticipants() && ! $assessment->hasActiveParticipant(auth()->user()))
+                                                <p class="mt-1 text-xs text-amber-700 dark:text-amber-300">{{ __('Réservée aux inscriptions confirmées de cette formation.') }}</p>
+                                            @endif
                                             <?php if ($attempt?->score !== null): ?>
-                                                <p class="mt-1 text-xs font-medium {{ $assessmentStatus[1] }}">{{ $assessmentStatus[0] }} · score {{ number_format((float) $attempt->score, 0) }}%</p>
+                                                <p class="mt-1 text-xs font-semibold {{ $assessmentStatus[1] }}">{{ $assessmentStatus[0] }} · score {{ number_format((float) $attempt->score, 0) }}%</p>
                                             <?php endif; ?>
                                         </div>
-                                        <?php if ($this->canAttemptAssessment($assessment)): ?>
-                                            <a href="{{ route('assessments.take', $assessment) }}" wire:navigate class="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-slate-950 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-white dark:text-slate-950 dark:hover:bg-emerald-200">{{ $assessmentAction }} <flux:icon.arrow-right class="size-4" /></a>
+                                        <?php if ($this->canAttemptAssessment($assessment) || $canViewAssessmentResult || $canResumeExpiredAttempt): ?>
+                                            <a href="{{ route('assessments.take', $assessment) }}" wire:navigate class="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xs bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#05120d]">{{ $assessmentAction }} <flux:icon.arrow-right class="size-3.5" /></a>
                                         <?php elseif (! auth()->check()): ?>
-                                            <a href="{{ route('login') }}" class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-semibold text-slate-700 dark:border-zinc-700 dark:text-zinc-200">{{ __('Se connecter') }}</a>
+                                            <a href="{{ route('login') }}" class="inline-flex h-9 shrink-0 items-center justify-center rounded-xs border border-emerald-950/[0.12] px-3.5 text-xs font-semibold text-[#173d31] dark:border-white/[0.12] dark:text-[#d5e7df]">{{ __('Se connecter') }}</a>
                                         <?php else: ?>
-                                            <span class="text-xs font-medium text-slate-500 dark:text-zinc-400">{{ __('Accès apprenant requis') }}</span>
+                                            <span class="text-xs font-medium text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Accès apprenant requis') }}</span>
                                         <?php endif; ?>
                                     </article>
                                     <?php endforeach; ?>
                                 <?php else: ?>
-                                    <p class="py-4 text-sm text-slate-600 dark:text-zinc-400">{{ __('L’évaluation de ce module n’est pas encore publiée.') }}</p>
+                                    <p class="py-4 text-xs text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('L’évaluation de ce module n’est pas encore publiée.') }}</p>
                                 <?php endif; ?>
                             </div>
                         </section>
 
                         @if ($nextModule && ! $this->isModuleLocked($nextModule))
-                            <div class="mt-7 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-100 px-4 py-4 dark:bg-zinc-900"><div class="min-w-0"><p class="text-xs font-medium text-slate-500 dark:text-zinc-400">{{ __('Étape suivante') }}</p><p class="mt-1 truncate text-sm font-semibold text-slate-900 dark:text-white">{{ $nextModule->localized('title') }}</p></div><button type="button" wire:click="selectModule('{{ $nextModule->getKey() }}')" class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 ring-1 ring-slate-200 hover:ring-emerald-300 dark:bg-zinc-800 dark:text-white dark:ring-zinc-700"><flux:icon.arrow-right class="size-4" /> {{ __('Continuer') }}</button></div>
+                            <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-emerald-950/[0.08] bg-white px-5 py-4 dark:border-white/[0.08] dark:bg-[#0c1815]">
+                                <div class="min-w-0">
+                                    <p class="text-[11px] font-semibold uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Étape suivante') }}</p>
+                                    <p class="mt-0.5 truncate text-sm font-bold text-[#0b1f1a] dark:text-white">{{ $nextModule->localized('title') }}</p>
+                                </div>
+                                <button type="button" wire:click="selectModule('{{ $nextModule->getKey() }}')" class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xs border border-emerald-950/[0.1] bg-[#f8fbf9] px-3.5 text-xs font-semibold text-[#173d31] hover:border-emerald-600/35 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#d5e7df]"><flux:icon.arrow-right class="size-3.5 text-emerald-600 dark:text-emerald-400" /> {{ __('Continuer') }}</button>
+                            </div>
                         @endif
                     @endif
                 </div>
             @endif
             @if (! $selectedModule)
-                <div class="mx-auto max-w-2xl py-16 text-center"><span class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"><flux:icon.academic-cap class="size-6" /></span><h2 class="mt-4 text-xl font-semibold text-slate-950 dark:text-white">{{ __('Le programme est en préparation') }}</h2><p class="mt-2 text-sm leading-6 text-slate-600 dark:text-zinc-400">{{ __('Aucun module actif n’est encore disponible pour cette formation.') }}</p></div>
+                <div class="mx-auto max-w-2xl rounded-sm border border-emerald-950/[0.08] bg-white py-14 px-6 text-center dark:border-white/[0.08] dark:bg-[#0c1815]"><span class="mx-auto flex size-11 items-center justify-center rounded-xs border border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"><flux:icon.academic-cap class="size-5" /></span><h2 class="mt-4 text-lg font-bold text-[#0b1f1a] dark:text-white">{{ __('Le programme est en préparation') }}</h2><p class="mt-1.5 text-xs leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Aucun module actif n’est encore disponible pour cette formation.') }}</p></div>
             @endif
         </section>
-
-
     </main>
 </div>

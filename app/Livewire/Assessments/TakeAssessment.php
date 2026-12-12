@@ -70,12 +70,20 @@ class TakeAssessment extends Component
             $attemptQuery->where('competition_announcement_id', $this->competitionId);
             $this->attempt = $attemptQuery->latest('started_at')->firstOrFail();
         } else {
-            $this->attempt = $attemptQuery->whereNull('competition_announcement_id')->latest('started_at')->first() ?? UserAssessmentAttempt::create([
-                'user_id' => auth()->id(),
-                'assessment_id' => $assessment->id,
-                'status' => 'started',
-                'started_at' => now(),
-            ]);
+            $existingAttempt = $attemptQuery->whereNull('competition_announcement_id')->latest('started_at')->first();
+
+            if ($existingAttempt instanceof UserAssessmentAttempt) {
+                $this->attempt = $existingAttempt;
+            } else {
+                abort_unless($this->assessment->isAvailableFor(auth()->user()), 403, __('Cette évaluation est réservée aux apprenants inscrits et n’est pas ouverte.'));
+
+                $this->attempt = UserAssessmentAttempt::create([
+                    'user_id' => auth()->id(),
+                    'assessment_id' => $assessment->id,
+                    'status' => 'started',
+                    'started_at' => now(),
+                ]);
+            }
         }
 
         $this->loadAssessmentRelations();
@@ -86,6 +94,8 @@ class TakeAssessment extends Component
 
             return;
         }
+
+        abort_unless($this->assessment->availabilityState() !== 'upcoming', 403, __('Cette évaluation n’est pas encore ouverte.'));
 
         $this->attempt->loadMissing(['answers', 'codeSubmissions']);
         $savedAnswers = $this->attempt->answers->keyBy('assessment_question_id');
@@ -105,9 +115,11 @@ class TakeAssessment extends Component
 
         $durationMinutes = $this->durationMinutes();
 
-        if ($durationMinutes !== null
+        $durationExpired = $durationMinutes !== null
             && $this->attempt->started_at !== null
-            && now()->greaterThanOrEqualTo($this->attempt->started_at->copy()->addMinutes($durationMinutes))) {
+            && now()->greaterThanOrEqualTo($this->attempt->started_at->copy()->addMinutes($durationMinutes));
+
+        if ($durationExpired || $this->assessment->availabilityState() === 'closed') {
             $this->submit();
         }
     }
@@ -138,9 +150,10 @@ class TakeAssessment extends Component
         }
 
         $durationMinutes = $this->durationMinutes();
-        $timeExpired = $durationMinutes !== null
+        $durationExpired = $durationMinutes !== null
             && $this->attempt->started_at !== null
             && now()->greaterThanOrEqualTo($this->attempt->started_at->copy()->addMinutes($durationMinutes));
+        $timeExpired = $durationExpired || $this->assessment->availabilityState() === 'closed';
 
         if (! $this->validateAnswers($timeExpired)) {
             return;
@@ -474,6 +487,12 @@ class TakeAssessment extends Component
             return;
         }
 
+        if ($this->isAttemptPastDeadline()) {
+            $this->submit();
+
+            return;
+        }
+
         if (blank($value)) {
             $this->attempt->answers()->where('assessment_question_id', $question->getKey())->delete();
 
@@ -553,6 +572,12 @@ class TakeAssessment extends Component
         }
 
         if ($this->attempt->status !== 'started') {
+            return;
+        }
+
+        if ($this->isAttemptPastDeadline()) {
+            $this->submit();
+
             return;
         }
 
@@ -663,6 +688,8 @@ class TakeAssessment extends Component
             return;
         }
 
+        abort_unless($this->assessment->isAvailableFor(auth()->user()), 403, __('Cette évaluation n’est pas ouverte aux nouvelles tentatives.'));
+
         $this->attempt = UserAssessmentAttempt::create([
             'user_id' => auth()->id(),
             'assessment_id' => $this->assessment->getKey(),
@@ -747,6 +774,10 @@ class TakeAssessment extends Component
         abort_unless($user->hasVerifiedEmail(), 403);
         abort_unless($formation->canAccessLearningContent($user), 403);
 
+        if ($formation->delivery_mode === 'in_person' && $this->assessment->type !== 'admission') {
+            abort_unless($this->assessment->hasActiveParticipant($user), 403);
+        }
+
     }
 
     private function loadAssessmentRelations(): void
@@ -788,6 +819,19 @@ class TakeAssessment extends Component
         }
 
         return $this->assessment->duration_minutes === null ? null : (int) $this->assessment->duration_minutes;
+    }
+
+    private function isAttemptPastDeadline(): bool
+    {
+        if ($this->assessment->availabilityState() === 'closed') {
+            return true;
+        }
+
+        $durationMinutes = $this->durationMinutes();
+
+        return $durationMinutes !== null
+            && $this->attempt->started_at !== null
+            && now()->greaterThanOrEqualTo($this->attempt->started_at->copy()->addMinutes($durationMinutes));
     }
 
     private function saveCompetitionSubmission(): void
@@ -926,10 +970,20 @@ class TakeAssessment extends Component
         $attemptsRemaining = max(0, $attemptsLimit - $totalUserAttempts);
         $remainingSeconds = null;
 
-        $durationMinutes = $this->durationMinutes();
-        if (! $this->showResults && $durationMinutes && $this->attempt->started_at) {
-            $deadline = $this->attempt->started_at->copy()->addMinutes($durationMinutes);
-            $remainingSeconds = max(0, (int) now()->diffInSeconds($deadline, false));
+        if (! $this->showResults && $this->attempt->started_at) {
+            $durationMinutes = $this->durationMinutes();
+            $deadline = $durationMinutes === null
+                ? null
+                : $this->attempt->started_at->copy()->addMinutes($durationMinutes);
+
+            if ($this->assessment->closes_at !== null
+                && ($deadline === null || $this->assessment->closes_at->lessThan($deadline))) {
+                $deadline = $this->assessment->closes_at->copy();
+            }
+
+            if ($deadline !== null) {
+                $remainingSeconds = max(0, (int) now()->diffInSeconds($deadline, false));
+            }
         }
 
         if ($this->showResults) {

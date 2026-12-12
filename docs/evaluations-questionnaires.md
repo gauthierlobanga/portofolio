@@ -6,6 +6,8 @@ Les évaluations Gaudev utilisent des questions rattachées à une évaluation e
 
 Cette évolution ajoute les choix multiples, les justifications facultatives ou obligatoires et leur restitution dans le détail des résultats. Les questions à réponse rédigée et l’éditeur de code restent disponibles.
 
+Elle ajoute aussi une fenêtre d’ouverture et de clôture aux évaluations. Les dates des évaluations de formations en présentiel sont gérées dans Filament et leur passation a lieu en ligne dans l’espace d’apprentissage.
+
 ## Types de questions
 
 Le champ `assessment_questions.type` prend en charge :
@@ -54,6 +56,44 @@ Le compte à rebours et les rappels partagent la même valeur Alpine `remainingS
 
 Quand l’apprenant quitte l’évaluation avec la navigation Livewire ou ferme/recharge l’onglet, le navigateur envoie une requête de fermeture en arrière-plan. La route `assessments.finish-on-leave` exige une session authentifiée, vérifie que la tentative appartient à l’utilisateur, applique une limite de débit et utilise une transaction avec verrouillage. Elle complète les réponses manquantes, corrige les choix et réponses acceptées, conserve les réponses rédigées pour correction manuelle, et rend le résultat accessible lors du prochain affichage de l’évaluation.
 
+## Fenêtre d’accès et formations en présentiel
+
+Les champs `assessments.opens_at` et `assessments.closes_at` forment une période d’accès. Ils sont modifiables dans Filament, ressource **Évaluations**, onglet **Détails**. La fermeture doit être postérieure à l’ouverture.
+
+Pour une formation en présentiel, les deux dates sont obligatoires dans le formulaire Filament. Les anciennes évaluations en présentiel sans dates sont considérées comme « dates à définir » et restent fermées jusqu’à ce qu’un responsable les programme. Les évaluations des formations en ligne peuvent conserver les deux champs vides, ou choisir une période facultative.
+
+La période s’applique à toute tentative :
+
+- avant `opens_at`, une nouvelle tentative ne peut pas être créée;
+- entre l’ouverture et la clôture, un apprenant admissible peut commencer;
+- pour une évaluation en présentiel, l’apprenant doit aussi avoir une inscription approuvée qui lui donne encore accès à la formation. Un abonnement Premium seul ne remplace pas cette inscription;
+- la route de passation vérifie à nouveau l’inscription, y compris pour une tentative existante; un abonnement Premium seul ne contourne donc pas la liste des participants;
+- à `closes_at`, aucune nouvelle tentative ne démarre. Une tentative déjà commencée est soumise automatiquement avec ses réponses sauvegardées, même si sa durée individuelle n’est pas encore écoulée;
+- si l’évaluation a aussi une durée en minutes, le compte à rebours prend la première échéance atteinte entre cette durée et `closes_at`;
+- les tentatives déjà terminées et leurs résultats restent consultables après la clôture; les nouvelles reprises restent interdites.
+
+Le fil de `/formations/{slug}/apprendre` affiche l’état de l’évaluation : date d’ouverture, date limite, clôture ou dates à définir. Pour une évaluation en présentiel, seules les personnes disposant d’une inscription active la voient dans la liste. L’URL de passation vérifie les mêmes règles côté serveur : masquer un bouton dans l’interface ne suffit pas à obtenir l’accès. Les tentatives en cours affichent « Reprendre », les copies en attente de correction « Voir la correction », et les résultats publiés leur action adaptée.
+
+Les règles sont centralisées dans `Assessment::availabilityState()`, `Assessment::isAvailableFor()` et `Assessment::hasActiveParticipant()`. `TakeAssessment` les applique lors de la création d’une tentative et finalise une tentative en cours à la date de clôture. Les réponses envoyées après la date limite déclenchent cette soumission et ne sont pas enregistrées comme une nouvelle réponse.
+
+### Organisation de l’espace `/apprendre`
+
+Le contenu complet du cours reste dans `resources/views/pages/formations/⚡learn.blade.php`, après l’inscription et le contrôle d’accès. Le programme sert à choisir une leçon; il ne remplace pas le contenu de cette page. L’en-tête affiche la progression et propose un mode focus qui masque le sommaire sur grand écran.
+
+La leçon regroupe ses informations dans des onglets : aperçu et objectifs, cours et résumé, remise de projet, notes personnelles, ressources de la formation et discussion du module. La section d’évaluation reste distincte sous la leçon pour rendre visibles les dates, le statut et l’action suivante sans mélanger le sujet du cours avec l’examen. La liste récupère les évaluations des modules et celles rattachées directement à la formation; elle ne présente une évaluation en présentiel qu’aux membres inscrits qui ont encore accès à la formation.
+
+Dans Filament, ouvrir **Évaluations → modifier → Détails**, sélectionner la formation ou son module et définir l’ouverture ainsi que la clôture. Le formulaire détermine aussi la formation depuis le module sélectionné. Pour les formations en présentiel, ces deux champs sont requis; pour les autres modes, ils restent facultatifs. Une date de clôture doit être postérieure à l’ouverture.
+
+### Déploiement
+
+Après publication du code, exécuter la migration qui ajoute `opens_at` et `closes_at` :
+
+```powershell
+php artisan migrate --no-interaction
+```
+
+Ensuite, ouvrir **Filament → Évaluations**, renseigner une ouverture et une clôture pour chaque évaluation de formation en présentiel, puis vérifier les dates et les inscriptions concernées avant la session. La migration est additive; le retour arrière supprime ces deux champs et donc les dates configurées.
+
 L’envoi déclenché par le navigateur est une requête « best effort » : le navigateur peut être fermé brutalement ou hors connexion avant de l’envoyer. La limite de temps est donc aussi appliquée côté serveur au prochain chargement.
 
 ## Mise à jour de la base
@@ -69,8 +109,11 @@ Les questions existantes obtiennent `false` pour les nouvelles options. Elles re
 ## Fichiers principaux
 
 - `app/Models/AssessmentQuestion.php` : types, attributs configurables et invariants du modèle.
+- `app/Models/Assessment.php` : dates, validation de la fenêtre et admissibilité de l’apprenant.
 - `app/Models/UserAssessmentAnswer.php` : attributs de réponse et de justification.
 - `app/Livewire/Assessments/TakeAssessment.php` : sauvegarde, validation et correction automatique.
+- `app/Filament/Resources/Assessments/Schemas/AssessmentForm.php` : gestion de l’ouverture et de la clôture dans Filament.
+- `resources/views/pages/formations/⚡learn.blade.php` : affichage des évaluations et de leur état dans l’espace apprenant.
 - `app/Actions/Assessments/FinalizeAssessmentAttempt.php` : finalisation transactionnelle d’une tentative interrompue.
 - `app/Http/Controllers/Assessments/FinishAssessmentAttemptController.php` : autorisation de la requête de fermeture.
 - `app/Filament/Resources/Assessments/Schemas/AssessmentForm.php` : configuration des questions dans une évaluation.
@@ -83,3 +126,4 @@ Les questions existantes obtiennent `false` pour les nouvelles options. Elles re
 - Le rappel est rendu uniquement pour une tentative chronométrée.
 - Les seuils de 10 minutes, 5 minutes, 1 minute et 30 secondes sont gérés côté client depuis le temps restant calculé côté serveur.
 - Le même compte à rebours déclenche la soumission lorsque le temps atteint zéro.
+- La compilation des vues passe après l’ajout de l’état des fenêtres programmées dans `/apprendre`.

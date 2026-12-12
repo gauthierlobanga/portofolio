@@ -6,6 +6,9 @@ use App\Filament\Components\LocalizedContentTranslationsSection;
 use App\Models\Assessment;
 use App\Models\AssessmentOption;
 use App\Models\AssessmentQuestion;
+use App\Models\Formation;
+use App\Models\FormationModule;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TextColor;
@@ -39,6 +42,7 @@ class AssessmentForm
                                         Select::make('formation_id')
                                             ->relationship('formation', 'title')
                                             ->required()
+                                            ->live()
                                             ->searchable()
                                             ->preload()
                                             ->columnSpan(1),
@@ -100,6 +104,22 @@ class AssessmentForm
                                             ->label('Durée (min)')
                                             ->minValue(1)
                                             ->suffix('minutes')
+                                            ->columnSpan(1),
+                                        DateTimePicker::make('opens_at')
+                                            ->label('Ouverture de l’évaluation')
+                                            ->native(false)
+                                            ->seconds(false)
+                                            ->live()
+                                            ->required(fn (Get $get): bool => self::requiresScheduledWindow($get))
+                                            ->helperText('Les évaluations des formations en présentiel sont accessibles uniquement dans cette période.')
+                                            ->columnSpan(1),
+                                        DateTimePicker::make('closes_at')
+                                            ->label('Clôture de l’évaluation')
+                                            ->native(false)
+                                            ->seconds(false)
+                                            ->after(fn (Get $get): mixed => $get('opens_at'))
+                                            ->required(fn (Get $get): bool => self::requiresScheduledWindow($get))
+                                            ->helperText('Après cette date, aucune nouvelle tentative ne pourra démarrer.')
                                             ->columnSpan(1),
                                         TextInput::make('attempts_limit')
                                             ->numeric()
@@ -288,5 +308,21 @@ class AssessmentForm
             'heading' => ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
             'table' => ['tableAddColumnBefore', 'tableAddColumnAfter', 'tableDeleteColumn', 'tableAddRowBefore', 'tableAddRowAfter', 'tableDeleteRow', 'tableMergeCells', 'tableSplitCell', 'tableToggleHeaderRow', 'tableToggleHeaderCell', 'tableDelete'],
         ];
+    }
+
+    private static function requiresScheduledWindow(Get $get): bool
+    {
+        $formationId = $get('formation_id');
+        $moduleId = $get('formation_module_id');
+
+        if (blank($formationId) && filled($moduleId)) {
+            $formationId = FormationModule::query()->whereKey($moduleId)->value('formation_id');
+        }
+
+        return filled($formationId)
+            && Formation::query()
+                ->whereKey($formationId)
+                ->where('delivery_mode', 'in_person')
+                ->exists();
     }
 }

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 class Assessment extends Model
@@ -21,6 +22,14 @@ class Assessment extends Model
         });
 
         static::saving(function (Assessment $assessment): void {
+            if ($assessment->opens_at !== null
+                && $assessment->closes_at !== null
+                && $assessment->closes_at->lessThanOrEqualTo($assessment->opens_at)) {
+                throw ValidationException::withMessages([
+                    'closes_at' => 'La fermeture doit être postérieure à l’ouverture de l’évaluation.',
+                ]);
+            }
+
             if ($assessment->formation_module_id) {
                 $module = FormationModule::query()->find($assessment->formation_module_id);
 
@@ -72,10 +81,89 @@ class Assessment extends Model
         'description',
         'type',
         'duration_minutes',
+        'opens_at',
+        'closes_at',
         'attempts_limit',
         'passing_score',
         'is_active',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'opens_at' => 'datetime',
+            'closes_at' => 'datetime',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    public function availabilityState(?\DateTimeInterface $at = null): string
+    {
+        $at = $at === null ? now() : Carbon::instance($at);
+        $requiresSchedule = $this->requiresScheduledWindow();
+
+        if ($requiresSchedule && ($this->opens_at === null || $this->closes_at === null)) {
+            return 'unscheduled';
+        }
+
+        if ($this->opens_at !== null && $this->opens_at->greaterThan($at)) {
+            return 'upcoming';
+        }
+
+        if ($this->closes_at !== null && $this->closes_at->lessThanOrEqualTo($at)) {
+            return 'closed';
+        }
+
+        return 'available';
+    }
+
+    public function isAvailableFor(?User $user, ?\DateTimeInterface $at = null): bool
+    {
+        if ($this->availabilityState($at) !== 'available') {
+            return false;
+        }
+
+        return ! $this->requiresRegisteredParticipants() || $this->hasActiveParticipant($user);
+    }
+
+    public function requiresRegisteredParticipants(): bool
+    {
+        if ($this->type === 'admission') {
+            return false;
+        }
+
+        return $this->requiresScheduledWindow();
+    }
+
+    public function requiresScheduledWindow(): bool
+    {
+        $formation = $this->formationForAvailability();
+
+        return $formation?->delivery_mode === 'in_person';
+    }
+
+    public function hasActiveParticipant(?User $user): bool
+    {
+        $formation = $this->formationForAvailability();
+
+        return $user !== null
+            && $formation !== null
+            && $formation->registrations()
+                ->whereBelongsTo($user, 'user')
+                ->withActiveAccess()
+                ->exists();
+    }
+
+    private function formationForAvailability(): ?Formation
+    {
+        $formation = $this->formation;
+
+        if ($formation instanceof Formation) {
+            return $formation;
+        }
+
+        return $this->module?->formation;
+    }
 
     public function formation(): BelongsTo
     {
