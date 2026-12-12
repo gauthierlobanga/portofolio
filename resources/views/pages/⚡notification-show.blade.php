@@ -279,6 +279,7 @@ new #[Title('Détail de la notification')] #[Layout('layouts::app.sidebar')] cla
             'formation_registration_submitted' => 'Demande d’inscription reçue',
             'formation_registration_admin_alert' => 'Nouvelle demande d’inscription',
             'formation_registration_status_changed' => 'Statut d’inscription mis à jour',
+            'community_member_mentioned' => 'Vous avez été mentionné dans la communauté',
         ];
 
         $notificationTitle = $type === 'project_submission_received'
@@ -320,6 +321,7 @@ new #[Title('Détail de la notification')] #[Layout('layouts::app.sidebar')] cla
                 in_array($type, ['project_submission_received', 'assessment_attempt_submitted'], true) => 'Travail à corriger',
                 in_array($type, ['project_submission_reviewed', 'assessment_attempt_reviewed'], true) => 'Retour de correction',
                 str_contains($type, 'question') => 'Questions-réponses',
+                $type === 'community_member_mentioned' => 'Communauté',
                 $type === 'campus_update' && ($data['update_type'] ?? null) === 'meeting_reminder' => 'Rendez-vous Campus',
                 $type === 'announcement_published' => 'Annonce',
                 $type === 'announcement_access_available' => 'Accès événement',
@@ -356,34 +358,55 @@ new #[Title('Détail de la notification')] #[Layout('layouts::app.sidebar')] cla
 };
 ?>
 
-<flux:main data-no-global-animations wire:transition.navigate class="min-h-dvh w-full min-w-0 max-w-full overflow-x-clip bg-[#f4faf8] px-4 py-7 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-10">
-    <div class="mx-auto w-full min-w-0 max-w-7xl space-y-7">
-        <header class="space-y-5">
-            <nav class="flex items-center gap-2 text-sm text-[#71877f] dark:text-[#8aa39c]" aria-label="{{ __('Fil d’Ariane') }}">
+<flux:main data-no-global-animations wire:transition.navigate class="min-h-dvh w-full min-w-0 max-w-full overflow-x-clip bg-[#f4faf8] px-4 py-7 text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1] sm:px-6 lg:px-8 lg:py-10">
+    <div class="mx-auto w-full min-w-0 max-w-7xl space-y-6">
+        <header class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
+            <nav class="mb-4 flex items-center gap-2 text-xs font-medium text-[#5c7d71] dark:text-[#8ea99e]" aria-label="{{ __('Fil d’Ariane') }}">
                 <a href="{{ route('notifications') }}" wire:navigate class="hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Notifications') }}</a>
-                <flux:icon.chevron-right class="size-4" />
-                <span aria-current="page" class="text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Détail') }}</span>
+                <flux:icon.chevron-right class="size-3.5 opacity-60" aria-hidden="true" />
+                <span aria-current="page" class="font-semibold text-[#0b1f1a] dark:text-white">{{ __('Détail') }}</span>
             </nav>
 
             <div class="flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
                 <div class="min-w-0">
-                    <h1 class="max-w-5xl text-3xl font-semibold tracking-tight sm:text-4xl xl:text-5xl">{{ $notificationTitle }}</h1>
-                    <div class="mt-3 flex flex-wrap items-center gap-2.5">
-                        <flux:badge size="sm" :color="$notificationTypeBadge['color']" :icon="$notificationTypeBadge['icon']">{{ $notificationTypeBadge['label'] }}</flux:badge>
-                        <span class="text-sm text-[#587068] dark:text-[#8aa39c]">{{ $notificationCategory }} · {{ $notification->created_at?->translatedFormat('j F Y à H:i') }}</span>
+                    <div class="mb-2.5 flex flex-wrap items-center gap-2">
+                        <flux:badge size="sm" :color="$notificationTypeBadge['color']" :icon="$notificationTypeBadge['icon']" class="rounded-xs!">{{ $notificationTypeBadge['label'] }}</flux:badge>
+                        <span class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2 py-0.5 text-[11px] font-medium text-[#4f6d63] dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]">
+                            {{ $notificationCategory }}
+                        </span>
+                        <span class="font-mono text-xs text-[#5c7d71] dark:text-[#8ea99e]">
+                            {{ $notification->created_at?->translatedFormat('j F Y à H:i') }}
+                        </span>
                     </div>
+                    <h1 class="max-w-5xl text-2xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-3xl">{{ $notificationTitle }}</h1>
                 </div>
-                <div class="flex min-w-0 max-w-full flex-wrap gap-3">
-                    @if ($isTrainer)
-                        <flux:button :href="route('notifications')" variant="outline" icon="arrow-left" wire:navigate>{{ __('Toutes les notifications') }}</flux:button>
-                    @endif
+
+                <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+                    <flux:button :href="route('notifications')" variant="outline" size="sm" icon="arrow-left" wire:navigate class="rounded-xs!">
+                        {{ __('Toutes les notifications') }}
+                    </flux:button>
                     @if ($isRead)
-                        <flux:button type="button" variant="outline" icon="check" wire:click="markUnread">{{ __('Marquer comme non lue') }}</flux:button>
+                        <flux:button type="button" variant="outline" size="sm" icon="envelope" wire:click="markUnread" class="rounded-xs!">
+                            {{ __('Marquer comme non lue') }}
+                        </flux:button>
                     @else
-                        <flux:badge color="green" icon="envelope">{{ __('Non lue') }}</flux:badge>
+                        <flux:badge color="green" icon="envelope" class="rounded-xs!">{{ __('Non lue') }}</flux:badge>
                     @endif
                     @unless ($isTrainer)
-                        <flux:button type="button" variant="outline" icon="trash" class="text-rose-600 dark:text-rose-400" wire:click="deleteNotification">{{ __('Supprimer') }}</flux:button>
+                        <flux:button type="button" variant="outline" size="sm" icon="trash" class="rounded-xs! text-rose-600 dark:text-rose-400"
+                            x-data
+                            @click="$dispatch('gaudev-confirm', {
+                                componentId: $el.closest('[wire\\:id]')?.getAttribute('wire:id'),
+                                method: 'deleteNotification',
+                                kicker: @js(__('Notification')),
+                                title: @js(__('Supprimer cette notification ?')),
+                                message: @js(__('Cette notification sera définitivement retirée de votre historique.')),
+                                confirmLabel: @js(__('Supprimer')),
+                                cancelLabel: @js(__('Annuler')),
+                                variant: 'danger'
+                            })">
+                            {{ __('Supprimer') }}
+                        </flux:button>
                     @endunless
                 </div>
             </div>
@@ -397,60 +420,57 @@ new #[Title('Détail de la notification')] #[Layout('layouts::app.sidebar')] cla
                 x-init="$nextTick(() => progress = 100); redirectTimer = window.setTimeout(() => $wire.redirectAfterReview(), 2800)"
                 role="status"
                 aria-live="polite"
-                class="relative isolate mx-auto w-full max-w-5xl overflow-hidden rounded-3xl border border-emerald-200 bg-white p-6 shadow-sm dark:border-emerald-900/70 dark:bg-[#0c1815] sm:p-9">
-                <div aria-hidden="true" class="pointer-events-none absolute -right-16 -top-24 size-64 rounded-full border border-emerald-500/15"></div>
-                <div aria-hidden="true" class="pointer-events-none absolute -right-5 -top-14 size-40 rounded-full border border-emerald-500/10"></div>
-
-                <div class="relative">
-                    <div class="flex flex-col gap-6 sm:flex-row sm:items-start">
-                        <span class="grid size-16 shrink-0 place-items-center rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
-                            <flux:icon.check-circle class="size-8" />
+                class="mx-auto w-full max-w-5xl overflow-hidden rounded-sm border border-emerald-600/25 bg-white p-6 dark:border-emerald-400/25 dark:bg-[#0c1815] sm:p-8">
+                <div>
+                    <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
+                        <span class="grid size-14 shrink-0 place-items-center rounded-xs border border-emerald-600/25 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/25 dark:text-emerald-300">
+                            <flux:icon.check-circle class="size-7" />
                         </span>
                         <div class="min-w-0 flex-1">
-                            <flux:badge :color="$reviewOutcome === 'graded' ? 'green' : 'amber'" icon="check-circle">
-                                {{ $reviewOutcome === \App\Models\UserProjectSubmission::STATUS_GRADED ? 'Correction publiée' : 'Demande de reprise transmise' }}
+                            <flux:badge :color="$reviewOutcome === 'graded' ? 'green' : 'amber'" icon="check-circle" class="rounded-xs!">
+                                {{ $reviewOutcome === \App\Models\UserProjectSubmission::STATUS_GRADED ? __('Correction publiée') : __('Demande de reprise transmise') }}
                             </flux:badge>
-                            <h2 class="mt-4 text-2xl font-semibold tracking-tight sm:text-3xl">
-                                {{ $reviewOutcome === \App\Models\UserProjectSubmission::STATUS_GRADED ? 'Correction publiée avec succès' : 'Retour envoyé à l’apprenant' }}
+                            <h2 class="mt-3 text-xl font-semibold tracking-tight sm:text-2xl">
+                                {{ $reviewOutcome === \App\Models\UserProjectSubmission::STATUS_GRADED ? __('Correction publiée avec succès') : __('Retour envoyé à l’apprenant') }}
                             </h2>
-                            <p class="mt-3 max-w-2xl text-base leading-7 text-[#587068] dark:text-[#a4b8b0]">
+                            <p class="mt-2 max-w-2xl text-sm leading-relaxed text-[#4f6d63] dark:text-[#9cb2a9]">
                                 {{ $reviewOutcome === \App\Models\UserProjectSubmission::STATUS_GRADED
-                                    ? 'La note et votre commentaire sont enregistrés. L’apprenant peut maintenant consulter son résultat.'
-                                    : 'Votre demande de reprise et votre commentaire sont enregistrés. L’apprenant pourra déposer une nouvelle version.' }}
+                                    ? __('La note et votre commentaire sont enregistrés. L’apprenant peut maintenant consulter son résultat.')
+                                    : __('Votre demande de reprise et votre commentaire sont enregistrés. L’apprenant pourra déposer une nouvelle version.') }}
                             </p>
                         </div>
                     </div>
 
-                    <div class="mt-7 grid gap-3 sm:grid-cols-2">
-                        <div class="rounded-2xl border border-[#dcebe5] bg-[#f5faf8] p-4 dark:border-[#1a332c] dark:bg-[#102019]">
-                            <p class="text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Projet corrigé') }}</p>
-                            <p class="mt-1 font-semibold">{{ $notification->data['project_title'] ?? 'Projet de formation' }}</p>
-                            <p class="mt-1 text-sm text-[#587068] dark:text-[#a4b8b0]">{{ $notification->data['participant_name'] ?? 'Apprenant' }}</p>
+                    <div class="mt-6 grid gap-3 sm:grid-cols-2">
+                        <div class="rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120e]">
+                            <p class="text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Projet corrigé') }}</p>
+                            <p class="mt-1 font-semibold">{{ $notification->data['project_title'] ?? __('Projet de formation') }}</p>
+                            <p class="mt-0.5 text-xs text-[#4f6d63] dark:text-[#9cb2a9]">{{ $notification->data['participant_name'] ?? __('Apprenant') }}</p>
                         </div>
-                        <div class="rounded-2xl border border-[#dcebe5] bg-[#f5faf8] p-4 dark:border-[#1a332c] dark:bg-[#102019]">
-                            <p class="text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Résultat enregistré') }}</p>
+                        <div class="rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120e]">
+                            <p class="text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Résultat enregistré') }}</p>
                             <p class="mt-1 font-semibold">
                                 {{ $reviewOutcome === \App\Models\UserProjectSubmission::STATUS_GRADED
                                     ? number_format((float) $grade, 1, ',', ' ').' points'
-                                    : 'Nouvelle version demandée' }}
+                                    : __('Nouvelle version demandée') }}
                             </p>
-                            <p class="mt-1 text-sm text-[#587068] dark:text-[#a4b8b0]">{{ $notification->data['formation_title'] ?? 'Formation' }}</p>
+                            <p class="mt-0.5 text-xs text-[#4f6d63] dark:text-[#9cb2a9]">{{ $notification->data['formation_title'] ?? __('Formation') }}</p>
                         </div>
                     </div>
 
-                    <div class="mt-7 border-t border-[#e3eee9] pt-5 dark:border-[#1a332c]">
-                        <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-                            <span class="font-medium text-[#587068] dark:text-[#a4b8b0]">{{ __('Retour automatique aux notifications') }}</span>
-                            <span class="text-[#71877f] dark:text-[#8aa39c]">{{ __('La page va se fermer dans un instant') }}</span>
+                    <div class="mt-6 border-t border-emerald-950/[0.08] pt-5 dark:border-white/[0.08]">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="font-medium text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Retour automatique aux notifications') }}</span>
+                            <span class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('La page va se fermer dans un instant') }}</span>
                         </div>
-                        <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-[#e6f0eb] dark:bg-[#172a22]" role="progressbar" aria-label="{{ __('Retour automatique aux notifications') }}" aria-valuemin="0" aria-valuemax="100">
-                            <div class="h-full rounded-full bg-emerald-500 transition-[width] duration-[2800ms] ease-linear" :style="'width: ' + progress + '%'" aria-hidden="true"></div>
+                        <div class="mt-2.5 h-1.5 overflow-hidden rounded-xs bg-emerald-950/[0.08] dark:bg-white/[0.08]" role="progressbar" aria-label="{{ __('Retour automatique aux notifications') }}" aria-valuemin="0" aria-valuemax="100">
+                            <div class="h-full bg-emerald-600 transition-[width] duration-[2800ms] ease-linear dark:bg-emerald-400" :style="'width: ' + progress + '%'" aria-hidden="true"></div>
                         </div>
-                        <div class="mt-5 flex flex-wrap justify-end gap-3">
-                            <flux:button :href="route('trainer.submissions.reviewed')" variant="outline" icon="clipboard-document-check" wire:navigate x-on:click="window.clearTimeout(redirectTimer)">
+                        <div class="mt-4 flex flex-wrap justify-end gap-2.5">
+                            <flux:button :href="route('trainer.submissions.reviewed')" variant="outline" size="sm" icon="clipboard-document-check" wire:navigate x-on:click="window.clearTimeout(redirectTimer)" class="rounded-xs!">
                                 {{ __('Voir les projets corrigés') }}
                             </flux:button>
-                            <flux:button type="button" variant="outline" icon="arrow-left" wire:click="redirectAfterReview">
+                            <flux:button type="button" variant="primary" size="sm" icon="arrow-left" wire:click="redirectAfterReview" class="rounded-xs!">
                                 {{ __('Retourner maintenant') }}
                             </flux:button>
                         </div>
@@ -463,50 +483,69 @@ new #[Title('Détail de la notification')] #[Layout('layouts::app.sidebar')] cla
                 :embedded="true"
                 :wire:key="'notification-review-'.$notification->getKey()" />
         @elseif ($notificationType === 'assessment_attempt_reviewed' && $assessmentAttempt)
-            <div class="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
+            <div class="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
                 <div class="min-w-0 space-y-5">
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        <flux:badge color="green" icon="check-circle">{{ $assessmentAttempt->passed ? 'Évaluation validée' : 'Résultat disponible' }}</flux:badge>
-                        <flux:badge color="zinc">{{ $isRead ? 'Lue' : 'Non lue' }}</flux:badge>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <flux:badge color="green" icon="check-circle" class="rounded-xs!">{{ $assessmentAttempt->passed ? __('Évaluation validée') : __('Résultat disponible') }}</flux:badge>
+                        <flux:badge color="zinc" class="rounded-xs!">{{ $isRead ? __('Lue') : __('Non lue') }}</flux:badge>
                         @if ($assessmentModuleTitle)
-                            <flux:badge color="zinc" class="max-w-full !whitespace-normal break-words font-mono">Module {{ $assessmentModuleNumber }} · {{ $assessmentModuleTitle }}</flux:badge>
+                            <flux:badge color="zinc" class="max-w-full !whitespace-normal break-words rounded-xs! font-mono">Module {{ $assessmentModuleNumber }} · {{ $assessmentModuleTitle }}</flux:badge>
                         @endif
                     </div>
 
-                    <section class="flex min-w-0 gap-4 rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-7" role="status">
-                        <span class="grid size-12 shrink-0 place-items-center rounded-2xl border border-emerald-700/40 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-950/50 dark:text-emerald-400"><flux:icon.clipboard-document-check class="size-6" /></span>
-                        <p class="min-w-0 flex-1 break-words text-base leading-7 text-[#587068] dark:text-[#a4b8b0]">{{ $notificationMessage }}
+                    <section class="flex min-w-0 items-start gap-4 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815]" role="status">
+                        <span class="grid size-10 shrink-0 place-items-center rounded-xs border border-emerald-600/25 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/25 dark:text-emerald-300">
+                            <flux:icon.clipboard-document-check class="size-5" />
+                        </span>
+                        <p class="min-w-0 flex-1 break-words text-sm leading-relaxed text-[#4f6d63] dark:text-[#9cb2a9]">
+                            {{ $notificationMessage }}
                             @if ($assessmentAttempt->score !== null)
-                                Votre note est désormais visible dans vos évaluations.
+                                {{ __('Votre note est désormais visible dans vos évaluations.') }}
                             @endif
                         </p>
                     </section>
 
-                    <section class="min-w-0 space-y-6 rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-7" aria-labelledby="assessment-result-heading">
-                        <h2 id="assessment-result-heading" class="text-2xl font-semibold">{{ __('Votre résultat') }}</h2>
-                        <div class="grid min-w-0 gap-5 lg:grid-cols-[10rem_minmax(0,1fr)] lg:items-center">
-                            <div class="mx-auto grid size-40 place-items-center rounded-full p-3" style="background: conic-gradient(#10b981 {{ min(100, max(0, $assessmentScore)) }}%, #143027 0);">
-                                <div class="grid size-full place-items-center rounded-full bg-white text-3xl font-semibold text-[#0b1a16] dark:bg-[#0c1815] dark:text-[#e8f2ef]">{{ number_format($assessmentScore, 0, ',', ' ') }} %</div>
+                    <section class="min-w-0 space-y-6 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6" aria-labelledby="assessment-result-heading">
+                        <h2 id="assessment-result-heading" class="text-lg font-semibold text-[#0b1f1a] dark:text-white">{{ __('Votre résultat') }}</h2>
+                        <div class="grid min-w-0 gap-5 lg:grid-cols-[9.5rem_minmax(0,1fr)] lg:items-center">
+                            <div class="mx-auto grid size-36 place-items-center rounded-full p-2.5" style="background: conic-gradient(#10b981 {{ min(100, max(0, $assessmentScore)) }}%, rgba(16,185,129,0.12) 0);">
+                                <div class="grid size-full place-items-center rounded-full bg-white text-2xl font-bold tabular-nums text-[#0b1f1a] dark:bg-[#0c1815] dark:text-white">
+                                    {{ number_format($assessmentScore, 0, ',', ' ') }} %
+                                </div>
                             </div>
                             <div class="grid min-w-0 gap-3 sm:grid-cols-3">
-                                <div class="min-w-0 rounded-2xl border border-[#cfe3dc] bg-[#f4faf8] p-4 dark:border-[#1a332c] dark:bg-[#12251f]"><p class="text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Bonnes réponses') }}</p><p class="mt-1 text-2xl font-semibold">{{ $assessmentCorrectCount }} sur {{ $assessmentQuestions->count() }}</p></div>
-                                <div class="min-w-0 rounded-2xl border border-[#cfe3dc] bg-[#f4faf8] p-4 dark:border-[#1a332c] dark:bg-[#12251f]"><p class="text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Seuil de réussite') }}</p><p class="mt-1 text-2xl font-semibold">{{ number_format($assessmentPassingScore, 0, ',', ' ') }} %</p></div>
-                                <div class="min-w-0 rounded-2xl border border-[#cfe3dc] bg-[#f4faf8] p-4 dark:border-[#1a332c] dark:bg-[#12251f]"><p class="text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Tentative') }}</p><p class="mt-1 text-2xl font-semibold">{{ $assessmentAttemptNumber }} sur {{ $assessmentAttemptLimit }}</p></div>
-                                <div class="min-w-0 rounded-2xl border border-[#cfe3dc] bg-[#f4faf8] p-4 dark:border-[#1a332c] dark:bg-[#12251f] sm:col-span-3"><p class="text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Durée') }}</p><p class="mt-1 text-2xl font-semibold">{{ $assessmentDuration !== null ? $assessmentDuration.' min' : '—' }}</p></div>
+                                <div class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-3.5 dark:border-white/[0.08] dark:bg-[#08120e]">
+                                    <p class="text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Bonnes réponses') }}</p>
+                                    <p class="mt-1 text-xl font-bold tabular-nums text-[#0b1f1a] dark:text-white">{{ $assessmentCorrectCount }} / {{ $assessmentQuestions->count() }}</p>
+                                </div>
+                                <div class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-3.5 dark:border-white/[0.08] dark:bg-[#08120e]">
+                                    <p class="text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Seuil de réussite') }}</p>
+                                    <p class="mt-1 text-xl font-bold tabular-nums text-[#0b1f1a] dark:text-white">{{ number_format($assessmentPassingScore, 0, ',', ' ') }} %</p>
+                                </div>
+                                <div class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-3.5 dark:border-white/[0.08] dark:bg-[#08120e]">
+                                    <p class="text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Tentative') }}</p>
+                                    <p class="mt-1 text-xl font-bold tabular-nums text-[#0b1f1a] dark:text-white">{{ $assessmentAttemptNumber }} / {{ $assessmentAttemptLimit }}</p>
+                                </div>
+                                <div class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-3.5 dark:border-white/[0.08] dark:bg-[#08120e] sm:col-span-3">
+                                    <p class="text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Durée de passation') }}</p>
+                                    <p class="mt-1 text-base font-semibold text-[#0b1f1a] dark:text-white">{{ $assessmentDuration !== null ? $assessmentDuration.' min' : '—' }}</p>
+                                </div>
                             </div>
                         </div>
 
                         @if ($assessmentQuestions->isNotEmpty())
                             <div>
-                                <p class="mb-3 text-sm font-medium text-[#587068] dark:text-[#8aa39c]">{{ __('Détail par question') }}</p>
+                                <p class="mb-2.5 text-xs font-semibold uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Détail par question') }}</p>
                                 <div class="flex flex-wrap gap-2">
                                     @foreach ($assessmentQuestions as $index => $question)
                                         @php($answer = $assessmentAnswers->get($question->getKey()))
-                                        <span wire:key="assessment-question-result-{{ $question->getKey() }}" class="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold {{ $answer?->is_correct ? 'border-emerald-700/60 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400' : 'border-rose-700/50 bg-rose-50 text-rose-700 dark:bg-rose-950/25 dark:text-rose-400' }}">Q{{ $index + 1 }}
+                                        <span wire:key="assessment-question-result-{{ $question->getKey() }}"
+                                            class="inline-flex items-center gap-1.5 rounded-xs border px-2.5 py-1 text-xs font-semibold {{ $answer?->is_correct ? 'border-emerald-600/35 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/35 dark:text-emerald-300' : 'border-rose-500/35 bg-rose-500/10 text-rose-700 dark:border-rose-400/35 dark:text-rose-300' }}">
+                                            Q{{ $index + 1 }}
                                             @if ($answer?->is_correct)
-                                                <flux:icon.check class="size-4" />
+                                                <flux:icon.check class="size-3.5" />
                                             @else
-                                                <flux:icon.x-mark class="size-4" />
+                                                <flux:icon.x-mark class="size-3.5" />
                                             @endif
                                         </span>
                                     @endforeach
@@ -514,91 +553,153 @@ new #[Title('Détail de la notification')] #[Layout('layouts::app.sidebar')] cla
                             </div>
                         @endif
 
-                        <div class="flex min-w-0 flex-wrap gap-3 border-t border-[#cfe3dc] pt-5 dark:border-[#1a332c]">
-                            <flux:button :href="$this->destination()" variant="primary" icon="arrow-up-right">{{ __('Voir la correction détaillée') }}</flux:button>
-                            <flux:button :href="route('assessments.index')" variant="outline" wire:navigate>{{ __('Retour aux évaluations') }}</flux:button>
+                        <div class="flex min-w-0 flex-wrap gap-2.5 border-t border-emerald-950/[0.08] pt-5 dark:border-white/[0.08]">
+                            <flux:button :href="$this->destination()" variant="primary" size="sm" icon="arrow-up-right" class="rounded-xs!">{{ __('Voir la correction détaillée') }}</flux:button>
+                            <flux:button :href="route('assessments.index')" variant="outline" size="sm" wire:navigate class="rounded-xs!">{{ __('Retour aux évaluations') }}</flux:button>
                         </div>
                     </section>
 
-                    <section class="min-w-0 rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-7" aria-labelledby="next-steps-heading">
-                        <h2 id="next-steps-heading" class="text-xl font-semibold">{{ __('Prochaines étapes') }}</h2>
-                        <div class="mt-5 grid min-w-0 gap-3 sm:grid-cols-2">
-                            <a href="{{ route('assessments.index') }}" wire:navigate class="rounded-xl border border-[#cfe3dc] p-4 hover:border-emerald-600 dark:border-[#1a332c] dark:hover:border-emerald-500"><span class="font-semibold">{{ __('Consulter mes évaluations') }}</span><span class="mt-1 block text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Retrouvez vos résultats et corrections.') }}</span></a>
-                            <a href="{{ route('formations.suivi') }}" wire:navigate class="rounded-xl border border-[#cfe3dc] p-4 hover:border-emerald-600 dark:border-[#1a332c] dark:hover:border-emerald-500"><span class="font-semibold">{{ __('Continuer ma formation') }}</span><span class="mt-1 block text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Reprenez votre parcours là où vous l’avez laissé.') }}</span></a>
+                    <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6" aria-labelledby="next-steps-heading">
+                        <h2 id="next-steps-heading" class="text-base font-semibold text-[#0b1f1a] dark:text-white">{{ __('Prochaines étapes') }}</h2>
+                        <div class="mt-4 grid min-w-0 gap-3 sm:grid-cols-2">
+                            <a href="{{ route('assessments.index') }}" wire:navigate class="rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 transition-colors hover:border-emerald-600/35 dark:border-white/[0.08] dark:bg-[#08120e]">
+                                <span class="text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ __('Consulter mes évaluations') }}</span>
+                                <span class="mt-1 block text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Retrouvez vos résultats et corrections.') }}</span>
+                            </a>
+                            <a href="{{ route('formations.suivi') }}" wire:navigate class="rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 transition-colors hover:border-emerald-600/35 dark:border-white/[0.08] dark:bg-[#08120e]">
+                                <span class="text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ __('Continuer ma formation') }}</span>
+                                <span class="mt-1 block text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Reprenez votre parcours là où vous l’avez laissé.') }}</span>
+                            </a>
                         </div>
                     </section>
                 </div>
 
                 <aside class="min-w-0 space-y-5 xl:sticky xl:top-5">
-                    <section class="rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815]" aria-labelledby="notification-history-heading">
-                        <h2 id="notification-history-heading" class="text-xl font-semibold">{{ __('Historique') }}</h2>
-                        <ol class="mt-5 space-y-5">
+                    <section class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815]" aria-labelledby="notification-history-heading">
+                        <div class="flex items-center gap-2">
+                            <flux:icon.clock class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                            <h2 id="notification-history-heading" class="text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ __('Historique') }}</h2>
+                        </div>
+                        <ol class="mt-4 space-y-3.5">
                             @foreach ($assessmentTimeline as $event)
-                                <li wire:key="assessment-timeline-{{ $loop->index }}" class="relative flex gap-3">
-                                    <flux:icon.bell class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
-                                    <div><p class="font-semibold">{{ $event['label'] }}</p><p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ $event['at']->translatedFormat('j M., H:i') }}</p></div>
+                                <li wire:key="assessment-timeline-{{ $loop->index }}" class="flex items-start gap-2.5 text-xs">
+                                    <flux:icon.bell class="mt-0.5 size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                    <div>
+                                        <p class="font-semibold text-[#0b1f1a] dark:text-white">{{ $event['label'] }}</p>
+                                        <p class="mt-0.5 text-[#5c7d71] dark:text-[#8ea99e]">{{ $event['at']->translatedFormat('j M., H:i') }}</p>
+                                    </div>
                                 </li>
                             @endforeach
                         </ol>
                     </section>
 
-                    <section class="rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815]" aria-labelledby="other-notifications-heading">
-                        <h2 id="other-notifications-heading" class="text-xl font-semibold">{{ __('Autres notifications') }}</h2>
-                        <ul class="mt-4 space-y-4">
+                    <section class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815]" aria-labelledby="other-notifications-heading">
+                        <h2 id="other-notifications-heading" class="text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ __('Autres notifications') }}</h2>
+                        <ul class="mt-4 space-y-3">
                             @forelse ($relatedNotifications as $relatedNotification)
                                 @php($relatedTypeBadge = NotificationBadge::forData($relatedNotification->data ?? []))
-                                <li wire:key="related-notification-{{ $relatedNotification->getKey() }}"><a href="{{ route('notifications.show', ['notificationId' => $relatedNotification->getKey()]) }}" wire:navigate class="flex gap-3"><flux:icon.bell class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" /><span class="min-w-0"><strong class="block text-sm">{{ $relatedNotification->data['title'] ?? $relatedNotification->data['message'] ?? 'Mise à jour de votre parcours' }}</strong><flux:badge size="sm" :color="$relatedTypeBadge['color']" class="mt-1">{{ $relatedTypeBadge['label'] }}</flux:badge><span class="mt-1 block text-sm text-[#71877f] dark:text-[#8aa39c]">{{ $relatedNotification->created_at?->translatedFormat('H:i · j M.') }}</span></span></a></li>
+                                <li wire:key="related-notification-{{ $relatedNotification->getKey() }}">
+                                    <a href="{{ route('notifications.show', ['notificationId' => $relatedNotification->getKey()]) }}" wire:navigate
+                                        class="flex gap-2.5 rounded-xs border border-emerald-950/[0.06] bg-[#f8fbf9] p-3 transition-colors hover:border-emerald-600/30 dark:border-white/[0.06] dark:bg-[#08120e]">
+                                        <flux:icon.bell class="mt-0.5 size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                        <span class="min-w-0">
+                                            <strong class="block truncate text-xs font-semibold text-[#0b1f1a] dark:text-white">{{ $relatedNotification->data['title'] ?? $relatedNotification->data['message'] ?? __('Mise à jour de votre parcours') }}</strong>
+                                            <flux:badge size="sm" :color="$relatedTypeBadge['color']" class="mt-1 rounded-xs!">{{ $relatedTypeBadge['label'] }}</flux:badge>
+                                            <span class="mt-1 block text-[11px] text-[#5c7d71] dark:text-[#8ea99e]">{{ $relatedNotification->created_at?->translatedFormat('H:i · j M.') }}</span>
+                                        </span>
+                                    </a>
+                                </li>
                             @empty
-                                <li class="text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Aucune autre notification récente.') }}</li>
+                                <li class="text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Aucune autre notification récente.') }}</li>
                             @endforelse
                         </ul>
-                        <a href="{{ route('notifications') }}" wire:navigate class="mt-5 inline-flex font-semibold text-emerald-700 dark:text-emerald-400">{{ __('Toutes les notifications') }} <span class="ml-2" aria-hidden="true">→</span></a>
+                        <a href="{{ route('notifications') }}" wire:navigate class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
+                            {{ __('Toutes les notifications →') }}
+                        </a>
                     </section>
 
-                    <a href="{{ route('notifications') }}#notification-preferences" wire:navigate class="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#cfe3dc] bg-white px-4 text-sm font-semibold dark:border-[#1a332c] dark:bg-[#0c1815]"><flux:icon.sun class="size-4" /> {{ __('Gérer mes préférences') }}</a>
+                    <a href="{{ route('notifications') }}#notification-preferences" wire:navigate
+                        class="flex h-10 items-center justify-center gap-2 rounded-xs border border-emerald-950/[0.1] bg-white px-4 text-xs font-semibold text-[#173d31] transition-colors hover:border-emerald-600/35 dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-[#d5e7df]">
+                        <flux:icon.adjustments-horizontal class="size-4 text-emerald-600 dark:text-emerald-400" />
+                        {{ __('Gérer mes préférences') }}
+                    </a>
                 </aside>
             </div>
         @else
-            <div class="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
+            <div class="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
                 <div class="min-w-0 space-y-5">
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        <flux:badge color="green" icon="bell-alert">{{ $notificationCategory }}</flux:badge>
-                        <flux:badge color="zinc">{{ $isRead ? 'Lue' : 'Non lue' }}</flux:badge>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <flux:badge color="green" icon="bell-alert" class="rounded-xs!">{{ $notificationCategory }}</flux:badge>
+                        <flux:badge color="zinc" class="rounded-xs!">{{ $isRead ? __('Lue') : __('Non lue') }}</flux:badge>
                         @if (filled($notification->data['formation_title'] ?? null))
-                            <flux:badge color="zinc" class="max-w-full !whitespace-normal break-words font-mono">{{ $notification->data['formation_title'] }}</flux:badge>
+                            <flux:badge color="zinc" class="max-w-full !whitespace-normal break-words rounded-xs! font-mono">{{ $notification->data['formation_title'] }}</flux:badge>
                         @endif
                     </div>
-                    <section class="min-w-0 rounded-2xl border border-[#cfe3dc] bg-white p-6 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8">
-                        <p class="break-words text-lg leading-8 text-[#587068] dark:text-[#a4b8b0]">{{ $notificationMessage }}</p>
+
+                    <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-7">
+                        <p class="break-words text-base leading-relaxed text-[#345448] dark:text-[#b8cdc4]">{{ $notificationMessage }}</p>
                         @if ($notificationDetails !== [])
-                            <dl class="mt-6 divide-y divide-[#e3eee9] rounded-xl border border-[#cfe3dc] dark:divide-[#1a332c] dark:border-[#1a332c]">
+                            <dl class="mt-6 divide-y divide-emerald-950/[0.06] rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] dark:divide-white/[0.06] dark:border-white/[0.08] dark:bg-[#08120e]">
                                 @foreach ($notificationDetails as $label => $value)
                                     <div wire:key="notification-detail-{{ $label }}" class="grid gap-1 px-4 py-3 sm:grid-cols-[minmax(10rem,0.7fr)_minmax(0,1.3fr)] sm:gap-5">
-                                        <dt class="text-sm font-medium text-[#71877f] dark:text-[#8aa39c]">{{ Str::of((string) $label)->replace('_', ' ')->ucfirst() }}</dt>
-                                        <dd class="break-words text-sm font-medium">{{ $value }}</dd>
+                                        <dt class="text-xs font-medium text-[#5c7d71] dark:text-[#8ea99e]">{{ Str::of((string) $label)->replace('_', ' ')->ucfirst() }}</dt>
+                                        <dd class="break-words text-xs font-semibold text-[#0b1f1a] dark:text-white">{{ $value }}</dd>
                                     </div>
                                 @endforeach
                             </dl>
                         @endif
-                        <div class="mt-6 flex flex-wrap gap-3 border-t border-[#cfe3dc] pt-6 dark:border-[#1a332c]">
+                        <div class="mt-6 flex flex-wrap gap-2.5 border-t border-emerald-950/[0.08] pt-5 dark:border-white/[0.08]">
                             @if ($notificationType !== 'announcement_access_available' || filled($notification->data['action_url'] ?? null))
                                 @if ($notificationType === 'announcement_access_available')
-                                    <flux:button :href="$this->destination()" target="_blank" rel="noopener noreferrer" variant="primary" icon="arrow-up-right">{{ $notification->data['action_text'] ?? 'Accéder à l’événement' }}</flux:button>
+                                    <flux:button :href="$this->destination()" target="_blank" rel="noopener noreferrer" variant="primary" size="sm" icon="arrow-up-right" class="rounded-xs!">{{ $notification->data['action_text'] ?? __('Accéder à l’événement') }}</flux:button>
                                 @else
-                                    <flux:button :href="$this->destination()" variant="primary" icon="arrow-up-right">{{ $notification->data['action_text'] ?? 'Ouvrir le contenu lié' }}</flux:button>
+                                    <flux:button :href="$this->destination()" variant="primary" size="sm" icon="arrow-up-right" class="rounded-xs!">{{ $notification->data['action_text'] ?? __('Ouvrir le contenu lié') }}</flux:button>
                                 @endif
                             @endif
-                            <flux:button :href="route('notifications')" variant="outline" wire:navigate>{{ __('Retour aux notifications') }}</flux:button>
+                            <flux:button :href="route('notifications')" variant="outline" size="sm" wire:navigate class="rounded-xs!">{{ __('Retour aux notifications') }}</flux:button>
                         </div>
                     </section>
                 </div>
 
                 <aside class="min-w-0 space-y-5 xl:sticky xl:top-5">
-                    <section class="rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815]">
-                        <h2 class="text-xl font-semibold">{{ __('Historique') }}</h2>
-                        <div class="mt-5 flex gap-3"><flux:icon.paper-airplane class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" /><div><p class="font-semibold">{{ __('Notification envoyée') }}</p><p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ $notification->created_at?->translatedFormat('j F Y à H:i') }}</p></div></div>
+                    <section class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815]">
+                        <div class="flex items-center gap-2">
+                            <flux:icon.clock class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                            <h2 class="text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ __('Historique') }}</h2>
+                        </div>
+                        <div class="mt-4 flex gap-2.5 text-xs">
+                            <flux:icon.paper-airplane class="mt-0.5 size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                            <div>
+                                <p class="font-semibold text-[#0b1f1a] dark:text-white">{{ __('Notification envoyée') }}</p>
+                                <p class="mt-0.5 text-[#5c7d71] dark:text-[#8ea99e]">{{ $notification->created_at?->translatedFormat('j F Y à H:i') }}</p>
+                            </div>
+                        </div>
                     </section>
-                    <section class="rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815]"><h2 class="text-xl font-semibold">{{ __('Autres notifications') }}</h2><ul class="mt-4 space-y-4">@forelse ($relatedNotifications as $relatedNotification)@php($relatedTypeBadge = NotificationBadge::forData($relatedNotification->data ?? []))<li wire:key="generic-related-notification-{{ $relatedNotification->getKey() }}"><a href="{{ route('notifications.show', ['notificationId' => $relatedNotification->getKey()]) }}" wire:navigate class="flex gap-3"><flux:icon.bell class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" /><span class="min-w-0"><strong class="block text-sm">{{ $relatedNotification->data['title'] ?? $relatedNotification->data['message'] ?? 'Mise à jour de votre parcours' }}</strong><flux:badge size="sm" :color="$relatedTypeBadge['color']" class="mt-1">{{ $relatedTypeBadge['label'] }}</flux:badge><span class="mt-1 block text-sm text-[#71877f] dark:text-[#8aa39c]">{{ $relatedNotification->created_at?->translatedFormat('H:i · j M.') }}</span></span></a></li>@empty<li class="text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Aucune autre notification récente.') }}</li>@endforelse</ul><a href="{{ route('notifications') }}" wire:navigate class="mt-5 inline-flex font-semibold text-emerald-700 dark:text-emerald-400">{{ __('Toutes les notifications →') }}</a></section>
+
+                    <section class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815]">
+                        <h2 class="text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ __('Autres notifications') }}</h2>
+                        <ul class="mt-4 space-y-3">
+                            @forelse ($relatedNotifications as $relatedNotification)
+                                @php($relatedTypeBadge = NotificationBadge::forData($relatedNotification->data ?? []))
+                                <li wire:key="generic-related-notification-{{ $relatedNotification->getKey() }}">
+                                    <a href="{{ route('notifications.show', ['notificationId' => $relatedNotification->getKey()]) }}" wire:navigate
+                                        class="flex gap-2.5 rounded-xs border border-emerald-950/[0.06] bg-[#f8fbf9] p-3 transition-colors hover:border-emerald-600/30 dark:border-white/[0.06] dark:bg-[#08120e]">
+                                        <flux:icon.bell class="mt-0.5 size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                        <span class="min-w-0">
+                                            <strong class="block truncate text-xs font-semibold text-[#0b1f1a] dark:text-white">{{ $relatedNotification->data['title'] ?? $relatedNotification->data['message'] ?? __('Mise à jour de votre parcours') }}</strong>
+                                            <flux:badge size="sm" :color="$relatedTypeBadge['color']" class="mt-1 rounded-xs!">{{ $relatedTypeBadge['label'] }}</flux:badge>
+                                            <span class="mt-1 block text-[11px] text-[#5c7d71] dark:text-[#8ea99e]">{{ $relatedNotification->created_at?->translatedFormat('H:i · j M.') }}</span>
+                                        </span>
+                                    </a>
+                                </li>
+                            @empty
+                                <li class="text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Aucune autre notification récente.') }}</li>
+                            @endforelse
+                        </ul>
+                        <a href="{{ route('notifications') }}" wire:navigate class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
+                            {{ __('Toutes les notifications →') }}
+                        </a>
+                    </section>
                 </aside>
             </div>
         @endif

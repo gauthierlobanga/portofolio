@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\Announcements\StartAnnouncementRegistrationController;
 use App\Http\Controllers\Auth\SocialiteController;
+use App\Http\Controllers\Community\CampusGroupAssetController;
+use App\Http\Controllers\Community\CampusGroupInvitationController;
+use App\Http\Controllers\Community\SearchMentionableMembersController;
 use App\Http\Controllers\EventCalendarController;
 use App\Http\Controllers\Events\AnnouncementEventAccessController;
 use App\Http\Controllers\FormationCertificateController;
@@ -16,6 +19,7 @@ use App\Http\Controllers\UserProjectEvidenceController;
 use App\Http\Controllers\WorldLocationController;
 use App\Livewire\Announcements\RegisterForAnnouncement;
 use App\Livewire\Assessments\TakeAssessment;
+use App\Livewire\Dashboard\CommunityManagement;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -45,6 +49,18 @@ Route::livewire('/gallery', 'pages::site.gallery')->name('gallery');
 Route::livewire('/aide', 'pages::aide')->name('help.center');
 Route::livewire('/faq', 'pages::faq.index')->name('faq');
 Route::livewire('/communaute', 'pages::community')->name('community');
+Route::get('/campus/group-invitations/{token}', [CampusGroupInvitationController::class, 'show'])
+    ->middleware(['signed', 'throttle:10,1'])
+    ->name('campus.group-invitations.show');
+Route::get('/campus/groups/{group}/assets/{asset}', [CampusGroupAssetController::class, 'show'])
+    ->middleware('throttle:120,1')
+    ->name('campus.groups.assets');
+Route::post('/campus/group-invitations/{token}', [CampusGroupInvitationController::class, 'accept'])
+    ->middleware(['signed', 'auth', 'verified', 'throttle:5,1'])
+    ->name('campus.group-invitations.accept');
+Route::get('/communaute/membres', SearchMentionableMembersController::class)
+    ->middleware(['auth', 'throttle:60,1'])
+    ->name('community.mentions.search');
 Route::livewire('/concours', 'pages::concours.index')->name('concours.index');
 Route::livewire('/concours/classement', 'pages::concours.leaderboard')->name('concours.leaderboard');
 Route::livewire('/concours/{announcement}/epreuve', 'pages::concours.exam-start')->middleware(['auth', 'verified'])->name('concours.exam.start');
@@ -116,6 +132,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('/dashboard/evenements', 'pages::my-events')->name('dashboard.events');
     Route::livewire('/dashboard/recompenses', 'pages::rewards')->name('dashboard.rewards');
     Route::livewire('/dashboard/campus', 'pages::campus')->name('dashboard.campus');
+    Route::livewire('/dashboard/campus/groups/{group}', 'pages::campus-group')->name('dashboard.community.groups.show');
+    Route::livewire('/dashboard/community-management', CommunityManagement::class)->name('dashboard.community.manage');
     Route::livewire('/formations/suivi', 'pages::formations.suivi')->name('formations.suivi');
     Route::livewire('/trainer/campus', 'pages::trainer-campus')->name('trainer.campus');
     Route::livewire('/trainer/competitions', 'pages::trainer-competitions')->name('trainer.competitions');

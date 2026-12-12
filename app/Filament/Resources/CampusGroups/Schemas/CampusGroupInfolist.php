@@ -23,10 +23,10 @@ class CampusGroupInfolist
                     ->placeholder('-')
                     ->columnSpanFull(),
                 ImageEntry::make('avatar_path')
-                    ->disk('public')
+                    ->disk('local')
                     ->circular(),
                 ImageEntry::make('cover_path')
-                    ->disk('public')
+                    ->disk('local')
                     ->columnSpanFull(),
                 TextEntry::make('starts_at')
                     ->dateTime()

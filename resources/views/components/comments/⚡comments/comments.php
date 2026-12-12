@@ -2,8 +2,12 @@
 
 use App\Actions\Comments\FindPublicCommentTarget;
 use App\Models\Comment;
+use App\Models\CommunityPost;
+use App\Models\User;
 use Flux\Flux;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -18,6 +22,12 @@ new class extends Component
     public $newComment = '';
 
     public int $rating = 5;
+
+    public string $ratingFilter = 'all';
+
+    public string $sortBy = 'recent';
+
+    public string $search = '';
 
     public $comments = [];
 
@@ -42,12 +52,15 @@ new class extends Component
 
     public function updated(string $propertyName): void
     {
-        // Validation en temps réel pour la propriété modifiée
-        $this->validateOnly($propertyName);
+        if (in_array($propertyName, ['newComment', 'rating'], true)) {
+            $this->validateOnly($propertyName);
+        }
     }
 
     public function loadComments(): void
     {
+        $this->authorizeCommentTarget();
+
         $type = str_replace('\\\\', '\\', $this->commentableType);
         $this->comments = Comment::where('commentable_type', $type)
             ->where('commentable_id', $this->commentableId)
@@ -65,16 +78,97 @@ new class extends Component
         $this->averageRating = $ratings->isNotEmpty() ? round((float) $ratings->avg(), 1) : 0;
     }
 
+    #[Computed]
+    public function ratingBreakdown(): array
+    {
+        $total = max(1, $this->ratedCommentsCount);
+        $counts = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
+
+        foreach ($this->comments as $comment) {
+            $value = data_get($comment->metadata, 'rating');
+            if (is_numeric($value)) {
+                $star = max(1, min(5, (int) $value));
+                $counts[$star]++;
+            }
+        }
+
+        $breakdown = [];
+        foreach ($counts as $star => $count) {
+            $breakdown[$star] = [
+                'star' => $star,
+                'count' => $count,
+                'percentage' => $this->ratedCommentsCount > 0 ? (int) round(($count / $total) * 100) : 0,
+            ];
+        }
+
+        return $breakdown;
+    }
+
+    #[Computed]
+    public function recommendationRate(): int
+    {
+        if ($this->ratedCommentsCount === 0) {
+            return 0;
+        }
+
+        $positiveCount = ($this->ratingBreakdown[5]['count'] ?? 0) + ($this->ratingBreakdown[4]['count'] ?? 0);
+
+        return (int) round(($positiveCount / $this->ratedCommentsCount) * 100);
+    }
+
+    #[Computed]
+    public function filteredComments(): Collection
+    {
+        $items = collect($this->comments);
+
+        if ($this->ratingFilter !== 'all') {
+            if ($this->ratingFilter === 'low') {
+                $items = $items->filter(fn (Comment $comment): bool => is_numeric(data_get($comment->metadata, 'rating')) && (int) data_get($comment->metadata, 'rating') <= 2);
+            } else {
+                $targetStar = (int) $this->ratingFilter;
+                $items = $items->filter(fn (Comment $comment): bool => (int) data_get($comment->metadata, 'rating') === $targetStar);
+            }
+        }
+
+        $needle = trim(mb_strtolower($this->search));
+        if ($needle !== '') {
+            $items = $items->filter(function (Comment $comment) use ($needle): bool {
+                $author = mb_strtolower((string) ($comment->user?->name ?? ''));
+                $body = mb_strtolower(strip_tags((string) $comment->content_html));
+
+                return str_contains($author, $needle) || str_contains($body, $needle);
+            });
+        }
+
+        return match ($this->sortBy) {
+            'helpful' => $items->sortByDesc(fn (Comment $comment): int => (int) ($comment->likes_count ?? 0))->values(),
+            'highest' => $items->sortByDesc(fn (Comment $comment): int => (int) (data_get($comment->metadata, 'rating') ?? 0))->values(),
+            default => $items->values(),
+        };
+    }
+
+    public function setRatingFilter(string $filter): void
+    {
+        $this->ratingFilter = $this->ratingFilter === $filter ? 'all' : $filter;
+    }
+
+    public function resetFilters(): void
+    {
+        $this->ratingFilter = 'all';
+        $this->sortBy = 'recent';
+        $this->search = '';
+    }
+
     public function addComment(): void
     {
-        if (! Auth::check()) {
-            // envoyer un toast FluxUI côté serveur pour inviter à se connecter
+        $user = Auth::user();
+        if (! $user instanceof User || ! $user->is_active || ! $user->hasVerifiedEmail()) {
             Flux::toast(variant: 'warning', text: 'Veuillez vous connecter pour poster un commentaire.');
 
             return;
         }
 
-        // Valider côté serveur (empêche soumission d'un champ vide et envoie erreurs Livewire)
+        $this->authorizeCommentTarget(forWrite: true);
         $this->validate();
 
         $type = str_replace('\\\\', '\\', $this->commentableType);
@@ -83,13 +177,37 @@ new class extends Component
             return;
         }
 
-        $comment = $model->addComment(Auth::user(), $this->newComment);
+        $comment = $model->addComment($user, $this->newComment);
         $comment->update(['metadata' => ['rating' => $this->rating]]);
         $this->newComment = '';
         $this->rating = 5;
         $this->loadComments();
+        unset($this->ratingBreakdown, $this->recommendationRate, $this->filteredComments);
 
-        // succès : petit toast FluxUI côté serveur
         Flux::toast(variant: 'success', text: 'Commentaire publié avec succès.');
+    }
+
+    private function authorizeCommentTarget(bool $forWrite = false): void
+    {
+        $type = str_replace('\\\\', '\\', $this->commentableType);
+        if ($type !== CommunityPost::class) {
+            return;
+        }
+
+        $post = CommunityPost::query()->with('campusGroup')->findOrFail($this->commentableId);
+        $group = $post->campusGroup;
+        if ($group === null) {
+            return;
+        }
+
+        $user = Auth::user();
+        abort_unless($group->canBeViewedBy($user), 404);
+
+        if ($forWrite) {
+            abort_unless(
+                $user instanceof User && ($group->canManage($user) || $group->hasActiveMember($user)),
+                403,
+            );
+        }
     }
 };

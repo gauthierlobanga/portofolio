@@ -308,6 +308,8 @@
     "Paiement sur place": "Pay in person",
     "À confirmer par l’équipe avant la session.": "The team will confirm this before the session.",
     "Référence de paiement déjà effectué": "Reference for a payment already made",
+    "Cette référence de transaction a déjà été utilisée pour une autre inscription.": "This transaction reference has already been used for another registration.",
+    "Une référence ne peut être associée qu’à une seule inscription à une formation.": "A reference can only be associated with one course registration.",
     "Facultatif. Ne saisissez jamais de numéro de carte ou de code secret.": "Optional. Never enter a card number or security code.",
     "Cette formation est gratuite.": "This course is free.",
     "Message complémentaire": "Additional message",

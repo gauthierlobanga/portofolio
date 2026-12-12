@@ -85,6 +85,43 @@ document.addEventListener("alpine:init", () => {
     // Plugin Intersect (x-intersect)
     Alpine.plugin(intersect);
 
+    Alpine.data("liveNotificationAlert", (config) => ({
+        notification: null,
+        compact: false,
+        init() {
+            const notificationId = window.sessionStorage.getItem("gaudev-pending-notification");
+
+            if (notificationId) {
+                this.notification = {
+                    id: notificationId,
+                    title: config.genericTitle,
+                    message: config.genericMessage,
+                };
+                this.compact = true;
+            }
+        },
+        receive(notification) {
+            if (!notification || typeof notification.id !== "string") return;
+
+            this.notification = {
+                id: notification.id,
+                title: String(notification.title ?? "Nouvelle notification"),
+                message: String(notification.message ?? "Une nouvelle activité nécessite votre attention."),
+            };
+            this.compact = false;
+            window.sessionStorage.setItem("gaudev-pending-notification", notification.id);
+        },
+        dismiss() {
+            this.compact = true;
+        },
+        open() {
+            if (!this.notification?.id) return;
+
+            window.sessionStorage.removeItem("gaudev-pending-notification");
+            window.location.assign(config.urlTemplate.replace("NOTIFICATION_ID_PLACEHOLDER", encodeURIComponent(this.notification.id)));
+        },
+    }));
+
     // Extension autoAnimate
     Alpine.autoAnimate = Alpine.autoAnimate || autoAnimate;
 });

@@ -34,6 +34,8 @@ class ModerateReportedContent
                 if ($wasBestAnswer) {
                     $lockedReport->reply->question()->update(['is_resolved' => false]);
                 }
+            } elseif ($lockedReport->communityPost) {
+                $lockedReport->communityPost->delete();
             }
 
             $lockedReport->update([
@@ -56,6 +58,8 @@ class ModerateReportedContent
                 $lockedReport->question->update(['is_hidden' => false]);
             } elseif ($lockedReport->reply?->is_hidden) {
                 $lockedReport->reply->update(['is_hidden' => false]);
+            } elseif ($lockedReport->communityPost?->trashed()) {
+                $lockedReport->communityPost->restore();
             }
 
             $lockedReport->update([
@@ -82,7 +86,7 @@ class ModerateReportedContent
     private function lockedReport(CommentReport $report): CommentReport
     {
         return CommentReport::query()
-            ->with(['comment', 'question', 'reply'])
+            ->with(['comment', 'question', 'reply', 'communityPost'])
             ->lockForUpdate()
             ->findOrFail($report->getKey());
     }

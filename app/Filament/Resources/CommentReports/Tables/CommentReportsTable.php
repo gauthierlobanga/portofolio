@@ -20,7 +20,7 @@ class CommentReportsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['comment', 'question', 'reply', 'user', 'moderator']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['comment', 'question', 'reply', 'communityPost', 'user', 'moderator']))
             ->columns([
                 TextColumn::make('reported_content_type')
                     ->label('Type')

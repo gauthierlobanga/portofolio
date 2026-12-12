@@ -15,6 +15,7 @@
             'dashboard.events',
             'dashboard.rewards',
             'dashboard.campus',
+            'dashboard.community.manage',
             'dashboard.billing',
             'notifications',
             'notifications.show',
@@ -91,6 +92,10 @@
                     <flux:sidebar.item icon="building-library" :href="route('trainer.campus')"
                         :current="request()->routeIs('trainer.campus')" wire:navigate>
                         {{ __('Suivi Campus') }}
+                    </flux:sidebar.item>
+                    <flux:sidebar.item icon="user-group" :href="route('dashboard.community.manage')"
+                        :current="request()->routeIs('dashboard.community.manage')" wire:navigate>
+                        {{ __('Gestion de la communauté') }}
                     </flux:sidebar.item>
                     <flux:sidebar.item icon="trophy" :href="route('trainer.competitions')"
                         :current="request()->routeIs('trainer.competitions*')" wire:navigate>
@@ -277,6 +282,8 @@
         <livewire:assistant.floating-coach />
     @endauth
     <livewire:scroll-to-top />
+
+    <x-live-notification-alert />
 
     @persist('toast')
         <flux:toast.group position="top center">

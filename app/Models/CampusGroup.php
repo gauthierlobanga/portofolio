@@ -7,14 +7,40 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CampusGroup extends Model
 {
     /** @use HasFactory<CampusGroupFactory> */
     use HasFactory, \Illuminate\Database\Eloquent\Concerns\HasUuids;
 
-    protected $fillable = ['created_by', 'name', 'description', 'avatar_path', 'cover_path', 'starts_at', 'is_active'];
+    protected $fillable = ['created_by', 'name', 'description', 'avatar_path', 'cover_path', 'starts_at', 'is_active', 'visibility', 'join_policy'];
+
+    public const VISIBILITY_PUBLIC = 'public';
+
+    public const VISIBILITY_PRIVATE = 'private';
+
+    public const JOIN_POLICY_OPEN = 'open';
+
+    public const JOIN_POLICY_APPROVAL = 'approval';
+
+    /** @return array<string, string> */
+    public static function visibilityOptions(): array
+    {
+        return [
+            self::VISIBILITY_PUBLIC => __('Visible par les étudiants Campus'),
+            self::VISIBILITY_PRIVATE => __('Privé · membres uniquement'),
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function joinPolicyOptions(): array
+    {
+        return [
+            self::JOIN_POLICY_OPEN => __('Adhésion immédiate'),
+            self::JOIN_POLICY_APPROVAL => __('Validation par un responsable'),
+        ];
+    }
 
     protected function casts(): array
     {
@@ -36,13 +62,69 @@ class CampusGroup extends Model
             ->withTimestamps();
     }
 
+    public function activeMembers(): BelongsToMany
+    {
+        return $this->members()->wherePivot('status', 'active');
+    }
+
+    public function pendingMembers(): BelongsToMany
+    {
+        return $this->members()->wherePivot('status', 'pending');
+    }
+
+    public function posts(): HasMany
+    {
+        return $this->hasMany(CommunityPost::class, 'campus_group_id');
+    }
+
+    public function updates(): HasMany
+    {
+        return $this->hasMany(CampusGroupUpdate::class, 'campus_group_id');
+    }
+
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(CampusGroupInvitation::class, 'campus_group_id');
+    }
+
+    public function canManage(User $user): bool
+    {
+        return (string) $this->created_by === (string) $user->getKey()
+            || $user->canAccessTrainerDashboard();
+    }
+
+    public function hasActiveMember(User $user): bool
+    {
+        return $this->members()
+            ->whereKey($user->getKey())
+            ->wherePivot('status', 'active')
+            ->exists();
+    }
+
+    public function canBeViewedBy(?User $user): bool
+    {
+        if ($user && $this->canManage($user)) {
+            return true;
+        }
+
+        if ($user && $this->hasActiveMember($user)) {
+            return true;
+        }
+
+        return $this->visibility === self::VISIBILITY_PUBLIC && $this->is_active;
+    }
+
     public function avatarUrl(): ?string
     {
-        return filled($this->avatar_path) ? Storage::disk('public')->url($this->avatar_path) : null;
+        return filled($this->avatar_path)
+            ? route('campus.groups.assets', ['group' => $this->getKey(), 'asset' => 'avatar'])
+            : null;
     }
 
     public function coverUrl(): ?string
     {
-        return filled($this->cover_path) ? Storage::disk('public')->url($this->cover_path) : null;
+        return filled($this->cover_path)
+            ? route('campus.groups.assets', ['group' => $this->getKey(), 'asset' => 'cover'])
+            : null;
     }
 }

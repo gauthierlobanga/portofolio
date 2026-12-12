@@ -315,9 +315,26 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
     {
         $user = $this->verifiedCampusUser();
         $group = CampusGroup::query()->where('is_active', true)->findOrFail($groupId);
-        $group->members()->syncWithoutDetaching([
-            $user->getKey() => ['status' => 'active', 'joined_at' => now()],
-        ]);
+        abort_unless($group->visibility === CampusGroup::VISIBILITY_PUBLIC, 403);
+
+        $existingMembership = $group->members()->whereKey($user->getKey())->first();
+
+        if ($existingMembership && $existingMembership->pivot->status !== 'rejected') {
+            return;
+        }
+
+        $membership = [
+            'status' => $group->join_policy === CampusGroup::JOIN_POLICY_APPROVAL ? 'pending' : 'active',
+            'joined_at' => $group->join_policy === CampusGroup::JOIN_POLICY_APPROVAL ? null : now(),
+        ];
+
+        if ($existingMembership) {
+            $group->members()->updateExistingPivot($user->getKey(), $membership);
+
+            return;
+        }
+
+        $group->members()->attach($user->getKey(), $membership);
     }
 
     public function leaveGroup(string $groupId): void
@@ -412,8 +429,25 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             ->limit(100)
             ->get(['id', 'first_name', 'last_name', 'name', 'professional_title']);
         $meetings = $user->campusMeetings()->with('trainer')->latest('starts_at')->limit(8)->get();
-        $groups = CampusGroup::query()->where('is_active', true)->withCount('members')->latest()->limit(30)->get();
-        $joinedGroupIds = $user->campusGroups()->pluck('campus_groups.id')->all();
+        $groups = CampusGroup::query()
+            ->where(function ($query) use ($user): void {
+                $query->where('is_active', true)
+                    ->orWhereHas('members', fn ($members) => $members
+                        ->where('users.id', $user->getKey())
+                        ->whereIn('campus_group_members.status', ['active', 'pending']));
+            })
+            ->where(function ($query) use ($user): void {
+                $query->where('visibility', CampusGroup::VISIBILITY_PUBLIC)
+                    ->orWhereHas('members', fn ($members) => $members
+                        ->where('users.id', $user->getKey())
+                        ->whereIn('campus_group_members.status', ['active', 'pending']));
+            })
+            ->withCount(['activeMembers', 'pendingMembers'])
+            ->latest()
+            ->limit(30)
+            ->get();
+        $joinedGroupIds = $user->campusGroups()->wherePivot('status', 'active')->pluck('campus_groups.id')->all();
+        $pendingGroupIds = $user->campusGroups()->wherePivot('status', 'pending')->pluck('campus_groups.id')->all();
         $journalEntries = $user->campusJournalEntries()
             ->where(fn ($query) => $query->where('visibility', 'shared')->orWhere('author_id', $user->getKey()))
             ->with('author')
@@ -432,6 +466,7 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             'meetings' => $meetings,
             'campusGroups' => $groups,
             'joinedGroupIds' => $joinedGroupIds,
+            'pendingGroupIds' => $pendingGroupIds,
             'journalEntries' => $journalEntries,
             'privacyRequests' => $privacyRequests,
             'accessHistory' => $accessHistory,
@@ -836,17 +871,35 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                                     @else
                                         <span class="grid size-16 place-items-center border-2 border-[#f8fbf9] bg-emerald-100 text-xl font-bold text-emerald-800 dark:border-[#08120f] dark:bg-emerald-950 dark:text-emerald-200">{{ mb_strtoupper(mb_substr($group->name, 0, 1)) }}</span>
                                     @endif
-                                    <span class="shrink-0 bg-[#eaf5ef] px-2.5 py-1 text-xs text-[#566b62] dark:bg-[#10211b] dark:text-[#a4b9b1]">{{ $group->members_count }} {{ __('membres') }}</span>
+                                    <div class="flex shrink-0 flex-wrap justify-end gap-1.5">
+                                        <span class="bg-[#eaf5ef] px-2.5 py-1 text-xs text-[#566b62] dark:bg-[#10211b] dark:text-[#a4b9b1]">{{ $group->active_members_count }} {{ __('membres') }}</span>
+                                        @if (! $group->is_active)
+                                            <flux:badge size="sm" color="zinc" icon="pause">{{ __('Inscriptions fermées') }}</flux:badge>
+                                        @endif
+                                        @if ($group->join_policy === \App\Models\CampusGroup::JOIN_POLICY_APPROVAL)
+                                            <flux:badge size="sm" color="amber" icon="shield-check">{{ __('Sur demande') }}</flux:badge>
+                                        @endif
+                                    </div>
                                 </div>
                                 <h3 class="mt-3 break-words font-bold">{{ $group->name }}</h3>
                                 <p class="mt-2 min-h-12 text-sm leading-6 text-[#566b62] dark:text-[#a4b9b1]">{{ $group->description ?: __('Groupe d’entraide Campus.') }}</p>
+                                <flux:button :href="route('dashboard.community.groups.show', ['group' => $group->getKey()])" variant="outline" size="sm" class="mt-4 w-full">
+                                    {{ __('Découvrir le groupe') }}
+                                </flux:button>
                                 @if ($group->starts_at)
                                     <p class="mt-3 flex items-center gap-1.5 text-xs text-[#64776f] dark:text-[#91a89f]"><flux:icon.calendar-days class="size-3.5" />{{ $group->starts_at->translatedFormat('d F Y · H:i') }}</p>
                                 @endif
                                 @if (in_array($group->id, $joinedGroupIds, true))
                                     <flux:button type="button" wire:click="leaveGroup('{{ $group->id }}')" variant="outline" size="sm" class="mt-5 w-full sm:w-auto">{{ __('Quitter le groupe') }}</flux:button>
+                                @elseif (in_array($group->id, $pendingGroupIds, true))
+                                    <div class="mt-5 flex flex-wrap items-center gap-2">
+                                        <flux:badge color="amber" icon="clock">{{ __('Demande en attente') }}</flux:badge>
+                                        <flux:button type="button" wire:click="leaveGroup('{{ $group->id }}')" variant="ghost" size="sm">{{ __('Annuler') }}</flux:button>
+                                    </div>
                                 @elseif ($campusIsVerified)
-                                    <flux:button type="button" wire:click="joinGroup('{{ $group->id }}')" variant="primary" size="sm" class="mt-5 w-full sm:w-auto">{{ __('Rejoindre') }}</flux:button>
+                                    <flux:button type="button" wire:click="joinGroup('{{ $group->id }}')" variant="primary" size="sm" class="mt-5 w-full sm:w-auto">
+                                        {{ $group->join_policy === \App\Models\CampusGroup::JOIN_POLICY_APPROVAL ? __('Demander à rejoindre') : __('Rejoindre') }}
+                                    </flux:button>
                                 @endif
                             </div>
                         </article>

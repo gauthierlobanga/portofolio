@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\CommunityMentionResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -447,10 +448,7 @@ class Comment extends Model
      */
     public function detectMentions(): void
     {
-        preg_match_all('/@(\w+)/', $this->content, $matches);
-        $usernames = $matches[1];
-
-        $users = User::whereIn('name', $usernames)->get();
+        $users = app(CommunityMentionResolver::class)->resolveUsers($this->content);
 
         $this->mentions()->delete();
 
@@ -458,9 +456,6 @@ class Comment extends Model
             $this->mentions()->create([
                 'user_id' => $user->id,
             ]);
-
-            // Notifier l'utilisateur mentionné
-            // event(new UserMentioned($this, $user));
         }
     }
 

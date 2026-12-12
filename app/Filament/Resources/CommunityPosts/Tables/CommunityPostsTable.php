@@ -19,9 +19,6 @@ class CommunityPostsTable
     {
         return $table
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable(),
                 TextColumn::make('user.name')
                     ->searchable(),
                 TextColumn::make('formation.title')
@@ -31,8 +28,20 @@ class CommunityPostsTable
                 TextColumn::make('title')
                     ->searchable(),
                 IconColumn::make('is_pinned')
+                    ->label('Épinglé')
+                    ->boolean(),
+                IconColumn::make('is_solved')
+                    ->label('Résolu')
+                    ->boolean(),
+                IconColumn::make('is_locked')
+                    ->label('Verrouillé')
                     ->boolean(),
                 TextColumn::make('likes_count')
+                    ->label('J’aime')
+                    ->numeric()
+                    ->sortable(),
+                TextColumn::make('views_count')
+                    ->label('Vues')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('comments_count')

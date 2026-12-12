@@ -28,13 +28,14 @@ class ContentReportSubmitted extends Notification implements ShouldQueue
      */
     public function toArray(object $notifiable): array
     {
-        $this->report->loadMissing(['user:id,name', 'comment', 'question.module.formation', 'reply.question.module.formation']);
+        $this->report->loadMissing(['user:id,name', 'comment', 'question.module.formation', 'reply.question.module.formation', 'communityPost']);
 
-        $url = $this->report->formation_question_id
-            ? route('questions.index', ['question' => $this->report->formation_question_id])
-            : ($this->report->reply?->formation_question_id
-                ? route('questions.index', ['question' => $this->report->reply->formation_question_id])
-                : route('notifications'));
+        $url = match (true) {
+            $this->report->formation_question_id !== null => route('questions.index', ['question' => $this->report->formation_question_id]),
+            $this->report->reply?->formation_question_id !== null => route('questions.index', ['question' => $this->report->reply->formation_question_id]),
+            $this->report->community_post_id !== null => route('community', ['sujet' => $this->report->community_post_id]),
+            default => route('notifications'),
+        };
 
         return [
             'type' => 'content_report_submitted',

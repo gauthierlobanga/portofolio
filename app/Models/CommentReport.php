@@ -32,6 +32,7 @@ class CommentReport extends Model
         'comment_id',
         'formation_question_id',
         'formation_question_reply_id',
+        'community_post_id',
         'user_id',
         'reason',
         'details',
@@ -70,6 +71,11 @@ class CommentReport extends Model
         return $this->belongsTo(FormationQuestionReply::class, 'formation_question_reply_id');
     }
 
+    public function communityPost(): BelongsTo
+    {
+        return $this->belongsTo(CommunityPost::class, 'community_post_id')->withTrashed();
+    }
+
     /**
      * user.
      */
@@ -97,6 +103,10 @@ class CommentReport extends Model
             return 'Réponse : '.$this->reply->body;
         }
 
+        if ($this->communityPost) {
+            return 'Publication : '.$this->communityPost->title;
+        }
+
         return 'Contenu supprimé';
     }
 
@@ -106,6 +116,7 @@ class CommentReport extends Model
             $this->comment !== null => 'Commentaire',
             $this->question !== null => 'Question de formation',
             $this->reply !== null => 'Réponse à une question',
+            $this->communityPost !== null => 'Publication communautaire',
             default => 'Contenu supprimé',
         };
     }
@@ -114,6 +125,10 @@ class CommentReport extends Model
     {
         if ($this->comment) {
             return $this->comment->trashed();
+        }
+
+        if ($this->communityPost) {
+            return $this->communityPost->trashed();
         }
 
         return (bool) ($this->question?->is_hidden ?? $this->reply?->is_hidden ?? false);

@@ -26,7 +26,7 @@ class CampusGroupsTable
                     ->searchable(),
                 ImageColumn::make('avatar_path')
                     ->label('Avatar')
-                    ->disk('public')
+                    ->disk('local')
                     ->circular(),
                 TextColumn::make('starts_at')
                     ->dateTime()

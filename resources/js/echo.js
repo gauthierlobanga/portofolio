@@ -24,8 +24,10 @@ if (key) {
             return;
         }
 
-        window.Echo.private(`App.Models.User.${userId}`).notification(() => {
-            window.dispatchEvent(new CustomEvent('portfolio-notification-received'));
+        window.Echo.private(`App.Models.User.${userId}`).notification((notification) => {
+            window.dispatchEvent(new CustomEvent('portfolio-notification-received', {
+                detail: notification,
+            }));
         });
     };
 

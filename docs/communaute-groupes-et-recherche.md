@@ -1,0 +1,168 @@
+# Communauté, groupes Campus et recherche du tableau de bord
+
+## Introduction
+
+Ce document décrit la tranche d’intégration qui sépare le fil public des publications propres aux groupes Campus, sécurise l’accès aux groupes, ajoute les événements et annonces de groupe, relie les invitations et les mentions aux bons membres, et corrige la recherche du tableau de bord lorsqu’un mot-clé est fourni sous forme de tableau.
+
+Les groupes réutilisent le modèle de publication communautaire. Une publication publique conserve `campus_group_id = null`; une publication de groupe reçoit l’identifiant du groupe. Cette distinction permet de garder un seul système de commentaires, de réactions et de modération tout en contrôlant séparément la visibilité.
+
+## Résumé du correctif de base de données
+
+La page `/communaute` exécute des agrégations sur les publications qui n’appartiennent à aucun groupe. Elle filtre donc `community_posts.campus_group_id` avec `WHERE campus_group_id IS NULL`. Le code avait été déployé alors que la migration ajoutant cette colonne n’avait pas encore été exécutée, ce qui provoquait `SQLSTATE[42S22] Unknown column campus_group_id`.
+
+La migration `2026_12_12_092953_add_campus_group_scope_to_community_posts_table.php` ajoute :
+
+- `campus_group_id`, une clé UUID nullable vers `campus_groups.id`;
+- une suppression en cascade des publications si le groupe est supprimé;
+- un index composé sur `campus_group_id` et `created_at`, utilisé par le fil de groupe.
+
+Les publications déjà présentes restent des publications globales : leur nouvelle colonne vaut `NULL`.
+
+Deux migrations voisines créent aussi les données nécessaires aux annonces, événements et invitations :
+
+- `2026_12_12_093004_create_campus_group_updates_table.php` pour les annonces et événements;
+- `2026_12_12_093016_create_campus_group_invitations_table.php` pour les liens d’invitation.
+
+Ces migrations sont additives. Leur méthode `down()` supprime les tables ou la colonne concernée : ne pas l’exécuter après que la production a enregistré des publications de groupe, événements ou invitations, car ces données seraient perdues. En production, préférer une migration corrective en avant.
+
+## Déploiement et vérification du schéma
+
+Exécuter les migrations dans l’environnement ciblé avant d’ouvrir le trafic sur la nouvelle version :
+
+```powershell
+php artisan migrate --pretend --no-interaction
+php artisan migrate --no-interaction
+php artisan migrate:status --no-interaction
+```
+
+La sortie de `migrate:status` doit afficher les migrations `092953`, `093004` et `093016` comme `Ran`. Le schéma de `community_posts` doit inclure `campus_group_id`, et les tables `campus_group_updates` et `campus_group_invitations` doivent exister.
+
+Ne pas ajouter la colonne manuellement dans MySQL : le système de migrations Laravel doit rester la source de vérité pour les nouvelles installations et les environnements existants.
+
+## Modèles et responsabilités
+
+### `App\Models\CampusGroup`
+
+Représente un groupe Campus. Il porte les règles de visibilité (`public` ou `private`) et de demande d’adhésion (`open` ou `approval`). Ses relations exposent le créateur, les membres actifs, les demandes en attente, les publications, les annonces/événements et les invitations.
+
+- `canManage(User $user)` autorise le créateur et les utilisateurs ayant accès au tableau de bord formateur.
+- `hasActiveMember(User $user)` vérifie l’adhésion effective, pas uniquement la présence d’une ligne pivot.
+- `canBeViewedBy(?User $user)` ouvre un groupe public actif, ou un groupe privé à ses membres actifs et responsables.
+- `avatarUrl()` et `coverUrl()` renvoient les routes protégées des fichiers du groupe.
+
+### `App\Models\CommunityPost`
+
+Modèle partagé par le fil public et les fils des groupes. `campus_group_id` est modifiable uniquement par le code serveur de la page de groupe. Les relations de mentions, votes, favoris et réactions restent rattachées à la publication.
+
+### `App\Models\CampusGroupUpdate`
+
+Stocke les annonces et événements d’un groupe. `type` distingue `announcement` et `event`. Pour un événement, le modèle conserve les dates, le format, le lieu et la couverture. Les fichiers d’événement sont enregistrés sur le disque privé `local`.
+
+### `App\Models\CampusGroupInvitation`
+
+Stocke le SHA-256 du jeton, son expiration, son plafond d’utilisations et son état de révocation. Le jeton brut n’est pas conservé en base.
+
+### Modèles d’engagement communautaire
+
+- `CommunityPostMention` lie une mention à un membre;
+- `CommunityPostBookmark` enregistre un favori privé à chaque utilisateur;
+- `CommunityPostPollVote` conserve un vote par membre et publication;
+- `CommunityPostReaction` stocke une réaction;
+- `CommentReport` conserve les signalements, leur statut et la décision du modérateur.
+
+## Contrôleurs et routes
+
+### Liens d’invitation
+
+`App\Http\Controllers\Community\CampusGroupInvitationController` gère l’aperçu et l’acceptation. L’aperçu est signé et limité à 10 requêtes par minute. L’acceptation utilise une route signée, exige un compte actif, une adresse vérifiée et un profil Campus vérifié, puis verrouille l’invitation dans une transaction avant de compter l’usage.
+
+- `GET /campus/group-invitations/{token}` — aperçu;
+- `POST /campus/group-invitations/{token}` — adhésion;
+- `CampusGroupInvitation::isUsable()` refuse un lien révoqué, expiré ou arrivé à sa limite.
+
+Un responsable peut créer un lien; un membre actif peut le faire pour un groupe public actif. Chaque lien expire après sept jours et accepte au plus 25 adhésions.
+
+### Fichiers de groupe
+
+`CampusGroupAssetController` est servi par `campus.groups.assets` et limité à 120 requêtes par minute. Il autorise l’accès selon le groupe, résout les couvertures d’événements à travers les enregistrements actifs du groupe, puis sert le fichier avec `nosniff`. Les groupes privés utilisent une réponse `private, no-store`.
+
+Les nouveaux fichiers privés sont stockés sur `local`, jamais exposés par une URL publique directe. Le contrôleur prend également en charge les anciens chemins publics lors de leur migration vers le stockage privé.
+
+### Recherche de membres à mentionner
+
+`SearchMentionableMembersController` sert la route `community.mentions.search`, limitée à 60 requêtes par minute. Dans un groupe, l’appel doit fournir `group_id`; l’accès au groupe est vérifié côté serveur et les suggestions sont restreintes aux membres actifs et au créateur. Les résultats ne constituent donc pas un annuaire des membres d’un groupe privé.
+
+Le composant réutilisable `resources/views/components/community/composer-textarea.blade.php` interroge cette route après le caractère `@`, gère les flèches du clavier, Entrée, Tabulation et Échap, puis émet `member-mentioned`. La page de groupe transmet maintenant son identifiant afin que l’autocomplétion reste limitée au groupe.
+
+### Routes principales
+
+| Route | Nom | Accès |
+| --- | --- | --- |
+| `/communaute` | `community` | Fil communautaire public |
+| `/dashboard/campus` | `dashboard.campus` | Utilisateur connecté et vérifié |
+| `/dashboard/campus/groups/{group}` | `dashboard.community.groups.show` | Utilisateur connecté; autorisation par groupe |
+| `/dashboard/community-management` | `dashboard.community.manage` | Formateur ou administrateur autorisé |
+| `/campus/groups/{group}/assets/{asset}` | `campus.groups.assets` | Accès contrôlé par le groupe |
+| `/communaute/membres` | `community.mentions.search` | Utilisateur connecté, limité en débit |
+
+## Pages et flux utilisateur
+
+### `/dashboard/campus`
+
+Présente les groupes avec leur couverture et leur avatar lorsque ces images sont disponibles. Le membre peut ouvrir un groupe public, demander l’accès si une approbation est requise, ou accéder aux groupes qu’il a déjà rejoints.
+
+### Page d’un groupe
+
+`resources/views/pages/⚡campus-group.blade.php` affiche les onglets Publications, Annonces, Événements et Membres. Les publications sont créées avec l’identifiant du groupe côté serveur; le navigateur ne choisit pas librement la portée.
+
+L’adhésion publique requiert un profil Campus vérifié. Une demande en attente ne donne pas accès aux publications. Les gestionnaires peuvent publier les annonces et événements, modérer les publications, gérer les demandes et créer des liens d’invitation.
+
+Quand une publication contient `@all`, seuls les membres actifs du groupe reçoivent la notification correspondante. Les mentions individuelles sont également limitées aux membres actifs du groupe.
+
+### `/dashboard/community-management`
+
+`App\Livewire\Dashboard\CommunityManagement` centralise les groupes, leurs membres, les publications et les signalements. Les gestionnaires peuvent modifier visibilité et politique d’adhésion, suspendre les nouvelles adhésions, approuver/refuser les demandes, ajouter/retirer un membre, épingler/verrouiller/masquer une publication et traiter un signalement.
+
+Cette tranche fournit des actions de modération manuelles. La détection automatique configurable des infractions aux règles et les conversations privées individuelles ne sont pas incluses dans ce commit; elles restent des étapes distinctes du chantier demandé.
+
+## Notifications et temps réel
+
+`CampusUpdateNotification` utilise les canaux `database` et `broadcast`. Une publication, annonce ou événement de groupe avertit les autres membres actifs; les auteurs ne reçoivent pas leur propre notification. `CommunityMemberMentioned` gère les mentions individuelles.
+
+`resources/js/echo.js` écoute le canal privé `App.Models.User.{id}` et relaie la notification à l’interface. Le composant `live-notification-alert` présente un toast, puis peut le réduire en bouton flottant. Il conserve uniquement l’identifiant de notification dans `sessionStorage`, sans contenu de message. L’action « Consulter » ouvre la page de détail de notification, qui marque la notification du membre comme lue.
+
+Les notifications liées à une publication de groupe renvoient à la page de ce groupe, pas au fil global qui masque volontairement les publications de groupe.
+
+## Cloisonnement du fil communautaire
+
+La méthode `publicCommunityPosts()` de la page communautaire applique `whereNull('campus_group_id')`. Le fil, les compteurs, les catégories, les favoris et les agrégations du fil global s’appuient sur cette portée. Les publications privées ne sont donc pas exposées par une requête de statistiques ou une liste globale.
+
+Les commentaires d’une publication de groupe contrôlent aussi l’appartenance au groupe avant d’autoriser la lecture et l’écriture.
+
+## Recherche du tableau de bord
+
+`App\Livewire\Dashboard\LearningSearch` compose des résultats de navigation, formations, modules, événements et notifications selon les droits de l’utilisateur et le contexte de recherche.
+
+Le défaut `Array to string conversion` venait de la concaténation directe de `title`, `detail`, `keywords` et `group`. Certains mots-clés sont des tableaux. `normalizeForSearch(mixed $value)` traite maintenant récursivement les tableaux, normalise les valeurs scalaires ou `Stringable`, et ignore les valeurs non convertibles. Le composant construit l’index textuel à partir d’un tableau de champs au lieu de concaténer les valeurs directement.
+
+## Classes et fichiers à consulter
+
+| Fichier | Rôle |
+| --- | --- |
+| `app/Models/CampusGroup.php` | Visibilité, adhésion et relations du groupe |
+| `app/Models/CommunityPost.php` | Publication globale ou rattachée à un groupe |
+| `app/Models/CampusGroupUpdate.php` | Annonces et événements de groupe |
+| `app/Models/CampusGroupInvitation.php` | Validité et limites d’un lien d’invitation |
+| `app/Http/Controllers/Community/CampusGroupInvitationController.php` | Aperçu et acceptation sécurisés |
+| `app/Http/Controllers/Community/CampusGroupAssetController.php` | Autorisation et diffusion des images |
+| `app/Http/Controllers/Community/SearchMentionableMembersController.php` | Suggestions de membres filtrées |
+| `app/Services/CommunityMentionResolver.php` | Résolution et rendu sûr des mentions |
+| `app/Livewire/Dashboard/CommunityManagement.php` | Gestion centrale des groupes et signalements |
+| `resources/views/pages/⚡campus-group.blade.php` | Page interactive d’un groupe |
+| `resources/views/components/community/composer-textarea.blade.php` | Saisie, autocomplétion et clavier des mentions |
+| `resources/views/components/live-notification-alert.blade.php` | Toast et bouton de notification persistant |
+| `app/Livewire/Dashboard/LearningSearch.php` | Recherche unifiée du tableau de bord |
+
+## Références produit et conception
+
+Le découpage espaces/discussions/événements suit des conventions de communautés professionnelles documentées par [Circle pour les discussions et répertoires de membres](https://circle.so/platform) et [Circle pour les pages d’événements et rappels](https://circle.so/events). Ces références servent de repères UX; elles ne signifient pas que GauDev possède toutes les fonctions de ces services.

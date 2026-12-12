@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CampusGroups\Schemas;
 
+use App\Models\CampusGroup;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -28,18 +29,34 @@ class CampusGroupForm
                     ->maxLength(120),
                 Textarea::make('description')
                     ->columnSpanFull(),
+                Select::make('visibility')
+                    ->label('Visibilité')
+                    ->options(CampusGroup::visibilityOptions())
+                    ->default(CampusGroup::VISIBILITY_PUBLIC)
+                    ->required()
+                    ->helperText('Un groupe privé est masqué dans l’espace Campus. Ses membres sont ajoutés par un responsable.'),
+                Select::make('join_policy')
+                    ->label('Adhésion')
+                    ->options(CampusGroup::joinPolicyOptions())
+                    ->default(CampusGroup::JOIN_POLICY_OPEN)
+                    ->required()
+                    ->helperText('La règle s’applique aux groupes publics. Les demandes en attente doivent être approuvées dans la gestion de communauté.'),
                 FileUpload::make('avatar_path')
                     ->label('Avatar du groupe')
                     ->image()
-                    ->disk('public')
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                    ->maxSize(2048)
+                    ->disk('local')
                     ->directory('campus/groups/avatars')
-                    ->visibility('public'),
+                    ->visibility('private'),
                 FileUpload::make('cover_path')
                     ->label('Image de couverture')
                     ->image()
-                    ->disk('public')
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                    ->maxSize(5120)
+                    ->disk('local')
                     ->directory('campus/groups/covers')
-                    ->visibility('public'),
+                    ->visibility('private'),
                 DateTimePicker::make('starts_at'),
                 Toggle::make('is_active')
                     ->label('Groupe actif')

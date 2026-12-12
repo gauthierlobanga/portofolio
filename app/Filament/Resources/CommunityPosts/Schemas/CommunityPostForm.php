@@ -32,8 +32,16 @@ class CommunityPostForm
                     ->columnSpanFull(),
                 TagsInput::make('tags')
                     ->separator(','),
+                TextInput::make('resource_url')
+                    ->label('Lien ressource / dépôt')
+                    ->url()
+                    ->maxLength(500),
                 Toggle::make('is_pinned')
                     ->label('Épingler cette publication'),
+                Toggle::make('is_solved')
+                    ->label('Marquer comme résolu'),
+                Toggle::make('is_locked')
+                    ->label('Verrouiller les réponses'),
             ]);
     }
 }
