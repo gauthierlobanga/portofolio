@@ -139,6 +139,21 @@ La méthode `publicCommunityPosts()` de la page communautaire applique `whereNul
 
 Les commentaires d’une publication de groupe contrôlent aussi l’appartenance au groupe avant d’autoriser la lecture et l’écriture.
 
+### Réparer une colonne de portée absente
+
+Le fil public appelle `publicCommunityPosts()` et applique `whereNull('campus_group_id')` pour ne jamais mélanger les publications des groupes avec la communauté générale. Si cette colonne manque, l’agrégation des catégories échoue avec une erreur SQL `Unknown column 'campus_group_id'`.
+
+La migration `2026_12_12_203854_repair_community_posts_group_scope_if_missing` répare le cas où l’ancienne migration de portée est inscrite comme exécutée mais où la colonne est absente de la base. Elle ajoute une clé UUID nullable, sa clé étrangère vers `campus_groups` et l’index utilisé par le fil. Si la colonne existe déjà, elle ne modifie pas la table. Son rollback est volontairement non destructif afin de préserver les publications déjà rattachées à des groupes.
+
+Après déploiement, exécuter la migration dans le même environnement et avec la même configuration de base que le serveur web :
+
+```powershell
+php artisan migrate --force --no-interaction
+php artisan migrate:status --no-interaction
+```
+
+Vérifier ensuite que `campus_group_id` apparaît dans `community_posts`. Conserver le filtre `whereNull` : le retirer ferait apparaître les publications de groupes dans le fil général et contournerait le cloisonnement attendu.
+
 ## Recherche du tableau de bord
 
 `App\Livewire\Dashboard\LearningSearch` compose des résultats de navigation, formations, modules, événements et notifications selon les droits de l’utilisateur et le contexte de recherche.
