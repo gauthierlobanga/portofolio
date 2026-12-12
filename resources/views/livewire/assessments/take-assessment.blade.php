@@ -378,7 +378,74 @@
 @endphp
     <div class="min-h-dvh bg-[#f4faf8] px-4 py-6 text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1] sm:px-6 lg:px-8 lg:py-8"
         data-finish-url="{{ route('assessments.finish-on-leave', $attempt) }}"
-        x-data="{ finishOnLeave() { const endpoint = this.$el.dataset.finishUrl; const token = document.querySelector('meta[name=csrf-token]')?.content; if (!endpoint || !token || this.$el.dataset.finishSent === 'true') return; this.$el.dataset.finishSent = 'true'; const payload = new FormData(); payload.append('_token', token); if (!navigator.sendBeacon(endpoint, payload)) { fetch(endpoint, { method: 'POST', body: payload, credentials: 'same-origin', keepalive: true, headers: { Accept: 'application/json' } }).catch(() => {}); } } }"
+        x-data="{
+            remainingSeconds: @js($remainingSeconds),
+            notifiedTimeThresholds: [],
+            timerToastMessage: '',
+            timerToastVisible: false,
+            timerInterval: null,
+            timerToastTimeout: null,
+            timerSubmitRequested: false,
+            timerReminderMessages: @js([
+                'tenMinutes' => __('Il vous reste 10 minutes pour terminer cette évaluation.'),
+                'fiveMinutes' => __('Il vous reste 5 minutes pour terminer cette évaluation.'),
+                'oneMinute' => __('Il vous reste 1 minute pour terminer cette évaluation.'),
+                'thirtySeconds' => __('Il vous reste moins de 30 secondes.'),
+            ]),
+            startTimer() {
+                if (this.remainingSeconds === null) return;
+                this.checkTimeReminder();
+                this.timerInterval = setInterval(() => {
+                    if (this.remainingSeconds > 0) this.remainingSeconds--;
+                    this.checkTimeReminder();
+                    if (this.remainingSeconds === 0 && !this.timerSubmitRequested) {
+                        this.timerSubmitRequested = true;
+                        clearInterval(this.timerInterval);
+                        $wire.submit();
+                    }
+                }, 1000);
+            },
+            checkTimeReminder() {
+                let threshold = null;
+                let message = '';
+                if (this.remainingSeconds <= 30) {
+                    threshold = 30;
+                    message = this.timerReminderMessages.thirtySeconds;
+                } else if (this.remainingSeconds <= 60) {
+                    threshold = 60;
+                    message = this.timerReminderMessages.oneMinute;
+                } else if (this.remainingSeconds <= 300) {
+                    threshold = 300;
+                    message = this.timerReminderMessages.fiveMinutes;
+                } else if (this.remainingSeconds <= 600) {
+                    threshold = 600;
+                    message = this.timerReminderMessages.tenMinutes;
+                }
+                if (threshold === null || this.notifiedTimeThresholds.includes(threshold)) return;
+                this.notifiedTimeThresholds.push(threshold);
+                this.timerToastMessage = message;
+                this.timerToastVisible = true;
+                clearTimeout(this.timerToastTimeout);
+                this.timerToastTimeout = setTimeout(() => this.timerToastVisible = false, 6500);
+            },
+            formatRemainingTime() {
+                return String(Math.floor(this.remainingSeconds / 60)).padStart(2, '0') + ':' + String(this.remainingSeconds % 60).padStart(2, '0');
+            },
+            finishOnLeave() {
+                if (this.timerInterval) clearInterval(this.timerInterval);
+                if (this.timerToastTimeout) clearTimeout(this.timerToastTimeout);
+                const endpoint = this.$el.dataset.finishUrl;
+                const token = document.querySelector('meta[name=csrf-token]')?.content;
+                if (!endpoint || !token || this.$el.dataset.finishSent === 'true') return;
+                this.$el.dataset.finishSent = 'true';
+                const payload = new FormData();
+                payload.append('_token', token);
+                if (!navigator.sendBeacon(endpoint, payload)) {
+                    fetch(endpoint, { method: 'POST', body: payload, credentials: 'same-origin', keepalive: true, headers: { Accept: 'application/json' } }).catch(() => {});
+                }
+            }
+        }"
+        x-init="startTimer()"
         x-on:livewire:navigate.window="finishOnLeave()"
         x-on:pagehide.window="finishOnLeave()"
         x-on:keydown.window="
@@ -391,6 +458,20 @@
                 $wire.previousQuestion();
             }
         ">
+        @if ($remainingSeconds !== null)
+            <div x-cloak x-show="timerToastVisible" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="-translate-y-2 opacity-0" x-transition:enter-end="translate-y-0 opacity-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="translate-y-0 opacity-100" x-transition:leave-end="-translate-y-2 opacity-0" class="fixed inset-x-0 top-4 z-[100] mx-auto w-[min(92vw,30rem)]" role="status" aria-live="polite" aria-atomic="true">
+                <div class="flex items-start gap-3 rounded-xl border border-amber-300/70 bg-white/95 px-4 py-3 text-[#173d31] shadow-lg shadow-emerald-950/15 backdrop-blur dark:border-amber-400/25 dark:bg-[#12221c]/95 dark:text-[#eaf5f1]">
+                    <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
+                        <flux:icon.clock class="size-5" aria-hidden="true" />
+                    </span>
+                    <p class="min-w-0 flex-1 pt-1 text-sm font-semibold leading-5" x-text="timerToastMessage"></p>
+                    <button type="button" x-on:click="timerToastVisible = false" class="grid size-8 shrink-0 place-items-center rounded-lg text-[#587068] transition hover:bg-emerald-50 hover:text-[#173d31] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-[#a6b9b1] dark:hover:bg-white/5 dark:hover:text-white" aria-label="{{ __('Fermer le rappel du temps') }}">
+                        <flux:icon.x-mark class="size-4" aria-hidden="true" />
+                    </button>
+                </div>
+            </div>
+        @endif
+
         <div class="mx-auto w-full max-w-7xl space-y-5">
             {{-- Top Navigation & Live Timer Strip --}}
             <nav class="flex flex-wrap items-center justify-between gap-3 text-xs font-medium" aria-label="{{ __('Fil d’Ariane') }}">
@@ -408,13 +489,12 @@
                     </span>
 
                     @if ($remainingSeconds !== null)
-                        <span x-data="{ seconds: {{ (int) $remainingSeconds }}, submitted: false, formatTime() { return String(Math.floor(this.seconds / 60)).padStart(2, '0') + ':' + String(this.seconds % 60).padStart(2, '0') } }"
-                            x-init="const timer = setInterval(() => { if (seconds > 0) seconds--; if (seconds === 0 && !submitted) { submitted = true; clearInterval(timer); $wire.submit(); } }, 1000)"
+                        <span
                             class="inline-flex items-center gap-1.5 rounded-xs border px-2.5 py-1.5 font-mono text-xs font-semibold tabular-nums"
-                            :class="seconds <= 300 ? 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300' : 'border-emerald-950/[0.08] bg-white text-[#0b1f1a] dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-white'"
+                            :class="remainingSeconds <= 300 ? 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300' : 'border-emerald-950/[0.08] bg-white text-[#0b1f1a] dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-white'"
                             role="timer" aria-label="{{ __('Temps restant') }}">
                             <flux:icon.clock class="size-3.5" aria-hidden="true" />
-                            <span x-text="formatTime()"></span>
+                            <span x-text="formatRemainingTime()"></span>
                         </span>
                     @endif
 

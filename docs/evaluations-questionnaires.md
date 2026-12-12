@@ -46,6 +46,12 @@ Les justifications obligatoires sont validées avant la soumission normale. Le s
 
 Le compte à rebours demande la soumission lorsque le temps atteint zéro. Le serveur vérifie aussi l’échéance lors du chargement de la page : une tentative déjà expirée est finalisée même si le navigateur n’a pas exécuté le compte à rebours.
 
+### Rappels de temps pendant l’évaluation
+
+Pour les évaluations chronométrées, la vue Livewire affiche un rappel temporaire centré en haut de l’écran lorsque le temps passe sous les seuils de 10 minutes, 5 minutes, 1 minute et 30 secondes. Le rappel disparaît après 6,5 secondes, peut être fermé immédiatement et utilise `role="status"` avec `aria-live="polite"` pour les technologies d’assistance. Si l’apprenant ouvre une tentative déjà proche de sa limite, le premier rappel correspondant à son temps restant s’affiche dès le chargement.
+
+Le compte à rebours et les rappels partagent la même valeur Alpine `remainingSeconds`. Chaque seuil n’est annoncé qu’une fois pendant l’affichage de la tentative. À zéro, l’intervalle s’arrête et la méthode Livewire `submit()` envoie les réponses enregistrées ; la validation serveur considère alors obligatoires les justifications uniquement si la limite n’a pas expiré. Lors d’un départ ou d’une fermeture de page, `finishOnLeave()` arrête aussi l’intervalle et le délai de fermeture du rappel pour éviter de conserver des minuteries côté navigateur.
+
 Quand l’apprenant quitte l’évaluation avec la navigation Livewire ou ferme/recharge l’onglet, le navigateur envoie une requête de fermeture en arrière-plan. La route `assessments.finish-on-leave` exige une session authentifiée, vérifie que la tentative appartient à l’utilisateur, applique une limite de débit et utilise une transaction avec verrouillage. Elle complète les réponses manquantes, corrige les choix et réponses acceptées, conserve les réponses rédigées pour correction manuelle, et rend le résultat accessible lors du prochain affichage de l’évaluation.
 
 L’envoi déclenché par le navigateur est une requête « best effort » : le navigateur peut être fermé brutalement ou hors connexion avant de l’envoyer. La limite de temps est donc aussi appliquée côté serveur au prochain chargement.
@@ -69,4 +75,11 @@ Les questions existantes obtiennent `false` pour les nouvelles options. Elles re
 - `app/Http/Controllers/Assessments/FinishAssessmentAttemptController.php` : autorisation de la requête de fermeture.
 - `app/Filament/Resources/Assessments/Schemas/AssessmentForm.php` : configuration des questions dans une évaluation.
 - `app/Filament/Resources/AssessmentQuestions/Schemas/AssessmentQuestionForm.php` : configuration d’une question autonome.
-- `resources/views/livewire/assessments/take-assessment.blade.php` : saisie des choix, justification et détail du résultat.
+- `resources/views/livewire/assessments/take-assessment.blade.php` : saisie des réponses, compte à rebours, rappels de temps et détail du résultat.
+
+## Vérifications de la tranche de rappels
+
+- Compilation des vues avec `php artisan view:cache --no-interaction`.
+- Le rappel est rendu uniquement pour une tentative chronométrée.
+- Les seuils de 10 minutes, 5 minutes, 1 minute et 30 secondes sont gérés côté client depuis le temps restant calculé côté serveur.
+- Le même compte à rebours déclenche la soumission lorsque le temps atteint zéro.
