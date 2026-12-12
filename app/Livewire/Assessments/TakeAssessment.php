@@ -39,6 +39,8 @@ class TakeAssessment extends Component
 
     public array $answers = [];
 
+    public array $justifications = [];
+
     public array $flaggedQuestions = [];
 
     #[Locked]
@@ -94,7 +96,11 @@ class TakeAssessment extends Component
                 ? $this->attempt->codeSubmissions->firstWhere('id', $savedAnswer->file_path)
                 : null;
 
-            $this->answers[$question->id] = $savedAnswer?->answer_text ?? $codeSubmission?->source_code ?? '';
+            $savedAnswerText = $savedAnswer?->answer_text;
+            $this->answers[$question->id] = $question->allows_multiple_answers
+                ? (json_decode((string) $savedAnswerText, true) ?: [])
+                : ($savedAnswerText ?? $codeSubmission?->source_code ?? '');
+            $this->justifications[$question->id] = $savedAnswer?->justification_text ?? '';
         }
     }
 
@@ -138,6 +144,9 @@ class TakeAssessment extends Component
 
         foreach ($this->assessment->questions as $question) {
             $answerVal = $this->answers[$question->id] ?? null;
+            $justification = $question->allows_justification
+                ? trim((string) ($this->justifications[$question->id] ?? ''))
+                : null;
             $isCorrect = false;
             $points = 0;
 
@@ -149,6 +158,7 @@ class TakeAssessment extends Component
                     ],
                     [
                         'answer_text' => null,
+                        'justification_text' => $justification,
                         'file_path' => null,
                         'is_correct' => false,
                         'points_awarded' => 0,
@@ -160,11 +170,24 @@ class TakeAssessment extends Component
 
             // Multiple choice / QCM
             if (in_array($question->type, ['qcm', 'multiple_choice'], true)) {
-                $correctOption = $question->options->where('is_correct', true)->first();
-                if ($correctOption && $correctOption->id == $answerVal) {
-                    $isCorrect = true;
-                    $points = $question->points;
-                }
+                $selectedOptionIds = collect(is_array($answerVal) ? $answerVal : [$answerVal])
+                    ->map(fn (mixed $optionId): string => (string) $optionId)
+                    ->unique()
+                    ->sort()
+                    ->values()
+                    ->all();
+                $correctOptionIds = $question->options
+                    ->where('is_correct', true)
+                    ->pluck('id')
+                    ->map(fn (mixed $optionId): string => (string) $optionId)
+                    ->sort()
+                    ->values()
+                    ->all();
+                $isCorrect = $correctOptionIds !== [] && $selectedOptionIds === $correctOptionIds;
+                $points = $isCorrect ? (int) $question->points : 0;
+                $storedAnswer = $question->allows_multiple_answers
+                    ? json_encode($selectedOptionIds, JSON_THROW_ON_ERROR)
+                    : (string) ($selectedOptionIds[0] ?? '');
 
                 UserAssessmentAnswer::updateOrCreate(
                     [
@@ -172,7 +195,8 @@ class TakeAssessment extends Component
                         'assessment_question_id' => $question->id,
                     ],
                     [
-                        'answer_text' => $answerVal,
+                        'answer_text' => $storedAnswer,
+                        'justification_text' => $justification,
                         'is_correct' => $isCorrect,
                         'points_awarded' => $points,
                     ]
@@ -200,6 +224,7 @@ class TakeAssessment extends Component
                     ],
                     [
                         'answer_text' => $answerVal,
+                        'justification_text' => $justification,
                         'is_correct' => $isCorrect,
                         'points_awarded' => $points,
                     ]
@@ -229,6 +254,7 @@ class TakeAssessment extends Component
                     ],
                     [
                         'answer_text' => null,
+                        'justification_text' => $justification,
                         'file_path' => $submission->id,
                         'is_correct' => null,
                         'points_awarded' => 0,
@@ -251,6 +277,7 @@ class TakeAssessment extends Component
                 ],
                 [
                     'answer_text' => $answerVal,
+                    'justification_text' => $justification,
                     'is_correct' => null,
                     'points_awarded' => 0,
                 ]
@@ -445,25 +472,89 @@ class TakeAssessment extends Component
             return;
         }
 
-        $maxLength = in_array($question->type, ['code_editor', 'code'], true) ? 100_000 : 20_000;
+        if (in_array($question->type, ['multiple_choice', 'qcm'], true) && $question->allows_multiple_answers) {
+            if (! is_array($value)) {
+                throw ValidationException::withMessages([
+                    'answers.'.$questionId => 'Sélectionnez une ou plusieurs options proposées.',
+                ]);
+            }
 
-        if (! is_string($value) || mb_strlen($value) > $maxLength) {
+            $value = array_values(array_unique(array_map('strval', $value)));
+            $hasInvalidOption = array_diff($value, $question->options->modelKeys()) !== [];
+
+            if ($hasInvalidOption || count($value) > $question->options->count()) {
+                throw ValidationException::withMessages([
+                    'answers.'.$questionId => 'Choisissez uniquement des options proposées pour cette question.',
+                ]);
+            }
+
+            $this->answers[$questionId] = $value;
+        } elseif (! is_string($value)) {
             throw ValidationException::withMessages([
-                'answers.'.$questionId => 'La réponse dépasse la taille autorisée.',
+                'answers.'.$questionId => 'La réponse envoyée n’est pas valide.',
             ]);
+        } else {
+            $maxLength = in_array($question->type, ['code_editor', 'code'], true) ? 100_000 : 20_000;
+
+            if (mb_strlen($value) > $maxLength) {
+                throw ValidationException::withMessages([
+                    'answers.'.$questionId => 'La réponse dépasse la taille autorisée.',
+                ]);
+            }
         }
 
         if (in_array($question->type, ['multiple_choice', 'qcm'], true)
+            && ! $question->allows_multiple_answers
             && ! $question->options->contains('id', $value)) {
             throw ValidationException::withMessages([
                 'answers.'.$questionId => 'Choisissez une réponse proposée pour cette question.',
             ]);
         }
 
+        $storedAnswer = $question->allows_multiple_answers
+            ? json_encode($this->answers[$questionId] ?? [], JSON_THROW_ON_ERROR)
+            : $value;
+
         $this->attempt->answers()->updateOrCreate(
             ['assessment_question_id' => $question->getKey()],
             [
-                'answer_text' => $value,
+                'answer_text' => $storedAnswer,
+                'justification_text' => $question->allows_justification
+                    ? trim((string) ($this->justifications[$questionId] ?? '')) ?: null
+                    : null,
+                'file_path' => null,
+                'is_correct' => null,
+                'points_awarded' => 0,
+            ],
+        );
+    }
+
+    public function updatedJustifications(mixed $value, ?string $questionId = null): void
+    {
+        if ($questionId === null) {
+            return;
+        }
+
+        $question = $this->assessment->questions->firstWhere('id', $questionId);
+        abort_unless($question instanceof AssessmentQuestion && $question->allows_justification, 404);
+
+        if (! is_string($value) || mb_strlen($value) > 10_000) {
+            throw ValidationException::withMessages([
+                'justifications.'.$questionId => 'La justification dépasse la taille autorisée.',
+            ]);
+        }
+
+        if ($this->attempt->status !== 'started') {
+            return;
+        }
+
+        $this->attempt->answers()->updateOrCreate(
+            ['assessment_question_id' => $question->getKey()],
+            [
+                'answer_text' => $question->allows_multiple_answers
+                    ? json_encode($this->answers[$questionId] ?? [], JSON_THROW_ON_ERROR)
+                    : (is_string($this->answers[$questionId] ?? null) ? $this->answers[$questionId] : null),
+                'justification_text' => trim($value) ?: null,
                 'file_path' => null,
                 'is_correct' => null,
                 'points_awarded' => 0,
@@ -572,12 +663,14 @@ class TakeAssessment extends Component
         ]);
         $this->competitionId = null;
         $this->answers = [];
+        $this->justifications = [];
         $this->flaggedQuestions = [];
         $this->currentQuestionIndex = 0;
         $this->showResults = false;
 
         foreach ($this->assessment->questions as $question) {
-            $this->answers[$question->id] = '';
+            $this->answers[$question->id] = $question->allows_multiple_answers ? [] : '';
+            $this->justifications[$question->id] = '';
         }
     }
 
@@ -755,17 +848,37 @@ class TakeAssessment extends Component
                 return false;
             }
 
+            if ($question->requires_justification
+                && blank($this->justifications[$question->getKey()] ?? null)
+                && ! $allowMissing) {
+                $this->currentQuestionIndex = (int) $this->assessment->questions->search(
+                    fn ($candidate): bool => $candidate->is($question),
+                );
+                Flux::toast(
+                    heading: 'Justification manquante',
+                    text: 'Ajoutez une justification avant de soumettre cette question.',
+                    variant: 'warning',
+                );
+
+                return false;
+            }
+
             if (in_array($question->type, ['multiple_choice', 'qcm'], true)) {
-                if (! is_string($answer) || ! $question->options->contains('id', $answer)) {
+                $selectedOptionIds = $question->allows_multiple_answers
+                    ? (is_array($answer) ? array_map('strval', $answer) : [])
+                    : (is_string($answer) ? [$answer] : []);
+                $hasInvalidOption = array_diff($selectedOptionIds, $question->options->modelKeys()) !== [];
+
+                if ($selectedOptionIds === [] || $hasInvalidOption || (! $question->allows_multiple_answers && count($selectedOptionIds) !== 1)) {
                     throw ValidationException::withMessages([
-                        'answers.'.$question->getKey() => 'Choisissez une réponse proposée pour cette question.',
+                        'answers.'.$question->getKey() => 'Choisissez uniquement les options proposées pour cette question.',
                     ]);
                 }
 
                 continue;
             }
 
-            $maxLength = $question->type === 'code_editor' ? 100_000 : 20_000;
+            $maxLength = in_array($question->type, ['code_editor', 'code'], true) ? 100_000 : 20_000;
 
             if (! is_string($answer) || mb_strlen($answer) > $maxLength) {
                 throw ValidationException::withMessages([

@@ -15,6 +15,7 @@ class UserAssessmentAnswer extends Model
         'user_assessment_attempt_id',
         'assessment_question_id',
         'answer_text',
+        'justification_text',
         'file_path',
         'is_correct',
         'points_awarded',

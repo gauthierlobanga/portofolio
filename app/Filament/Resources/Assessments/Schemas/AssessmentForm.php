@@ -151,8 +151,28 @@ class AssessmentForm
                                             ->afterStateUpdated(function (Set $set, ?string $state) {
                                                 if ($state !== 'multiple_choice') {
                                                     $set('options', []); // vider si changement
+                                                    $set('allows_multiple_answers', false);
                                                 }
                                             }),
+                                        Toggle::make('allows_multiple_answers')
+                                            ->label('Autoriser plusieurs bonnes réponses')
+                                            ->helperText('L’apprenant devra sélectionner toutes les options correctes.')
+                                            ->default(false)
+                                            ->visible(fn (Get $get): bool => $get('type') === 'multiple_choice'),
+                                        Toggle::make('allows_justification')
+                                            ->label('Demander une justification')
+                                            ->helperText('Ajoute une zone de texte pour expliquer la réponse.')
+                                            ->default(false)
+                                            ->live()
+                                            ->afterStateUpdated(function (Set $set, ?bool $state): void {
+                                                if (! $state) {
+                                                    $set('requires_justification', false);
+                                                }
+                                            }),
+                                        Toggle::make('requires_justification')
+                                            ->label('Rendre la justification obligatoire')
+                                            ->default(false)
+                                            ->visible(fn (Get $get): bool => (bool) $get('allows_justification')),
                                         TextInput::make('points')
                                             ->required()
                                             ->numeric()

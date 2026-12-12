@@ -28,12 +28,37 @@ class AssessmentQuestion extends Model
         'assessment_id',
         'question_text',
         'type',
+        'allows_multiple_answers',
+        'allows_justification',
+        'requires_justification',
         'points',
         'sort_order',
         'accepted_answers',
         'code_test_input',
         'expected_output',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'allows_multiple_answers' => 'boolean',
+            'allows_justification' => 'boolean',
+            'requires_justification' => 'boolean',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $question): void {
+            if (! $question->allows_justification) {
+                $question->requires_justification = false;
+            }
+
+            if (! in_array($question->type, [self::TYPE_MULTIPLE_CHOICE, 'qcm'], true)) {
+                $question->allows_multiple_answers = false;
+            }
+        });
+    }
 
     public function assessment(): BelongsTo
     {
