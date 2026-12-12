@@ -102,6 +102,14 @@ class TakeAssessment extends Component
                 : ($savedAnswerText ?? $codeSubmission?->source_code ?? '');
             $this->justifications[$question->id] = $savedAnswer?->justification_text ?? '';
         }
+
+        $durationMinutes = $this->durationMinutes();
+
+        if ($durationMinutes !== null
+            && $this->attempt->started_at !== null
+            && now()->greaterThanOrEqualTo($this->attempt->started_at->copy()->addMinutes($durationMinutes))) {
+            $this->submit();
+        }
     }
 
     public function hydrate(): void

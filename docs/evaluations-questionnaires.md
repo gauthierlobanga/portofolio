@@ -42,6 +42,14 @@ Le composant `App\Livewire\Assessments\TakeAssessment` valide côté serveur que
 
 Les justifications obligatoires sont validées avant la soumission normale. Le système conserve la réponse et la justification séparément. Le détail du résultat affiche les libellés des options choisies et la justification enregistrée.
 
+## Fin automatique d’une tentative
+
+Le compte à rebours demande la soumission lorsque le temps atteint zéro. Le serveur vérifie aussi l’échéance lors du chargement de la page : une tentative déjà expirée est finalisée même si le navigateur n’a pas exécuté le compte à rebours.
+
+Quand l’apprenant quitte l’évaluation avec la navigation Livewire ou ferme/recharge l’onglet, le navigateur envoie une requête de fermeture en arrière-plan. La route `assessments.finish-on-leave` exige une session authentifiée, vérifie que la tentative appartient à l’utilisateur, applique une limite de débit et utilise une transaction avec verrouillage. Elle complète les réponses manquantes, corrige les choix et réponses acceptées, conserve les réponses rédigées pour correction manuelle, et rend le résultat accessible lors du prochain affichage de l’évaluation.
+
+L’envoi déclenché par le navigateur est une requête « best effort » : le navigateur peut être fermé brutalement ou hors connexion avant de l’envoyer. La limite de temps est donc aussi appliquée côté serveur au prochain chargement.
+
 ## Mise à jour de la base
 
 Après déploiement du code, appliquer la migration Laravel :
@@ -57,6 +65,8 @@ Les questions existantes obtiennent `false` pour les nouvelles options. Elles re
 - `app/Models/AssessmentQuestion.php` : types, attributs configurables et invariants du modèle.
 - `app/Models/UserAssessmentAnswer.php` : attributs de réponse et de justification.
 - `app/Livewire/Assessments/TakeAssessment.php` : sauvegarde, validation et correction automatique.
+- `app/Actions/Assessments/FinalizeAssessmentAttempt.php` : finalisation transactionnelle d’une tentative interrompue.
+- `app/Http/Controllers/Assessments/FinishAssessmentAttemptController.php` : autorisation de la requête de fermeture.
 - `app/Filament/Resources/Assessments/Schemas/AssessmentForm.php` : configuration des questions dans une évaluation.
 - `app/Filament/Resources/AssessmentQuestions/Schemas/AssessmentQuestionForm.php` : configuration d’une question autonome.
 - `resources/views/livewire/assessments/take-assessment.blade.php` : saisie des choix, justification et détail du résultat.

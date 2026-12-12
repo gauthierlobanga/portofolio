@@ -377,6 +377,10 @@
     $unansweredCount = max(0, $totalQuestions - $this->answeredQuestions);
 @endphp
     <div class="min-h-dvh bg-[#f4faf8] px-4 py-6 text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1] sm:px-6 lg:px-8 lg:py-8"
+        data-finish-url="{{ route('assessments.finish-on-leave', $attempt) }}"
+        x-data="{ finishOnLeave() { const endpoint = this.$el.dataset.finishUrl; const token = document.querySelector('meta[name=csrf-token]')?.content; if (!endpoint || !token || this.$el.dataset.finishSent === 'true') return; this.$el.dataset.finishSent = 'true'; const payload = new FormData(); payload.append('_token', token); if (!navigator.sendBeacon(endpoint, payload)) { fetch(endpoint, { method: 'POST', body: payload, credentials: 'same-origin', keepalive: true, headers: { Accept: 'application/json' } }).catch(() => {}); } } }"
+        x-on:livewire:navigate.window="finishOnLeave()"
+        x-on:pagehide.window="finishOnLeave()"
         x-on:keydown.window="
             if (['INPUT', 'TEXTAREA', 'SELECT'].includes($event.target.tagName) || $event.target.closest('.monaco-editor')) {
                 return;

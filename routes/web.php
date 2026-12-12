@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Announcements\StartAnnouncementRegistrationController;
+use App\Http\Controllers\Assessments\FinishAssessmentAttemptController;
 use App\Http\Controllers\Auth\SocialiteController;
 use App\Http\Controllers\Community\CampusGroupAssetController;
 use App\Http\Controllers\Community\CampusGroupInvitationController;
@@ -143,6 +144,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/paiements/stripe/success', [PaymentController::class, 'stripeSuccess'])
         ->name('payments.stripe.success');
     Route::get('/assessments/{assessment}/take', TakeAssessment::class)->name('assessments.take');
+    Route::post('/assessments/attempts/{attempt}/finish-on-leave', FinishAssessmentAttemptController::class)
+        ->middleware('throttle:30,1')
+        ->name('assessments.finish-on-leave');
     Route::livewire('/formations/{formation:slug}/inscription', 'pages::formations.registration')
         ->name('formations.registration');
 
