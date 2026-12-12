@@ -133,7 +133,7 @@ new #[Layout('layouts::main')] class extends Component {
 };
 ?>
 
-<div class="home-experience bg-white text-zinc-700 dark:bg-zinc-950 dark:text-zinc-300">
+<div class="home-experience gaudev-shared-design bg-white text-zinc-700 dark:bg-zinc-950 dark:text-zinc-300">
 
     {{-- ========== HERO ACCUEIL UNIFIÉ – Plus de duplication, animations OK ========== --}}
     <section
@@ -170,7 +170,8 @@ new #[Layout('layouts::main')] class extends Component {
                 <div class="w-full max-w-2xl">
                     <p
                         class="mb-6 inline-flex items-center gap-2.5 rounded-full border border-emerald-900/10 bg-white/85 px-4 py-2 text-sm font-semibold tracking-tight text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">
-                        <flux:icon.code-bracket class="size-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                        <flux:icon.code-bracket class="size-4 shrink-0 text-emerald-700 dark:text-emerald-300"
+                            aria-hidden="true" />
                         {{ $this->about->hero_badge ?: 'GauDev · Développement web & formations' }}
                     </p>
                     <h1 x-ref="title"
@@ -232,6 +233,19 @@ new #[Layout('layouts::main')] class extends Component {
                             </a>
                         </div>
                     </div>
+
+                    <ul class="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-slate-600 dark:text-slate-300"
+                        aria-label="{{ __('Votre parcours avec GauDev') }}">
+                        <li class="inline-flex items-center gap-1.5"><flux:icon.check-circle
+                                class="size-4 text-emerald-700 dark:text-emerald-400"
+                                aria-hidden="true" />{{ __('Projets concrets') }}</li>
+                        <li class="inline-flex items-center gap-1.5"><flux:icon.check-circle
+                                class="size-4 text-emerald-700 dark:text-emerald-400"
+                                aria-hidden="true" />{{ __('Parcours guidés') }}</li>
+                        <li class="inline-flex items-center gap-1.5"><flux:icon.check-circle
+                                class="size-4 text-emerald-700 dark:text-emerald-400"
+                                aria-hidden="true" />{{ __('Retours de formateur') }}</li>
+                    </ul>
 
                     {{-- Liens sociaux horizontaux – label + flèche vers le bas (animation conservée) --}}
                     <div wire:cloak x-data="{}" class="block">
@@ -430,7 +444,12 @@ new #[Layout('layouts::main')] class extends Component {
             class="mx-auto flex max-w-8xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-5 py-5 text-sm font-semibold text-slate-600 sm:justify-between sm:px-8 lg:px-14 dark:text-slate-300">
             <span
                 class="font-mono text-2xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">{{ __('Ma stack') }}</span>
-            <span>{{ __('Laravel') }}</span><span>{{ __('Livewire') }}</span><span>{{ __('Alpine.js') }}</span><span>{{ __('Tailwind CSS') }}</span><span>{{ __('React') }}</span><span>{{ __('Inertia.js') }}</span>
+            <span>{{ __('Laravel') }}</span>
+            <span>{{ __('Livewire') }}</span>
+            <span>{{ __('Alpine.js') }}</span>
+            <span>{{ __('Tailwind CSS') }}</span>
+            <span>{{ __('React') }}</span>
+            <span>{{ __('Inertia.js') }}</span>
         </div>
     </div>
 

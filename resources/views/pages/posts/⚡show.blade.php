@@ -192,7 +192,7 @@ new #[Layout('layouts::main')] class extends Component
 };
 ?>
 
-<div class="min-h-screen bg-white dark:bg-zinc-950">
+<div class="gaudev-shared-design min-h-screen bg-white dark:bg-zinc-950">
     {{-- Barre de progression --}}
     <div x-data="pageProgress()" class="fixed top-0 left-0 z-50 h-0.5 w-full bg-zinc-200 dark:bg-zinc-800">
         <div class="h-full bg-emerald-500 transition-all duration-150" :style="{ width: progress + '%' }"></div>
@@ -284,6 +284,17 @@ new #[Layout('layouts::main')] class extends Component
                     <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/15 bg-white/75 px-3 py-1 text-xs font-medium text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-950/40 dark:text-emerald-300">
                         <flux:icon.clock class="size-3.5" /> {{ $readingMinutes }} min de lecture
                     </span>
+                </div>
+
+                <div class="mt-7 flex flex-wrap items-center gap-3">
+                    <a href="#article-body" class="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#05120d] dark:hover:bg-emerald-400">
+                        {{ __('Commencer la lecture') }}
+                        <flux:icon.arrow-down class="size-4" aria-hidden="true" />
+                    </a>
+                    <a href="{{ route('posts.index') }}" wire:navigate class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-emerald-900/15 bg-white/80 px-4 text-sm font-semibold text-zinc-700 transition-colors hover:border-emerald-600/40 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:text-emerald-300">
+                        <flux:icon.arrow-left class="size-4" aria-hidden="true" />
+                        {{ __('Tous les articles') }}
+                    </a>
                 </div>
             </div>
 
@@ -430,7 +441,7 @@ new #[Layout('layouts::main')] class extends Component
                 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
                 @endassets
 
-                <div class="fi-prose max-w-none w-full overflow-hidden" wire:ignore>
+                <div id="article-body" class="fi-prose max-w-none w-full scroll-mt-28 overflow-hidden" wire:ignore>
                     {!! $post->renderLocalizedRichContent('content') !!}
                 </div>
 

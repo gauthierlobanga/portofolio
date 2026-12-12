@@ -37,6 +37,17 @@
                         @endforeach
                     </div>
                 @endif
+
+                <div class="mt-7 flex flex-wrap gap-2.5">
+                    <a href="#scroll-to-reference" class="inline-flex min-h-10 items-center gap-2 rounded-xs bg-emerald-700 px-4 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#05120d] dark:hover:bg-emerald-400">
+                        {{ __('Explorer les articles') }}
+                        <flux:icon.arrow-down class="size-3.5" aria-hidden="true" />
+                    </a>
+                    <a href="#blog-newsletter-section" class="inline-flex min-h-10 items-center gap-2 rounded-xs border border-emerald-950/10 bg-white/80 px-4 text-xs font-semibold text-zinc-800 transition-colors hover:border-emerald-600/40 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-100 dark:hover:text-emerald-300">
+                        <flux:icon.envelope class="size-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                        {{ __('Recevoir les nouveautés') }}
+                    </a>
+                </div>
             </div>
 
             <x-editorial-hero-art class="lg:col-span-5">

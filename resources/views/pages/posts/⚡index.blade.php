@@ -143,7 +143,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
 };
 ?>
 
-<div class="min-h-screen bg-zinc-50 dark:bg-zinc-950">
+<div class="gaudev-shared-design min-h-screen bg-zinc-50 dark:bg-zinc-950">
     {{-- ========== HEADER ========== --}}
     <x-posts-banner :stats="$this->stats" :about="$this->about" />
 
@@ -564,7 +564,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
         </div>
     </section>
 
-    <section wire:key="blog-newsletter-section" class="px-5 py-12 xs:px-8 md:px-10 lg:px-12"
+    <section id="blog-newsletter-section" wire:key="blog-newsletter-section" class="scroll-mt-24 px-5 py-12 xs:px-8 md:px-10 lg:px-12"
         aria-labelledby="blog-newsletter-heading">
         <div
             class="relative mx-auto grid max-w-7xl overflow-hidden rounded-3xl border border-zinc-200 bg-white px-6 py-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:px-10 sm:py-12 lg:grid-cols-2 lg:items-center lg:gap-12 lg:px-14 lg:py-14">
