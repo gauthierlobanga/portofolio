@@ -4,6 +4,7 @@ use App\Models\CommentReport;
 use App\Models\CommunityPost;
 use App\Models\CommunityPostPollVote;
 use App\Models\CommunityPostReaction;
+use App\Models\CommunityModerationRule;
 use App\Models\Formation;
 use App\Models\User;
 use App\Notifications\CommunityMemberMentioned;
@@ -757,6 +758,16 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
             ])->all();
     }
 
+    /** @return Collection<int, CommunityModerationRule> */
+    #[Computed]
+    public function activeModerationRules(): Collection
+    {
+        return CommunityModerationRule::query()
+            ->active()
+            ->orderBy('name')
+            ->get(['id', 'name', 'description']);
+    }
+
     /** @return Collection<int, User> */
     #[Computed]
     public function topContributors(): Collection
@@ -997,6 +1008,17 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
                                     :options="$this->formationSelectOptions"
                                 />
                             </div>
+
+                            @if ($this->activeModerationRules->isNotEmpty())
+                                <flux:callout class="mt-4" variant="secondary" icon="shield-check" :heading="__('Charte de la communauté')">
+                                    <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
+                                        @foreach ($this->activeModerationRules as $rule)
+                                            <li><strong>{{ $rule->name }} :</strong> {{ $rule->description }}</li>
+                                        @endforeach
+                                    </ul>
+                                    <flux:callout.text class="mt-2">{{ __('Les contrôles automatiques peuvent signaler un contenu pour examen humain. Une alerte ne masque pas automatiquement votre publication.') }}</flux:callout.text>
+                                </flux:callout>
+                            @endif
 
                             <div class="mt-4 space-y-4">
                                 <flux:input wire:model="postTitle" :label="__('Titre')" maxlength="180" required

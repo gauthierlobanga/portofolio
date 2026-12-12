@@ -4,6 +4,7 @@ use App\Models\CampusGroup;
 use App\Models\CampusGroupInvitation;
 use App\Models\CampusGroupUpdate;
 use App\Models\CommunityPost;
+use App\Models\CommunityModerationRule;
 use App\Models\User;
 use App\Notifications\CommunityMemberMentioned;
 use App\Notifications\CampusUpdateNotification;
@@ -13,10 +14,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url as UrlAttribute;
 use Livewire\Component;
@@ -357,6 +360,16 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
         return $group;
     }
 
+    /** @return Collection<int, CommunityModerationRule> */
+    #[Computed]
+    public function activeModerationRules(): Collection
+    {
+        return CommunityModerationRule::query()
+            ->active()
+            ->orderBy('name')
+            ->get(['id', 'name', 'description']);
+    }
+
     /** @param array<string, string> $context
      *  @param array<int, string> $excludeUserIds
      */
@@ -564,6 +577,16 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                                     @endforeach
                                 </flux:select>
                             </div>
+                            @if ($this->activeModerationRules->isNotEmpty())
+                                <flux:callout class="mt-3" variant="secondary" icon="shield-check" :heading="__('Règles de publication du groupe')">
+                                    <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
+                                        @foreach ($this->activeModerationRules as $rule)
+                                            <li><strong>{{ $rule->name }} :</strong> {{ $rule->description }}</li>
+                                        @endforeach
+                                    </ul>
+                                    <flux:callout.text class="mt-2">{{ __('Un signalement automatique est transmis aux responsables pour examen. Le contenu reste visible jusqu’à une décision de modération.') }}</flux:callout.text>
+                                </flux:callout>
+                            @endif
                             <x-community.composer-textarea
                                 wire:model="postBody"
                                 :mention-group-id="$group->getKey()"

@@ -123,7 +123,58 @@ Quand une publication contient `@all`, seuls les membres actifs du groupe reçoi
 
 `App\Livewire\Dashboard\CommunityManagement` centralise les groupes, leurs membres, les publications et les signalements. Les gestionnaires peuvent modifier visibilité et politique d’adhésion, suspendre les nouvelles adhésions, approuver/refuser les demandes, ajouter/retirer un membre, épingler/verrouiller/masquer une publication et traiter un signalement.
 
-Cette tranche fournit des actions de modération manuelles. La détection automatique configurable des infractions aux règles et les conversations privées individuelles ne sont pas incluses dans ce commit; elles restent des étapes distinctes du chantier demandé.
+L’onglet **Charte et règles** permet aux formateurs et administrateurs autorisés de modifier les consignes et les contrôles automatiques. L’onglet **Signalements** sépare les alertes automatiques des signalements transmis par les membres. Les deux files permettent de conserver le contenu, de le masquer après examen, ou d’écarter une alerte comme faux positif. Les décisions automatiques ne retirent jamais un contenu sans intervention d’un responsable.
+
+#### Règles de publication et détection
+
+`CommunityModerationRule` stocke une règle, sa portée (`all`, `posts`, `comments`), son état, ses expressions éventuelles et son seuil. Les règles intégrées créées par la migration sont :
+
+1. **Liens multiples non contextualisés** : signale un contenu qui contient au moins trois URL `http` ou `https`.
+2. **Protection des coordonnées personnelles** : signale un contenu contenant une adresse e-mail ou une séquence ressemblant à un numéro de téléphone.
+
+Les responsables peuvent ajouter une règle d’expressions interdites en saisissant une expression par ligne (20 maximum), préciser si elle concerne les publications, les commentaires ou les deux, puis activer ou suspendre le contrôle. La détection des expressions ignore la casse et les accents et recherche une expression complète après normalisation.
+
+`CommunityContentModerator` inspecte le titre et le corps des objets `CommunityPost`, ainsi que le texte des `Comment` dont le modèle parent est une publication communautaire. Il est appelé à la création et après une modification du texte. Une correspondance crée une `CommunityModerationAlert` unique par règle et contenu; si une alerte précédemment traitée réapparaît après une modification, elle revient dans la file d’examen.
+
+Les règles intégrées sont heuristiques : le détecteur de coordonnées peut signaler un faux positif, et le seuil de liens compte les URL explicites. Il ne comprend pas le contexte ni le sens d’un message. Les responsables doivent examiner le contenu avant de le conserver ou de le masquer. Les commentaires liés à des exercices ou à d’autres modèles ne sont pas contrôlés par ces règles.
+
+#### Files de revue et notifications
+
+`CommunityModerationAlert` conserve le contenu concerné, la règle, l’auteur, le déclencheur détecté, le statut et la décision du modérateur. Les alertes sont mises à jour sous transaction avec verrouillage de ligne afin que deux responsables ne puissent pas traiter simultanément la même alerte.
+
+`CommunityModerationAlertSubmitted` avertit les utilisateurs actifs, vérifiés et disposant de l’un des rôles `super_admin`, `admin`, `Manager`, `trainer` ou `formateur`, via les canaux `database` et `broadcast`. La notification inclut l’identifiant de l’alerte et ouvre `/dashboard/community-management`. Le worker de file Laravel doit fonctionner pour la livraison différée des notifications; l’alerte est néanmoins enregistrée immédiatement dans la base et visible dans l’onglet de gestion.
+
+Les signalements des membres couvrent maintenant les publications et les commentaires de publications communautaires. `ModerateReportedContent` conserve une décision de modération, masque le contenu ou écarte le signalement. Les signalements liés à un commentaire sont conservés lorsque celui-ci est supprimé de façon réversible; ils ne sont supprimés que si le commentaire est définitivement effacé.
+
+#### Affichage de la charte
+
+Les règles actives et leurs descriptions sont montrées dans les formulaires de publication de `/communaute` et des groupes Campus. La charte n’est pas affichée depuis les règles suspendues. Les membres sont informés que le contrôle peut créer une alerte de revue et qu’une alerte ne masque pas automatiquement le contenu.
+
+#### Installation et exploitation
+
+La migration `2026_12_12_214650_create_community_moderation_tables.php` crée les tables `community_moderation_rules` et `community_moderation_alerts` et insère les deux règles intégrées. L’appliquer après déploiement :
+
+```powershell
+php artisan migrate --force --no-interaction
+php artisan migrate:status --no-interaction
+```
+
+Les contrôles sont disponibles dans **Tableau de bord → Gestion de la communauté → Charte et règles**. Il faut un compte actif, une adresse e-mail vérifiée et l’accès au tableau de bord formateur. Pour suspendre temporairement une règle, utilisez le bouton **Suspendre**; les consignes correspondantes ne seront alors plus affichées dans les formulaires.
+
+#### Classes et fichiers de modération
+
+| Fichier | Rôle |
+| --- | --- |
+| `app/Models/CommunityModerationRule.php` | Modèle, types de contrôles, portées et options de la charte |
+| `app/Models/CommunityModerationAlert.php` | Alerte, contenu polymorphe, auteur et décision de modération |
+| `app/Services/CommunityContentModerator.php` | Moteur déterministe d’analyse et création des alertes |
+| `app/Notifications/CommunityModerationAlertSubmitted.php` | Notifications destinées aux responsables |
+| `database/migrations/2026_12_12_214650_create_community_moderation_tables.php` | Tables et règles initiales |
+| `app/Livewire/Dashboard/CommunityManagement.php` | Autorisation, édition des règles et revue transactionnelle |
+| `resources/views/livewire/dashboard/community-management.blade.php` | Onglets de configuration et files de revue |
+| `resources/views/pages/⚡community.blade.php` | Charte dans le formulaire de publication publique |
+| `resources/views/pages/⚡campus-group.blade.php` | Charte dans le formulaire de publication d’un groupe |
+| `app/Models/CommunityPost.php` et `app/Models/Comment.php` | Déclenchement de l’analyse à la création ou modification du contenu |
 
 ## Notifications et temps réel
 

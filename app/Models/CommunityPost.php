@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\CommunityContentModerator;
 use App\Services\CommunityMentionResolver;
 use App\Traits\HasComments;
 use Database\Factories\CommunityPostFactory;
@@ -84,6 +85,19 @@ class CommunityPost extends Model
             'comments_count' => 'integer',
             'views_count' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::created(function (self $post): void {
+            app(CommunityContentModerator::class)->inspect($post);
+        });
+
+        static::updated(function (self $post): void {
+            if ($post->wasChanged(['title', 'body'])) {
+                app(CommunityContentModerator::class)->inspect($post);
+            }
+        });
     }
 
     /**

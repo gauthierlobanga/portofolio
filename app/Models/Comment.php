@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\CommunityContentModerator;
 use App\Services\CommunityMentionResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -511,12 +512,24 @@ class Comment extends Model
     {
         parent::boot();
 
+        static::created(function (self $comment): void {
+            app(CommunityContentModerator::class)->inspect($comment);
+        });
+
+        static::updated(function (self $comment): void {
+            if ($comment->wasChanged('content')) {
+                app(CommunityContentModerator::class)->inspect($comment);
+            }
+        });
+
         static::deleting(function ($comment) {
             // Supprimer les likes associés
             $comment->likes()->delete();
 
-            // Supprimer les signalements associés
-            $comment->reports()->delete();
+            // Conserver les signalements pour l’audit tant que le commentaire peut être restauré.
+            if ($comment->isForceDeleting()) {
+                $comment->reports()->delete();
+            }
 
             // Supprimer les mentions associées
             $comment->mentions()->delete();

@@ -19,13 +19,14 @@
             </div>
         </header>
 
-        <section class="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="{{ __('Indicateurs de la communauté') }}">
+        <section class="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6" aria-label="{{ __('Indicateurs de la communauté') }}">
             @foreach ([
                 ['label' => __('Membres vérifiés'), 'value' => $stats['members'], 'icon' => 'users', 'color' => 'emerald'],
                 ['label' => __('Publications publiques'), 'value' => $stats['posts'], 'icon' => 'chat-bubble-left-right', 'color' => 'blue'],
                 ['label' => __('Groupes Campus'), 'value' => $stats['groups'], 'icon' => 'user-group', 'color' => 'violet'],
                 ['label' => __('Demandes d’adhésion'), 'value' => $stats['requests'], 'icon' => 'clock', 'color' => 'amber'],
                 ['label' => __('Signalements ouverts'), 'value' => $stats['reports'], 'icon' => 'flag', 'color' => 'rose'],
+                ['label' => __('Alertes automatiques'), 'value' => $stats['alerts'], 'icon' => 'shield-exclamation', 'color' => 'rose'],
             ] as $stat)
                 <article class="min-w-0 border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815] sm:p-5">
                     <div class="flex items-center justify-between gap-3">
@@ -49,6 +50,7 @@
                 'overview' => ['label' => __('Vue d’ensemble'), 'icon' => 'squares-2x2'],
                 'posts' => ['label' => __('Publications'), 'icon' => 'chat-bubble-left-right'],
                 'groups' => ['label' => __('Groupes et membres'), 'icon' => 'user-group'],
+                'rules' => ['label' => __('Charte et règles'), 'icon' => 'shield-check'],
                 'reports' => ['label' => __('Signalements'), 'icon' => 'flag'],
             ] as $key => $item)
                 <button type="button" wire:click="setTab('{{ $key }}')" @class([
@@ -62,6 +64,8 @@
                         <flux:badge size="sm" color="rose">{{ $stats['reports'] }}</flux:badge>
                     @elseif ($key === 'groups' && $stats['requests'] > 0)
                         <flux:badge size="sm" color="amber">{{ $stats['requests'] }}</flux:badge>
+                    @elseif ($key === 'rules' && $stats['alerts'] > 0)
+                        <flux:badge size="sm" color="rose">{{ $stats['alerts'] }}</flux:badge>
                     @endif
                 </button>
             @endforeach
@@ -344,36 +348,187 @@
                 </div>
                 <div class="mt-5">{{ $posts->links() }}</div>
             </section>
+        @elseif ($tab === 'rules')
+            <div class="grid min-w-0 gap-5 xl:grid-cols-[minmax(18rem,.8fr)_minmax(0,1.2fr)]">
+                <section class="min-w-0 border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <p class="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-emerald-700 dark:text-emerald-300">{{ __('Prévention et modération') }}</p>
+                            <h2 class="mt-1 text-xl font-semibold">{{ $editingRuleId ? __('Modifier une règle') : __('Ajouter une règle') }}</h2>
+                        </div>
+                        @if ($editingRuleId)
+                            <flux:button type="button" wire:click="resetModerationRuleForm" variant="ghost" size="sm">{{ __('Annuler') }}</flux:button>
+                        @endif
+                    </div>
+                    <form wire:submit="saveModerationRule" class="mt-5 space-y-4">
+                        <flux:field>
+                            <flux:label>{{ __('Nom de la règle') }}</flux:label>
+                            <flux:input wire:model="ruleName" maxlength="140" required />
+                            <flux:error name="ruleName" />
+                        </flux:field>
+                        <flux:field>
+                            <flux:label>{{ __('Consigne affichée aux membres') }}</flux:label>
+                            <flux:textarea wire:model="ruleDescription" rows="3" maxlength="1000" required />
+                            <flux:error name="ruleDescription" />
+                        </flux:field>
+                        <flux:field>
+                            <flux:label>{{ __('Détection automatique') }}</flux:label>
+                            <flux:select wire:model.live="ruleType">
+                                @foreach (\App\Models\CommunityModerationRule::triggerTypeOptions() as $value => $label)
+                                    <flux:select.option :value="$value">{{ $label }}</flux:select.option>
+                                @endforeach
+                            </flux:select>
+                            <flux:error name="ruleType" />
+                        </flux:field>
+                        <flux:field>
+                            <flux:label>{{ __('Portée') }}</flux:label>
+                            <flux:select wire:model="ruleScope">
+                                @foreach (\App\Models\CommunityModerationRule::scopeOptions() as $value => $label)
+                                    <flux:select.option :value="$value">{{ $label }}</flux:select.option>
+                                @endforeach
+                            </flux:select>
+                            <flux:error name="ruleScope" />
+                        </flux:field>
+                        @if ($ruleType === \App\Models\CommunityModerationRule::TYPE_PHRASES)
+                            <flux:field>
+                                <flux:label>{{ __('Expressions à repérer') }}</flux:label>
+                                <flux:textarea wire:model="ruleTerms" rows="5" maxlength="2000" :placeholder="__('Une expression par ligne')" />
+                                <flux:description>{{ __('La détection ignore la casse et les accents. Limite : 20 expressions.') }}</flux:description>
+                                <flux:error name="ruleTerms" />
+                            </flux:field>
+                        @endif
+                        @if ($ruleType === \App\Models\CommunityModerationRule::TYPE_EXCESSIVE_LINKS)
+                            <flux:field>
+                                <flux:label>{{ __('Seuil de liens dans un contenu') }}</flux:label>
+                                <flux:input type="number" wire:model="ruleThreshold" min="1" max="20" required />
+                                <flux:error name="ruleThreshold" />
+                            </flux:field>
+                        @endif
+                        <flux:checkbox wire:model="ruleIsActive" :label="__('Activer la détection et afficher cette règle dans la charte')" />
+                        <flux:callout variant="warning" icon="shield-exclamation" :heading="__('Une alerte demande une vérification humaine')">
+                            <flux:callout.text>{{ __('Le système signale les correspondances aux responsables. Il ne supprime et ne masque jamais un contenu automatiquement.') }}</flux:callout.text>
+                        </flux:callout>
+                        <flux:button type="submit" variant="primary" icon="check" wire:loading.attr="disabled" wire:target="saveModerationRule">
+                            {{ $editingRuleId ? __('Enregistrer la règle') : __('Ajouter la règle') }}
+                        </flux:button>
+                    </form>
+                </section>
+
+                <section class="min-w-0 border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <p class="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-emerald-700 dark:text-emerald-300">{{ __('Charte applicable') }}</p>
+                            <h2 class="mt-1 text-xl font-semibold">{{ __('Règles et contrôles') }}</h2>
+                        </div>
+                        <flux:badge color="rose" icon="shield-exclamation">{{ $alerts->count() }} {{ __('alertes à examiner') }}</flux:badge>
+                    </div>
+                    <div class="mt-5 divide-y divide-[#e4eee9] dark:divide-white/10">
+                        @forelse ($moderationRules as $rule)
+                            <article wire:key="moderation-rule-{{ $rule->id }}" class="flex min-w-0 flex-wrap items-start justify-between gap-4 py-4 first:pt-0 last:pb-0">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <h3 class="font-semibold">{{ $rule->name }}</h3>
+                                        @if ($rule->is_system)<flux:badge size="sm" color="blue">{{ __('Système') }}</flux:badge>@endif
+                                        <flux:badge size="sm" :color="$rule->is_active ? 'emerald' : 'zinc'">{{ $rule->is_active ? __('Active') : __('Suspendue') }}</flux:badge>
+                                    </div>
+                                    <p class="mt-1 text-sm leading-6 text-[#566b62] dark:text-[#a4b9b1]">{{ $rule->description }}</p>
+                                    <p class="mt-2 text-xs text-[#64776f] dark:text-[#91a89f]">
+                                        {{ \App\Models\CommunityModerationRule::triggerTypeOptions()[$rule->trigger_type] ?? $rule->trigger_type }}
+                                        · {{ \App\Models\CommunityModerationRule::scopeOptions()[$rule->applies_to] ?? $rule->applies_to }}
+                                        @if ($rule->trigger_type === \App\Models\CommunityModerationRule::TYPE_PHRASES)
+                                            · {{ count($rule->trigger_terms ?? []) }} {{ __('expression(s)') }}
+                                        @elseif ($rule->trigger_type === \App\Models\CommunityModerationRule::TYPE_EXCESSIVE_LINKS)
+                                            · {{ __('seuil :count liens', ['count' => $rule->threshold]) }}
+                                        @endif
+                                    </p>
+                                </div>
+                                <div class="flex shrink-0 flex-wrap gap-1">
+                                    <flux:button type="button" wire:click="editModerationRule('{{ $rule->id }}')" variant="ghost" size="sm" icon="pencil-square">{{ __('Modifier') }}</flux:button>
+                                    <flux:button type="button" wire:click="toggleModerationRule('{{ $rule->id }}')" variant="outline" size="sm" :icon="$rule->is_active ? 'pause' : 'play'">{{ $rule->is_active ? __('Suspendre') : __('Activer') }}</flux:button>
+                                </div>
+                            </article>
+                        @empty
+                            <flux:callout variant="secondary" icon="shield-check" :heading="__('Aucune règle configurée.')" />
+                        @endforelse
+                    </div>
+                </section>
+            </div>
         @else
-            <section class="min-w-0 border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
-                <div class="flex flex-wrap items-end justify-between gap-3">
-                    <div><p class="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-rose-700 dark:text-rose-300">{{ __('Modération') }}</p><h2 class="mt-1 text-xl font-semibold">{{ __('Signalements de publications') }}</h2></div>
-                    <flux:badge color="rose" icon="flag">{{ $reports->count() }} {{ __('à examiner') }}</flux:badge>
-                </div>
-                <div class="mt-5 space-y-3">
-                    @forelse ($reports as $report)
-                        <article wire:key="community-report-{{ $report->id }}" class="min-w-0 border border-rose-600/15 bg-rose-50/40 p-4 dark:border-rose-400/15 dark:bg-rose-950/10 sm:p-5">
-                            <div class="flex min-w-0 flex-wrap items-start justify-between gap-3">
-                                <div class="min-w-0">
-                                    <div class="flex flex-wrap items-center gap-2"><flux:badge size="sm" color="rose">{{ $report->reason }}</flux:badge><span class="text-xs text-[#64776f] dark:text-[#91a89f]">{{ __('Signalé par :name', ['name' => $report->user?->name ?? __('Membre inconnu')]) }} · {{ $report->created_at?->diffForHumans() }}</span></div>
-                                    <h3 class="mt-2 break-words font-semibold">{{ $report->communityPost?->title ?? __('Publication supprimée') }}</h3>
-                                    @if ($report->details)<p class="mt-2 whitespace-pre-line text-sm leading-6 text-[#566b62] dark:text-[#a4b9b1]">{{ $report->details }}</p>@endif
-                                    @if ($report->communityPost)<p class="mt-3 line-clamp-3 text-sm leading-6 text-[#345448] dark:text-[#b8cdc4]">{{ Str::limit(strip_tags($report->communityPost->body), 320) }}</p>@endif
+            <div class="space-y-5">
+                <section class="min-w-0 border border-rose-600/15 bg-white p-4 dark:border-rose-400/15 dark:bg-[#0c1815] sm:p-6">
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <div><p class="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-rose-700 dark:text-rose-300">{{ __('Détection automatique') }}</p><h2 class="mt-1 text-xl font-semibold">{{ __('Contenus signalés par les règles') }}</h2></div>
+                        <flux:badge color="rose" icon="shield-exclamation">{{ $alerts->count() }} {{ __('à examiner') }}</flux:badge>
+                    </div>
+                    <div class="mt-5 space-y-3">
+                        @forelse ($alerts as $alert)
+                            <article wire:key="community-moderation-alert-{{ $alert->id }}" class="min-w-0 border border-rose-600/15 bg-rose-50/40 p-4 dark:border-rose-400/15 dark:bg-rose-950/10 sm:p-5">
+                                <div class="flex min-w-0 flex-wrap items-start justify-between gap-3">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex flex-wrap items-center gap-2"><flux:badge size="sm" color="rose">{{ $alert->rule?->name ?? __('Règle supprimée') }}</flux:badge><span class="text-xs text-[#64776f] dark:text-[#91a89f]">{{ __('Détecté :date', ['date' => $alert->created_at?->diffForHumans() ?? __('à l’instant')]) }} · {{ __('Auteur :name', ['name' => $alert->author?->name ?? __('Membre inconnu')]) }}</span></div>
+                                        @if ($alert->content instanceof \App\Models\CommunityPost)
+                                            <h3 class="mt-2 break-words font-semibold">{{ $alert->content->title }}</h3>
+                                            <p class="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-6 text-[#345448] dark:text-[#b8cdc4]">{{ Str::limit(strip_tags($alert->content->body), 320) }}</p>
+                                        @elseif ($alert->content instanceof \App\Models\Comment)
+                                            <h3 class="mt-2 font-semibold">{{ __('Commentaire sur une publication') }}</h3>
+                                            <p class="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-6 text-[#345448] dark:text-[#b8cdc4]">{{ Str::limit(strip_tags($alert->content->content), 320) }}</p>
+                                        @else
+                                            <p class="mt-2 text-sm text-[#64776f] dark:text-[#91a89f]">{{ __('Le contenu associé a été supprimé.') }}</p>
+                                        @endif
+                                        @if ($alert->matched_term)<p class="mt-2 text-xs font-medium text-rose-800 dark:text-rose-200">{{ __('Déclencheur : :term', ['term' => $alert->matched_term]) }}</p>@endif
+                                    </div>
+                                    <div class="flex shrink-0 flex-wrap gap-2">
+                                        <flux:button type="button" wire:click="resolveModerationAlert('{{ $alert->id }}')" variant="outline" size="sm" icon="check">{{ __('Garder') }}</flux:button>
+                                        @if ($alert->content)
+                                            <flux:button type="button" wire:click="hideModerationAlert('{{ $alert->id }}')" wire:confirm="{{ __('Masquer ce contenu et résoudre l’alerte ?') }}" variant="danger" size="sm" icon="eye-slash">{{ __('Masquer') }}</flux:button>
+                                        @endif
+                                        <flux:button type="button" wire:click="dismissModerationAlert('{{ $alert->id }}')" variant="ghost" size="sm">{{ __('Faux positif') }}</flux:button>
+                                    </div>
                                 </div>
-                                <div class="flex shrink-0 flex-wrap gap-2">
-                                    <flux:button type="button" wire:click="resolveReport('{{ $report->id }}')" variant="outline" size="sm" icon="check">{{ __('Garder') }}</flux:button>
-                                    @if ($report->communityPost)
-                                        <flux:button type="button" wire:click="hideReportedPost('{{ $report->id }}')" wire:confirm="{{ __('Masquer la publication et résoudre ce signalement ?') }}" variant="danger" size="sm" icon="eye-slash">{{ __('Masquer') }}</flux:button>
-                                    @endif
-                                    <flux:button type="button" wire:click="dismissReport('{{ $report->id }}')" variant="ghost" size="sm">{{ __('Écarter') }}</flux:button>
+                            </article>
+                        @empty
+                            <flux:callout variant="secondary" icon="shield-check" :heading="__('Aucune alerte automatique en attente.')" />
+                        @endforelse
+                    </div>
+                </section>
+
+                <section class="min-w-0 border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <div><p class="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-amber-700 dark:text-amber-300">{{ __('Revue communautaire') }}</p><h2 class="mt-1 text-xl font-semibold">{{ __('Signalements des membres') }}</h2></div>
+                        <flux:badge color="amber" icon="flag">{{ $reports->count() }} {{ __('à examiner') }}</flux:badge>
+                    </div>
+                    <div class="mt-5 space-y-3">
+                        @forelse ($reports as $report)
+                            <article wire:key="community-report-{{ $report->id }}" class="min-w-0 border border-amber-600/15 bg-amber-50/40 p-4 dark:border-amber-400/15 dark:bg-amber-950/10 sm:p-5">
+                                <div class="flex min-w-0 flex-wrap items-start justify-between gap-3">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex flex-wrap items-center gap-2"><flux:badge size="sm" color="amber">{{ $report->reason }}</flux:badge><span class="text-xs text-[#64776f] dark:text-[#91a89f]">{{ __('Signalé par :name', ['name' => $report->user?->name ?? __('Membre inconnu')]) }} · {{ $report->created_at?->diffForHumans() }}</span></div>
+                                        @if ($report->communityPost)
+                                            <h3 class="mt-2 break-words font-semibold">{{ $report->communityPost->title }}</h3>
+                                            <p class="mt-2 line-clamp-3 text-sm leading-6 text-[#345448] dark:text-[#b8cdc4]">{{ Str::limit(strip_tags($report->communityPost->body), 320) }}</p>
+                                        @elseif ($report->comment)
+                                            <h3 class="mt-2 font-semibold">{{ __('Commentaire signalé') }}</h3>
+                                            <p class="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-6 text-[#345448] dark:text-[#b8cdc4]">{{ Str::limit(strip_tags($report->comment->content), 320) }}</p>
+                                        @else
+                                            <h3 class="mt-2 font-semibold">{{ __('Contenu supprimé') }}</h3>
+                                        @endif
+                                        @if ($report->details)<p class="mt-2 whitespace-pre-line text-sm leading-6 text-[#566b62] dark:text-[#a4b9b1]">{{ $report->details }}</p>@endif
+                                    </div>
+                                    <div class="flex shrink-0 flex-wrap gap-2">
+                                        <flux:button type="button" wire:click="resolveReport('{{ $report->id }}')" variant="outline" size="sm" icon="check">{{ __('Garder') }}</flux:button>
+                                        @if ($report->communityPost || $report->comment)
+                                            <flux:button type="button" wire:click="hideReportedContent('{{ $report->id }}')" wire:confirm="{{ __('Masquer ce contenu et résoudre le signalement ?') }}" variant="danger" size="sm" icon="eye-slash">{{ __('Masquer') }}</flux:button>
+                                        @endif
+                                        <flux:button type="button" wire:click="dismissReport('{{ $report->id }}')" variant="ghost" size="sm">{{ __('Écarter') }}</flux:button>
+                                    </div>
                                 </div>
-                            </div>
-                        </article>
-                    @empty
-                        <flux:callout variant="secondary" icon="shield-check" :heading="__('Aucun signalement en attente. La communauté est à jour.')" />
-                    @endforelse
-                </div>
-            </section>
+                            </article>
+                        @empty
+                            <flux:callout variant="secondary" icon="shield-check" :heading="__('Aucun signalement de membre en attente.')" />
+                        @endforelse
+                    </div>
+                </section>
+            </div>
         @endif
     </div>
 </flux:main>

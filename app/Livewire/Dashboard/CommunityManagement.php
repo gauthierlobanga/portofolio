@@ -4,7 +4,10 @@ namespace App\Livewire\Dashboard;
 
 use App\Actions\Community\ModerateReportedContent;
 use App\Models\CampusGroup;
+use App\Models\Comment;
 use App\Models\CommentReport;
+use App\Models\CommunityModerationAlert;
+use App\Models\CommunityModerationRule;
 use App\Models\CommunityPost;
 use App\Models\User;
 use Flux\Flux;
@@ -47,6 +50,22 @@ class CommunityManagement extends Component
 
     public string $memberSearch = '';
 
+    public ?string $editingRuleId = null;
+
+    public string $ruleName = '';
+
+    public string $ruleDescription = '';
+
+    public string $ruleType = CommunityModerationRule::TYPE_PHRASES;
+
+    public string $ruleTerms = '';
+
+    public string $ruleScope = CommunityModerationRule::SCOPE_ALL;
+
+    public int $ruleThreshold = 3;
+
+    public bool $ruleIsActive = true;
+
     public function mount(): void
     {
         $this->authorizeManager();
@@ -67,7 +86,7 @@ class CommunityManagement extends Component
 
     public function setTab(string $tab): void
     {
-        abort_unless(in_array($tab, ['overview', 'posts', 'groups', 'reports'], true), 404);
+        abort_unless(in_array($tab, ['overview', 'posts', 'groups', 'reports', 'rules'], true), 404);
         $this->tab = $tab;
         $this->resetValidation();
     }
@@ -235,34 +254,146 @@ class CommunityManagement extends Component
     public function resolveReport(string $reportId, ?string $note = null): void
     {
         $moderator = $this->authorizeManager();
-        $report = CommentReport::query()
-            ->whereNotNull('community_post_id')
-            ->where('status', CommentReport::STATUS_PENDING)
-            ->findOrFail($reportId);
+        $report = $this->findPendingCommunityReport($reportId);
         app(ModerateReportedContent::class)->resolve($report, $moderator, $note);
-        Flux::toast(heading: __('Signalement traité'), text: __('La publication reste visible.'), variant: 'success');
+        Flux::toast(heading: __('Signalement traité'), text: __('Le contenu reste visible.'), variant: 'success');
     }
 
-    public function hideReportedPost(string $reportId, ?string $note = null): void
+    public function hideReportedContent(string $reportId, ?string $note = null): void
     {
         $moderator = $this->authorizeManager();
-        $report = CommentReport::query()
-            ->whereNotNull('community_post_id')
-            ->where('status', CommentReport::STATUS_PENDING)
-            ->findOrFail($reportId);
+        $report = $this->findPendingCommunityReport($reportId);
         app(ModerateReportedContent::class)->hideContent($report, $moderator, $note);
-        Flux::toast(heading: __('Publication masquée'), text: __('Le signalement est résolu et la publication n’est plus visible.'), variant: 'success');
+        Flux::toast(heading: __('Contenu masqué'), text: __('Le signalement est résolu et le contenu n’est plus visible.'), variant: 'success');
     }
 
     public function dismissReport(string $reportId, ?string $note = null): void
     {
         $moderator = $this->authorizeManager();
-        $report = CommentReport::query()
-            ->whereNotNull('community_post_id')
-            ->where('status', CommentReport::STATUS_PENDING)
-            ->findOrFail($reportId);
+        $report = $this->findPendingCommunityReport($reportId);
         app(ModerateReportedContent::class)->dismiss($report, $moderator, $note);
         Flux::toast(heading: __('Signalement écarté'), text: __('Aucune action supplémentaire ne sera prise.'), variant: 'success');
+    }
+
+    public function saveModerationRule(): void
+    {
+        $actor = $this->authorizeManager();
+        $validated = $this->validate([
+            'editingRuleId' => ['nullable', 'uuid', 'exists:community_moderation_rules,id'],
+            'ruleName' => ['required', 'string', 'min:3', 'max:140'],
+            'ruleDescription' => ['required', 'string', 'min:10', 'max:1000'],
+            'ruleType' => ['required', Rule::in(array_keys(CommunityModerationRule::triggerTypeOptions()))],
+            'ruleTerms' => ['nullable', 'string', 'max:2000', Rule::requiredIf($this->ruleType === CommunityModerationRule::TYPE_PHRASES)],
+            'ruleScope' => ['required', Rule::in(array_keys(CommunityModerationRule::scopeOptions()))],
+            'ruleThreshold' => ['required', 'integer', 'min:1', 'max:20'],
+            'ruleIsActive' => ['required', 'boolean'],
+        ]);
+
+        $rule = filled($validated['editingRuleId'] ?? null)
+            ? CommunityModerationRule::query()->findOrFail($validated['editingRuleId'])
+            : new CommunityModerationRule(['created_by' => $actor->getKey()]);
+
+        $terms = collect(preg_split('/\R/u', (string) ($validated['ruleTerms'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [])
+            ->map(fn (string $term): string => trim($term))
+            ->filter()
+            ->unique(fn (string $term): string => mb_strtolower($term))
+            ->take(20)
+            ->values()
+            ->all();
+
+        if ($rule->is_system) {
+            $validated['ruleType'] = $rule->trigger_type;
+        }
+
+        $rule->fill([
+            'name' => trim($validated['ruleName']),
+            'description' => trim($validated['ruleDescription']),
+            'trigger_type' => $validated['ruleType'],
+            'trigger_terms' => $validated['ruleType'] === CommunityModerationRule::TYPE_PHRASES ? $terms : [],
+            'applies_to' => $validated['ruleScope'],
+            'threshold' => $validated['ruleThreshold'],
+            'is_active' => $validated['ruleIsActive'],
+        ])->save();
+
+        $this->resetModerationRuleForm();
+        Flux::toast(heading: __('Règle enregistrée'), text: __('La charte et les contrôles automatiques sont à jour.'), variant: 'success');
+    }
+
+    public function editModerationRule(string $ruleId): void
+    {
+        $this->authorizeManager();
+        $rule = CommunityModerationRule::query()->findOrFail($ruleId);
+        $this->editingRuleId = (string) $rule->getKey();
+        $this->ruleName = $rule->name;
+        $this->ruleDescription = $rule->description;
+        $this->ruleType = $rule->trigger_type;
+        $this->ruleTerms = implode("\n", $rule->trigger_terms ?? []);
+        $this->ruleScope = $rule->applies_to;
+        $this->ruleThreshold = $rule->threshold;
+        $this->ruleIsActive = $rule->is_active;
+        $this->tab = 'rules';
+        $this->resetValidation();
+    }
+
+    public function toggleModerationRule(string $ruleId): void
+    {
+        $this->authorizeManager();
+        $rule = CommunityModerationRule::query()->findOrFail($ruleId);
+        $rule->update(['is_active' => ! $rule->is_active]);
+        Flux::toast(
+            heading: $rule->is_active ? __('Règle activée') : __('Règle suspendue'),
+            text: $rule->is_active ? __('La détection automatique applique cette règle.') : __('Cette règle reste visible dans la charte, mais ne déclenche plus d’alerte.'),
+            variant: 'success',
+        );
+    }
+
+    public function resetModerationRuleForm(): void
+    {
+        $this->editingRuleId = null;
+        $this->ruleName = '';
+        $this->ruleDescription = '';
+        $this->ruleType = CommunityModerationRule::TYPE_PHRASES;
+        $this->ruleTerms = '';
+        $this->ruleScope = CommunityModerationRule::SCOPE_ALL;
+        $this->ruleThreshold = 3;
+        $this->ruleIsActive = true;
+        $this->resetValidation();
+    }
+
+    public function resolveModerationAlert(string $alertId): void
+    {
+        $moderator = $this->authorizeManager();
+        DB::transaction(function () use ($alertId, $moderator): void {
+            $alert = $this->findPendingModerationAlertForUpdate($alertId);
+            $this->closeModerationAlert($alert, $moderator, CommunityModerationAlert::STATUS_RESOLVED, __('Contenu examiné et conservé.'));
+        });
+        Flux::toast(heading: __('Alerte traitée'), text: __('Le contenu reste visible dans la communauté.'), variant: 'success');
+    }
+
+    public function dismissModerationAlert(string $alertId): void
+    {
+        $moderator = $this->authorizeManager();
+        DB::transaction(function () use ($alertId, $moderator): void {
+            $alert = $this->findPendingModerationAlertForUpdate($alertId);
+            $this->closeModerationAlert($alert, $moderator, CommunityModerationAlert::STATUS_DISMISSED, __('Faux positif ou règle non applicable après examen.'));
+        });
+        Flux::toast(heading: __('Alerte écartée'), text: __('La détection est conservée dans l’historique.'), variant: 'success');
+    }
+
+    public function hideModerationAlert(string $alertId): void
+    {
+        $moderator = $this->authorizeManager();
+        DB::transaction(function () use ($alertId, $moderator): void {
+            $alert = $this->findPendingModerationAlertForUpdate($alertId);
+            $content = $alert->content;
+
+            if ($content instanceof CommunityPost || $content instanceof Comment) {
+                $content->delete();
+            }
+
+            $this->closeModerationAlert($alert, $moderator, CommunityModerationAlert::STATUS_RESOLVED, __('Contenu masqué après examen du modérateur.'));
+        });
+        Flux::toast(heading: __('Contenu masqué'), text: __('La publication ou le commentaire a été retiré de la communauté.'), variant: 'success');
     }
 
     public function render(): View
@@ -329,12 +460,27 @@ class CommunityManagement extends Component
             ->latest()
             ->paginate(8, ['*'], 'postsPage');
 
-        $reports = CommentReport::query()
-            ->whereNotNull('community_post_id')
-            ->where('status', CommentReport::STATUS_PENDING)
-            ->with(['user', 'communityPost.user'])
+        $reports = $this->communityReportsQuery()
+            ->with(['user', 'communityPost.user', 'comment.user', 'comment.commentable'])
             ->latest()
             ->limit(30)
+            ->get();
+
+        $alerts = CommunityModerationAlert::query()
+            ->pending()
+            ->with(['rule', 'author', 'content'])
+            ->latest()
+            ->limit(30)
+            ->get();
+
+        $alerts->loadMorph('content', [
+            CommunityPost::class => ['user', 'campusGroup'],
+            Comment::class => ['user', 'commentable'],
+        ]);
+
+        $moderationRules = CommunityModerationRule::query()
+            ->orderByDesc('is_system')
+            ->orderBy('name')
             ->get();
 
         $stats = [
@@ -342,7 +488,8 @@ class CommunityManagement extends Component
             'posts' => CommunityPost::query()->whereNull('campus_group_id')->count(),
             'groups' => CampusGroup::query()->count(),
             'requests' => (int) DB::table('campus_group_members')->where('status', 'pending')->count(),
-            'reports' => CommentReport::query()->whereNotNull('community_post_id')->where('status', CommentReport::STATUS_PENDING)->count(),
+            'reports' => $this->communityReportsQuery()->count() + CommunityModerationAlert::query()->pending()->count(),
+            'alerts' => CommunityModerationAlert::query()->pending()->count(),
         ];
 
         return view('livewire.dashboard.community-management', [
@@ -352,8 +499,50 @@ class CommunityManagement extends Component
             'memberCandidates' => $memberCandidates,
             'posts' => $posts,
             'reports' => $reports,
+            'alerts' => $alerts,
+            'moderationRules' => $moderationRules,
             'stats' => $stats,
         ]);
+    }
+
+    private function communityReportsQuery(): Builder
+    {
+        $communityPostMorph = (new CommunityPost)->getMorphClass();
+
+        return CommentReport::query()
+            ->where('status', CommentReport::STATUS_PENDING)
+            ->where(function (Builder $query) use ($communityPostMorph): void {
+                $query->whereNotNull('community_post_id')
+                    ->orWhereHas('comment', fn (Builder $commentQuery): Builder => $commentQuery->where('commentable_type', $communityPostMorph));
+            });
+    }
+
+    private function findPendingCommunityReport(string $reportId): CommentReport
+    {
+        return $this->communityReportsQuery()->findOrFail($reportId);
+    }
+
+    private function closeModerationAlert(
+        CommunityModerationAlert $alert,
+        User $moderator,
+        string $status,
+        string $note,
+    ): void {
+        $alert->update([
+            'status' => $status,
+            'moderated_by' => $moderator->getKey(),
+            'moderated_at' => now(),
+            'resolution_note' => $note,
+        ]);
+    }
+
+    private function findPendingModerationAlertForUpdate(string $alertId): CommunityModerationAlert
+    {
+        return CommunityModerationAlert::query()
+            ->pending()
+            ->with('content')
+            ->lockForUpdate()
+            ->findOrFail($alertId);
     }
 
     private function authorizeManager(): User
