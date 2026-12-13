@@ -94,6 +94,8 @@ Les nouveaux fichiers privés sont stockés sur `local`, jamais exposés par une
 
 Le composant réutilisable `resources/views/components/community/composer-textarea.blade.php` interroge cette route après le caractère `@`, gère les flèches du clavier, Entrée, Tabulation et Échap, puis émet `member-mentioned`. La page de groupe transmet maintenant son identifiant afin que l’autocomplétion reste limitée au groupe.
 
+L’URL peut déjà contenir `group_id`; le composant construit les paramètres avec `URL.searchParams` afin de conserver ce filtre quand il ajoute le texte recherché. Chaque nouvelle saisie annule la requête précédente et ignore son résultat si elle revient ensuite. Ainsi, une réponse lente pour une ancienne recherche ne remplace pas les suggestions correspondant à la saisie actuelle, et les recherches de groupe ne perdent pas leur portée d’accès.
+
 ### Routes principales
 
 | Route | Nom | Accès |

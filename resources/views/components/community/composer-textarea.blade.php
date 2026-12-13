@@ -22,6 +22,7 @@
         selectedIndex: 0,
         loading: false,
         debounceTimer: null,
+        requestController: null,
         searchUrl: @js($searchUrl),
         checkMention() {
             const el = this.$refs.textarea;
@@ -42,15 +43,25 @@
             const query = match[1] || '';
 
             clearTimeout(this.debounceTimer);
+            this.requestController?.abort();
+            this.requestController = null;
+            this.loading = false;
+            this.suggestions = [];
+            this.showMentions = false;
             this.debounceTimer = setTimeout(() => this.fetchMembers(query), 120);
         },
         async fetchMembers(query) {
+            this.requestController?.abort();
+            const requestController = new AbortController();
+            this.requestController = requestController;
             this.loading = true;
             try {
-                const url = `${this.searchUrl}?q=${encodeURIComponent(query)}`;
+                const url = new URL(this.searchUrl, window.location.origin);
+                url.searchParams.set('q', query);
                 const res = await fetch(url, {
                     headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                     credentials: 'same-origin',
+                    signal: requestController.signal,
                 });
                 if (!res.ok) {
                     this.closeMentions();
@@ -73,9 +84,14 @@
                 this.selectedIndex = 0;
                 this.showMentions = this.suggestions.length > 0;
             } catch (e) {
-                this.closeMentions();
+                if (e.name !== 'AbortError') {
+                    this.closeMentions();
+                }
             } finally {
-                this.loading = false;
+                if (this.requestController === requestController) {
+                    this.requestController = null;
+                    this.loading = false;
+                }
             }
         },
         selectMember(member) {
@@ -146,6 +162,10 @@
             }
         },
         closeMentions() {
+            clearTimeout(this.debounceTimer);
+            this.requestController?.abort();
+            this.requestController = null;
+            this.loading = false;
             this.showMentions = false;
             this.suggestions = [];
             this.mentionStart = -1;
