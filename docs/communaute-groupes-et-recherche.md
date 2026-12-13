@@ -228,10 +228,10 @@ Fichiers principaux :
 | `app/Livewire/Community/CampusGroupConversation.php` | Accès, création du fil, envoi, lecture et actualisation |
 | `app/Events/CampusGroupPrivateMessageSent.php` | Événement minimal diffusé sur le canal privé |
 | `routes/channels.php` | Autorisation Echo au niveau de la conversation |
-| `resources/views/livewire/campus-group-conversation.blade.php` | Fil responsive et formulaire de message |
+| `resources/views/livewire/community/campus-group-conversation.blade.php` | Fil responsive et formulaire de message |
 | `resources/views/pages/⚡campus-group.blade.php` | Onglet Messages et accès depuis la liste des membres |
 
-Si Laravel indique `View [livewire.community.campus-group-conversation] not found`, vérifier la correspondance entre le nom passé à `view()` et le chemin sous `resources/views`. Le composant appelle `view('livewire.campus-group-conversation')`, correspondant au fichier `resources/views/livewire/campus-group-conversation.blade.php`; il ne faut pas ajouter le segment `community` tant que le fichier n’est pas déplacé dans un sous-dossier de ce nom.
+La vue du composant est rangée dans `resources/views/livewire/community/campus-group-conversation.blade.php` et le composant appelle `view('livewire.community.campus-group-conversation')`. Laravel résout chaque point du nom de vue en sous-dossier sous `resources/views`; le nom et le chemin doivent rester synchronisés lors d’un déplacement ou d’un renommage.
 
 ## Cloisonnement du fil communautaire
 
