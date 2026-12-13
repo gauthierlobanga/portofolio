@@ -227,6 +227,8 @@ Fichiers principaux :
 | `resources/views/livewire/campus-group-conversation.blade.php` | Fil responsive et formulaire de message |
 | `resources/views/pages/⚡campus-group.blade.php` | Onglet Messages et accès depuis la liste des membres |
 
+Si Laravel indique `View [livewire.community.campus-group-conversation] not found`, vérifier la correspondance entre le nom passé à `view()` et le chemin sous `resources/views`. Le composant appelle `view('livewire.campus-group-conversation')`, correspondant au fichier `resources/views/livewire/campus-group-conversation.blade.php`; il ne faut pas ajouter le segment `community` tant que le fichier n’est pas déplacé dans un sous-dossier de ce nom.
+
 ## Cloisonnement du fil communautaire
 
 La méthode `publicCommunityPosts()` de la page communautaire applique `whereNull('campus_group_id')`. Le fil, les compteurs, les catégories, les favoris et les agrégations du fil global s’appuient sur cette portée. Les publications privées ne sont donc pas exposées par une requête de statistiques ou une liste globale.

@@ -118,7 +118,7 @@ class CampusGroupConversation extends Component
             ->reverse()
             ->values();
 
-        return view('livewire.community.campus-group-conversation', [
+        return view('livewire.campus-group-conversation', [
             'messages' => $messages,
             'currentUser' => $user,
         ]);
