@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Community;
 
+use App\Events\CampusGroupPrivateMessageChanged;
 use App\Events\CampusGroupPrivateMessageSent;
 use App\Models\CampusGroup;
 use App\Models\CampusGroupConversation as Conversation;
@@ -38,6 +39,13 @@ class CampusGroupConversation extends Component
 
     public ?TemporaryUploadedFile $attachment = null;
 
+    public bool $attachmentViewOnce = false;
+
+    public function removeAttachment(): void
+    {
+        $this->reset('attachment', 'attachmentViewOnce');
+    }
+
     public function mount(CampusGroup $group, User $member): void
     {
         $this->group = $group;
@@ -52,6 +60,7 @@ class CampusGroupConversation extends Component
     {
         return [
             'echo-private:campus-group-conversations.'.$this->conversation->getKey().',CampusGroupPrivateMessageSent' => 'messageArrived',
+            'echo-private:campus-group-conversations.'.$this->conversation->getKey().',CampusGroupPrivateMessageChanged' => 'messageArrived',
         ];
     }
 
@@ -70,6 +79,12 @@ class CampusGroupConversation extends Component
             throw ValidationException::withMessages(['messageBody' => __('Écrivez un message ou joignez une image avant de l’envoyer.')]);
         }
 
+        if ($this->attachmentViewOnce && ! $this->attachment instanceof TemporaryUploadedFile) {
+            throw ValidationException::withMessages(['attachment' => __('Ajoutez une image pour activer la vue unique.')]);
+        }
+
+        $isViewOnce = $this->attachmentViewOnce;
+
         $mediaPath = null;
         $mediaMimeType = null;
         $mediaSize = null;
@@ -85,7 +100,7 @@ class CampusGroupConversation extends Component
         }
 
         try {
-            $message = DB::transaction(function () use ($body, $mediaPath, $mediaMimeType, $mediaSize, $user): CampusGroupMessage {
+            $message = DB::transaction(function () use ($body, $mediaPath, $mediaMimeType, $mediaSize, $isViewOnce, $user): CampusGroupMessage {
                 $lockedConversation = Conversation::query()
                     ->whereKey($this->conversation->getKey())
                     ->lockForUpdate()
@@ -100,6 +115,10 @@ class CampusGroupConversation extends Component
                     'media_path' => $mediaPath,
                     'media_mime_type' => $mediaMimeType,
                     'media_size' => $mediaSize,
+                    'is_view_once' => $isViewOnce,
+                    'expires_at' => $lockedConversation->ephemeral_ttl_seconds !== null
+                        ? now()->addSeconds($lockedConversation->ephemeral_ttl_seconds)
+                        : null,
                 ]);
 
                 $lockedConversation->forceFill(['last_message_at' => $savedMessage->created_at])->save();
@@ -119,8 +138,82 @@ class CampusGroupConversation extends Component
             throw $exception;
         }
 
-        $this->reset('messageBody', 'attachment');
+        $this->reset('messageBody', 'attachment', 'attachmentViewOnce');
         $this->dispatch('campus-private-message-sent', messageId: (string) $message->getKey());
+    }
+
+    public function updateEphemeralDuration(string $duration): void
+    {
+        $this->assertConversationAccess();
+        $durations = [
+            'off' => null,
+            '1h' => 3600,
+            '24h' => 86400,
+            '7d' => 604800,
+            '30d' => 2592000,
+        ];
+
+        if (! array_key_exists($duration, $durations)) {
+            throw ValidationException::withMessages(['ephemeralDuration' => __('Choisissez une durée proposée.')]);
+        }
+
+        $conversation = DB::transaction(function () use ($duration, $durations): Conversation {
+            $conversation = Conversation::query()
+                ->whereKey($this->conversation->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $this->conversation = $conversation;
+            $this->assertConversationAccess();
+            $conversation->forceFill(['ephemeral_ttl_seconds' => $durations[$duration]])->save();
+
+            return $conversation;
+        }, attempts: 3);
+
+        CampusGroupPrivateMessageChanged::dispatch((string) $conversation->getKey());
+    }
+
+    public function deleteMessageForEveryone(string $messageId): void
+    {
+        $this->assertConversationAccess();
+        $mediaPath = null;
+
+        $message = DB::transaction(function () use ($messageId, &$mediaPath): CampusGroupMessage {
+            $conversation = Conversation::query()
+                ->whereKey($this->conversation->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $this->conversation = $conversation;
+            $this->assertConversationAccess();
+
+            $message = $conversation->messages()
+                ->whereKey($messageId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless((string) $message->sender_id === (string) $this->currentUser()->getKey(), 403);
+            abort_if($message->deleted_for_everyone_at !== null, 410);
+
+            $mediaPath = $message->media_path;
+            $message->forceFill([
+                'body' => '',
+                'media_path' => null,
+                'media_mime_type' => null,
+                'media_size' => null,
+                'is_view_once' => false,
+                'deleted_for_everyone_at' => now(),
+            ])->save();
+
+            return $message;
+        }, attempts: 3);
+
+        if (filled($mediaPath)) {
+            Storage::disk('local')->delete($mediaPath);
+        }
+
+        CampusGroupPrivateMessageChanged::dispatch(
+            (string) $this->conversation->getKey(),
+            (string) $message->getKey(),
+        );
     }
 
     public function messageArrived(array $event): void
@@ -141,10 +234,14 @@ class CampusGroupConversation extends Component
 
     public function render(): View
     {
+        $this->conversation->refresh();
         $this->assertConversationAccess();
         $user = $this->currentUser();
         $messages = $this->conversation->messages()
             ->with('sender.media')
+            ->where(function ($query): void {
+                $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            })
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(100)
@@ -155,6 +252,13 @@ class CampusGroupConversation extends Component
         return view('livewire.community.campus-group-conversation', [
             'messages' => $messages,
             'currentUser' => $user,
+            'selectedEphemeralDuration' => match ($this->conversation->ephemeral_ttl_seconds) {
+                3600 => '1h',
+                86400 => '24h',
+                604800 => '7d',
+                2592000 => '30d',
+                default => 'off',
+            },
         ]);
     }
 

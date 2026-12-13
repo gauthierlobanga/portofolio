@@ -19,12 +19,16 @@ class CampusGroupConversation extends Model
         'participant_one_id',
         'participant_two_id',
         'last_message_at',
+        'ephemeral_ttl_seconds',
     ];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['last_message_at' => 'datetime'];
+        return [
+            'ephemeral_ttl_seconds' => 'integer',
+            'last_message_at' => 'datetime',
+        ];
     }
 
     public function group(): BelongsTo

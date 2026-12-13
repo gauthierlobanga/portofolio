@@ -330,3 +330,46 @@ php artisan migrate:status --no-interaction
 ```
 
 Pour la saisie en temps réel, lancer le serveur Reverb et le processus de diffusion déjà configurés par l’application. Le message, les images et l’actualisation Livewire restent utilisables si le transport Echo est indisponible.
+
+## Confidentialité avancée des messages privés
+
+Une conversation peut définir une durée de conservation pour les **nouveaux** messages : désactivée, une heure, 24 heures, sept jours ou 30 jours. Le réglage est commun aux deux participants; chaque participant peut le modifier. Les messages déjà envoyés ne changent pas de durée lorsqu’on modifie ce réglage.
+
+Chaque message reçoit alors `expires_at`. La liste masque les messages échus immédiatement, même avant le passage du planificateur. La commande `campus:purge-expired-private-messages`, planifiée chaque minute avec `withoutOverlapping`, supprime ensuite la ligne et le fichier privé éventuel. Cette étape supprime réellement les données stockées au lieu de simplement les cacher dans l’interface.
+
+### Images à vue unique
+
+L’expéditeur peut marquer une image jointe comme « vue unique ». Seul l’autre participant peut l’ouvrir. Le bouton appelle la route POST `dashboard.community.groups.messages.view-once`; elle verrouille la ligne, vérifie à nouveau le fil et les adhésions, puis attribue le premier accès au participant demandeur. Les ouvertures concurrentes sont sérialisées par le verrou SQL : une seule peut réussir. Les réponses sont privées et sans cache.
+
+La route de téléchargement classique refuse toutes les images à vue unique. Après la première consultation, un nouvel essai répond `410 Gone`. Le fichier reste inaccessible et est supprimé par la commande de nettoyage cinq minutes après la consultation, afin que l’interruption d’un processus ne laisse pas le contenu accessible. L’aperçu affiché dans le navigateur est un blob temporaire; l’URL locale est révoquée quand la fenêtre d’image se ferme ou que le composant est détruit.
+
+Cette fonction contrôle le nombre de récupérations via l’application; elle ne peut pas empêcher une capture d’écran, une photographie externe ou une copie faite par le système d’exploitation du destinataire.
+
+### Suppression pour tous
+
+Un expéditeur peut retirer son message dans les deux vues. L’action vérifie le participant, prend un verrou, efface le texte et les métadonnées du média, marque `deleted_for_everyone_at`, puis supprime le fichier privé. Un événement Echo de modification actualise immédiatement la conversation de l’autre membre. Le fil conserve seulement un tombstone indiquant que le message a été supprimé; son contenu n’est plus récupérable depuis l’application.
+
+### Exécution et fichiers concernés
+
+Appliquer la migration de cette tranche dans l’environnement visé :
+
+```powershell
+php artisan migrate --path=database/migrations/2026_12_13_180800_add_ephemeral_controls_to_campus_group_conversations_and_messages.php --no-interaction
+php artisan migrate:status --no-interaction
+```
+
+La tâche planifiée nécessite le scheduler Laravel actif. Confirmer son inscription avec `php artisan schedule:list --no-interaction`. Les changements de lecture unique et de suppression utilisent aussi le canal Echo privé; le polling Livewire visible constitue le repli pour les mises à jour du fil.
+
+| Fichier | Responsabilité |
+| --- | --- |
+| `database/migrations/2026_12_13_180800_add_ephemeral_controls_to_campus_group_conversations_and_messages.php` | Configure la durée de conservation, le statut vue unique et les dates d’expiration/suppression |
+| `app/Models/CampusGroupConversation.php` | Expose le réglage partagé de durée de vie |
+| `app/Models/CampusGroupMessage.php` | Expose l’expiration, l’état de lecture unique et le tombstone de suppression |
+| `app/Livewire/Community/CampusGroupConversation.php` | Valide le réglage, inscrit l’expiration, contrôle la suppression et recharge le fil |
+| `app/Http/Controllers/Community/CampusGroupMessageMediaController.php` | Verrouille le premier accès à une image unique et refuse les téléchargements répétitifs |
+| `app/Events/CampusGroupPrivateMessageChanged.php` | Diffuse les changements sur le canal privé de la conversation |
+| `app/Console/Commands/Community/PurgeExpiredCampusGroupMessages.php` | Purge les messages arrivés à expiration et les fichiers déjà consultés |
+| `routes/console.php` | Planifie le nettoyage chaque minute |
+| `routes/web.php` | Protège la route POST de lecture unique |
+| `resources/js/app.js` | Gère l’ouverture temporaire de l’image et révoque son URL locale |
+| `resources/views/livewire/community/campus-group-conversation.blade.php` | Contrôle la durée, l’option vue unique, la suppression et le visionneur temporaire |

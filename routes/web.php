@@ -141,6 +141,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard/campus/group-messages/{message}/media', CampusGroupMessageMediaController::class)
         ->middleware('throttle:60,1')
         ->name('dashboard.community.groups.messages.media');
+    Route::post('/dashboard/campus/group-messages/{message}/view-once', [CampusGroupMessageMediaController::class, 'viewOnce'])
+        ->middleware('throttle:10,1')
+        ->name('dashboard.community.groups.messages.view-once');
     Route::livewire('/dashboard/community-management', CommunityManagement::class)->name('dashboard.community.manage');
     Route::livewire('/formations/suivi', 'pages::formations.suivi')->name('formations.suivi');
     Route::livewire('/trainer/campus', 'pages::trainer-campus')->name('trainer.campus');

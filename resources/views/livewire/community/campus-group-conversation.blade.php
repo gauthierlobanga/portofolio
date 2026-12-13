@@ -1,6 +1,13 @@
 <flux:main
     wire:poll.visible.10s="refreshMessages"
-    x-data="campusPrivateConversation(@js(['channel' => 'campus-group-conversations.'.$conversation->getKey(), 'userId' => (string) $currentUser->getKey()]))"
+    x-data="campusPrivateConversation(@js([
+        'channel' => 'campus-group-conversations.'.$conversation->getKey(),
+        'userId' => (string) $currentUser->getKey(),
+        'csrfToken' => csrf_token(),
+        'viewOnceExpired' => __('Cette image a déjà été consultée ou a expiré.'),
+        'viewOnceDenied' => __('Impossible d’ouvrir cette image. Vérifiez votre accès au groupe.'),
+        'viewOnceConnection' => __('La connexion a échoué. L’image à vue unique reste protégée.'),
+    ]))"
     x-init="$nextTick(() => { $refs.messageList.scrollTop = $refs.messageList.scrollHeight })"
     x-on:campus-private-message-sent.window="stopTyping(); $nextTick(() => { $refs.messageList.scrollTop = $refs.messageList.scrollHeight })"
     x-on:campus-private-message-arrived.window="$nextTick(() => { $refs.messageList.scrollTop = $refs.messageList.scrollHeight })"
@@ -29,11 +36,23 @@
                     <h1 class="font-semibold">{{ __('Messages privés') }}</h1>
                     <p class="text-xs text-[#64776f] dark:text-[#91a89f]">{{ __('Dans le groupe :group', ['group' => $group->name]) }}</p>
                 </div>
-                <div class="flex flex-col items-end gap-1">
+                <div class="flex flex-wrap items-end justify-end gap-3">
+                    <label class="grid gap-1 text-right">
+                        <span class="text-[11px] font-medium text-[#64776f] dark:text-[#91a89f]">{{ __('Messages éphémères') }}</span>
+                        <select wire:change="updateEphemeralDuration($event.target.value)" aria-label="{{ __('Durée des messages éphémères') }}" class="max-w-40 border border-[#d7e4dd] bg-white px-2 py-1.5 text-xs text-[#10231c] focus:border-emerald-600 focus:outline-none dark:border-white/10 dark:bg-[#08120e] dark:text-[#e8f2ef]">
+                            <option value="off" @selected($selectedEphemeralDuration === 'off')>{{ __('Désactivés') }}</option>
+                            <option value="1h" @selected($selectedEphemeralDuration === '1h')>{{ __('Après 1 heure') }}</option>
+                            <option value="24h" @selected($selectedEphemeralDuration === '24h')>{{ __('Après 24 heures') }}</option>
+                            <option value="7d" @selected($selectedEphemeralDuration === '7d')>{{ __('Après 7 jours') }}</option>
+                            <option value="30d" @selected($selectedEphemeralDuration === '30d')>{{ __('Après 30 jours') }}</option>
+                        </select>
+                    </label>
+                    <div class="flex flex-col items-end gap-1">
                     <flux:badge color="emerald" icon="bolt">{{ __('Synchronisé en direct') }}</flux:badge>
                     <p x-cloak x-show="typing" x-transition.opacity class="text-xs font-medium text-emerald-700 dark:text-emerald-300" role="status" aria-live="polite">
                         {{ __(':name écrit…', ['name' => $recipient->name]) }}
                     </p>
+                    </div>
                 </div>
             </div>
 
@@ -52,13 +71,28 @@
                             'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-600 dark:bg-emerald-700' => $isOwnMessage,
                             'border-[#d7e4dd] bg-[#f4faf8] text-[#10231c] dark:border-white/10 dark:bg-[#111f1a] dark:text-[#e8f2ef]' => ! $isOwnMessage,
                         ])>
-                            @if ($message->media_path)
+                            @if ($message->deleted_for_everyone_at)
+                                <p class="text-sm italic text-current/75">{{ __('Ce message a été supprimé pour tous.') }}</p>
+                            @else
+                            @if ($message->is_view_once)
+                                @if ($message->viewed_at)
+                                    <p class="text-sm italic text-current/75">{{ __('Image à vue unique consultée') }}</p>
+                                @elseif ($isOwnMessage)
+                                    <p class="text-sm italic text-current/75">{{ __('Image envoyée en vue unique') }}</p>
+                                @else
+                                    <button type="button" x-on:click="openViewOnce('{{ route('dashboard.community.groups.messages.view-once', ['message' => $message->getKey()]) }}')" class="inline-flex items-center gap-2 border border-current/20 px-3 py-2 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/5">
+                                        <flux:icon.eye class="size-4" aria-hidden="true" />
+                                        {{ __('Ouvrir l’image une fois') }}
+                                    </button>
+                                @endif
+                            @elseif ($message->media_path)
                                 <a href="{{ route('dashboard.community.groups.messages.media', ['message' => $message->getKey()]) }}" target="_blank" rel="noopener" class="mb-2 block overflow-hidden border border-white/15">
                                     <img src="{{ route('dashboard.community.groups.messages.media', ['message' => $message->getKey()]) }}" alt="{{ __('Image partagée par :name', ['name' => $message->sender?->name ?? __('Membre')]) }}" loading="lazy" class="max-h-80 w-full max-w-sm object-contain">
                                 </a>
                             @endif
                             @if (filled($message->body))
                                 <p class="whitespace-pre-line break-words text-sm leading-6">{{ $message->body }}</p>
+                            @endif
                             @endif
                             <div @class([
                                 'mt-1 flex flex-wrap items-center gap-2 text-[11px]',
@@ -70,6 +104,11 @@
                                     <span>{{ $message->read_at ? __('Lu') : __('Envoyé') }}</span>
                                 @endif
                             </div>
+                            @if ($isOwnMessage && ! $message->deleted_for_everyone_at)
+                                <button type="button" wire:click="deleteMessageForEveryone('{{ $message->getKey() }}')" wire:confirm="{{ __('Supprimer ce message pour tous les participants ?') }}" class="mt-1 text-[11px] underline decoration-current/40 underline-offset-2 hover:no-underline">
+                                    {{ __('Supprimer pour tous') }}
+                                </button>
+                            @endif
                         </div>
                     </article>
                 @empty
@@ -91,8 +130,12 @@
                             <p class="truncate text-sm font-medium">{{ $attachment->getClientOriginalName() }}</p>
                             <p class="text-xs text-[#64776f] dark:text-[#91a89f]">{{ number_format($attachment->getSize() / 1024, 0) }} Ko</p>
                         </div>
-                        <flux:button type="button" wire:click="$set('attachment', null)" variant="ghost" icon="x-mark" aria-label="{{ __('Retirer l’image jointe') }}" />
+                        <flux:button type="button" wire:click="removeAttachment" variant="ghost" icon="x-mark" aria-label="{{ __('Retirer l’image jointe') }}" />
                     </div>
+                    <label class="mb-3 flex items-center gap-2 text-sm text-[#345448] dark:text-[#b8cdc4]">
+                        <input type="checkbox" wire:model="attachmentViewOnce" class="size-4 border-emerald-950/20 text-emerald-700 focus:ring-emerald-600 dark:border-white/20 dark:bg-[#08120e]">
+                        <span>{{ __('Image à vue unique') }}</span>
+                    </label>
                 @endif
                 <div class="border border-[#d7e4dd] bg-white focus-within:border-emerald-600/60 dark:border-white/10 dark:bg-[#08120e] dark:focus-within:border-emerald-400/50">
                     <flux:field>
@@ -114,8 +157,15 @@
                     </div>
                 </div>
                 <flux:error name="attachment" />
+                <p x-cloak x-show="viewOnceError" x-text="viewOnceError" class="mt-2 text-sm text-rose-700 dark:text-rose-300" role="alert"></p>
                 <p class="mt-2 text-right text-xs text-[#64776f] dark:text-[#91a89f]">{{ __('Maximum :count caractères', ['count' => 5000]) }}</p>
             </form>
         </section>
+    </div>
+    <div x-cloak x-show="viewOnceOpen" x-transition.opacity x-on:keydown.escape.window="closeViewOnce()" x-on:click.self="closeViewOnce()" class="fixed inset-0 z-[100] grid place-items-center bg-black/90 p-4" role="dialog" aria-modal="true" aria-label="{{ __('Image à vue unique') }}">
+        <button type="button" x-on:click="closeViewOnce()" class="absolute right-4 top-4 grid size-10 place-items-center border border-white/30 bg-black/50 text-white" aria-label="{{ __('Fermer l’image') }}">
+            <flux:icon.x-mark class="size-5" />
+        </button>
+        <img :src="viewOnceImageUrl" alt="{{ __('Image privée consultée une seule fois') }}" class="max-h-[85dvh] max-w-full object-contain">
     </div>
 </flux:main>

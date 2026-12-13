@@ -26,6 +26,8 @@ Schedule::command('app:send-available-learning-activity-notifications')->everyMi
 
 Schedule::command('app:finalize-expired-assessment-attempts')->everyMinute()->withoutOverlapping();
 
+Schedule::command('campus:purge-expired-private-messages')->everyMinute()->withoutOverlapping();
+
 Schedule::command('app:send-weekly-learning-digest')
     ->weeklyOn(1, '08:00')
     ->timezone('Africa/Kinshasa')

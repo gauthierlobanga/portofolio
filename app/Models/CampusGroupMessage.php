@@ -19,6 +19,11 @@ class CampusGroupMessage extends Model
         'media_mime_type',
         'media_size',
         'read_at',
+        'is_view_once',
+        'viewed_at',
+        'viewed_by_id',
+        'expires_at',
+        'deleted_for_everyone_at',
     ];
 
     /** @return array<string, string> */
@@ -26,7 +31,11 @@ class CampusGroupMessage extends Model
     {
         return [
             'media_size' => 'integer',
+            'is_view_once' => 'boolean',
             'read_at' => 'datetime',
+            'viewed_at' => 'datetime',
+            'expires_at' => 'datetime',
+            'deleted_for_everyone_at' => 'datetime',
         ];
     }
 
@@ -38,5 +47,10 @@ class CampusGroupMessage extends Model
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sender_id');
+    }
+
+    public function viewedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'viewed_by_id');
     }
 }

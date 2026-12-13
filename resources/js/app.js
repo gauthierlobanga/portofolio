@@ -90,6 +90,9 @@ document.addEventListener("alpine:init", () => {
         typing: false,
         typingStopTimer: null,
         typingIndicatorTimer: null,
+        viewOnceImageUrl: null,
+        viewOnceOpen: false,
+        viewOnceError: "",
         init() {
             if (!window.Echo || !config.channel) return;
 
@@ -131,9 +134,46 @@ document.addEventListener("alpine:init", () => {
             textarea.dispatchEvent(new Event("input", { bubbles: true }));
             textarea.focus();
         },
+        async openViewOnce(url) {
+            if (!url) return;
+
+            this.viewOnceError = "";
+            try {
+                const response = await fetch(url, {
+                    method: "POST",
+                    headers: {
+                        Accept: "image/*",
+                        ...(config.csrfToken ? { "X-CSRF-TOKEN": config.csrfToken } : {}),
+                    },
+                    credentials: "same-origin",
+                });
+
+                if (!response.ok) {
+                    this.viewOnceError = response.status === 410
+                        ? config.viewOnceExpired
+                        : config.viewOnceDenied;
+                    return;
+                }
+
+                this.closeViewOnce();
+                this.viewOnceImageUrl = URL.createObjectURL(await response.blob());
+                this.viewOnceOpen = true;
+            } catch {
+                this.viewOnceError = config.viewOnceConnection;
+            }
+        },
+        closeViewOnce() {
+            if (this.viewOnceImageUrl) {
+                URL.revokeObjectURL(this.viewOnceImageUrl);
+            }
+
+            this.viewOnceImageUrl = null;
+            this.viewOnceOpen = false;
+        },
         destroy() {
             this.stopTyping();
             window.clearTimeout(this.typingIndicatorTimer);
+            this.closeViewOnce();
             if (this.channel && window.Echo) {
                 window.Echo.leave(config.channel);
             }
