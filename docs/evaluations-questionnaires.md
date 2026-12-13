@@ -86,6 +86,31 @@ Le fil de `/formations/{slug}/apprendre` affiche l’état de l’évaluation : 
 
 Les règles sont centralisées dans `Assessment::availabilityState()`, `Assessment::isAvailableFor()` et `Assessment::hasActiveParticipant()`. `TakeAssessment` les applique lors de la création d’une tentative et finalise une tentative en cours à la date de clôture. Les réponses envoyées après la date limite déclenchent cette soumission et ne sont pas enregistrées comme une nouvelle réponse.
 
+### Départ, interruption et expiration côté serveur
+
+Une tentative est finalisée au premier de ces événements : envoi volontaire, échéance individuelle, date de clôture, départ détecté de la page ou inactivité prolongée. Les réponses et justifications sont enregistrées à chaque modification Livewire; les réponses enregistrées sont donc utilisées si la tentative est finalisée sans clic sur **Soumettre**.
+
+`TakeAssessment` envoie une finalisation immédiate lorsque le navigateur quitte la page ou la passe en arrière-plan. La requête utilise `sendBeacon`, avec `fetch` en repli. Comme le navigateur peut être fermé ou hors ligne avant d’envoyer cette requête, la page envoie aussi un heartbeat Livewire toutes les 30 secondes lorsqu’elle est visible. La colonne `user_assessment_attempts.last_activity_at` stocke cette présence; le serveur réactualise également cette date à chaque requête Livewire de la tentative.
+
+La commande `app:finalize-expired-assessment-attempts` s’exécute chaque minute. Elle finalise les tentatives dont la date de clôture ou la durée est dépassée, ainsi que les sessions sans heartbeat depuis deux minutes. Avant de finaliser, `FinalizeAssessmentAttempt` verrouille la tentative et revérifie qu’elle est encore échue ou inactive; un heartbeat concurrent empêche donc une clôture obsolète. Si l’apprenant revient après la finalisation, la page affiche les résultats enregistrés au lieu de reprendre l’épreuve.
+
+Cette reprise serveur requiert le planificateur Laravel actif chaque minute. En local :
+
+```powershell
+php artisan schedule:work
+```
+
+En production, configurer le cron Laravel habituel (`php artisan schedule:run` chaque minute). Les notifications et corrections asynchrones continuent d’utiliser le worker de file d’attente déjà requis par l’application.
+
+| Fichier | Rôle |
+| --- | --- |
+| `app/Livewire/Assessments/TakeAssessment.php` | Heartbeat, vérification de session inactive et synchronisation de l’activité |
+| `resources/views/livewire/assessments/take-assessment.blade.php` | Heartbeat visible et finalisation à la sortie ou au masquage de la page |
+| `app/Actions/Assessments/FinalizeAssessmentAttempt.php` | Enregistre les réponses restantes et ferme la tentative sous verrou transactionnel |
+| `app/Console/Commands/FinalizeExpiredAssessmentAttempts.php` | Repère les tentatives dont le délai est dépassé ou la session abandonnée |
+| `database/migrations/2026_12_13_174434_add_last_activity_at_to_user_assessment_attempts_table.php` | Enregistre et indexe le heartbeat serveur |
+| `routes/console.php` | Planifie la finalisation chaque minute |
+
 ### Notifications d’ouverture des évaluations
 
 Lorsqu’une évaluation devient disponible, les apprenants admissibles reçoivent une notification dans l’application et, si Echo/Reverb est configuré, en temps réel. Pour une évaluation planifiée, `AssessmentObserver` réagit à sa création ou à la modification de son état et de ses dates. Si elle est encore à venir, `SendAvailableLearningActivityNotifications` la détecte à son ouverture; la commande est planifiée chaque minute et ne traite que les fenêtres non clôturées. Les évaluations en présentiel sans date de clôture sont ignorées tant qu’elles ne sont pas correctement programmées.

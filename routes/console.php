@@ -24,6 +24,8 @@ Schedule::command('app:send-learning-lifecycle-reminders')->dailyAt('08:00')->wi
 
 Schedule::command('app:send-available-learning-activity-notifications')->everyMinute()->withoutOverlapping();
 
+Schedule::command('app:finalize-expired-assessment-attempts')->everyMinute()->withoutOverlapping();
+
 Schedule::command('app:send-weekly-learning-digest')
     ->weeklyOn(1, '08:00')
     ->timezone('Africa/Kinshasa')

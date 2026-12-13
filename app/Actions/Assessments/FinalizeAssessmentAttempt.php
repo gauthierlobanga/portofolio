@@ -15,11 +15,11 @@ use Illuminate\Support\Facades\DB;
 
 class FinalizeAssessmentAttempt
 {
-    public function handle(UserAssessmentAttempt $attempt): void
+    public function handle(UserAssessmentAttempt $attempt, bool $onlyIfExpired = false): void
     {
         $codeSubmissions = [];
 
-        DB::transaction(function () use ($attempt, &$codeSubmissions): void {
+        DB::transaction(function () use ($attempt, $onlyIfExpired, &$codeSubmissions): void {
             $codeSubmissions = [];
             $lockedAttempt = UserAssessmentAttempt::query()
                 ->whereKey($attempt->getKey())
@@ -31,6 +31,11 @@ class FinalizeAssessmentAttempt
             }
 
             $lockedAttempt->loadMissing(['assessment.questions.options', 'answers', 'user']);
+
+            if ($onlyIfExpired && ! $this->hasExpired($lockedAttempt)) {
+                return;
+            }
+
             $questions = $lockedAttempt->assessment->questions;
 
             if ($lockedAttempt->competition_announcement_id !== null && is_array($lockedAttempt->question_order)) {
@@ -128,6 +133,35 @@ class FinalizeAssessmentAttempt
         foreach ($codeSubmissions as $submission) {
             RunCodeSubmissionJob::dispatch($submission);
         }
+    }
+
+    private function hasExpired(UserAssessmentAttempt $attempt): bool
+    {
+        $inactiveSince = $attempt->last_activity_at ?? $attempt->started_at;
+
+        if ($inactiveSince !== null && $inactiveSince->lessThanOrEqualTo(now()->subMinutes(2))) {
+            return true;
+        }
+
+        $assessment = $attempt->assessment;
+
+        if ($assessment->closes_at !== null && $assessment->closes_at->lessThanOrEqualTo(now())) {
+            return true;
+        }
+
+        $durationMinutes = $assessment->duration_minutes;
+
+        if ($attempt->competition_announcement_id !== null) {
+            $competitionDuration = Announcement::query()
+                ->whereKey($attempt->competition_announcement_id)
+                ->value('competition_duration_minutes');
+
+            $durationMinutes = $competitionDuration ?: $durationMinutes ?: 30;
+        }
+
+        return $durationMinutes !== null
+            && $attempt->started_at !== null
+            && $attempt->started_at->copy()->addMinutes((int) $durationMinutes)->lessThanOrEqualTo(now());
     }
 
     /**

@@ -19,6 +19,7 @@ class UserAssessmentAttempt extends Model
         'assessment_id',
         'status',
         'started_at',
+        'last_activity_at',
         'completed_at',
         'score',
         'passed',
@@ -31,6 +32,7 @@ class UserAssessmentAttempt extends Model
     {
         return [
             'started_at' => 'datetime',
+            'last_activity_at' => 'datetime',
             'completed_at' => 'datetime',
             'score' => 'decimal:2',
             'passed' => 'boolean',

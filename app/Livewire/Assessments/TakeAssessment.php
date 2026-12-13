@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Assessments;
 
+use App\Actions\Assessments\FinalizeAssessmentAttempt;
 use App\Jobs\RunCodeSubmissionJob;
 use App\Models\Announcement;
 use App\Models\AnnouncementRegistration;
@@ -82,9 +83,12 @@ class TakeAssessment extends Component
                     'assessment_id' => $assessment->id,
                     'status' => 'started',
                     'started_at' => now(),
+                    'last_activity_at' => now(),
                 ]);
             }
         }
+
+        $this->finalizeExpiredOrInactiveAttempt();
 
         $this->loadAssessmentRelations();
 
@@ -127,6 +131,64 @@ class TakeAssessment extends Component
     public function hydrate(): void
     {
         $this->loadAssessmentRelations();
+        $this->finalizeExpiredOrInactiveAttempt();
+        $this->touchAttemptActivity();
+    }
+
+    public function heartbeat(): void
+    {
+        $attempt = UserAssessmentAttempt::query()
+            ->whereKey($this->attempt->getKey())
+            ->where('user_id', auth()->id())
+            ->firstOrFail();
+
+        $this->attempt = $attempt;
+
+        $this->finalizeExpiredOrInactiveAttempt();
+
+        if ($this->attempt->status !== 'started') {
+            return;
+        }
+
+        $this->attempt->forceFill(['last_activity_at' => now()])->saveQuietly();
+    }
+
+    private function finalizeExpiredOrInactiveAttempt(): void
+    {
+        if ($this->attempt->status !== 'started') {
+            return;
+        }
+
+        $lastActivityAt = $this->attempt->last_activity_at ?? $this->attempt->started_at;
+        $wasInactive = $lastActivityAt !== null
+            && $lastActivityAt->lessThanOrEqualTo(now()->subMinutes(2));
+
+        if (! $wasInactive && ! $this->isAttemptPastDeadline()) {
+            return;
+        }
+
+        app(FinalizeAssessmentAttempt::class)->handle($this->attempt, onlyIfExpired: true);
+        $this->attempt->refresh();
+
+        if ($this->attempt->status !== 'started') {
+            $this->showResults = true;
+            $this->attempt->loadMissing('answers');
+        }
+    }
+
+    private function touchAttemptActivity(): void
+    {
+        if ($this->attempt->status !== 'started') {
+            return;
+        }
+
+        $lastActivityAt = $this->attempt->last_activity_at;
+
+        if ($lastActivityAt !== null && $lastActivityAt->greaterThan(now()->subSeconds(20))) {
+            return;
+        }
+
+        $this->attempt->forceFill(['last_activity_at' => now()])->saveQuietly();
     }
 
     public function submit(): void

@@ -377,6 +377,7 @@
     $unansweredCount = max(0, $totalQuestions - $this->answeredQuestions);
 @endphp
     <div class="min-h-dvh bg-[#f4faf8] px-4 py-6 text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1] sm:px-6 lg:px-8 lg:py-8"
+        wire:poll.30s.visible="heartbeat"
         data-finish-url="{{ route('assessments.finish-on-leave', $attempt) }}"
         x-data="{
             remainingSeconds: @js($remainingSeconds),
@@ -448,6 +449,7 @@
         x-init="startTimer()"
         x-on:livewire:navigate.window="finishOnLeave()"
         x-on:pagehide.window="finishOnLeave()"
+        x-on:visibilitychange.document="if (document.hidden) finishOnLeave()"
         x-on:keydown.window="
             if (['INPUT', 'TEXTAREA', 'SELECT'].includes($event.target.tagName) || $event.target.closest('.monaco-editor')) {
                 return;
