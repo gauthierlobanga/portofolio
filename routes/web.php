@@ -20,6 +20,7 @@ use App\Http\Controllers\UserProjectEvidenceController;
 use App\Http\Controllers\WorldLocationController;
 use App\Livewire\Announcements\RegisterForAnnouncement;
 use App\Livewire\Assessments\TakeAssessment;
+use App\Livewire\Community\CampusGroupConversation as CampusGroupPrivateConversation;
 use App\Livewire\Dashboard\CommunityManagement;
 use Illuminate\Support\Facades\Route;
 
@@ -134,6 +135,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('/dashboard/recompenses', 'pages::rewards')->name('dashboard.rewards');
     Route::livewire('/dashboard/campus', 'pages::campus')->name('dashboard.campus');
     Route::livewire('/dashboard/campus/groups/{group}', 'pages::campus-group')->name('dashboard.community.groups.show');
+    Route::get('/dashboard/campus/groups/{group}/messages/{member}', CampusGroupPrivateConversation::class)
+        ->name('dashboard.community.groups.messages.show');
     Route::livewire('/dashboard/community-management', CommunityManagement::class)->name('dashboard.community.manage');
     Route::livewire('/formations/suivi', 'pages::formations.suivi')->name('formations.suivi');
     Route::livewire('/trainer/campus', 'pages::trainer-campus')->name('trainer.campus');

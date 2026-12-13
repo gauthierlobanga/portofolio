@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\CampusGroup;
+use App\Models\CampusGroupConversation;
 use App\Models\CampusGroupInvitation;
 use App\Models\CampusGroupUpdate;
 use App\Models\CommunityPost;
@@ -71,7 +72,12 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
 
     public function setTab(string $tab): void
     {
-        abort_unless(in_array($tab, ['posts', 'announcements', 'events', 'members'], true), 404);
+        abort_unless(in_array($tab, ['posts', 'announcements', 'events', 'members', 'messages'], true), 404);
+
+        if ($tab === 'messages') {
+            abort_unless($this->group()->hasActiveMember($this->currentUser()), 403);
+        }
+
         $this->tab = $tab;
     }
 
@@ -360,6 +366,54 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
         return $group;
     }
 
+    /** @return Collection<int, CampusGroupConversation> */
+    #[Computed]
+    public function groupConversations(): Collection
+    {
+        $group = $this->group();
+        $user = $this->currentUser();
+        abort_unless($group->hasActiveMember($user), 403);
+
+        return CampusGroupConversation::query()
+            ->where('campus_group_id', $group->getKey())
+            ->where(function (Builder $query) use ($user): void {
+                $query->where('participant_one_id', $user->getKey())
+                    ->orWhere('participant_two_id', $user->getKey());
+            })
+            ->where(function (Builder $participantsQuery) use ($group, $user): void {
+                $participantsQuery
+                    ->where(function (Builder $query) use ($group, $user): void {
+                        $query->where('participant_one_id', $user->getKey())
+                            ->whereHas('participantTwo', fn (Builder $participantQuery): Builder => $participantQuery
+                                ->where('users.is_active', true)
+                                ->whereNotNull('users.email_verified_at')
+                                ->whereHas('campusGroups', fn (Builder $groupsQuery): Builder => $groupsQuery
+                                    ->whereKey($group->getKey())
+                                    ->where('campus_group_members.status', 'active')));
+                    })
+                    ->orWhere(function (Builder $query) use ($group, $user): void {
+                        $query->where('participant_two_id', $user->getKey())
+                            ->whereHas('participantOne', fn (Builder $participantQuery): Builder => $participantQuery
+                                ->where('users.is_active', true)
+                                ->whereNotNull('users.email_verified_at')
+                                ->whereHas('campusGroups', fn (Builder $groupsQuery): Builder => $groupsQuery
+                                    ->whereKey($group->getKey())
+                                    ->where('campus_group_members.status', 'active')));
+                    });
+            })
+            ->with([
+                'participantOne.media',
+                'participantTwo.media',
+                'latestMessage.sender',
+            ])
+            ->withCount(['messages as unread_messages_count' => fn (Builder $query): Builder => $query
+                ->where('sender_id', '!=', $user->getKey())
+                ->whereNull('read_at')])
+            ->orderByDesc('last_message_at')
+            ->limit(50)
+            ->get();
+    }
+
     /** @return Collection<int, CommunityModerationRule> */
     #[Computed]
     public function activeModerationRules(): Collection
@@ -539,7 +593,11 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
 
         <nav class="flex min-w-0 gap-1 overflow-x-auto border-b border-[#d7e4dd] dark:border-white/10"
             aria-label="{{ __('Sections du groupe') }}">
-            @foreach (['posts' => ['label' => __('Publications'), 'icon' => 'chat-bubble-left-right'], 'announcements' => ['label' => __('Annonces'), 'icon' => 'megaphone'], 'events' => ['label' => __('Événements'), 'icon' => 'calendar-days'], 'members' => ['label' => __('Membres'), 'icon' => 'users']] as $key => $meta)
+            @php($groupTabs = ['posts' => ['label' => __('Publications'), 'icon' => 'chat-bubble-left-right'], 'announcements' => ['label' => __('Annonces'), 'icon' => 'megaphone'], 'events' => ['label' => __('Événements'), 'icon' => 'calendar-days'], 'members' => ['label' => __('Membres'), 'icon' => 'users']])
+            @if ($isMember)
+                @php($groupTabs['messages'] = ['label' => __('Messages'), 'icon' => 'chat-bubble-left-right'])
+            @endif
+            @foreach ($groupTabs as $key => $meta)
                 <button type="button" wire:click="setTab('{{ $key }}')" @class([
                     'inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-semibold',
                     'border-emerald-600 text-emerald-800 dark:text-emerald-300' =>
@@ -750,6 +808,47 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                     </section>
                 </aside>
             </div>
+        @elseif ($tab === 'messages')
+            <section class="min-w-0 border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
+                <header class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <p class="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-emerald-700 dark:text-emerald-300">{{ __('Échanges privés') }}</p>
+                        <h2 class="mt-1 text-2xl font-bold">{{ __('Vos conversations') }}</h2>
+                        <p class="mt-1 max-w-2xl text-sm leading-6 text-[#64776f] dark:text-[#91a89f]">{{ __('Chaque fil est accessible uniquement aux deux membres concernés, tant qu’ils restent membres actifs du groupe.') }}</p>
+                    </div>
+                    <flux:button type="button" wire:click="setTab('members')" variant="primary" icon="user-plus">{{ __('Contacter un membre') }}</flux:button>
+                </header>
+                <div class="mt-5 divide-y divide-[#e4eee9] dark:divide-white/10">
+                    @forelse ($this->groupConversations as $conversation)
+                        @php($conversationMember = $conversation->otherParticipant(auth()->user()))
+                        @if ($conversationMember)
+                            <a wire:key="campus-group-conversation-{{ $conversation->getKey() }}"
+                                href="{{ route('dashboard.community.groups.messages.show', ['group' => $group->getKey(), 'member' => $conversationMember->getKey()]) }}"
+                                wire:navigate
+                                class="flex min-w-0 items-center gap-3 py-4 transition-colors hover:bg-emerald-50/70 dark:hover:bg-white/[.03]">
+                                <x-user-avatar :user="$conversationMember" size="size-11" shape="rounded-full" :alt="$conversationMember->name" />
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <h3 class="truncate font-semibold">{{ $conversationMember->name }}</h3>
+                                        @if ($conversation->unread_messages_count > 0)
+                                            <flux:badge color="emerald" size="sm">{{ $conversation->unread_messages_count }} {{ __('non lu(s)') }}</flux:badge>
+                                        @endif
+                                    </div>
+                                    <p class="mt-1 truncate text-sm text-[#64776f] dark:text-[#91a89f]">{{ $conversation->latestMessage?->body ?? __('Conversation ouverte') }}</p>
+                                </div>
+                                <div class="hidden shrink-0 text-right sm:block">
+                                    <p class="text-xs text-[#64776f] dark:text-[#91a89f]">{{ $conversation->last_message_at?->diffForHumans() }}</p>
+                                    <flux:icon.chevron-right class="ml-auto mt-2 size-4 text-emerald-700 dark:text-emerald-300" />
+                                </div>
+                            </a>
+                        @endif
+                    @empty
+                        <flux:callout class="mt-5" variant="secondary" icon="chat-bubble-left-right" :heading="__('Aucune conversation pour le moment.')">
+                            <flux:callout.text>{{ __('Ouvrez l’onglet Membres et choisissez la personne que vous souhaitez contacter en privé.') }}</flux:callout.text>
+                        </flux:callout>
+                    @endforelse
+                </div>
+            </section>
         @elseif (in_array($tab, ['announcements', 'events'], true))
             <section class="space-y-4">
                 <header class="flex flex-wrap items-end justify-between gap-3">
@@ -843,12 +942,17 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                         <article wire:key="campus-group-member-card-{{ $member->id }}"
                             class="flex min-w-0 items-center gap-3 border border-[#d7e4dd] bg-[#f8fbf9] p-3 dark:border-white/10 dark:bg-[#08120f]">
                             <x-user-avatar :user="$member" size="size-11" shape="rounded-full" :alt="$member->name" />
-                            <div class="min-w-0">
+                            <div class="min-w-0 flex-1">
                                 <h3 class="truncate font-semibold">{{ $member->name }}</h3>
                                 <p class="truncate text-xs text-[#64776f] dark:text-[#91a89f]">
                                     {{ $member->professional_title ?: ($member->campus_university ?: __('Membre GauDev')) }}
                                 </p>
                             </div>
+                            @if ($isMember && (string) $member->getKey() !== (string) auth()->id())
+                                <flux:button :href="route('dashboard.community.groups.messages.show', ['group' => $group->getKey(), 'member' => $member->getKey()])" wire:navigate variant="outline" size="sm" icon="chat-bubble-left-right" aria-label="{{ __('Écrire à :name', ['name' => $member->name]) }}">
+                                    {{ __('Message') }}
+                                </flux:button>
+                            @endif
                         </article>
                     @empty
                         <p class="text-sm text-[#64776f] dark:text-[#91a89f]">

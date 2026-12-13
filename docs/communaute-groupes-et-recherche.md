@@ -184,6 +184,49 @@ Les contrôles sont disponibles dans **Tableau de bord → Gestion de la communa
 
 Les notifications liées à une publication de groupe renvoient à la page de ce groupe, pas au fil global qui masque volontairement les publications de groupe.
 
+## Messagerie privée entre membres d’un groupe
+
+Chaque groupe dispose d’un onglet **Messages** réservé à ses membres actifs. Depuis cet onglet, un membre retrouve ses conversations; depuis la liste des membres, il peut ouvrir un fil individuel. La route `dashboard.community.groups.messages.show` pointe vers `App\Livewire\Community\CampusGroupConversation` et reçoit l’identifiant du groupe et celui du membre destinataire. Les deux comptes doivent être actifs, vérifiés et membres actifs du même groupe. Une personne ne peut pas ouvrir une conversation avec elle-même.
+
+### Données et unicité des conversations
+
+La table `campus_group_conversations` stocke le groupe, les deux participants triés par identifiant et la date du dernier message. Son index unique sur `(campus_group_id, participant_one_id, participant_two_id)` empêche la création concurrente de fils en double. La création verrouille aussi la ligne du groupe, puis revérifie les deux adhésions avant de créer le fil.
+
+La table `campus_group_messages` contient le texte, l’expéditeur, l’horodatage de lecture et la conversation. Le corps est limité à 5 000 caractères et rendu comme texte échappé par Blade. L’interface charge les 100 messages les plus récents, les ordonne chronologiquement et affiche les confirmations « Envoyé » et « Lu ». À chaque actualisation, seuls les messages entrants du fil courant sont marqués comme lus.
+
+### Confidentialité et autorisations
+
+Les propriétés Livewire du groupe, du destinataire et de la conversation sont verrouillées. Le composant revérifie l’appartenance à chaque rendu, à chaque actualisation et à chaque envoi. L’envoi verrouille la conversation dans une transaction, recharge son modèle puis revérifie l’autorisation juste avant l’insertion. La liste ne présente que les fils dont les deux participants sont encore membres actifs, ont un compte actif et ont vérifié leur adresse e-mail. Une exclusion du groupe ou un changement d’état du compte coupe donc l’accès au fil et aux prochains envois.
+
+Les canaux Echo sont privés : `campus-group-conversations.{conversationId}`. `routes/channels.php` autorise uniquement les deux participants si les deux sont toujours des membres actifs du groupe. L’événement `CampusGroupPrivateMessageSent` n’inclut aucun texte de message; il diffuse seulement les identifiants de conversation et de message après validation de la transaction (`ShouldDispatchAfterCommit`).
+
+### Temps réel et solution de repli
+
+Quand Laravel Reverb et le worker de file d’attente sont actifs, Echo met à jour le fil dès la réception de l’événement privé. Le composant utilise aussi `wire:poll.visible.10s` comme repli : le fil reste synchronisé si le transport Echo n’est pas disponible, tant que la conversation est visible. Le polling est suspendu par Livewire lorsque le composant sort de la zone visible.
+
+### Installation et diagnostic
+
+Appliquer les deux migrations dans l’environnement qui sert l’application :
+
+```powershell
+php artisan migrate --no-interaction
+php artisan migrate:status --no-interaction
+```
+
+Vérifier ensuite que `campus_group_conversations` et `campus_group_messages` existent. Pour les notifications instantanées, vérifier les paramètres Reverb/Echo et démarrer le serveur Reverb ainsi qu’un worker de file d’attente. Le polling de dix secondes sert de repli, mais ne remplace pas un transport Echo actif lorsqu’une livraison immédiate est attendue.
+
+Fichiers principaux :
+
+| Fichier | Rôle |
+| --- | --- |
+| `app/Models/CampusGroupConversation.php` | Participants, dernier message, fil et autorisation de lecture |
+| `app/Models/CampusGroupMessage.php` | Message, expéditeur et état de lecture |
+| `app/Livewire/Community/CampusGroupConversation.php` | Accès, création du fil, envoi, lecture et actualisation |
+| `app/Events/CampusGroupPrivateMessageSent.php` | Événement minimal diffusé sur le canal privé |
+| `routes/channels.php` | Autorisation Echo au niveau de la conversation |
+| `resources/views/livewire/campus-group-conversation.blade.php` | Fil responsive et formulaire de message |
+| `resources/views/pages/⚡campus-group.blade.php` | Onglet Messages et accès depuis la liste des membres |
+
 ## Cloisonnement du fil communautaire
 
 La méthode `publicCommunityPosts()` de la page communautaire applique `whereNull('campus_group_id')`. Le fil, les compteurs, les catégories, les favoris et les agrégations du fil global s’appuient sur cette portée. Les publications privées ne sont donc pas exposées par une requête de statistiques ou une liste globale.
