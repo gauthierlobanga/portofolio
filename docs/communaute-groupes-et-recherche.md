@@ -18,6 +18,8 @@ La migration `2026_12_12_092953_add_campus_group_scope_to_community_posts_table.
 
 Les publications déjà présentes restent des publications globales : leur nouvelle colonne vaut `NULL`.
 
+La migration `2026_12_11_100431_enhance_community_posts_engagement_and_moderation.php` complète les publications avec les sondages, favoris, verrouillage et compteurs. Les champs `is_solved` et `solution_comment_id` existent déjà depuis `2026_12_03_214414_add_community_content_moderation_fields.php`; la migration de décembre vérifie maintenant les colonnes, index et clés étrangères avant de les créer. Cette vérification évite l’erreur `Duplicate column` sur une base où la première migration de modération a déjà été appliquée.
+
 Deux migrations voisines créent aussi les données nécessaires aux annonces, événements et invitations :
 
 - `2026_12_12_093004_create_campus_group_updates_table.php` pour les annonces et événements;
@@ -212,7 +214,7 @@ Quand Laravel Reverb et le worker de file d’attente sont actifs, Echo met à j
 
 ### Installation et diagnostic
 
-Appliquer les deux migrations dans l’environnement qui sert l’application :
+Appliquer les migrations dans l’environnement qui sert l’application. Les tables sont créées par `2026_12_12_223851_create_campus_group_conversations_table.php` et `2026_12_12_223919_create_campus_group_messages_table.php`; les migrations suivantes ajoutent les métadonnées des médias, l’expiration, la vue unique, les réponses et les réactions. Il faut appliquer les migrations dans l’ordre chronologique et ne pas exécuter uniquement une migration d’ajout avant ses migrations de création :
 
 ```powershell
 php artisan migrate --no-interaction
@@ -234,6 +236,8 @@ Fichiers principaux :
 | `resources/views/pages/⚡campus-group.blade.php` | Onglet Messages et accès depuis la liste des membres |
 
 La vue du composant est rangée dans `resources/views/livewire/community/campus-group-conversation.blade.php` et le composant appelle `view('livewire.community.campus-group-conversation')`. Laravel résout chaque point du nom de vue en sous-dossier sous `resources/views`; le nom et le chemin doivent rester synchronisés lors d’un déplacement ou d’un renommage.
+
+Si Laravel signale que cette vue est introuvable, vérifier que le serveur utilise bien la racine du dépôt et que le fichier ci-dessus est présent, puis vider les vues compilées avec `php artisan view:clear --no-interaction`. Redémarrer un serveur de développement qui aurait gardé l’ancienne version du dépôt en mémoire. Ne pas créer un second template sous un autre chemin : il faut conserver le nom de vue et le chemin source synchronisés.
 
 ## Cloisonnement du fil communautaire
 
