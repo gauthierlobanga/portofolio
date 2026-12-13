@@ -46,14 +46,16 @@
                 }
 
                 const component = window.Livewire.find(this.componentId);
+                const wire = component?.$wire;
 
-                if (! component || typeof component[this.method] !== 'function') {
+                if (! wire || typeof wire.$call !== 'function') {
                     throw new Error('Livewire action could not be resolved.');
                 }
 
-                await component[this.method](...this.params);
+                await wire.$call(this.method, ...this.params);
                 this.closeConfirm();
             } catch (e) {
+                console.error('Gaudev confirmation action failed.', e);
                 this.errorMessage = @js(__('Une erreur est survenue lors de l’exécution de cette action.'));
             } finally {
                 this.submitting = false;

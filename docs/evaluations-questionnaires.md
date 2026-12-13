@@ -58,7 +58,13 @@ Quand l’apprenant quitte l’évaluation avec la navigation Livewire ou ferme/
 
 ### Soumettre manuellement
 
-Le bouton final ouvre la fenêtre de confirmation commune. Elle reçoit l’identifiant Livewire exact du composant `TakeAssessment`, puis appelle son action `submit()` via le proxy JavaScript documenté de Livewire (`Livewire.find(id)[action]()`); elle n’infère plus la cible à partir d’un sélecteur CSS ni d’une méthode `call()` non documentée. Si le composant ou l’action est introuvable, la fenêtre affiche une erreur et reste ouverte au lieu de se fermer sans soumettre. L’examen et l’exercice de module utilisent le même composant et le même chemin d’envoi.
+Le bouton final ouvre la fenêtre de confirmation commune. Elle reçoit l’identifiant Livewire exact du composant `TakeAssessment`, récupère son proxy public `component.$wire`, puis appelle `submit()` avec l’API Livewire 4 `component.$wire.$call(method, ...params)`. L’objet interne renvoyé par `Livewire.find(id)` n’expose pas les actions serveur directement : appeler `component[method]()` faisait donc échouer la confirmation avant l’envoi. Si le composant ou l’API d’action est introuvable, la fenêtre reste ouverte et affiche une erreur; l’exception est aussi inscrite dans la console pour faciliter le diagnostic. La fenêtre ne se ferme qu’après la résolution réussie de l’action. L’examen et l’exercice de module utilisent le même composant et le même chemin d’envoi.
+
+#### Dépannage du bouton « Soumettre l’évaluation »
+
+Les pages d’examen et d’exercice utilisent le composant `App\Livewire\Assessments\TakeAssessment`. Leur bouton final transmet l’identifiant de cette instance à `resources/views/components/confirm-modal.blade.php`. Le composant partagé lance ensuite `submit()` par `$wire.$call`, API publique de l’objet proxy Livewire. Ne pas appeler l’action sur le résultat direct de `Livewire.find()` : il s’agit de l’objet interne du composant, pas de son proxy d’actions.
+
+Après une confirmation, la fenêtre attend la fin de l’action avant de se fermer. Une validation échouée reste affichée dans la page d’évaluation; une réussite applique la redirection vers les résultats depuis `TakeAssessment::submit()`. En cas de problème JavaScript, consulter la console du navigateur pour l’entrée `Gaudev confirmation action failed` et le panneau réseau pour la réponse Livewire. Ce diagnostic s’applique aux deux routes `/assessments/{assessment}/take`, qu’il s’agisse d’un examen ou d’une évaluation de module.
 
 ## Fenêtre d’accès et formations en présentiel
 
