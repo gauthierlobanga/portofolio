@@ -24,6 +24,8 @@ class CampusGroupMessage extends Model
         'viewed_by_id',
         'expires_at',
         'deleted_for_everyone_at',
+        'reply_to_message_id',
+        'edited_at',
     ];
 
     /** @return array<string, string> */
@@ -36,6 +38,7 @@ class CampusGroupMessage extends Model
             'viewed_at' => 'datetime',
             'expires_at' => 'datetime',
             'deleted_for_everyone_at' => 'datetime',
+            'edited_at' => 'datetime',
         ];
     }
 
@@ -52,5 +55,10 @@ class CampusGroupMessage extends Model
     public function viewedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'viewed_by_id');
+    }
+
+    public function replyTo(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'reply_to_message_id');
     }
 }

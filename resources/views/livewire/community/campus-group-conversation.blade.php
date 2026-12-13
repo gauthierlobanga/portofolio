@@ -71,6 +71,16 @@
                             'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-600 dark:bg-emerald-700' => $isOwnMessage,
                             'border-[#d7e4dd] bg-[#f4faf8] text-[#10231c] dark:border-white/10 dark:bg-[#111f1a] dark:text-[#e8f2ef]' => ! $isOwnMessage,
                         ])>
+                            @if ($message->replyTo)
+                                <div @class([
+                                    'mb-2 border-l-2 px-2 py-1.5 text-xs',
+                                    'border-white/60 bg-black/10 text-white/85' => $isOwnMessage,
+                                    'border-emerald-700 bg-white/70 text-[#345448] dark:border-emerald-300 dark:bg-black/10 dark:text-[#b8cdc4]' => ! $isOwnMessage,
+                                ])>
+                                    <p class="font-semibold">{{ $message->replyTo->sender?->name ?? __('Membre') }}</p>
+                                    <p class="mt-0.5 line-clamp-2 break-words">{{ $message->replyTo->deleted_for_everyone_at ? __('Message supprimé') : (filled($message->replyTo->body) ? \Illuminate\Support\Str::limit($message->replyTo->body, 120) : __('Image partagée')) }}</p>
+                                </div>
+                            @endif
                             @if ($message->deleted_for_everyone_at)
                                 <p class="text-sm italic text-current/75">{{ __('Ce message a été supprimé pour tous.') }}</p>
                             @else
@@ -100,6 +110,9 @@
                                 'text-[#64776f] dark:text-[#91a89f]' => ! $isOwnMessage,
                             ])>
                                 <time datetime="{{ $message->created_at?->toIso8601String() }}">{{ $message->created_at?->translatedFormat('H:i') }}</time>
+                                @if ($message->edited_at)
+                                    <span>{{ __('Modifié') }}</span>
+                                @endif
                                 @if ($isOwnMessage)
                                     <span>{{ $message->read_at ? __('Lu') : __('Envoyé') }}</span>
                                 @endif
@@ -110,6 +123,32 @@
                                 </button>
                             @endif
                         </div>
+                        @unless ($message->deleted_for_everyone_at)
+                            <div class="flex max-w-full flex-wrap items-center gap-1.5 text-xs">
+                                @foreach ($reactionSummaries[(string) $message->getKey()] ?? [] as $reaction)
+                                    <button type="button" wire:click="toggleReaction('{{ $message->getKey() }}', '{{ $reaction['emoji'] }}')" aria-label="{{ __('Réagir avec :emoji, :count réactions', ['emoji' => $reaction['emoji'], 'count' => $reaction['count']]) }}" aria-pressed="{{ $reaction['selected'] ? 'true' : 'false' }}" @class([
+                                        'inline-flex h-7 items-center gap-1 border px-2 transition-colors',
+                                        'border-emerald-600 bg-emerald-50 text-emerald-800 dark:border-emerald-400 dark:bg-emerald-400/10 dark:text-emerald-200' => $reaction['selected'],
+                                        'border-[#d7e4dd] bg-white text-[#345448] hover:border-emerald-600/50 dark:border-white/10 dark:bg-[#0c1815] dark:text-[#b8cdc4]' => ! $reaction['selected'],
+                                    ])>
+                                        <span>{{ $reaction['emoji'] }}</span><span>{{ $reaction['count'] }}</span>
+                                    </button>
+                                @endforeach
+                                <div class="flex items-center gap-0.5">
+                                    @foreach (['👍', '❤️', '😂', '🎉', '👀'] as $quickReaction)
+                                        <button type="button" wire:click="toggleReaction('{{ $message->getKey() }}', '{{ $quickReaction }}')" aria-label="{{ __('Réagir avec :emoji', ['emoji' => $quickReaction]) }}" class="grid size-7 place-items-center border border-transparent hover:border-[#d7e4dd] hover:bg-white dark:hover:border-white/10 dark:hover:bg-[#0c1815]">{{ $quickReaction }}</button>
+                                    @endforeach
+                                </div>
+                                <button type="button" wire:click="replyToMessage('{{ $message->getKey() }}')" class="inline-flex h-7 items-center border border-transparent px-2 text-[#64776f] underline-offset-2 hover:border-[#d7e4dd] hover:bg-white hover:underline dark:text-[#91a89f] dark:hover:border-white/10 dark:hover:bg-[#0c1815]">
+                                    {{ __('Répondre') }}
+                                </button>
+                                @if ($isOwnMessage && filled($message->body) && $message->created_at?->greaterThanOrEqualTo(now()->subMinutes(15)))
+                                    <button type="button" wire:click="editMessage('{{ $message->getKey() }}')" class="inline-flex h-7 items-center border border-transparent px-2 text-[#64776f] underline-offset-2 hover:border-[#d7e4dd] hover:bg-white hover:underline dark:text-[#91a89f] dark:hover:border-white/10 dark:hover:bg-[#0c1815]">
+                                        {{ __('Modifier') }}
+                                    </button>
+                                @endif
+                            </div>
+                        @endunless
                     </article>
                 @empty
                     <div class="m-auto max-w-md py-8 text-center">
@@ -123,6 +162,20 @@
             </div>
 
             <form wire:submit="sendMessage" x-on:emoji-selected="insertEmoji($event.detail.emoji)" class="border-t border-[#d7e4dd] p-3 dark:border-white/10 sm:p-4">
+                @if ($editingMessageId !== null)
+                    <div class="mb-3 flex items-center justify-between gap-3 border border-amber-700/20 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-300/20 dark:bg-amber-400/10 dark:text-amber-100">
+                        <span>{{ __('Vous modifiez votre message. La modification est disponible pendant 15 minutes après l’envoi.') }}</span>
+                        <flux:button type="button" wire:click="cancelEdit" variant="ghost" icon="x-mark" aria-label="{{ __('Annuler la modification') }}" />
+                    </div>
+                @elseif ($replyingToMessage)
+                    <div class="mb-3 flex items-start justify-between gap-3 border border-emerald-700/20 bg-emerald-50 px-3 py-2 text-sm text-[#345448] dark:border-emerald-300/20 dark:bg-emerald-400/5 dark:text-[#b8cdc4]">
+                        <div class="min-w-0">
+                            <p class="font-semibold">{{ __('Réponse à :name', ['name' => $replyingToMessage->sender?->name ?? __('Membre')]) }}</p>
+                            <p class="mt-0.5 truncate text-xs">{{ $replyingToMessage->deleted_for_everyone_at ? __('Message supprimé') : (filled($replyingToMessage->body) ? \Illuminate\Support\Str::limit($replyingToMessage->body, 140) : __('Image partagée')) }}</p>
+                        </div>
+                        <flux:button type="button" wire:click="cancelReply" variant="ghost" icon="x-mark" aria-label="{{ __('Annuler la réponse') }}" />
+                    </div>
+                @endif
                 @if ($attachment instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile && str_starts_with((string) $attachment->getMimeType(), 'image/'))
                     <div class="mb-3 flex items-center gap-3 border border-emerald-700/20 bg-emerald-50 p-2.5 dark:border-emerald-300/20 dark:bg-emerald-400/5">
                         <img src="{{ $attachment->temporaryUrl() }}" alt="{{ __('Aperçu de l’image à envoyer') }}" class="size-14 shrink-0 object-cover">
@@ -146,14 +199,18 @@
                     <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[#d7e4dd]/70 bg-[#f8fbf9] px-2.5 py-1.5 dark:border-white/[0.06] dark:bg-[#0c1815]">
                         <div class="flex flex-wrap items-center gap-2">
                             <x-community.emoji-picker />
-                            <label for="campus-private-message-image" class="inline-flex h-7 cursor-pointer items-center gap-1.5 border border-emerald-950/[0.08] bg-white px-2 text-xs font-medium text-[#345448] transition-colors hover:border-emerald-600/35 hover:text-emerald-700 dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#b8cdc4] dark:hover:border-emerald-400/35 dark:hover:text-emerald-300">
-                                <flux:icon.paper-clip class="size-3.5" aria-hidden="true" />
-                                <span>{{ __('Joindre une image') }}</span>
-                            </label>
-                            <input id="campus-private-message-image" type="file" wire:model="attachment" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only">
+                            @if ($editingMessageId === null)
+                                <label for="campus-private-message-image" class="inline-flex h-7 cursor-pointer items-center gap-1.5 border border-emerald-950/[0.08] bg-white px-2 text-xs font-medium text-[#345448] transition-colors hover:border-emerald-600/35 hover:text-emerald-700 dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#b8cdc4] dark:hover:border-emerald-400/35 dark:hover:text-emerald-300">
+                                    <flux:icon.paper-clip class="size-3.5" aria-hidden="true" />
+                                    <span>{{ __('Joindre une image') }}</span>
+                                </label>
+                                <input id="campus-private-message-image" type="file" wire:model="attachment" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only">
+                            @endif
                             <span wire:loading wire:target="attachment" class="text-xs text-[#64776f] dark:text-[#91a89f]">{{ __('Chargement de l’image…') }}</span>
                         </div>
-                        <flux:button type="submit" variant="primary" icon="paper-airplane" aria-label="{{ __('Envoyer le message') }}" wire:loading.attr="disabled" wire:target="sendMessage,attachment" />
+                        <flux:button type="submit" variant="primary" icon="paper-airplane" wire:loading.attr="disabled" wire:target="sendMessage,attachment">
+                            {{ $editingMessageId !== null ? __('Enregistrer') : __('Envoyer') }}
+                        </flux:button>
                     </div>
                 </div>
                 <flux:error name="attachment" />

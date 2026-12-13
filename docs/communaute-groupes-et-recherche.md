@@ -373,3 +373,30 @@ La tâche planifiée nécessite le scheduler Laravel actif. Confirmer son inscri
 | `routes/web.php` | Protège la route POST de lecture unique |
 | `resources/js/app.js` | Gère l’ouverture temporaire de l’image et révoque son URL locale |
 | `resources/views/livewire/community/campus-group-conversation.blade.php` | Contrôle la durée, l’option vue unique, la suppression et le visionneur temporaire |
+
+## Réponses, réactions et modification des messages
+
+Les messages privés prennent maintenant en charge les réponses citées, les réactions rapides et la modification de texte. Une réponse conserve un lien vers le message d’origine; le fil affiche son auteur et un extrait. Le lien est limité à la même conversation et une réponse vers un message supprimé ou expiré est rejetée. Si le message source est ensuite supprimé, sa clé étrangère devient nulle et les anciennes réponses restent lisibles sans conserver de relation invalide.
+
+Un membre peut avoir au plus une réaction par message. Cliquer sur sa réaction actuelle la retire; sélectionner une autre remplace la réaction. Les emojis sont limités à une liste approuvée côté serveur, et les agrégats de réactions sont chargés ensemble pour éviter une requête par message. Quand un message est supprimé pour tous, ses réactions sont également effacées. Quand le message expire puis est purgé, les réactions sont supprimées par la contrainte `cascadeOnDelete`.
+
+L’auteur peut modifier le texte d’un message pendant les 15 minutes qui suivent son envoi. La durée est contrôlée à nouveau sous verrou SQL au moment de l’enregistrement. Les messages supprimés et les textes vides ne peuvent pas être modifiés. L’état modifié est visible dans le fil et un événement Echo met à jour les deux côtés de la conversation.
+
+### Installation
+
+Appliquer la migration qui ajoute la relation de réponse, la date de modification et la table des réactions :
+
+```powershell
+php artisan migrate --path=database/migrations/2026_12_13_182148_add_reply_and_reaction_support_to_campus_group_messages.php --no-interaction
+php artisan migrate:status --no-interaction
+```
+
+### Fichiers concernés
+
+| Fichier | Responsabilité |
+| --- | --- |
+| `database/migrations/2026_12_13_182148_add_reply_and_reaction_support_to_campus_group_messages.php` | Crée le lien de réponse, l’horodatage d’édition et l’index unique des réactions |
+| `app/Models/CampusGroupMessage.php` | Déclare les champs d’édition et la relation vers le message cité |
+| `app/Livewire/Community/CampusGroupConversation.php` | Vérifie les droits, l’appartenance au fil, la fenêtre de 15 minutes et la liste d’emojis autorisés |
+| `resources/views/livewire/community/campus-group-conversation.blade.php` | Affiche les citations, les compteurs, les réactions et les états de réponse/édition |
+| `app/Events/CampusGroupPrivateMessageChanged.php` | Actualise le contenu et les réactions via le canal Echo privé existant |

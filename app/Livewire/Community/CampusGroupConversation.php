@@ -8,8 +8,10 @@ use App\Models\CampusGroup;
 use App\Models\CampusGroupConversation as Conversation;
 use App\Models\CampusGroupMessage;
 use App\Models\User;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -41,6 +43,12 @@ class CampusGroupConversation extends Component
 
     public bool $attachmentViewOnce = false;
 
+    #[Locked]
+    public ?string $replyToMessageId = null;
+
+    #[Locked]
+    public ?string $editingMessageId = null;
+
     public function removeAttachment(): void
     {
         $this->reset('attachment', 'attachmentViewOnce');
@@ -66,6 +74,12 @@ class CampusGroupConversation extends Component
 
     public function sendMessage(): void
     {
+        if ($this->editingMessageId !== null) {
+            $this->saveMessageEdit();
+
+            return;
+        }
+
         $user = $this->currentUser();
         $this->assertConversationAccess();
 
@@ -84,6 +98,7 @@ class CampusGroupConversation extends Component
         }
 
         $isViewOnce = $this->attachmentViewOnce;
+        $replyToMessageId = $this->replyToMessageId;
 
         $mediaPath = null;
         $mediaMimeType = null;
@@ -100,7 +115,7 @@ class CampusGroupConversation extends Component
         }
 
         try {
-            $message = DB::transaction(function () use ($body, $mediaPath, $mediaMimeType, $mediaSize, $isViewOnce, $user): CampusGroupMessage {
+            $message = DB::transaction(function () use ($body, $mediaPath, $mediaMimeType, $mediaSize, $isViewOnce, $replyToMessageId, $user): CampusGroupMessage {
                 $lockedConversation = Conversation::query()
                     ->whereKey($this->conversation->getKey())
                     ->lockForUpdate()
@@ -109,6 +124,19 @@ class CampusGroupConversation extends Component
                 $this->conversation = $lockedConversation;
                 $this->assertConversationAccess();
 
+                $replyToMessage = null;
+
+                if ($replyToMessageId !== null) {
+                    $replyToMessage = $lockedConversation->messages()
+                        ->whereKey($replyToMessageId)
+                        ->whereNull('deleted_for_everyone_at')
+                        ->where(function ($query): void {
+                            $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                        })
+                        ->lockForUpdate()
+                        ->firstOrFail();
+                }
+
                 $savedMessage = $lockedConversation->messages()->create([
                     'sender_id' => $user->getKey(),
                     'body' => $body,
@@ -116,6 +144,7 @@ class CampusGroupConversation extends Component
                     'media_mime_type' => $mediaMimeType,
                     'media_size' => $mediaSize,
                     'is_view_once' => $isViewOnce,
+                    'reply_to_message_id' => $replyToMessage?->getKey(),
                     'expires_at' => $lockedConversation->ephemeral_ttl_seconds !== null
                         ? now()->addSeconds($lockedConversation->ephemeral_ttl_seconds)
                         : null,
@@ -139,7 +168,149 @@ class CampusGroupConversation extends Component
         }
 
         $this->reset('messageBody', 'attachment', 'attachmentViewOnce');
+        $this->replyToMessageId = null;
         $this->dispatch('campus-private-message-sent', messageId: (string) $message->getKey());
+    }
+
+    public function replyToMessage(string $messageId): void
+    {
+        $this->assertConversationAccess();
+        $message = $this->conversation->messages()->whereKey($messageId)->firstOrFail();
+        abort_unless($message->deleted_for_everyone_at === null, 404);
+        abort_unless($message->expires_at === null || $message->expires_at->isFuture(), 404);
+
+        $this->editingMessageId = null;
+        $this->reset('messageBody', 'attachment', 'attachmentViewOnce');
+        $this->replyToMessageId = (string) $message->getKey();
+    }
+
+    public function cancelReply(): void
+    {
+        $this->replyToMessageId = null;
+    }
+
+    public function editMessage(string $messageId): void
+    {
+        $this->assertConversationAccess();
+        $message = $this->conversation->messages()->whereKey($messageId)->firstOrFail();
+
+        abort_unless((string) $message->sender_id === (string) $this->currentUser()->getKey(), 403);
+        abort_unless(filled($message->body) && $message->deleted_for_everyone_at === null, 404);
+        abort_unless($message->expires_at === null || $message->expires_at->isFuture(), 404);
+        abort_unless($message->created_at?->greaterThanOrEqualTo(now()->subMinutes(15)), 403);
+
+        $this->replyToMessageId = null;
+        $this->reset('attachment', 'attachmentViewOnce');
+        $this->editingMessageId = (string) $message->getKey();
+        $this->messageBody = $message->body;
+    }
+
+    public function cancelEdit(): void
+    {
+        $this->editingMessageId = null;
+        $this->messageBody = '';
+    }
+
+    public function toggleReaction(string $messageId, string $emoji): void
+    {
+        $this->assertConversationAccess();
+        $allowedEmojis = ['👍', '❤️', '😂', '🎉', '👀', '🙏', '🚀', '💡'];
+
+        if (! in_array($emoji, $allowedEmojis, true)) {
+            throw ValidationException::withMessages(['reaction' => __('Cette réaction n’est pas disponible.')]);
+        }
+
+        $user = $this->currentUser();
+        DB::transaction(function () use ($messageId, $emoji, $user): void {
+            $conversation = Conversation::query()
+                ->whereKey($this->conversation->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $this->conversation = $conversation;
+            $this->assertConversationAccess();
+            $message = $conversation->messages()
+                ->whereKey($messageId)
+                ->whereNull('deleted_for_everyone_at')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless($message->expires_at === null || $message->expires_at->isFuture(), 404);
+
+            $reaction = DB::table('campus_group_message_reactions')
+                ->where('campus_group_message_id', $message->getKey())
+                ->where('user_id', $user->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($reaction !== null && $reaction->emoji === $emoji) {
+                DB::table('campus_group_message_reactions')->where('id', $reaction->id)->delete();
+            } elseif ($reaction !== null) {
+                DB::table('campus_group_message_reactions')->where('id', $reaction->id)->update([
+                    'emoji' => $emoji,
+                    'updated_at' => now(),
+                ]);
+            } else {
+                DB::table('campus_group_message_reactions')->insert([
+                    'id' => (string) Str::uuid(),
+                    'campus_group_message_id' => $message->getKey(),
+                    'user_id' => $user->getKey(),
+                    'emoji' => $emoji,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }, attempts: 3);
+
+        CampusGroupPrivateMessageChanged::dispatch(
+            (string) $this->conversation->getKey(),
+            $messageId,
+        );
+    }
+
+    private function saveMessageEdit(): void
+    {
+        $this->assertConversationAccess();
+        $validated = $this->validate([
+            'messageBody' => ['required', 'string', 'max:5000'],
+        ]);
+        $body = trim($validated['messageBody']);
+
+        if ($body === '') {
+            throw ValidationException::withMessages(['messageBody' => __('Le message ne peut pas être vide.')]);
+        }
+
+        $user = $this->currentUser();
+        $messageId = $this->editingMessageId;
+
+        $message = DB::transaction(function () use ($messageId, $body, $user): CampusGroupMessage {
+            $conversation = Conversation::query()
+                ->whereKey($this->conversation->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $this->conversation = $conversation;
+            $this->assertConversationAccess();
+            $message = $conversation->messages()->whereKey($messageId)->lockForUpdate()->firstOrFail();
+
+            abort_unless((string) $message->sender_id === (string) $user->getKey(), 403);
+            abort_unless($message->created_at?->greaterThanOrEqualTo(now()->subMinutes(15)), 403);
+            abort_unless($message->deleted_for_everyone_at === null, 404);
+            abort_unless($message->expires_at === null || $message->expires_at->isFuture(), 404);
+
+            $message->forceFill([
+                'body' => $body,
+                'edited_at' => now(),
+            ])->save();
+
+            return $message;
+        }, attempts: 3);
+
+        $this->editingMessageId = null;
+        $this->messageBody = '';
+        CampusGroupPrivateMessageChanged::dispatch(
+            (string) $this->conversation->getKey(),
+            (string) $message->getKey(),
+        );
+        $this->dispatch('campus-private-message-arrived');
     }
 
     public function updateEphemeralDuration(string $duration): void
@@ -202,6 +373,9 @@ class CampusGroupConversation extends Component
                 'is_view_once' => false,
                 'deleted_for_everyone_at' => now(),
             ])->save();
+            DB::table('campus_group_message_reactions')
+                ->where('campus_group_message_id', $message->getKey())
+                ->delete();
 
             return $message;
         }, attempts: 3);
@@ -238,7 +412,7 @@ class CampusGroupConversation extends Component
         $this->assertConversationAccess();
         $user = $this->currentUser();
         $messages = $this->conversation->messages()
-            ->with('sender.media')
+            ->with(['sender.media', 'replyTo.sender'])
             ->where(function ($query): void {
                 $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
             })
@@ -248,10 +422,38 @@ class CampusGroupConversation extends Component
             ->get()
             ->reverse()
             ->values();
+        $reactionSummaries = [];
+
+        if ($messages->isNotEmpty()) {
+            $reactionSummaries = DB::table('campus_group_message_reactions')
+                ->whereIn('campus_group_message_id', $messages->modelKeys())
+                ->get(['campus_group_message_id', 'user_id', 'emoji'])
+                ->groupBy('campus_group_message_id')
+                ->map(function (SupportCollection $messageReactions) use ($user): SupportCollection {
+                    return $messageReactions->groupBy('emoji')
+                        ->map(function (SupportCollection $emojiReactions, string $emoji) use ($user): array {
+                            return [
+                                'emoji' => $emoji,
+                                'count' => $emojiReactions->count(),
+                                'selected' => $emojiReactions->contains(
+                                    fn (object $reaction): bool => (string) $reaction->user_id === (string) $user->getKey(),
+                                ),
+                            ];
+                        })
+                        ->values();
+                })
+                ->all();
+        }
+
+        $replyingToMessage = $this->replyToMessageId === null
+            ? null
+            : $this->conversation->messages()->with('sender')->whereKey($this->replyToMessageId)->first();
 
         return view('livewire.community.campus-group-conversation', [
             'messages' => $messages,
             'currentUser' => $user,
+            'reactionSummaries' => $reactionSummaries,
+            'replyingToMessage' => $replyingToMessage,
             'selectedEphemeralDuration' => match ($this->conversation->ephemeral_ttl_seconds) {
                 3600 => '1h',
                 86400 => '24h',
