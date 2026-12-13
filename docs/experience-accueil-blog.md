@@ -14,6 +14,14 @@ Le fond du héros utilise deux dégradés radiaux en clair et en sombre, posés 
 
 L’accueil continue à afficher les sections de services et projets seulement lorsqu’elles disposent de contenu. Le présent changement ajoute les repères éditoriaux au héros sans remplacer ces sections ni leurs ressources Livewire.
 
+### Découverte de la communauté Campus
+
+La section **Communauté GauDev**, placée après les formations, présente jusqu’à trois groupes Campus actifs et publics. Le composant Volt ne charge que les groupes ayant `is_active = true` et `visibility = public`, avec leurs nombres de membres actifs et de publications; aucune donnée d’un groupe privé n’est incluse dans la requête. Cette liste n’est pas mise en cache afin qu’un changement de visibilité soit appliqué sans délai depuis l’accueil.
+
+Chaque carte affiche la bannière et l’avatar du groupe s’ils sont configurés, sinon une illustration Flux UI, puis le nom, la description, le nombre de membres et le volume de discussions. Les images passent par `CampusGroupAssetController`, qui vérifie que le groupe peut être consulté avant de servir le fichier. La carte mène à la page authentifiée du groupe; un visiteur est envoyé vers la connexion et revient ensuite sur la destination demandée. Le lien **Explorer la communauté** ouvre `/communaute`. Si aucun groupe public actif n’existe, l’accueil conserve la section et affiche une invitation vers le fil communautaire.
+
+Les libellés de la section passent par `__()` pour être traduisibles. La mise en page se replie en une colonne sur mobile, puis en deux et trois cartes selon la largeur disponible, avec bordures discrètes, contraste clair/sombre et focus clavier visible.
+
 ## Illustration éditoriale réutilisable
 
 `resources/views/components/editorial-hero-art.blade.php` est un composant Blade décoratif, utilisé dans les héros éditoriaux du blog. Il remplace l’ancienne composition de cercles par une carte de parcours en quatre étapes : fondamentaux, ateliers, évaluations et attestation. Cette carte est masquée sur mobile pour éviter de réduire la place disponible au titre et à l’action principale.
@@ -49,6 +57,9 @@ Le rendu localisé de l’article, la progression de lecture, les favoris, les c
 | Fichier | Responsabilité |
 | --- | --- |
 | `resources/views/pages/site/⚡home.blade.php` | Héros et sections de la page d’accueil |
+| `app/Models/CampusGroup.php` | Fournit la visibilité, les comptages de membres/publications et les URL d’images publiques |
+| `app/Http/Controllers/Community/CampusGroupAssetController.php` | Sert les images du groupe après vérification de la visibilité |
+| `routes/web.php` | Déclare les destinations de la communauté et du groupe |
 | `resources/views/components/editorial-hero-art.blade.php` | Carte de parcours réutilisable des héros éditoriaux |
 | `resources/views/components/posts-banner.blade.php` | Héros et raccourcis de l’index du blog |
 | `resources/views/pages/posts/⚡index.blade.php` | Liste, filtres et inscription aux nouveautés |
