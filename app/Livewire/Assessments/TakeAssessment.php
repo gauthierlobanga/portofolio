@@ -205,8 +205,8 @@ class TakeAssessment extends Component
         $this->authorizeAssessmentAccess();
 
         if ($this->attempt->status !== 'started') {
-            Flux::toast(text: 'Cette évaluation a déjà été soumise.', variant: 'warning');
-            $this->redirectRoute('dashboard', navigate: true);
+            $this->showResults = true;
+            $this->attempt->loadMissing(['answers.question.options', 'codeSubmissions']);
 
             return;
         }
@@ -217,7 +217,7 @@ class TakeAssessment extends Component
             && now()->greaterThanOrEqualTo($this->attempt->started_at->copy()->addMinutes($durationMinutes));
         $timeExpired = $durationExpired || $this->assessment->availabilityState() === 'closed';
 
-        if (! $this->validateAnswers($timeExpired)) {
+        if (! $this->validateAnswers(allowMissingAnswers: true, allowMissingJustifications: $timeExpired)) {
             return;
         }
 
@@ -930,7 +930,7 @@ class TakeAssessment extends Component
         ])->save();
     }
 
-    private function validateAnswers(bool $allowMissing = false): bool
+    private function validateAnswers(bool $allowMissingAnswers = false, bool $allowMissingJustifications = false): bool
     {
         $questionIds = $this->assessment->questions
             ->map(fn (AssessmentQuestion $question): string => (string) $question->getKey())
@@ -946,7 +946,7 @@ class TakeAssessment extends Component
             $answer = $this->answers[$question->getKey()] ?? null;
 
             if (blank($answer)) {
-                if ($allowMissing) {
+                if ($allowMissingAnswers) {
                     continue;
                 }
 
@@ -964,7 +964,7 @@ class TakeAssessment extends Component
 
             if ($question->requires_justification
                 && blank($this->justifications[$question->getKey()] ?? null)
-                && ! $allowMissing) {
+                && ! $allowMissingJustifications) {
                 $this->currentQuestionIndex = (int) $this->assessment->questions->search(
                     fn ($candidate): bool => $candidate->is($question),
                 );
