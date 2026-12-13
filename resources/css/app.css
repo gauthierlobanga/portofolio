@@ -1161,6 +1161,32 @@ html:active-view-transition-type(backward) {
     background-color: var(--home-bg);
 }
 
+.home-ambient-wash {
+    inset: -5%;
+    transform: translate3d(-0.75%, 0.5%, 0) scale(1);
+    transform-origin: center;
+    animation: home-ambient-drift 28s ease-in-out infinite alternate;
+    will-change: transform;
+}
+
+@keyframes home-ambient-drift {
+    from {
+        transform: translate3d(-0.75%, 0.5%, 0) scale(1);
+    }
+
+    to {
+        transform: translate3d(0.75%, -0.5%, 0) scale(1.035);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-ambient-wash {
+        animation: none;
+        transform: none;
+        will-change: auto;
+    }
+}
+
 .home-experience [data-home-section] {
     border-color: var(--home-border);
 }

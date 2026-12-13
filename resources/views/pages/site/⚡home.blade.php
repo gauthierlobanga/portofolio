@@ -152,7 +152,7 @@ new #[Layout('layouts::main')] class extends Component {
         @endphp
 
         <div aria-hidden="true"
-            class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_14%_18%,rgba(16,185,129,.12),transparent_36%),radial-gradient(ellipse_at_84%_78%,rgba(20,184,166,.10),transparent_38%)] dark:bg-[radial-gradient(ellipse_at_14%_18%,rgba(16,185,129,.16),transparent_36%),radial-gradient(ellipse_at_84%_78%,rgba(20,184,166,.12),transparent_38%)]">
+            class="home-ambient-wash pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_14%_18%,rgba(16,185,129,.12),transparent_36%),radial-gradient(ellipse_at_84%_78%,rgba(20,184,166,.10),transparent_38%)] dark:bg-[radial-gradient(ellipse_at_14%_18%,rgba(16,185,129,.16),transparent_36%),radial-gradient(ellipse_at_84%_78%,rgba(20,184,166,.12),transparent_38%)]">
         </div>
         <div aria-hidden="true"
             class="pointer-events-none absolute inset-0 opacity-50 bg-[linear-gradient(rgba(15,23,42,.055)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,.055)_1px,transparent_1px)] bg-size-[48px_48px] dark:opacity-25 dark:bg-[linear-gradient(rgba(148,163,184,.11)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,.11)_1px,transparent_1px)]">

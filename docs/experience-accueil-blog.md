@@ -10,6 +10,8 @@ Les pages concernées sont la page d’accueil (`/`) et le blog (`/posts` et le 
 
 `resources/views/pages/site/⚡home.blade.php` porte la page d’accueil Volt. Le conteneur utilise `gaudev-shared-design`, la classe de styles partagés déjà employée dans l’application. Le héros conserve son contenu dynamique et ajoute trois repères sous l’appel à l’action : projets concrets, parcours guidés et retours de formateur. La bande de technologies sépare chaque nom dans son propre élément pour un affichage flexible sur petit écran.
 
+Le fond du héros utilise deux dégradés radiaux en clair et en sombre, posés sur un calque décoratif distinct. La classe `.home-ambient-wash` déplace très légèrement ce calque sur 28 secondes; elle n’anime ni le texte, ni les boutons, ni les images. La règle `prefers-reduced-motion: reduce` désactive l’animation et le `will-change` pour les personnes qui demandent une réduction des mouvements.
+
 L’accueil continue à afficher les sections de services et projets seulement lorsqu’elles disposent de contenu. Le présent changement ajoute les repères éditoriaux au héros sans remplacer ces sections ni leurs ressources Livewire.
 
 ## Illustration éditoriale réutilisable
