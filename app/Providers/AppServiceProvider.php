@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Listeners\EmbedApplicationLogoInEmail;
+use App\Models\Assessment;
+use App\Models\FormationModule;
 use App\Models\FormationModulePurchase;
 use App\Models\FormationRegistration;
 use App\Models\Passkey;
@@ -12,6 +14,8 @@ use App\Models\Skill;
 use App\Models\User;
 use App\Models\UserAssessmentAttempt;
 use App\Models\UserProjectSubmission;
+use App\Observers\AssessmentObserver;
+use App\Observers\FormationModuleObserver;
 use App\Observers\FormationRegistrationObserver;
 use App\Observers\UserAssessmentAttemptObserver;
 use App\Observers\UserObserver;
@@ -86,6 +90,8 @@ class AppServiceProvider extends ServiceProvider
 
         app(RuntimeIntegrationSettings::class)->apply();
         User::observe(UserObserver::class);
+        Assessment::observe(AssessmentObserver::class);
+        FormationModule::observe(FormationModuleObserver::class);
         FormationRegistration::observe(FormationRegistrationObserver::class);
         FormationModulePurchase::observe(FormationRegistrationObserver::class);
         UserAssessmentAttempt::observe(UserAssessmentAttemptObserver::class);

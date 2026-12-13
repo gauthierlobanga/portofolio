@@ -86,6 +86,25 @@ Le fil de `/formations/{slug}/apprendre` affiche l’état de l’évaluation : 
 
 Les règles sont centralisées dans `Assessment::availabilityState()`, `Assessment::isAvailableFor()` et `Assessment::hasActiveParticipant()`. `TakeAssessment` les applique lors de la création d’une tentative et finalise une tentative en cours à la date de clôture. Les réponses envoyées après la date limite déclenchent cette soumission et ne sont pas enregistrées comme une nouvelle réponse.
 
+### Notifications d’ouverture des évaluations
+
+Lorsqu’une évaluation devient disponible, les apprenants admissibles reçoivent une notification dans l’application et, si Echo/Reverb est configuré, en temps réel. Pour une évaluation planifiée, `AssessmentObserver` réagit à sa création ou à la modification de son état et de ses dates. Si elle est encore à venir, `SendAvailableLearningActivityNotifications` la détecte à son ouverture; la commande est planifiée chaque minute et ne traite que les fenêtres non clôturées. Les évaluations en présentiel sans date de clôture sont ignorées tant qu’elles ne sont pas correctement programmées.
+
+Les destinataires sont les comptes actifs dont l’adresse e-mail est vérifiée et qui disposent de l’accès requis. Une évaluation d’admission cible les inscriptions en attente ou sur liste d’attente. Les autres évaluations ciblent les inscriptions qui donnent accès à la formation; les évaluations en présentiel restent limitées aux participants inscrits. Un module lié doit être accessible et ses prérequis doivent être satisfaits. Les préférences d’application de la catégorie **Évaluations** sont respectées.
+
+`availability_notified_at` rend l’envoi planifié idempotent : après l’envoi du lot, une nouvelle exécution ne renvoie pas la même alerte. Les modifications de dates ou d’activation réinitialisent ce marqueur pour permettre une nouvelle publication de disponibilité. L’alerte apparaît dans le toast du tableau de bord; la fermeture la réduit en bouton flottant, et la consultation du détail marque la notification comme lue et retire ce rappel.
+
+| Fichier | Rôle |
+| --- | --- |
+| `app/Observers/AssessmentObserver.php` | Déclenche les notifications lors de la création ou d’un changement d’activation ou de dates |
+| `app/Services/LearningActivityNotificationService.php` | Vérifie la disponibilité, les inscriptions, les prérequis et les droits des destinataires |
+| `app/Notifications/LearningActivityAvailable.php` | Transporte l’alerte via les canaux base de données et diffusion |
+| `app/Console/Commands/SendAvailableLearningActivityNotifications.php` | Repère les évaluations planifiées qui viennent de s’ouvrir |
+| `database/migrations/2026_12_13_054350_add_availability_notified_at_to_assessments_table.php` | Ajoute le marqueur d’envoi idempotent |
+| `resources/views/components/live-notification-alert.blade.php` | Toast, réduction persistante et accès au détail |
+
+La commande est enregistrée dans `routes/console.php`. Le planificateur Laravel doit tourner chaque minute et un worker doit traiter la file pour recevoir les notifications en temps réel. Sans transport de diffusion, l’alerte reste consultable dans les notifications enregistrées en base.
+
 ### Organisation de l’espace `/apprendre`
 
 Le contenu complet du cours reste dans `resources/views/pages/formations/⚡learn.blade.php`, après l’inscription et le contrôle d’accès. Le programme sert à choisir une leçon; il ne remplace pas le contenu de cette page. L’en-tête affiche la progression et propose un mode focus qui masque le sommaire sur grand écran.

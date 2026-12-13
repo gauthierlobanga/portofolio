@@ -93,6 +93,7 @@ class Assessment extends Model
         return [
             'opens_at' => 'datetime',
             'closes_at' => 'datetime',
+            'availability_notified_at' => 'datetime',
             'is_active' => 'boolean',
         ];
     }

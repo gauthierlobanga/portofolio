@@ -277,6 +277,7 @@ new #[Title('Détail de la notification')] #[Layout('layouts::app.sidebar')] cla
             'formation_question_asked' => 'Nouvelle question dans une formation',
             'formation_question_answered' => 'Votre question a reçu une réponse',
             'assessment_attempt_submitted' => 'Nouvelle évaluation à examiner',
+            'learning_activity_available' => 'Une activité de formation vous attend',
             'formation_registration_submitted' => 'Demande d’inscription reçue',
             'formation_registration_admin_alert' => 'Nouvelle demande d’inscription',
             'formation_registration_status_changed' => 'Statut d’inscription mis à jour',
@@ -305,7 +306,7 @@ new #[Title('Détail de la notification')] #[Layout('layouts::app.sidebar')] cla
             default => 'Une mise à jour est disponible dans votre espace.',
         };
 
-        $hiddenDetails = ['type', 'title', 'message', 'url', 'action_url', 'action_text', 'workflow_status', 'workflow_updated_at', 'registration_id', 'certificate_id', 'submission_id', 'attempt_id', 'assessment_id', 'project_id', 'formation_id', 'question_id', 'announcement_id'];
+        $hiddenDetails = ['type', 'title', 'message', 'url', 'action_url', 'action_text', 'workflow_status', 'workflow_updated_at', 'registration_id', 'certificate_id', 'submission_id', 'attempt_id', 'assessment_id', 'activity_id', 'activity_type', 'activity_title', 'available_at', 'project_id', 'formation_id', 'question_id', 'announcement_id'];
         $details = collect($data)
             ->except($hiddenDetails)
             ->filter(fn (mixed $value): bool => is_scalar($value) && filled((string) $value))
@@ -318,6 +319,7 @@ new #[Title('Détail de la notification')] #[Layout('layouts::app.sidebar')] cla
                 str_starts_with($type, 'certificate_') => 'Certificat',
                 str_starts_with($type, 'formation_registration_') => 'Inscription',
                 $type === 'project_deadline_reminder' => 'Échéance',
+                $type === 'learning_activity_available' => 'À commencer',
                 $type === 'project_submission_received' && $isTrainer => 'Soumissions à corriger',
                 in_array($type, ['project_submission_received', 'assessment_attempt_submitted'], true) => 'Travail à corriger',
                 in_array($type, ['project_submission_reviewed', 'assessment_attempt_reviewed'], true) => 'Retour de correction',

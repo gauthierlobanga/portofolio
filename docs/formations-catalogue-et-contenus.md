@@ -74,6 +74,29 @@ Les dates sont configurées dans Filament, dans `AssessmentForm`. `Assessment::a
 
 La page `/formations/{slug}/apprendre` affiche la période, l’état et l’action adaptée. `TakeAssessment` répète les contrôles côté serveur avant d’autoriser une nouvelle tentative ; après la date de clôture, aucune nouvelle tentative ne démarre. L’échéance de chaque remise reste visible pour l’apprenant concerné.
 
+## Alertes de nouveaux modules et évaluations
+
+`FormationModuleObserver` avertit les apprenants quand un module actif est créé ou activé dans une formation publiée. Le service cible les inscriptions qui donnent actuellement accès au cours, puis écarte les personnes qui ne peuvent pas encore ouvrir le module à cause d’un achat requis ou d’un prérequis non terminé. Le lien de la notification ouvre `/formations/{slug}/apprendre` en sélectionnant le module concerné.
+
+Les évaluations sont notifiées à leur ouverture selon les règles décrites dans [la documentation des évaluations](evaluations-questionnaires.md#notifications-douverture-des-évaluations). Les deux types d’alertes utilisent `LearningActivityAvailable`, sont enregistrés dans les notifications Laravel et peuvent être diffusés en temps réel. La notification respecte les préférences d’application de sa catégorie : **Annonces** pour un module et **Évaluations** pour un examen ou un exercice.
+
+Après déploiement, appliquer la migration qui ajoute `assessments.availability_notified_at`, puis laisser le planificateur Laravel actif chaque minute et le worker de file d’attente en marche :
+
+```powershell
+php artisan migrate --no-interaction
+php artisan schedule:work
+php artisan queue:work
+```
+
+| Fichier | Rôle |
+| --- | --- |
+| `app/Observers/FormationModuleObserver.php` | Détecte la création et l’activation des modules |
+| `app/Observers/AssessmentObserver.php` | Détecte la création et les changements de disponibilité des évaluations |
+| `app/Services/LearningActivityNotificationService.php` | Filtre les apprenants selon leurs droits effectifs |
+| `app/Notifications/LearningActivityAvailable.php` | Définit les données et canaux des alertes pédagogiques |
+| `app/Console/Commands/SendAvailableLearningActivityNotifications.php` | Envoie l’alerte à l’ouverture d’une évaluation programmée |
+| `routes/console.php` | Planifie la vérification des ouvertures chaque minute |
+
 ## Vérification après modification
 
 Après une modification du formulaire Filament ou des composants de présentation, compiler les vues Blade :
