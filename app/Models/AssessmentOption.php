@@ -15,8 +15,17 @@ class AssessmentOption extends Model
     protected $fillable = [
         'assessment_question_id',
         'option_text',
+        'sort_order',
         'is_correct',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'sort_order' => 'integer',
+            'is_correct' => 'boolean',
+        ];
+    }
 
     public function question(): BelongsTo
     {

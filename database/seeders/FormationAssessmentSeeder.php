@@ -32,7 +32,7 @@ class FormationAssessmentSeeder extends Seeder
                 continue;
             }
 
-            $finalQuestions = [];
+            $moduleQuestionPools = [];
 
             foreach ($moduleQuestions as $moduleSlug => $questionData) {
                 $module = $formation->modules->first(
@@ -45,6 +45,13 @@ class FormationAssessmentSeeder extends Seeder
                     continue;
                 }
 
+                $followUpQuestions = $followUpQuestionBank[$formationSlug][$moduleSlug] ?? [];
+                $assessmentQuestions = $this->completeModuleQuestionSet(
+                    $module,
+                    $questionData === [] ? [] : [$questionData],
+                    $followUpQuestions,
+                );
+
                 $assessment = Assessment::query()->updateOrCreate(
                     [
                         'formation_id' => $formation->getKey(),
@@ -52,26 +59,23 @@ class FormationAssessmentSeeder extends Seeder
                         'title' => 'Évaluation : '.$module->title,
                     ],
                     [
-                        'description' => 'Vérifiez les acquis de cette étape avant de poursuivre le parcours.',
+                        'description' => 'Exercice évalué de 10 questions. Une remise de projet pratique complète les acquis de ce module.',
                         'type' => 'quiz',
-                        'duration_minutes' => 5,
-                        'passing_score' => 100,
+                        'duration_minutes' => 20,
+                        'passing_score' => 70,
                         'is_active' => true,
                     ],
                 );
 
-                $assessmentQuestions = [
-                    $questionData,
-                    ...($followUpQuestionBank[$formationSlug][$moduleSlug] ?? []),
-                ];
-
                 $this->syncQuestions($assessment, $assessmentQuestions);
-                $finalQuestions[] = $questionData;
+                $moduleQuestionPools[] = $assessmentQuestions;
             }
 
-            if ($finalQuestions === []) {
+            if ($moduleQuestionPools === []) {
                 continue;
             }
+
+            $finalQuestions = $this->interleaveQuestions($moduleQuestionPools, 20);
 
             $finalAssessment = Assessment::query()->updateOrCreate(
                 [
@@ -80,10 +84,10 @@ class FormationAssessmentSeeder extends Seeder
                     'title' => 'Examen final : '.$formation->title,
                 ],
                 [
-                    'description' => 'Évaluation de synthèse couvrant les objectifs des modules du parcours. La validation du projet final reste également requise pour le certificat.',
+                    'description' => 'Examen final de 20 questions couvrant les compétences du parcours. La remise du projet final reste également requise pour le certificat.',
                     'type' => 'exam',
-                    'duration_minutes' => 30,
-                    'passing_score' => 80,
+                    'duration_minutes' => 45,
+                    'passing_score' => 70,
                     'is_active' => true,
                 ],
             );
@@ -91,7 +95,120 @@ class FormationAssessmentSeeder extends Seeder
             $this->syncQuestions($finalAssessment, $finalQuestions);
         }
 
-        $this->command?->info('Les quiz de module et examens finaux des parcours sont prêts.');
+        $this->command?->info('Les évaluations de module (10 questions) et examens finaux (20 questions) sont prêts.');
+    }
+
+    /**
+     * @param  list<array{question: string, correct: string, distractors: list<string>}>  $targetedQuestions
+     * @param  list<array{question: string, correct: string, distractors: list<string>}>  $followUpQuestions
+     * @return list<array{question: string, correct: string, distractors: list<string>}>
+     */
+    private function completeModuleQuestionSet(FormationModule $module, array $targetedQuestions, array $followUpQuestions): array
+    {
+        $questions = [...$targetedQuestions, ...$followUpQuestions];
+        $objectives = array_values(array_filter($module->objectives ?? [], 'is_string'));
+        $projectTitle = $module->projects->first()?->title ?? 'le livrable du module';
+        $fallbackChoices = [
+            'Se limiter à vérifier que le document ou l’écran existe, sans le comparer aux objectifs.',
+            'Remplacer les critères attendus par une impression personnelle non vérifiable.',
+            'Ignorer les cas limites et ne pas conserver de trace des vérifications.',
+        ];
+        $objectivePrompts = [
+            'Quel résultat d’apprentissage est prioritaire dans le module « '.$module->title.' » ?',
+            'Quelle compétence le deuxième objectif du module « '.$module->title.' » demande-t-il de démontrer ?',
+            'Quel objectif décrit la dernière compétence travaillée dans le module « '.$module->title.' » ?',
+        ];
+
+        foreach (array_slice($objectives, 0, 3) as $index => $objective) {
+            $otherObjectives = array_values(array_filter($objectives, fn (string $candidate): bool => $candidate !== $objective));
+            $distractors = array_slice([...$otherObjectives, ...$fallbackChoices], 0, 3);
+
+            $questions[] = [
+                'question' => $objectivePrompts[$index],
+                'correct' => $objective,
+                'distractors' => $distractors,
+            ];
+        }
+
+        $questions = [
+            ...$questions,
+            [
+                'question' => 'Quel livrable pratique est demandé pour le module « '.$module->title.' » ?',
+                'correct' => $projectTitle,
+                'distractors' => ['Une capture d’écran sans le fichier ou le travail source.', 'Un résumé général sans réponse aux consignes.', 'Un document sans lien avec les objectifs du module.'],
+            ],
+            [
+                'question' => 'Comment vérifier que « '.$projectTitle.' » répond réellement au besoin ?',
+                'correct' => 'Le comparer aux objectifs et critères attendus, puis vérifier des cas représentatifs et des cas limites.',
+                'distractors' => ['Vérifier uniquement que le fichier peut être ouvert.', 'Se fier au nombre de pages ou de lignes produit.', 'Remettre le travail sans le relire ni le tester.'],
+            ],
+            [
+                'question' => 'Une consigne du module « '.$module->title.' » manque de précision. Quel est le meilleur réflexe ?',
+                'correct' => 'Formuler une hypothèse, la faire valider si nécessaire et la signaler dans la remise.',
+                'distractors' => ['Choisir une interprétation sans la noter.', 'Ignorer la consigne et ne rien remettre.', 'Masquer le doute en supprimant les éléments concernés.'],
+            ],
+            [
+                'question' => 'Que doit contenir une remise de projet facile à corriger ?',
+                'correct' => 'Le livrable demandé, une explication courte des choix et les vérifications réalisées.',
+                'distractors' => ['Uniquement le résultat final sans contexte ni preuve.', 'Une liste d’outils sans livrable.', 'Des fichiers non nommés sans consigne de lecture.'],
+            ],
+            [
+                'question' => 'Un cas de vérification échoue pendant l’exercice. Quelle démarche est la plus utile ?',
+                'correct' => 'Reproduire le cas, identifier la règle concernée, corriger puis rejouer les vérifications.',
+                'distractors' => ['Supprimer le cas qui échoue sans expliquer pourquoi.', 'Masquer l’erreur en déclarant l’exercice terminé.', 'Modifier le résultat attendu pour qu’il corresponde à la sortie.'],
+            ],
+            [
+                'question' => 'Quel élément permet au formateur de relier le projet aux acquis du module ?',
+                'correct' => 'Une remise qui relie explicitement ses choix aux objectifs et critères d’acceptation.',
+                'distractors' => ['Un fichier final sans explication ni critère.', 'Une description de l’outil utilisé uniquement.', 'Une affirmation de réussite sans exemple vérifiable.'],
+            ],
+            [
+                'question' => 'Avant de soumettre le projet « '.$projectTitle.' », que faut-il faire ?',
+                'correct' => 'Relire les consignes, vérifier chaque critère et joindre les éléments nécessaires à la reproduction.',
+                'distractors' => ['Envoyer le premier brouillon sans vérifier les fichiers.', 'Retirer les sources pour ne conserver que le titre.', 'Attendre une validation sans déposer de travail.'],
+            ],
+        ];
+
+        $uniqueQuestions = [];
+
+        foreach ($questions as $question) {
+            $uniqueQuestions[$question['question']] = $question;
+        }
+
+        return array_slice(array_values($uniqueQuestions), 0, 10);
+    }
+
+    /**
+     * @param  list<list<array{question: string, correct: string, distractors: list<string>}>>  $questionPools
+     * @return list<array{question: string, correct: string, distractors: list<string>}>
+     */
+    private function interleaveQuestions(array $questionPools, int $limit): array
+    {
+        $questions = [];
+        $depth = 0;
+
+        while (count($questions) < $limit) {
+            $addedAtDepth = false;
+
+            foreach ($questionPools as $pool) {
+                if (isset($pool[$depth])) {
+                    $questions[] = $pool[$depth];
+                    $addedAtDepth = true;
+
+                    if (count($questions) === $limit) {
+                        break;
+                    }
+                }
+            }
+
+            if (! $addedAtDepth) {
+                break;
+            }
+
+            $depth++;
+        }
+
+        return $questions;
     }
 
     /**
@@ -112,10 +229,20 @@ class FormationAssessmentSeeder extends Seeder
                 ],
             );
 
-            foreach ([$questionData['correct'], ...$questionData['distractors']] as $optionIndex => $optionText) {
+            $optionTexts = [$questionData['correct'], ...$questionData['distractors']];
+            $correctPosition = abs(crc32((string) $question->getKey())) % count($optionTexts);
+            $orderedOptionTexts = [
+                ...array_slice($optionTexts, $correctPosition),
+                ...array_slice($optionTexts, 0, $correctPosition),
+            ];
+
+            foreach ($orderedOptionTexts as $optionIndex => $optionText) {
                 $question->options()->updateOrCreate(
                     ['option_text' => $optionText],
-                    ['is_correct' => $optionIndex === 0],
+                    [
+                        'is_correct' => $optionText === $questionData['correct'],
+                        'sort_order' => $optionIndex + 1,
+                    ],
                 );
             }
         }
@@ -297,7 +424,7 @@ class FormationAssessmentSeeder extends Seeder
      */
     private function questionBank(): array
     {
-        return [
+        $questionBank = [
             'laravel-applications-metier' => [
                 'cadrage-domaine' => [
                     'question' => 'Qu’est-ce qui rend un critère d’acceptation exploitable par l’équipe ?',
@@ -459,6 +586,105 @@ class FormationAssessmentSeeder extends Seeder
                     'correct' => 'Déployer progressivement une migration compatible, migrer les données, puis retirer l’ancien champ.',
                     'distractors' => ['Renommer et supprimer le champ dans une seule étape sans sauvegarde.', 'Effectuer la migration uniquement sur un poste local.', 'Ignorer les versions applicatives encore actives.'],
                 ],
+            ],
+        ];
+
+        return array_merge($questionBank, $this->additionalCourseQuestionMap());
+    }
+
+    /** @return array<string, array<string, array{question: string, correct: string, distractors: list<string>}>> */
+    private function additionalCourseQuestionMap(): array
+    {
+        return [
+            'livewire-applications-reactives' => [
+                'composants-etat' => ['question' => 'Comment éviter qu’un composant Livewire conserve plusieurs copies incohérentes du même filtre ?', 'correct' => 'Garder un état source unique et dériver les résultats depuis cet état.', 'distractors' => ['Créer une propriété publique par résultat affiché.', 'Mettre la règle de filtrage uniquement dans le navigateur.', 'Recharger toute la page après chaque frappe.']],
+                'actions-validation' => ['question' => 'Où valider et autoriser une action Livewire qui modifie un enregistrement ?', 'correct' => 'Dans l’action côté serveur, avant la mutation et dans le contexte de l’utilisateur courant.', 'distractors' => ['Uniquement dans le formulaire HTML.', 'Dans une règle CSS qui masque le bouton.', 'Après avoir enregistré la valeur reçue.']],
+                'navigation-evenements' => ['question' => 'Que faut-il préserver lorsqu’un utilisateur passe à la page suivante d’une liste filtrée ?', 'correct' => 'Les critères de recherche et filtres qui définissent la liste courante.', 'distractors' => ['Les résultats en les copiant dans chaque composant.', 'Un état de filtre global partagé avec tous les comptes.', 'Une nouvelle requête sans limite ni ordre stable.']],
+                'tests-securite-livewire' => ['question' => 'Quel test vérifie qu’une action Livewire refuse une mutation interdite ?', 'correct' => 'Agir avec un utilisateur non autorisé et vérifier le refus ainsi que l’absence de changement en base.', 'distractors' => ['Vérifier seulement que le bouton est masqué.', 'Tester uniquement le rendu pour un administrateur.', 'Désactiver l’autorisation pendant le scénario.']],
+            ],
+            'excel-analyse-automatisation' => [
+                'tables-formules' => ['question' => 'Pourquoi convertir une plage de données en tableau structuré Excel ?', 'correct' => 'Les références nommées s’étendent avec les nouvelles lignes et rendent les formules plus lisibles.', 'distractors' => ['Pour empêcher le tri des données.', 'Pour fusionner automatiquement les cellules.', 'Pour convertir les formules en valeurs fixes.']],
+                'fonctions-recherche' => ['question' => 'Que faut-il prévoir lorsqu’une fonction de recherche ne trouve pas la clé demandée ?', 'correct' => 'Afficher ou traiter explicitement le résultat absent sans masquer les autres erreurs.', 'distractors' => ['Remplacer toutes les erreurs par zéro sans contrôle.', 'Supprimer la ligne source automatiquement.', 'Retourner toujours la première ligne du tableau.']],
+                'nettoyage-tableaux-croises' => ['question' => 'Que faire avant de créer un tableau croisé à partir d’un export ?', 'correct' => 'Uniformiser les types et catégories, contrôler les doublons et vérifier les valeurs manquantes.', 'distractors' => ['Fusionner les cellules de chaque catégorie.', 'Remplacer les dates par du texte libre.', 'Supprimer les en-têtes pour accélérer le calcul.']],
+                'tableau-bord-excel' => ['question' => 'Quel graphique convient le mieux pour comparer les ventes de plusieurs mois ?', 'correct' => 'Une série temporelle avec périodes et unités clairement indiquées.', 'distractors' => ['Un graphique 3D sans axe ni unité.', 'Un graphique circulaire mélangeant plusieurs périodes.', 'Une image fixe sans lien avec les données.']],
+            ],
+            'word-documents-professionnels' => [
+                'styles-structure-document' => ['question' => 'Quel est l’avantage principal des styles de titre dans Word ?', 'correct' => 'Ils donnent une hiérarchie cohérente et permettent de générer une table des matières.', 'distractors' => ['Ils remplacent toutes les marges du document.', 'Ils empêchent de modifier le contenu.', 'Ils convertissent automatiquement le texte en image.']],
+                'sections-mise-en-page' => ['question' => 'Quel outil permet de modifier l’orientation d’une seule partie d’un document ?', 'correct' => 'Un saut de section avant et après la partie concernée.', 'distractors' => ['Un saut de ligne dans le paragraphe.', 'Une tabulation avant le titre.', 'Un changement de police sur la page.']],
+                'references-formulaires' => ['question' => 'Comment rendre un formulaire Word plus fiable à remplir ?', 'correct' => 'Utiliser des contrôles identifiés, des libellés explicites et des choix contraints lorsque cela convient.', 'distractors' => ['Remplacer les champs par des espaces répétés.', 'Placer les consignes uniquement dans le nom du fichier.', 'Protéger le document sans laisser aucun champ modifiable.']],
+                'publipostage-export' => ['question' => 'Quel contrôle est nécessaire avant de lancer un publipostage complet ?', 'correct' => 'Prévisualiser plusieurs destinataires et vérifier les champs et la qualité de la source.', 'distractors' => ['Envoyer immédiatement à toute la liste.', 'Supprimer les noms de colonnes de la source.', 'Exporter le modèle avant de relier les données.']],
+            ],
+            'analyse-donnees-pratique' => [
+                'question-qualite-donnees' => ['question' => 'Pourquoi examiner les valeurs manquantes avant de calculer un indicateur ?', 'correct' => 'Elles peuvent modifier la population observée et doivent être décrites ou traitées selon une règle explicite.', 'distractors' => ['Elles peuvent toujours être remplacées par zéro.', 'Elles n’ont jamais d’effet sur un résultat.', 'Elles doivent être supprimées sans conserver de trace.']],
+                'statistiques-indicateurs' => ['question' => 'Quand la médiane est-elle souvent plus représentative que la moyenne ?', 'correct' => 'Lorsque quelques valeurs extrêmes tirent fortement la distribution.', 'distractors' => ['Lorsque toutes les valeurs sont identiques.', 'Pour remplacer systématiquement un taux.', 'Lorsqu’il n’existe aucune observation.']],
+                'visualisations-donnees' => ['question' => 'Quel choix aide à comparer une évolution au fil du temps ?', 'correct' => 'Un graphique dont l’axe temporel est ordonné et dont l’échelle est clairement indiquée.', 'distractors' => ['Un graphique 3D sans échelle.', 'Des couleurs sans légende ni unité.', 'Un axe tronqué qui grossit artificiellement les écarts.']],
+                'rapport-recommandations' => ['question' => 'Comment distinguer un constat d’une recommandation dans un rapport ?', 'correct' => 'Présenter d’abord la mesure observée, puis l’interprétation et l’action proposée avec ses limites.', 'distractors' => ['Présenter une opinion comme une mesure calculée.', 'Supprimer la méthode pour raccourcir le rapport.', 'Déduire une cause certaine d’une simple corrélation.']],
+            ],
+            'developpement-web-fondations' => [
+                'architecture-http' => ['question' => 'Que signifie généralement une réponse HTTP de la famille 4xx ?', 'correct' => 'La requête présente un problème côté client ou n’est pas autorisée.', 'distractors' => ['Le serveur confirme toujours une création réussie.', 'Le serveur a nécessairement subi une panne interne.', 'La connexion est chiffrée par HTTPS.']],
+                'interfaces-html-css' => ['question' => 'Quel élément HTML doit contenir le contenu principal unique d’une page ?', 'correct' => 'L’élément sémantique main.', 'distractors' => ['Un élément div sans rôle utilisé comme titre.', 'Un élément footer autour de tous les liens.', 'Un élément style placé dans le corps.']],
+                'interactions-donnees' => ['question' => 'Pourquoi une validation serveur reste-t-elle nécessaire avec une validation dans le navigateur ?', 'correct' => 'Les requêtes client peuvent être modifiées ou envoyées sans utiliser l’interface prévue.', 'distractors' => ['Le navigateur ne peut jamais afficher de message.', 'La validation serveur ne fonctionne que hors ligne.', 'Le HTML désactive les attaques par défaut.']],
+                'qualite-publication-web' => ['question' => 'Quel ensemble de contrôles convient avant de publier un mini-site ?', 'correct' => 'Tester les liens, le rendu mobile, les formulaires, l’accessibilité et les métadonnées.', 'distractors' => ['Vérifier uniquement la page d’accueil sur un écran large.', 'Supprimer les textes alternatifs et les titres.', 'Publier sans contrôler les ressources chargées.']],
+            ],
+            'react-inertia-applications-modernes' => [
+                'composants-props-etat' => ['question' => 'Pourquoi attribuer une clé stable à chaque élément d’une liste React ?', 'correct' => 'Pour permettre à React d’identifier correctement les éléments lors des mises à jour.', 'distractors' => ['Pour rendre les props invisibles.', 'Pour empêcher le composant de se mettre à jour.', 'Pour remplacer les validations côté serveur.']],
+                'formulaires-react' => ['question' => 'Qu’est-ce qu’un champ contrôlé dans React ?', 'correct' => 'Un champ dont la valeur affichée est pilotée par l’état React et mise à jour par une action.', 'distractors' => ['Un champ sans label modifiable uniquement par le serveur.', 'Un champ dont la valeur est stockée en CSS.', 'Un champ qui ignore les changements utilisateur.']],
+                'navigation-inertia' => ['question' => 'Quel est le rôle des props de page transmises par Inertia ?', 'correct' => 'Fournir à la page les données préparées côté serveur pour son rendu.', 'distractors' => ['Remplacer les contrôles d’autorisation Laravel.', 'Stocker les mots de passe dans le navigateur.', 'Créer automatiquement des tables de base de données.']],
+                'autorisations-tests-react-inertia' => ['question' => 'Où doit se trouver la décision d’autoriser la modification d’un projet ?', 'correct' => 'Dans une policy ou une règle serveur appliquée à l’action, même si l’interface masque le bouton.', 'distractors' => ['Uniquement dans le composant React.', 'Dans une classe CSS attachée au bouton.', 'Dans la valeur d’un champ caché.']],
+            ],
+            'git-collaboration-versionnement' => [
+                'historique-commits' => ['question' => 'Que faut-il vérifier avant de créer un commit ?', 'correct' => 'Le statut et le diff pour confirmer que seuls les changements voulus sont inclus.', 'distractors' => ['Que tous les fichiers du dossier sont ajoutés sans examen.', 'Que le message de commit contient uniquement la date.', 'Que le dépôt distant est supprimé.']],
+                'branches-remotes' => ['question' => 'Quelle différence pratique existe entre fetch et pull ?', 'correct' => 'Fetch récupère les références distantes; pull récupère puis intègre les changements selon la configuration.', 'distractors' => ['Fetch supprime les commits locaux et pull les sauvegarde.', 'Les deux créent toujours une branche de publication.', 'Pull ne contacte jamais le dépôt distant.']],
+                'conflits-fusion' => ['question' => 'Que faire après avoir résolu les marqueurs d’un conflit Git ?', 'correct' => 'Relire le contenu fusionné, exécuter les contrôles puis marquer le fichier comme résolu.', 'distractors' => ['Supprimer tout le fichier en conflit.', 'Valider sans vérifier le résultat.', 'Ignorer les marqueurs et changer de branche.']],
+                'revue-version-release' => ['question' => 'À quoi sert un tag de version Git ?', 'correct' => 'À identifier un état précis du dépôt associé à une livraison ou une version.', 'distractors' => ['À remplacer l’historique des commits.', 'À attribuer des permissions d’administrateur.', 'À fusionner automatiquement toutes les branches.']],
+            ],
+            'deploiement-applications-web' => [
+                'environnements-configuration' => ['question' => 'Où conserver les clés et mots de passe utilisés en production ?', 'correct' => 'Dans une configuration de secrets protégée et séparée du dépôt de code.', 'distractors' => ['Dans un fichier public versionné.', 'Dans un commentaire de migration.', 'Dans le code HTML rendu aux utilisateurs.']],
+                'serveur-domaine-https' => ['question' => 'Quel enregistrement DNS associe généralement un nom de domaine à une adresse IPv4 ?', 'correct' => 'Un enregistrement A.', 'distractors' => ['Un enregistrement TXT uniquement.', 'Un enregistrement MX.', 'Un enregistrement CAA utilisé comme adresse de serveur.']],
+                'pipeline-livraison' => ['question' => 'Comment réduire le risque d’une migration de base lors d’un déploiement progressif ?', 'correct' => 'Rendre le schéma compatible avec les versions actives, puis migrer et retirer l’ancien champ en étapes.', 'distractors' => ['Supprimer immédiatement les colonnes encore utilisées.', 'Lancer la migration uniquement sur le poste du développeur.', 'Ignorer l’état des données existantes.']],
+                'surveillance-restauration' => ['question' => 'Comment vérifier qu’une sauvegarde peut réellement servir après un incident ?', 'correct' => 'Réaliser périodiquement une restauration de contrôle et vérifier les données obtenues.', 'distractors' => ['Vérifier uniquement que le fichier existe.', 'Conserver la sauvegarde sur le même volume sans copie.', 'Désactiver les journaux avant la sauvegarde.']],
+            ],
+            'html5-structure-accessibilite' => [
+                'structure-semantique' => ['question' => 'Pourquoi utiliser des éléments HTML sémantiques pour les grandes zones d’une page ?', 'correct' => 'Ils rendent la structure et les repères de navigation compréhensibles aux navigateurs et technologies d’assistance.', 'distractors' => ['Ils appliquent automatiquement une charte graphique.', 'Ils remplacent les titres de page.', 'Ils rendent les liens impossibles à suivre.']],
+                'formulaires-validation-html' => ['question' => 'Comment associer correctement un libellé à un champ HTML ?', 'correct' => 'Utiliser un label dont l’attribut for correspond à l’id unique du champ.', 'distractors' => ['Écrire le libellé uniquement dans le placeholder.', 'Placer le texte après le formulaire sans relation.', 'Donner au champ un nom de classe identique.']],
+                'accessibilite-medias' => ['question' => 'Quelle alternative convient à une image purement décorative ?', 'correct' => 'Un texte alternatif vide pour qu’elle soit ignorée par les lecteurs d’écran.', 'distractors' => ['Répéter tout le paragraphe voisin.', 'Utiliser le nom de fichier généré par l’appareil.', 'Supprimer le texte alternatif de toutes les images informatives.']],
+                'metadata-seo-validation' => ['question' => 'Quel contrôle aide à détecter des erreurs de structure HTML avant publication ?', 'correct' => 'Valider le balisage et corriger les erreurs de structure signalées.', 'distractors' => ['Renommer uniquement le fichier CSS.', 'Tester la page sans charger ses liens.', 'Supprimer le titre et les métadonnées.']],
+            ],
+            'css3-layout-design-responsive' => [
+                'cascade-selecteurs-box-model' => ['question' => 'Pourquoi éviter des sélecteurs CSS inutilement spécifiques ?', 'correct' => 'Ils rendent les règles plus faciles à réutiliser et à remplacer sans multiplier les exceptions.', 'distractors' => ['Ils désactivent la cascade.', 'Ils empêchent l’application des media queries.', 'Ils rendent les propriétés héritées obligatoires.']],
+                'flexbox-grid' => ['question' => 'Quand CSS Grid est-il particulièrement adapté ?', 'correct' => 'Pour organiser une mise en page en lignes et colonnes avec des relations en deux dimensions.', 'distractors' => ['Pour valider des données de formulaire.', 'Pour remplacer le balisage HTML.', 'Pour gérer les requêtes HTTP.']],
+                'points-rupture-responsive' => ['question' => 'Comment choisir un point de rupture responsive ?', 'correct' => 'Le placer là où le contenu ou la mise en page cesse d’être lisible, plutôt que selon un appareil précis.', 'distractors' => ['Ajouter une règle pour chaque modèle de téléphone.', 'Fixer une largeur minimale supérieure à l’écran.', 'Masquer tout le contenu qui ne tient pas.']],
+                'composants-etats-css' => ['question' => 'Quel état doit rester visible lors de la navigation clavier ?', 'correct' => 'Un indicateur de focus suffisamment contrasté sur l’élément actif.', 'distractors' => ['Un focus supprimé pour tous les contrôles.', 'Une animation continue non contrôlable.', 'Une couleur de texte identique au fond.']],
+            ],
+            'javascript-web-moderne' => [
+                'syntaxe-fonctions-donnees' => ['question' => 'Pourquoi préférer une fonction de transformation sans mutation cachée ?', 'correct' => 'Son résultat est plus prévisible et ses entrées restent faciles à tester.', 'distractors' => ['Elle évite d’avoir à nommer les variables.', 'Elle stocke ses données dans le navigateur automatiquement.', 'Elle rend les erreurs de type impossibles.']],
+                'dom-evenements-formulaires' => ['question' => 'Pourquoi utiliser textContent pour afficher une saisie utilisateur ?', 'correct' => 'Le texte est inséré comme contenu et n’est pas interprété comme du balisage HTML.', 'distractors' => ['Il exécute automatiquement les scripts contenus dans le texte.', 'Il valide les données sur le serveur.', 'Il remplace les attributs de formulaire.']],
+                'asynchrone-api-erreurs' => ['question' => 'Que faut-il vérifier après un appel fetch avant de traiter son corps comme une réponse réussie ?', 'correct' => 'Le statut HTTP de la réponse, car fetch ne rejette pas automatiquement tous les statuts d’erreur.', 'distractors' => ['La couleur du bouton ayant lancé l’appel.', 'Le nombre de fichiers JavaScript chargés.', 'La présence d’une animation CSS.']],
+                'modules-tests-javascript' => ['question' => 'Quel est l’intérêt principal de séparer le code en modules ?', 'correct' => 'Délimiter les responsabilités et importer explicitement les fonctions nécessaires.', 'distractors' => ['Partager toutes les variables globalement.', 'Éviter toute vérification du code.', 'Charger les dépendances depuis les champs de formulaire.']],
+            ],
+            'intelligence-artificielle-usage-fiable' => [
+                'modeles-contexte-prompts' => ['question' => 'Pourquoi une réponse fluide d’un modèle génératif doit-elle être vérifiée ?', 'correct' => 'Le modèle peut produire une réponse plausible mais inexacte ou inventer des détails.', 'distractors' => ['La fluidité garantit toujours les faits.', 'Les modèles ne produisent que des citations exactes.', 'Une consigne détaillée supprime toute incertitude.']],
+                'workflow-qualite-evaluation-ia' => ['question' => 'Comment comparer deux versions d’un assistant IA ?', 'correct' => 'Les évaluer sur les mêmes exemples de référence avec des critères explicites.', 'distractors' => ['Choisir la réponse qui paraît la plus longue.', 'Tester uniquement une question facile.', 'Modifier les critères après chaque résultat.']],
+                'donnees-confidentialite-securite-ia' => ['question' => 'Quel contrôle appliquer avant d’envoyer un document à un service d’IA externe ?', 'correct' => 'Vérifier la classification des données, les conditions du service et retirer les informations sensibles non nécessaires.', 'distractors' => ['Envoyer le document entier par défaut.', 'Ajouter les secrets pour améliorer le contexte.', 'Désactiver la politique de conservation des données sans l’examiner.']],
+                'validation-humaine-limites' => ['question' => 'Quelle responsabilité doit rester humaine dans un flux de travail assisté par IA ?', 'correct' => 'Valider les faits et les décisions importantes selon les critères du domaine.', 'distractors' => ['Accepter toute sortie si elle est bien rédigée.', 'Supprimer les traces de vérification.', 'Confier au modèle la définition de ses propres limites.']],
+            ],
+            'cybersecurite-applications-web' => [
+                'actifs-menaces-modelisation' => ['question' => 'Quel élément aide à prioriser un scénario de menace ?', 'correct' => 'La combinaison de sa vraisemblance, de son impact et de l’actif exposé.', 'distractors' => ['Le nombre de couleurs dans le diagramme.', 'Le framework utilisé uniquement.', 'L’ordre alphabétique des menaces.']],
+                'validation-sorties-web' => ['question' => 'Comment prévenir une injection SQL lors d’une recherche utilisateur ?', 'correct' => 'Utiliser des requêtes paramétrées ou l’abstraction de requête avec des paramètres liés.', 'distractors' => ['Concaténer directement la saisie dans la requête.', 'Masquer le champ de recherche avec CSS.', 'Encoder uniquement le résultat après exécution.']],
+                'identites-secrets-donnees' => ['question' => 'Comment conserver les mots de passe des comptes utilisateurs ?', 'correct' => 'Les hacher avec un algorithme dédié et les paramètres de coût adaptés, sans pouvoir les relire.', 'distractors' => ['Les chiffrer avec une clé stockée dans le même tableau.', 'Les enregistrer en texte brut pour faciliter le support.', 'Les placer dans les journaux de connexion.']],
+                'journalisation-incidents' => ['question' => 'Quelle première réponse convient à un incident confirmé ?', 'correct' => 'Suivre le plan établi pour contenir l’incident, préserver les preuves et limiter l’impact.', 'distractors' => ['Supprimer immédiatement tous les journaux.', 'Publier les données touchées sur un canal public.', 'Modifier les preuves avant d’avertir les responsables.']],
+            ],
+            'algorithmique-structures-donnees' => [
+                'decomposition-complexite' => ['question' => 'Que décrit une complexité en O(n) ?', 'correct' => 'Une croissance proportionnelle à la taille de l’entrée dans le modèle étudié.', 'distractors' => ['Le temps exact en secondes sur tout ordinateur.', 'Le nombre de lignes écrites dans le programme.', 'Une garantie que l’algorithme ne consomme aucune mémoire.']],
+                'structures-tableaux-dictionnaires' => ['question' => 'Pourquoi un dictionnaire est-il pratique pour compter des occurrences par clé ?', 'correct' => 'Il associe chaque clé à sa valeur et permet de retrouver rapidement le compteur correspondant.', 'distractors' => ['Il conserve uniquement les éléments triés.', 'Il interdit les mises à jour de valeur.', 'Il remplace les tests de validité.']],
+                'recherche-tri-parcours' => ['question' => 'Quelle précondition est nécessaire pour appliquer une recherche dichotomique ?', 'correct' => 'Les éléments doivent être ordonnés selon le même critère de comparaison.', 'distractors' => ['Le tableau doit contenir uniquement des valeurs positives.', 'La liste doit être stockée dans un fichier texte.', 'Chaque élément doit apparaître exactement deux fois.']],
+                'tests-optimisation-algorithmes' => ['question' => 'Quel cas est important dans une suite de tests d’algorithme ?', 'correct' => 'Les entrées vides, minimales, limites et représentatives du problème.', 'distractors' => ['Uniquement le plus grand exemple connu.', 'Une entrée sélectionnée après avoir vu le résultat.', 'Aucun cas attendu pour éviter les échecs.']],
+            ],
+            'uml-modelisation-systemes' => [
+                'acteurs-cas-utilisation' => ['question' => 'Quel élément représente un acteur dans un diagramme de cas d’utilisation ?', 'correct' => 'Un rôle externe qui interagit avec le système pour atteindre un objectif.', 'distractors' => ['Une table interne de la base de données.', 'Une classe CSS de l’interface.', 'Une étape technique exécutée sans interaction externe.']],
+                'classes-domaine-relations' => ['question' => 'Que précise une cardinalité dans un diagramme de classes ?', 'correct' => 'Le nombre d’instances pouvant participer à une relation de chaque côté.', 'distractors' => ['La couleur d’une classe.', 'L’ordre d’affichage des formulaires.', 'La durée d’exécution d’une méthode.']],
+                'sequence-interactions' => ['question' => 'Comment un diagramme de séquence montre-t-il l’ordre des interactions ?', 'correct' => 'Le temps progresse verticalement et les messages relient les lignes de vie des participants.', 'distractors' => ['Les classes sont triées alphabétiquement sur un axe horizontal.', 'Les couleurs indiquent les cardinalités.', 'Les cas d’utilisation remplacent les messages.']],
+                'activites-validation-architecture' => ['question' => 'Que représente une décision dans un diagramme d’activité ?', 'correct' => 'Un embranchement conditionnel dont les gardes déterminent le chemin suivi.', 'distractors' => ['Une clé étrangère entre deux tables.', 'Un acteur externe au système.', 'Un changement de couleur de l’interface.']],
             ],
         ];
     }

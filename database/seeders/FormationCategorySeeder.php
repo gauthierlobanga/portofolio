@@ -16,6 +16,7 @@ class FormationCategorySeeder extends Seeder
             ['name' => 'API & Intégrations',       'slug' => 'api-integrations',        'color' => '#6366f1', 'sort_order' => 40],
             ['name' => 'DevOps & Outils',          'slug' => 'devops-outils',           'color' => '#f59e0b', 'sort_order' => 50],
             ['name' => 'Analyse de données',       'slug' => 'analyse-de-donnees',      'color' => '#7c3aed', 'sort_order' => 60],
+            ['name' => 'Intelligence artificielle', 'slug' => 'intelligence-artificielle', 'color' => '#8b5cf6', 'sort_order' => 65],
             ['name' => 'Bureautique',              'slug' => 'bureautique',             'color' => '#ef4444', 'sort_order' => 70],
             ['name' => 'Modélisation & Conception', 'slug' => 'modelisation-conception', 'color' => '#3b82f6', 'sort_order' => 80],
             ['name' => 'Web sémantique',           'slug' => 'web-semantique',          'color' => '#0e7490', 'sort_order' => 90],

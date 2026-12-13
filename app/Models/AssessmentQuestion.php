@@ -72,6 +72,8 @@ class AssessmentQuestion extends Model
 
     public function options(): HasMany
     {
-        return $this->hasMany(AssessmentOption::class);
+        return $this->hasMany(AssessmentOption::class)
+            ->orderBy('sort_order')
+            ->orderBy('id');
     }
 }
