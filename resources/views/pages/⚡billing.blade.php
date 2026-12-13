@@ -8,6 +8,8 @@ use App\Models\UserSubscription;
 use App\Services\PaymentGatewayService;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\QueryException;
+use Closure;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -139,6 +141,17 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
 
         $requiresPaymentReference = !$isStripe;
 
+        abort_unless(in_array($this->checkoutTargetType, ['formation', 'module'], true), 404);
+
+        $registrationIdToIgnore = $this->checkoutTargetType === 'formation'
+            ? FormationRegistration::query()
+                ->where('user_id', $user->getKey())
+                ->whereKey($this->checkoutRecordId)
+                ->value('id')
+            : null;
+
+        abort_if($this->checkoutTargetType === 'formation' && $registrationIdToIgnore === null, 404);
+
         if ($requiresPaymentReference && $this->checkoutTargetType === 'formation' && filled($this->couponCode)) {
             $registration = FormationRegistration::query()->with('formation')->where('user_id', $user->getKey())->findOrFail($this->checkoutRecordId);
             $preview = $gateway->previewCoupon(mb_substr(trim($this->couponCode), 0, 64), $user, PaymentCoupon::TARGET_FORMATION, (float) ($registration->formation?->price ?? ($registration->amount ?? 0)));
@@ -149,7 +162,20 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
             [
                 'paymentMethod' => ['required', 'in:' . implode(',', $allowedMethods)],
                 'paymentProvider' => [$this->paymentMethod === 'mobile_money' ? 'required' : 'nullable', 'in:mpesa,airtel_money,orange_money,africell_money,bank,stripe'],
-                'paymentReference' => [$requiresPaymentReference ? 'required' : 'nullable', 'string', 'max:255'],
+                'paymentReference' => [
+                    $requiresPaymentReference ? 'required' : 'nullable',
+                    'string',
+                    'max:255',
+                    function (string $attribute, mixed $value, Closure $fail) use ($registrationIdToIgnore, $requiresPaymentReference): void {
+                        if (! $requiresPaymentReference || $this->checkoutTargetType !== 'formation' || ! is_string($value)) {
+                            return;
+                        }
+
+                        if (FormationRegistration::paymentReferenceIsUsed($value, $registrationIdToIgnore)) {
+                            $fail(__('Cette référence de transaction a déjà été utilisée pour une autre inscription.'));
+                        }
+                    },
+                ],
                 'couponCode' => ['nullable', 'string', 'max:64'],
             ],
             [
@@ -158,7 +184,8 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
         );
 
         if ($this->checkoutTargetType === 'formation') {
-            $record = DB::transaction(function () use ($user, $validated, $gateway): FormationRegistration {
+            try {
+                $record = DB::transaction(function () use ($user, $validated, $gateway, $requiresPaymentReference): FormationRegistration {
                 $registration = FormationRegistration::query()->with('formation')->where('user_id', $user->getKey())->lockForUpdate()->findOrFail($this->checkoutRecordId);
 
                 if ($registration->payment_status === FormationRegistration::PAYMENT_PAID) {
@@ -175,7 +202,9 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                         'amount' => $pricing['final_amount'],
                         'payment_method' => $validated['paymentMethod'],
                         'payment_provider' => $validated['paymentMethod'] === 'mobile_money' ? $validated['paymentProvider'] : $validated['paymentMethod'],
-                        'payment_reference' => $validated['paymentMethod'] === 'stripe' ? $registration->payment_reference : trim((string) $validated['paymentReference']),
+                        'payment_reference' => $validated['paymentMethod'] === 'stripe'
+                            ? null
+                            : ($requiresPaymentReference ? trim((string) $validated['paymentReference']) : null),
                         'payment_status' => $pricing['final_amount'] <= 0 ? FormationRegistration::PAYMENT_PAID : FormationRegistration::PAYMENT_PENDING,
                         'status' => $pricing['final_amount'] <= 0 ? FormationRegistration::STATUS_APPROVED : $registration->status,
                         'approved_at' => $pricing['final_amount'] <= 0 ? $registration->approved_at ?? now() : $registration->approved_at,
@@ -183,7 +212,16 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                     ->save();
 
                 return $registration;
-            });
+                });
+            } catch (QueryException $exception) {
+                if (str_contains($exception->getMessage(), 'formation_registrations_payment_reference_fingerprint_unique')) {
+                    throw ValidationException::withMessages([
+                        'paymentReference' => __('Cette référence de transaction a déjà été utilisée pour une autre inscription.'),
+                    ]);
+                }
+
+                throw $exception;
+            }
 
             if ($validated['paymentMethod'] === 'stripe' && (float) $record->amount > 0 && $gateway->isStripeConfigured()) {
                 $successBase = URL::temporarySignedRoute('payments.stripe.success', now()->addHours(2), [
@@ -910,6 +948,9 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                                 <flux:field>
                                     <flux:label>{{ __('Référence de transaction') }}</flux:label>
                                     <flux:input wire:model="paymentReference" placeholder="EX: MP261205.9981" />
+                                    @if ($checkoutTargetType === 'formation')
+                                        <p class="text-xs leading-5 text-zinc-500 dark:text-zinc-400">{{ __('Une référence ne peut être associée qu’à une seule inscription à une formation.') }}</p>
+                                    @endif
                                     <flux:error name="paymentReference" />
                                 </flux:field>
 
@@ -922,6 +963,9 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                                 <flux:field>
                                     <flux:label>{{ __('Référence de virement') }}</flux:label>
                                     <flux:input wire:model="paymentReference" placeholder="EX: VIR-2026-0042" />
+                                    @if ($checkoutTargetType === 'formation')
+                                        <p class="text-xs leading-5 text-zinc-500 dark:text-zinc-400">{{ __('Une référence ne peut être associée qu’à une seule inscription à une formation.') }}</p>
+                                    @endif
                                     <flux:error name="paymentReference" />
                                 </flux:field>
                             @endif

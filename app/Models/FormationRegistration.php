@@ -90,6 +90,16 @@ class FormationRegistration extends Model
 
     protected static function booted(): void
     {
+        static::saving(function (FormationRegistration $registration): void {
+            if (! $registration->isDirty('payment_reference')) {
+                return;
+            }
+
+            $reference = trim((string) $registration->payment_reference);
+            $registration->payment_reference = $reference !== '' ? $reference : null;
+            $registration->payment_reference_fingerprint = self::paymentReferenceFingerprint($reference);
+        });
+
         static::creating(function (FormationRegistration $registration): void {
             if (blank($registration->invoice_number) && ((float) ($registration->amount ?? 0) > 0 || $registration->payment_status === self::PAYMENT_PAID)) {
                 $registration->invoice_number = 'INV-FRM-'.now()->format('Ymd').'-'.strtoupper(Str::random(6));
@@ -104,6 +114,37 @@ class FormationRegistration extends Model
 
             $registration->user?->assignRole(Role::findOrCreate('apprenant', 'web'));
         });
+    }
+
+    public static function normalizePaymentReference(?string $reference): ?string
+    {
+        $normalized = trim((string) $reference);
+
+        return $normalized === '' ? null : mb_strtoupper($normalized);
+    }
+
+    public static function paymentReferenceFingerprint(?string $reference): ?string
+    {
+        $normalized = self::normalizePaymentReference($reference);
+
+        return $normalized === null ? null : hash('sha256', $normalized);
+    }
+
+    public static function paymentReferenceIsUsed(string $reference, ?string $exceptRegistrationId = null): bool
+    {
+        $normalized = self::normalizePaymentReference($reference);
+
+        if ($normalized === null) {
+            return false;
+        }
+
+        return self::withTrashed()
+            ->where(function (Builder $query) use ($normalized): void {
+                $query->where('payment_reference_fingerprint', self::paymentReferenceFingerprint($normalized))
+                    ->orWhereRaw('LOWER(TRIM(payment_reference)) = ?', [mb_strtolower($normalized)]);
+            })
+            ->when($exceptRegistrationId !== null, fn (Builder $query): Builder => $query->where('id', '!=', $exceptRegistrationId))
+            ->exists();
     }
 
     public function formation(): BelongsTo
