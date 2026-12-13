@@ -1,8 +1,8 @@
 <flux:main
     wire:poll.visible.10s="refreshMessages"
-    x-data
+    x-data="campusPrivateConversation(@js(['channel' => 'campus-group-conversations.'.$conversation->getKey(), 'userId' => (string) $currentUser->getKey()]))"
     x-init="$nextTick(() => { $refs.messageList.scrollTop = $refs.messageList.scrollHeight })"
-    x-on:campus-private-message-sent.window="$nextTick(() => { $refs.messageList.scrollTop = $refs.messageList.scrollHeight })"
+    x-on:campus-private-message-sent.window="stopTyping(); $nextTick(() => { $refs.messageList.scrollTop = $refs.messageList.scrollHeight })"
     x-on:campus-private-message-arrived.window="$nextTick(() => { $refs.messageList.scrollTop = $refs.messageList.scrollHeight })"
     class="min-h-dvh min-w-0 bg-[#f4faf8] px-3 py-5 text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 sm:py-7 lg:px-10">
     <div class="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-5xl flex-col gap-5">
@@ -29,7 +29,12 @@
                     <h1 class="font-semibold">{{ __('Messages privés') }}</h1>
                     <p class="text-xs text-[#64776f] dark:text-[#91a89f]">{{ __('Dans le groupe :group', ['group' => $group->name]) }}</p>
                 </div>
-                <flux:badge color="emerald" icon="bolt">{{ __('Synchronisé en direct') }}</flux:badge>
+                <div class="flex flex-col items-end gap-1">
+                    <flux:badge color="emerald" icon="bolt">{{ __('Synchronisé en direct') }}</flux:badge>
+                    <p x-cloak x-show="typing" x-transition.opacity class="text-xs font-medium text-emerald-700 dark:text-emerald-300" role="status" aria-live="polite">
+                        {{ __(':name écrit…', ['name' => $recipient->name]) }}
+                    </p>
+                </div>
             </div>
 
             <div x-ref="messageList" class="flex max-h-[65dvh] min-h-72 flex-1 flex-col gap-3 overflow-y-auto p-4 sm:p-6">
@@ -47,7 +52,14 @@
                             'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-600 dark:bg-emerald-700' => $isOwnMessage,
                             'border-[#d7e4dd] bg-[#f4faf8] text-[#10231c] dark:border-white/10 dark:bg-[#111f1a] dark:text-[#e8f2ef]' => ! $isOwnMessage,
                         ])>
-                            <p class="whitespace-pre-line break-words text-sm leading-6">{{ $message->body }}</p>
+                            @if ($message->media_path)
+                                <a href="{{ route('dashboard.community.groups.messages.media', ['message' => $message->getKey()]) }}" target="_blank" rel="noopener" class="mb-2 block overflow-hidden border border-white/15">
+                                    <img src="{{ route('dashboard.community.groups.messages.media', ['message' => $message->getKey()]) }}" alt="{{ __('Image partagée par :name', ['name' => $message->sender?->name ?? __('Membre')]) }}" loading="lazy" class="max-h-80 w-full max-w-sm object-contain">
+                                </a>
+                            @endif
+                            @if (filled($message->body))
+                                <p class="whitespace-pre-line break-words text-sm leading-6">{{ $message->body }}</p>
+                            @endif
                             <div @class([
                                 'mt-1 flex flex-wrap items-center gap-2 text-[11px]',
                                 'justify-end text-emerald-100' => $isOwnMessage,
@@ -71,15 +83,37 @@
                 @endforelse
             </div>
 
-            <form wire:submit="sendMessage" class="border-t border-[#d7e4dd] p-3 dark:border-white/10 sm:p-4">
-                <div class="flex items-end gap-2">
-                    <flux:field class="min-w-0 flex-1">
+            <form wire:submit="sendMessage" x-on:emoji-selected="insertEmoji($event.detail.emoji)" class="border-t border-[#d7e4dd] p-3 dark:border-white/10 sm:p-4">
+                @if ($attachment instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile && str_starts_with((string) $attachment->getMimeType(), 'image/'))
+                    <div class="mb-3 flex items-center gap-3 border border-emerald-700/20 bg-emerald-50 p-2.5 dark:border-emerald-300/20 dark:bg-emerald-400/5">
+                        <img src="{{ $attachment->temporaryUrl() }}" alt="{{ __('Aperçu de l’image à envoyer') }}" class="size-14 shrink-0 object-cover">
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-sm font-medium">{{ $attachment->getClientOriginalName() }}</p>
+                            <p class="text-xs text-[#64776f] dark:text-[#91a89f]">{{ number_format($attachment->getSize() / 1024, 0) }} Ko</p>
+                        </div>
+                        <flux:button type="button" wire:click="$set('attachment', null)" variant="ghost" icon="x-mark" aria-label="{{ __('Retirer l’image jointe') }}" />
+                    </div>
+                @endif
+                <div class="border border-[#d7e4dd] bg-white focus-within:border-emerald-600/60 dark:border-white/10 dark:bg-[#08120e] dark:focus-within:border-emerald-400/50">
+                    <flux:field>
                         <flux:label class="sr-only">{{ __('Votre message') }}</flux:label>
-                        <flux:textarea wire:model="messageBody" rows="2" maxlength="5000" :placeholder="__('Écrivez un message privé…')" />
+                        <textarea x-ref="messageInput" wire:model="messageBody" x-on:input="broadcastTyping()" rows="2" maxlength="5000" placeholder="{{ __('Écrivez un message privé…') }}" class="block w-full resize-y border-0 bg-transparent px-3.5 py-2.5 text-sm leading-relaxed text-[#10231c] placeholder-[#64776f] focus:outline-none focus:ring-0 dark:text-[#e8f2ef] dark:placeholder-[#91a89f]"></textarea>
                         <flux:error name="messageBody" />
                     </flux:field>
-                    <flux:button type="submit" variant="primary" icon="paper-airplane" aria-label="{{ __('Envoyer le message') }}" wire:loading.attr="disabled" wire:target="sendMessage" />
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[#d7e4dd]/70 bg-[#f8fbf9] px-2.5 py-1.5 dark:border-white/[0.06] dark:bg-[#0c1815]">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <x-community.emoji-picker />
+                            <label for="campus-private-message-image" class="inline-flex h-7 cursor-pointer items-center gap-1.5 border border-emerald-950/[0.08] bg-white px-2 text-xs font-medium text-[#345448] transition-colors hover:border-emerald-600/35 hover:text-emerald-700 dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#b8cdc4] dark:hover:border-emerald-400/35 dark:hover:text-emerald-300">
+                                <flux:icon.paper-clip class="size-3.5" aria-hidden="true" />
+                                <span>{{ __('Joindre une image') }}</span>
+                            </label>
+                            <input id="campus-private-message-image" type="file" wire:model="attachment" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only">
+                            <span wire:loading wire:target="attachment" class="text-xs text-[#64776f] dark:text-[#91a89f]">{{ __('Chargement de l’image…') }}</span>
+                        </div>
+                        <flux:button type="submit" variant="primary" icon="paper-airplane" aria-label="{{ __('Envoyer le message') }}" wire:loading.attr="disabled" wire:target="sendMessage,attachment" />
+                    </div>
                 </div>
+                <flux:error name="attachment" />
                 <p class="mt-2 text-right text-xs text-[#64776f] dark:text-[#91a89f]">{{ __('Maximum :count caractères', ['count' => 5000]) }}</p>
             </form>
         </section>

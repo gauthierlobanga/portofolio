@@ -15,13 +15,19 @@ class CampusGroupMessage extends Model
         'campus_group_conversation_id',
         'sender_id',
         'body',
+        'media_path',
+        'media_mime_type',
+        'media_size',
         'read_at',
     ];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['read_at' => 'datetime'];
+        return [
+            'media_size' => 'integer',
+            'read_at' => 'datetime',
+        ];
     }
 
     public function conversation(): BelongsTo

@@ -85,6 +85,61 @@ document.addEventListener("alpine:init", () => {
     // Plugin Intersect (x-intersect)
     Alpine.plugin(intersect);
 
+    Alpine.data("campusPrivateConversation", (config) => ({
+        channel: null,
+        typing: false,
+        typingStopTimer: null,
+        typingIndicatorTimer: null,
+        init() {
+            if (!window.Echo || !config.channel) return;
+
+            this.channel = window.Echo.private(config.channel);
+            this.channel.listenForWhisper("typing", (payload) => {
+                if (String(payload?.user_id ?? "") === String(config.userId ?? "")) return;
+
+                this.typing = true;
+                window.clearTimeout(this.typingIndicatorTimer);
+                this.typingIndicatorTimer = window.setTimeout(() => {
+                    this.typing = false;
+                }, 1800);
+            });
+            this.channel.listenForWhisper("typing-stopped", () => {
+                this.typing = false;
+                window.clearTimeout(this.typingIndicatorTimer);
+            });
+        },
+        broadcastTyping() {
+            if (!this.channel) return;
+
+            this.channel.whisper("typing", { user_id: String(config.userId ?? "") });
+            window.clearTimeout(this.typingStopTimer);
+            this.typingStopTimer = window.setTimeout(() => this.stopTyping(), 1200);
+        },
+        stopTyping() {
+            window.clearTimeout(this.typingStopTimer);
+            if (this.channel) {
+                this.channel.whisper("typing-stopped", { user_id: String(config.userId ?? "") });
+            }
+        },
+        insertEmoji(emoji) {
+            const textarea = this.$refs.messageInput;
+            if (!textarea || typeof emoji !== "string") return;
+
+            const start = textarea.selectionStart ?? textarea.value.length;
+            const end = textarea.selectionEnd ?? start;
+            textarea.setRangeText(emoji, start, end, "end");
+            textarea.dispatchEvent(new Event("input", { bubbles: true }));
+            textarea.focus();
+        },
+        destroy() {
+            this.stopTyping();
+            window.clearTimeout(this.typingIndicatorTimer);
+            if (this.channel && window.Echo) {
+                window.Echo.leave(config.channel);
+            }
+        },
+    }));
+
     Alpine.data("liveNotificationAlert", (config) => ({
         notification: null,
         compact: false,

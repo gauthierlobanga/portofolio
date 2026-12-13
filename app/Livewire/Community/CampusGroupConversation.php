@@ -8,17 +8,23 @@ use App\Models\CampusGroupConversation as Conversation;
 use App\Models\CampusGroupMessage;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
+use Throwable;
 
 #[Layout('layouts::app.sidebar')]
 #[Title('Conversation privée')]
 class CampusGroupConversation extends Component
 {
+    use WithFileUploads;
+
     #[Locked]
     public CampusGroup $group;
 
@@ -29,6 +35,8 @@ class CampusGroupConversation extends Component
     public Conversation $conversation;
 
     public string $messageBody = '';
+
+    public ?TemporaryUploadedFile $attachment = null;
 
     public function mount(CampusGroup $group, User $member): void
     {
@@ -53,39 +61,65 @@ class CampusGroupConversation extends Component
         $this->assertConversationAccess();
 
         $validated = $this->validate([
-            'messageBody' => ['required', 'string', 'max:5000'],
+            'messageBody' => ['nullable', 'string', 'max:5000'],
+            'attachment' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'],
         ]);
-        $body = trim($validated['messageBody']);
+        $body = trim((string) ($validated['messageBody'] ?? ''));
 
-        if ($body === '') {
-            throw ValidationException::withMessages(['messageBody' => __('Écrivez un message avant de l’envoyer.')]);
+        if ($body === '' && ! $this->attachment instanceof TemporaryUploadedFile) {
+            throw ValidationException::withMessages(['messageBody' => __('Écrivez un message ou joignez une image avant de l’envoyer.')]);
         }
 
-        $message = DB::transaction(function () use ($body, $user): CampusGroupMessage {
-            $lockedConversation = Conversation::query()
-                ->whereKey($this->conversation->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
+        $mediaPath = null;
+        $mediaMimeType = null;
+        $mediaSize = null;
 
-            $this->conversation = $lockedConversation;
-            $this->assertConversationAccess();
+        if ($this->attachment instanceof TemporaryUploadedFile) {
+            $mediaPath = $this->attachment->store('campus/group-messages/'.$this->conversation->getKey(), 'local');
+            $mediaMimeType = $this->attachment->getMimeType();
+            $mediaSize = $this->attachment->getSize();
 
-            $savedMessage = $lockedConversation->messages()->create([
-                'sender_id' => $user->getKey(),
-                'body' => $body,
-            ]);
+            if (! is_string($mediaPath) || $mediaPath === '') {
+                throw ValidationException::withMessages(['attachment' => __('L’image n’a pas pu être enregistrée. Réessayez.')]);
+            }
+        }
 
-            $lockedConversation->forceFill(['last_message_at' => $savedMessage->created_at])->save();
+        try {
+            $message = DB::transaction(function () use ($body, $mediaPath, $mediaMimeType, $mediaSize, $user): CampusGroupMessage {
+                $lockedConversation = Conversation::query()
+                    ->whereKey($this->conversation->getKey())
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            CampusGroupPrivateMessageSent::dispatch(
-                (string) $lockedConversation->getKey(),
-                (string) $savedMessage->getKey(),
-            );
+                $this->conversation = $lockedConversation;
+                $this->assertConversationAccess();
 
-            return $savedMessage;
-        }, attempts: 3);
+                $savedMessage = $lockedConversation->messages()->create([
+                    'sender_id' => $user->getKey(),
+                    'body' => $body,
+                    'media_path' => $mediaPath,
+                    'media_mime_type' => $mediaMimeType,
+                    'media_size' => $mediaSize,
+                ]);
 
-        $this->messageBody = '';
+                $lockedConversation->forceFill(['last_message_at' => $savedMessage->created_at])->save();
+
+                CampusGroupPrivateMessageSent::dispatch(
+                    (string) $lockedConversation->getKey(),
+                    (string) $savedMessage->getKey(),
+                );
+
+                return $savedMessage;
+            }, attempts: 3);
+        } catch (Throwable $exception) {
+            if (is_string($mediaPath)) {
+                Storage::disk('local')->delete($mediaPath);
+            }
+
+            throw $exception;
+        }
+
+        $this->reset('messageBody', 'attachment');
         $this->dispatch('campus-private-message-sent', messageId: (string) $message->getKey());
     }
 

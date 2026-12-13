@@ -286,3 +286,47 @@ Le défaut `Array to string conversion` venait de la concaténation directe de `
 ## Références produit et conception
 
 Le découpage espaces/discussions/événements suit des conventions de communautés professionnelles documentées par [Circle pour les discussions et répertoires de membres](https://circle.so/platform) et [Circle pour les pages d’événements et rappels](https://circle.so/events). Ces références servent de repères UX; elles ne signifient pas que GauDev possède toutes les fonctions de ces services.
+
+## Messagerie privée : saisie en direct, émojis et images
+
+La conversation privée entre deux membres actifs du même groupe prend en charge l’indicateur de saisie en direct, l’insertion d’émojis et les images jointes. L’envoi accepte un message texte, une image seule ou les deux ensemble. Le texte reste limité à 5 000 caractères et une image peut peser jusqu’à 5 Mo. Les formats acceptés sont JPEG, PNG, WebP et GIF.
+
+### Parcours d’envoi d’une image
+
+1. Le sélecteur de fichier Livewire envoie l’image temporaire et l’interface affiche un aperçu local.
+2. `CampusGroupConversation::sendMessage()` valide le type MIME, l’extension autorisée et la taille, puis enregistre le fichier dans le disque privé `local`, sous `campus/group-messages/{conversation}`.
+3. Le message garde le chemin privé, le type MIME et la taille dans `campus_group_messages`. Si l’enregistrement en base échoue, le fichier déjà stocké est supprimé afin d’éviter un fichier orphelin.
+4. La route nommée `dashboard.community.groups.messages.media` sert l’image après avoir revérifié l’identité vérifiée et active, l’accès des deux participants au groupe, le préfixe du chemin et le type MIME. Elle ajoute `private, no-store`, `nosniff` et `X-Frame-Options: DENY`.
+
+Le navigateur ne reçoit ni URL publique de stockage ni nom de fichier fourni par l’utilisateur comme chemin de stockage. L’URL est une route authentifiée vers l’identifiant du message. Un membre qui quitte le groupe ou dont l’accès est suspendu ne peut plus charger l’image, même s’il conserve l’URL.
+
+### Indicateur de saisie
+
+`campusPrivateConversation` dans `resources/js/app.js` rejoint le canal Echo privé `campus-group-conversations.{id}`. Il envoie les événements temporaires `typing` et `typing-stopped` par `whisper`, sans créer de ligne de message ni de notification persistante. La présence de frappe expire côté navigateur après 1,8 seconde si aucun autre signal n’arrive. Echo/Reverb doit être configuré pour afficher cet état en temps réel. Sans Echo, l’envoi et l’actualisation du fil continuent à fonctionner avec le polling Livewire visible de dix secondes.
+
+Le canal n’accepte que les deux participants dont les comptes sont actifs et vérifiés et qui disposent toujours d’une adhésion active au même groupe. Les événements whisper ne contiennent que l’identifiant du participant, et ils sont supprimés à la sortie de la page.
+
+### Émojis et interface
+
+La vue réutilise `x-community.emoji-picker`, déjà employé par l’éditeur de publication. L’émoji choisi est inséré à la position du curseur dans le champ du message, puis l’événement `input` met à jour le modèle Livewire. L’aperçu d’image, l’erreur de validation et l’état de chargement restent visibles dans la barre de rédaction responsive.
+
+### Fichiers de cette tranche
+
+| Fichier | Responsabilité |
+| --- | --- |
+| `database/migrations/2026_12_13_175603_add_media_metadata_to_campus_group_messages_table.php` | Stocke les métadonnées d’image sans exposer de URL publique |
+| `app/Models/CampusGroupMessage.php` | Autorise et caste les nouvelles métadonnées |
+| `app/Livewire/Community/CampusGroupConversation.php` | Valide le texte et les images, écrit le message, publie l’événement privé et nettoie le stockage en cas d’échec |
+| `app/Http/Controllers/Community/CampusGroupMessageMediaController.php` | Contrôle l’accès au fil et sert une image depuis le disque privé |
+| `routes/web.php` | Déclare la route média protégée et limitée en débit |
+| `resources/views/livewire/community/campus-group-conversation.blade.php` | Affiche l’état de saisie, l’aperçu et les images, et relie le sélecteur d’émojis |
+| `resources/js/app.js` | Envoie/reçoit les whispers Echo et gère insertion d’émoji et nettoyage de présence |
+
+Après installation, appliquer la migration ciblée dans l’environnement de l’application :
+
+```powershell
+php artisan migrate --path=database/migrations/2026_12_13_175603_add_media_metadata_to_campus_group_messages_table.php --no-interaction
+php artisan migrate:status --no-interaction
+```
+
+Pour la saisie en temps réel, lancer le serveur Reverb et le processus de diffusion déjà configurés par l’application. Le message, les images et l’actualisation Livewire restent utilisables si le transport Echo est indisponible.
