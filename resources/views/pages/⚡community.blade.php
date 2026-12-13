@@ -8,6 +8,7 @@ use App\Models\CommunityModerationRule;
 use App\Models\Formation;
 use App\Models\User;
 use App\Notifications\CommunityMemberMentioned;
+use App\Notifications\CommunityPostPublished;
 use App\Notifications\ContentReportSubmitted;
 use App\Services\CommunityMentionResolver;
 use Flux\Flux;
@@ -397,8 +398,16 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
             if ($mentionsAll) {
                 $this->notifyAllCommunityMembers($post, $user);
                 RateLimiter::hit('community-mention-all:'.$user->getKey(), 900);
-            } elseif ($recipients->isNotEmpty()) {
-                Notification::send($recipients, new CommunityMemberMentioned($post, $user, 'post'));
+            } else {
+                $this->notifyCommunityMembersAboutPost(
+                    $post,
+                    $user,
+                    $recipients->pluck('id')->map(fn ($id): string => (string) $id)->all(),
+                );
+
+                if ($recipients->isNotEmpty()) {
+                    Notification::send($recipients, new CommunityMemberMentioned($post, $user, 'post'));
+                }
             }
 
             $this->expandedPostId = (string) $post->getKey();
@@ -679,6 +688,22 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
             ->chunkById(500, function ($recipients) use ($post, $author): void {
                 if ($recipients->isNotEmpty()) {
                     Notification::send($recipients, new CommunityMemberMentioned($post, $author, 'all'));
+                }
+            });
+    }
+
+    /** @param array<int, string> $excludedUserIds */
+    private function notifyCommunityMembersAboutPost(CommunityPost $post, User $author, array $excludedUserIds = []): void
+    {
+        User::query()
+            ->where('is_active', true)
+            ->whereNotNull('email_verified_at')
+            ->where('id', '!=', $author->getKey())
+            ->when($excludedUserIds !== [], fn (Builder $query): Builder => $query->whereNotIn('id', $excludedUserIds))
+            ->orderBy('id')
+            ->chunkById(500, function ($recipients) use ($post, $author): void {
+                if ($recipients->isNotEmpty()) {
+                    Notification::send($recipients, new CommunityPostPublished($post, $author));
                 }
             });
     }

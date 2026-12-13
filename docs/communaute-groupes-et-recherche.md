@@ -180,7 +180,11 @@ Les contrôles sont disponibles dans **Tableau de bord → Gestion de la communa
 
 `CampusUpdateNotification` utilise les canaux `database` et `broadcast`. Une publication, annonce ou événement de groupe avertit les autres membres actifs; les auteurs ne reçoivent pas leur propre notification. `CommunityMemberMentioned` gère les mentions individuelles.
 
-`resources/js/echo.js` écoute le canal privé `App.Models.User.{id}` et relaie la notification à l’interface. Le composant `live-notification-alert` présente un toast, puis peut le réduire en bouton flottant. Il conserve uniquement l’identifiant de notification dans `sessionStorage`, sans contenu de message. L’action « Consulter » ouvre la page de détail de notification, qui marque la notification du membre comme lue.
+Pour une nouvelle publication dans le fil public, `CommunityPostPublished` avertit les comptes actifs et vérifiés, sauf l’auteur et les personnes déjà notifiées par une mention directe. Les publications avec `@all` gardent le parcours de notification dédié et ne déclenchent pas en plus la notification générique. Les résultats sont parcourus par lots de 500 utilisateurs. La notification est mise en file et utilise les canaux `database` et `broadcast`.
+
+`resources/js/echo.js` écoute le canal privé `App.Models.User.{id}` et relaie la notification à l’interface. Le composant `live-notification-alert` affiche la dernière notification non lue dès l’ouverture de l’espace apprenant/formateur, y compris lorsque l’utilisateur était hors ligne au moment de sa création. La fermeture réduit le toast en bouton flottant et conserve uniquement son identifiant dans `sessionStorage`, sans mémoriser le message. Le survol ou le focus clavier rouvre le toast. La consultation du détail marque la notification comme lue et l’événement `portfolio-notification-visited` retire le bouton flottant.
+
+Une livraison instantanée dans plusieurs sessions nécessite un transport de diffusion actif (par exemple Reverb) et un worker de file d’attente. Sans Echo/Reverb, l’enregistrement en base reste disponible et le dernier élément non lu réapparaît à la prochaine ouverture du tableau de bord.
 
 Les notifications liées à une publication de groupe renvoient à la page de ce groupe, pas au fil global qui masque volontairement les publications de groupe.
 
@@ -262,6 +266,7 @@ Le défaut `Array to string conversion` venait de la concaténation directe de `
 | --- | --- |
 | `app/Models/CampusGroup.php` | Visibilité, adhésion et relations du groupe |
 | `app/Models/CommunityPost.php` | Publication globale ou rattachée à un groupe |
+| `app/Notifications/CommunityPostPublished.php` | Notification en base et en temps réel pour les nouvelles publications publiques |
 | `app/Models/CampusGroupUpdate.php` | Annonces et événements de groupe |
 | `app/Models/CampusGroupInvitation.php` | Validité et limites d’un lien d’invitation |
 | `app/Http/Controllers/Community/CampusGroupInvitationController.php` | Aperçu et acceptation sécurisés |
@@ -270,8 +275,12 @@ Le défaut `Array to string conversion` venait de la concaténation directe de `
 | `app/Services/CommunityMentionResolver.php` | Résolution et rendu sûr des mentions |
 | `app/Livewire/Dashboard/CommunityManagement.php` | Gestion centrale des groupes et signalements |
 | `resources/views/pages/⚡campus-group.blade.php` | Page interactive d’un groupe |
+| `resources/views/layouts/app/sidebar.blade.php` | Chargement de la dernière notification non lue dans le dashboard |
 | `resources/views/components/community/composer-textarea.blade.php` | Saisie, autocomplétion et clavier des mentions |
 | `resources/views/components/live-notification-alert.blade.php` | Toast et bouton de notification persistant |
+| `resources/js/app.js` | Réduction, réouverture et nettoyage de l’alerte côté navigateur |
+| `resources/views/pages/⚡notification-show.blade.php` | Marquage comme lu et signal de consultation à l’alerte |
+| `resources/js/echo.js` | Écoute des notifications diffusées sur le canal privé du membre |
 | `app/Livewire/Dashboard/LearningSearch.php` | Recherche unifiée du tableau de bord |
 
 ## Références produit et conception

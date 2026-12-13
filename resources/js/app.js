@@ -92,12 +92,23 @@ document.addEventListener("alpine:init", () => {
             const notificationId = window.sessionStorage.getItem("gaudev-pending-notification");
 
             if (notificationId) {
+                const initialNotification = config.initialNotification?.id === notificationId
+                    ? config.initialNotification
+                    : null;
+
                 this.notification = {
                     id: notificationId,
-                    title: config.genericTitle,
-                    message: config.genericMessage,
+                    title: initialNotification?.title ?? config.genericTitle,
+                    message: initialNotification?.message ?? config.genericMessage,
                 };
                 this.compact = true;
+
+                return;
+            }
+
+            if (typeof config.initialNotification?.id === "string") {
+                this.notification = config.initialNotification;
+                this.compact = false;
             }
         },
         receive(notification) {
@@ -112,7 +123,21 @@ document.addEventListener("alpine:init", () => {
             window.sessionStorage.setItem("gaudev-pending-notification", notification.id);
         },
         dismiss() {
+            if (this.notification?.id) {
+                window.sessionStorage.setItem("gaudev-pending-notification", this.notification.id);
+            }
+
             this.compact = true;
+        },
+        expand() {
+            if (this.notification) this.compact = false;
+        },
+        visited(notificationId) {
+            if (!notificationId || this.notification?.id !== String(notificationId)) return;
+
+            window.sessionStorage.removeItem("gaudev-pending-notification");
+            this.notification = null;
+            this.compact = false;
         },
         open() {
             if (!this.notification?.id) return;

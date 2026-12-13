@@ -192,6 +192,7 @@ Avant déploiement en production:
   - Inscriptions et paiements de formation: [inscriptions-paiements-formations.md](inscriptions-paiements-formations.md)
   - Catalogue, contenus pédagogiques et accès aux formations: [formations-catalogue-et-contenus.md](formations-catalogue-et-contenus.md)
   - Pages éditoriales des articles, projets et services: [pages-editoriales.md](pages-editoriales.md)
+  - Communauté, groupes Campus, invitations, modération et notifications: [communaute-groupes-et-recherche.md](communaute-groupes-et-recherche.md)
   - Laravel: <https://laravel.com/docs>
   - Livewire: <https://laravel-livewire.com/docs>
   - Vite + Laravel: <https://laravel.com/docs/vite>

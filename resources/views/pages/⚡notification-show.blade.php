@@ -38,6 +38,7 @@ new #[Title('Détail de la notification')] #[Layout('layouts::app.sidebar')] cla
             ->firstOrFail();
 
         $this->notification->markAsRead();
+        $this->dispatch('portfolio-notification-visited', id: (string) $this->notification->getKey());
 
         if (($this->notification->data['type'] ?? null) === 'project_submission_received'
             && (Auth::user()?->canAccessTrainerDashboard() ?? false)) {

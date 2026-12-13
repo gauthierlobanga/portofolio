@@ -283,7 +283,23 @@
     @endauth
     <livewire:scroll-to-top />
 
-    <x-live-notification-alert />
+    @php
+        $latestUnreadNotification = auth()->user()?->unreadNotifications()->latest()->first();
+        $initialDashboardNotification = null;
+
+        if ($latestUnreadNotification !== null) {
+            $notificationData = $latestUnreadNotification->data;
+            $notificationTitle = $notificationData['title'] ?? null;
+            $notificationMessage = $notificationData['message'] ?? null;
+
+            $initialDashboardNotification = [
+                'id' => (string) $latestUnreadNotification->getKey(),
+                'title' => is_string($notificationTitle) ? $notificationTitle : __('Notification à consulter'),
+                'message' => is_string($notificationMessage) ? $notificationMessage : __('Une notification reste à lire.'),
+            ];
+        }
+    @endphp
+    <x-live-notification-alert :initial-notification="$initialDashboardNotification" />
 
     @persist('toast')
         <flux:toast.group position="top center">
