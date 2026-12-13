@@ -190,6 +190,7 @@ Avant déploiement en production:
 - Mainteneur principal: [@gauthierlobanga]
 - Docs utiles:
   - Inscriptions et paiements de formation: [inscriptions-paiements-formations.md](inscriptions-paiements-formations.md)
+  - Catalogue, contenus pédagogiques et accès aux formations: [formations-catalogue-et-contenus.md](formations-catalogue-et-contenus.md)
   - Laravel: <https://laravel.com/docs>
   - Livewire: <https://laravel-livewire.com/docs>
   - Vite + Laravel: <https://laravel.com/docs/vite>

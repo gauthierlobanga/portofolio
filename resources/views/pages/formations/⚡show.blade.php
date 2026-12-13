@@ -18,14 +18,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Transition;
 use Livewire\Component;
-use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
-use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 new #[Layout('layouts::main')] class extends Component {
     public Formation $formation;
@@ -767,15 +766,15 @@ new #[Layout('layouts::main')] class extends Component {
     }
 
     #[Computed]
-    public function selectedModuleDescription(): string
+    public function selectedModuleSummary(): string
     {
-        return $this->sanitizeRichText($this->selectedModule?->description);
+        return Str::limit($this->selectedModule?->localizedPlainText('description') ?? '', 240);
     }
 
     #[Computed]
-    public function selectedProjectDescription(): string
+    public function selectedProjectSummary(): string
     {
-        return $this->sanitizeRichText($this->selectedProject?->description);
+        return Str::limit($this->selectedProject?->localizedPlainText('description') ?? '', 240);
     }
 
     #[Computed]
@@ -972,61 +971,52 @@ new #[Layout('layouts::main')] class extends Component {
         }
     }
 
-    private function sanitizeRichText(?string $content): string
-    {
-        if (blank($content)) {
-            return '';
-        }
-
-        $config = new HtmlSanitizerConfig()->allowSafeElements()->allowRelativeLinks();
-
-        return new HtmlSanitizer($config)->sanitize($content);
-    }
 };
 ?>
 
-<div class="min-h-screen bg-white dark:bg-zinc-950">
+<div class="min-h-screen bg-[#f4faf8] text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1]">
     @if ($formation->requires_admission_test)
         <section class="mx-auto max-w-7xl px-4 pt-5 sm:px-6 sm:pt-7 lg:px-8" aria-labelledby="admission-test-heading">
             <div
-                class="flex flex-col gap-5 rounded-2xl border border-emerald-700/20 bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/70 p-5 shadow-xs dark:border-emerald-400/20 dark:from-emerald-950/35 dark:via-zinc-900/90 dark:to-teal-950/25 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                class="flex flex-col gap-5 rounded-sm border border-emerald-600/25 bg-white p-5 dark:border-emerald-400/25 dark:bg-[#0c1815] sm:flex-row sm:items-center sm:justify-between sm:p-6">
                 <div class="flex min-w-0 items-start gap-4">
                     <span
-                        class="grid size-12 shrink-0 place-items-center rounded-2xl border border-emerald-700/20 bg-white text-emerald-800 shadow-xs dark:border-emerald-400/20 dark:bg-zinc-900 dark:text-emerald-300"><flux:icon.academic-cap
-                            class="size-6" /></span>
+                        class="grid size-11 shrink-0 place-items-center rounded-xs border border-emerald-600/25 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/25 dark:text-emerald-300">
+                        <flux:icon.academic-cap class="size-5" />
+                    </span>
                     <div class="min-w-0">
-                        <p class="text-xs font-bold uppercase tracking-[0.15em] text-emerald-800 dark:text-emerald-300">
+                        <p class="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">
                             {{ __('Étape préalable · admission') }}</p>
                         <h2 id="admission-test-heading"
-                            class="mt-1 text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+                            class="mt-1 text-base font-semibold tracking-tight text-[#0b1f1a] dark:text-white">
                             {{ __('Validez votre niveau avant l’inscription') }}</h2>
-                        <p class="mt-1 max-w-3xl text-sm leading-6 text-zinc-700 dark:text-zinc-300">
+                        <p class="mt-1 max-w-3xl text-xs leading-relaxed text-[#4f6d63] dark:text-[#9cb2a9] sm:text-sm">
                             {{ __('Cette formation demande la réussite d’une évaluation d’admission avant l’ouverture des inscriptions et des cours.') }}
                         </p>
-                        <div class="mt-3 flex flex-wrap gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                        <div class="mt-3 flex flex-wrap gap-2 text-xs font-medium text-[#345448] dark:text-[#b8cdc4]">
                             <span
-                                class="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/15 bg-white/85 px-3 py-1 dark:border-zinc-700 dark:bg-zinc-900/70">
-                                <flux:icon.sparkles class="size-3.5 text-emerald-700 dark:text-emerald-300" />
+                                class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2.5 py-1 dark:border-white/[0.08] dark:bg-[#08120e]">
+                                <flux:icon.sparkles class="size-3.5 text-emerald-600 dark:text-emerald-400" />
                                 {{ __('Niveau :') }}
                                 {{ $formation->niveau ? __($formation->niveau) : __('Tous niveaux') }}
                             </span>
                             @if ($this->admissionAssessment)
                                 <span
-                                    class="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/15 bg-white/85 px-3 py-1 dark:border-zinc-700 dark:bg-zinc-900/70">
-                                    <flux:icon.check-badge class="size-3.5 text-emerald-700 dark:text-emerald-300" />
+                                    class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2.5 py-1 dark:border-white/[0.08] dark:bg-[#08120e]">
+                                    <flux:icon.check-badge class="size-3.5 text-emerald-600 dark:text-emerald-400" />
                                     {{ __('Seuil requis :') }}
                                     {{ number_format((float) $this->admissionAssessment->passing_score, 0) }} %
                                 </span>
                                 @if ($this->admissionAssessment->duration_minutes)
                                     <span
-                                        class="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/15 bg-white/85 px-3 py-1 dark:border-zinc-700 dark:bg-zinc-900/70">
-                                        <flux:icon.clock class="size-3.5 text-emerald-700 dark:text-emerald-300" />
+                                        class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2.5 py-1 dark:border-white/[0.08] dark:bg-[#08120e]">
+                                        <flux:icon.clock class="size-3.5 text-emerald-600 dark:text-emerald-400" />
                                         {{ $this->admissionAssessment->duration_minutes }} min
                                     </span>
                                 @endif
                                 @if ($this->latestAdmissionAttempt?->score !== null)
                                     <span
-                                        class="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/15 bg-white/85 px-3 py-1 font-semibold dark:border-zinc-700 dark:bg-zinc-900/70">
+                                        class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2.5 py-1 font-semibold dark:border-white/[0.08] dark:bg-[#08120e]">
                                         {{ __('Dernier score :') }}
                                         {{ number_format((float) $this->latestAdmissionAttempt->score, 1, ',', ' ') }} %
                                     </span>
@@ -1039,29 +1029,29 @@ new #[Layout('layouts::main')] class extends Component {
                 <div class="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
                     @if ($this->admissionPassed)
                         <span
-                            class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-emerald-700/20 bg-white px-4 text-sm font-semibold text-emerald-800 dark:border-emerald-400/20 dark:bg-zinc-900 dark:text-emerald-300"><flux:icon.check-circle
+                            class="inline-flex h-10 items-center justify-center gap-2 rounded-xs border border-emerald-600/25 bg-emerald-500/10 px-4 text-xs font-semibold text-emerald-800 dark:border-emerald-400/25 dark:text-emerald-300"><flux:icon.check-circle
                                 class="size-4" /> {{ __('Admission validée') }}</span>
                         <span
-                            class="text-xs text-zinc-600 dark:text-zinc-400">{{ __('Vous pouvez maintenant vous inscrire.') }}</span>
+                            class="text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Vous pouvez maintenant vous inscrire.') }}</span>
                     @elseif (!$this->admissionAssessment || !$this->admissionAssessment->is_active)
                         <span
-                            class="inline-flex min-h-10 items-center justify-center rounded-xl border border-amber-700/20 bg-amber-50 px-4 text-sm font-semibold text-amber-900 dark:border-amber-400/20 dark:bg-amber-950/30 dark:text-amber-200">{{ __('Évaluation momentanément indisponible') }}</span>
+                            class="inline-flex h-10 items-center justify-center rounded-xs border border-amber-500/25 bg-amber-500/10 px-4 text-xs font-semibold text-amber-800 dark:border-amber-400/25 dark:text-amber-300">{{ __('Évaluation momentanément indisponible') }}</span>
                     @elseif (!auth()->user() || !auth()->user()->hasVerifiedEmail())
                         <button type="button" wire:click="startAdmissionTest"
-                            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">{{ auth()->user() ? __('Vérifier mon adresse e-mail') : __('Se connecter pour passer le test') }}
+                            class="inline-flex h-10 items-center justify-center gap-2 rounded-xs bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#05120d]">{{ auth()->user() ? __('Vérifier mon adresse e-mail') : __('Se connecter pour passer le test') }}
                             <flux:icon.arrow-right class="size-4" /></button>
                     @elseif ($this->admissionAttemptsRemaining > 0 || $this->latestAdmissionAttempt?->status === 'started')
                         <button type="button" wire:click="startAdmissionTest"
-                            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">{{ $this->latestAdmissionAttempt?->status === 'started' ? __('Reprendre le test') : ($this->latestAdmissionAttempt ? __('Voir le résultat et réessayer') : __('Passer le test')) }}
+                            class="inline-flex h-10 items-center justify-center gap-2 rounded-xs bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#05120d]">{{ $this->latestAdmissionAttempt?->status === 'started' ? __('Reprendre le test') : ($this->latestAdmissionAttempt ? __('Voir le résultat et réessayer') : __('Passer le test')) }}
                             <flux:icon.arrow-right class="size-4" /></button>
                         <span
-                            class="text-xs text-zinc-600 dark:text-zinc-400">{{ $this->latestAdmissionAttempt?->status === 'started' ? __('Votre tentative est en cours.') : trans_choice(':count tentative restante|:count tentatives restantes', $this->admissionAttemptsRemaining, ['count' => $this->admissionAttemptsRemaining]) }}</span>
+                            class="text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ $this->latestAdmissionAttempt?->status === 'started' ? __('Votre tentative est en cours.') : trans_choice(':count tentative restante|:count tentatives restantes', $this->admissionAttemptsRemaining, ['count' => $this->admissionAttemptsRemaining]) }}</span>
                     @else
                         <span
-                            class="inline-flex min-h-10 items-center justify-center rounded-xl border border-amber-700/20 bg-amber-50 px-4 text-sm font-semibold text-amber-900 dark:border-amber-400/20 dark:bg-amber-950/30 dark:text-amber-200">{{ __('Tentatives autorisées épuisées') }}</span>
+                            class="inline-flex h-10 items-center justify-center rounded-xs border border-amber-500/25 bg-amber-500/10 px-4 text-xs font-semibold text-amber-800 dark:border-amber-400/25 dark:text-amber-300">{{ __('Tentatives autorisées épuisées') }}</span>
                         @if ($this->latestAdmissionAttempt)
                             <button type="button" wire:click="startAdmissionTest"
-                                class="text-sm font-semibold text-emerald-800 underline underline-offset-4 dark:text-emerald-300">{{ __('Consulter le dernier résultat') }}</button>
+                                class="text-xs font-semibold text-emerald-700 underline underline-offset-4 dark:text-emerald-400">{{ __('Consulter le dernier résultat') }}</button>
                         @endif
                     @endif
                 </div>
@@ -1072,12 +1062,16 @@ new #[Layout('layouts::main')] class extends Component {
     @if ($formation->delivery_mode === 'in_person')
         <x-formations.in-person-show :formation="$formation" :available-seats="$this->availableSeats" :can-register="$this->canRegister" :can-access-learning-content="$this->canAccessLearningContent"
             :existing-registration="$this->existingRegistration" :objectives="$this->learningObjectives" :registration-success-message="$registrationSuccessMessage" :is-bookmarked="$isBookmarked" :admission-required="$formation->requires_admission_test" :admission-passed="$this->admissionPassed"
-            :admission-assessment="$this->admissionAssessment" />
+            :admission-assessment="$this->admissionAssessment" :selected-module="$this->selectedModule" :selected-module-summary="$this->selectedModuleSummary"
+            :can-access-selected-module="$this->selectedModule ? $this->canAccessModuleContent($this->selectedModule) : false" />
     @else
         <x-formations.online-show :formation="$formation" :objectives="$this->learningObjectives" :skills="$this->learningSkills" :related-formations="$this->relatedFormations"
             :can-register="$this->canRegister" :can-access-learning-content="$this->canAccessLearningContent" :existing-registration="$this->existingRegistration" :approved-review-count="$approvedReviewCount" :rated-review-count="$ratedReviewCount"
             :average-review-rating="$averageReviewRating" :enrolled-learner-count="$enrolledLearnerCount" :is-bookmarked="$isBookmarked" :admission-required="$formation->requires_admission_test" :admission-passed="$this->admissionPassed"
-            :admission-assessment="$this->admissionAssessment" />
+            :admission-assessment="$this->admissionAssessment" :selected-module="$this->selectedModule" :selected-module-summary="$this->selectedModuleSummary"
+            :selected-module-assessments="$this->selectedModuleAssessments" :selected-project="$this->selectedProject" :selected-project-summary="$this->selectedProjectSummary"
+            :locked-module-ids="$this->lockedModuleIds" :completed-module-ids="$this->completedModuleIds"
+            :can-access-selected-module="$this->selectedModule ? $this->canAccessModuleContent($this->selectedModule) : false" />
     @endif
     <flux:modal wire:model="showModulePurchaseModal" variant="floating" class="w-full max-w-xl" scroll="body">
         @php
@@ -1085,53 +1079,53 @@ new #[Layout('layouts::main')] class extends Component {
             $purchaseModule = $purchaseModuleId ? $formation->modules->firstWhere('id', $purchaseModuleId) : null;
         @endphp
         @if ($purchaseModule)
-            <div class="space-y-6">
-                <div class="flex items-start gap-4">
+            <div class="space-y-5">
+                <div class="flex items-start gap-3.5">
                     <span
-                        class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                        class="flex size-11 shrink-0 items-center justify-center rounded-sm border border-amber-500/25 bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
                         <flux:icon.lock-closed class="size-5" />
                     </span>
                     <div class="min-w-0">
-                        <p class="text-xs font-bold uppercase tracking-[0.16em] text-amber-800 dark:text-amber-300">
+                        <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-700 dark:text-amber-300">
                             {{ __('Accès premium') }}</p>
-                        <flux:heading size="lg" class="mt-1">{{ $purchaseModule->title }}</flux:heading>
-                        <flux:text class="mt-1">{{ $formation->localized('title') }}</flux:text>
+                        <flux:heading size="lg" class="mt-0.5 text-zinc-950 dark:text-white">{{ $purchaseModule->title }}</flux:heading>
+                        <flux:text class="mt-1 text-zinc-600 dark:text-zinc-400">{{ $formation->localized('title') }}</flux:text>
                     </div>
                 </div>
 
                 @if ($modulePurchase?->status === \App\Models\FormationModulePurchase::STATUS_PENDING)
                     <div
-                        class="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30">
+                        class="rounded-sm border border-amber-500/25 bg-amber-50/80 p-4 dark:bg-amber-500/10">
                         <p class="font-semibold text-amber-950 dark:text-amber-100">
                             {{ __('Votre référence est en cours de vérification') }}</p>
-                        <p class="mt-2 text-sm leading-6 text-zinc-700 dark:text-zinc-300">{{ __('Référence :') }}
+                        <p class="mt-1.5 text-sm leading-6 text-zinc-700 dark:text-zinc-300">{{ __('Référence :') }}
                             <span class="font-semibold">{{ $modulePurchase->payment_reference }}</span>.
                             {{ __('Une notification vous sera envoyée après décision.') }}
                         </p>
                     </div>
                 @else
                     <div
-                        class="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/70">
+                        class="rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120e]">
                         <div class="flex items-center justify-between gap-4">
                             <span
                                 class="text-sm font-medium text-zinc-600 dark:text-zinc-300">{{ __('Montant à régler') }}</span>
                             <span
                                 class="text-xl font-bold tabular-nums text-zinc-950 dark:text-white">{{ \Illuminate\Support\Number::currency((float) $purchaseModule->price, $formation->currency, locale: app()->getLocale()) }}</span>
                         </div>
-                        <p class="mt-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                        <p class="mt-1.5 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
                             {{ __('L’accès est activé après contrôle manuel du paiement par l’équipe.') }}</p>
                     </div>
 
                     <div
-                        class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+                        class="rounded-sm border border-amber-500/25 bg-amber-50/75 p-4 text-sm text-amber-950 dark:bg-amber-500/10 dark:text-amber-100">
                         <p class="font-semibold">{{ __('Instructions de paiement') }}</p>
                         <p class="mt-2 whitespace-pre-line leading-6">{{ $formation->localized('payment_instructions') }}</p>
-                        <p class="mt-3 text-xs leading-5">
+                        <p class="mt-3 text-xs leading-5 opacity-90">
                             {{ __('Seule la référence de transaction est demandée ici. N’envoyez jamais vos données de carte, votre code PIN ou un mot de passe.') }}
                         </p>
                     </div>
 
-                    <form wire:submit="requestModulePurchase" class="space-y-5">
+                    <form wire:submit="requestModulePurchase" class="space-y-4">
                         <flux:input wire:model="modulePaymentReference" label="{{ __('Référence de transaction') }}"
                             description="{{ __('Référence du virement ou du paiement mobile, sans données bancaires confidentielles.') }}"
                             autocomplete="off" maxlength="255" required />
@@ -1140,13 +1134,13 @@ new #[Layout('layouts::main')] class extends Component {
                         <flux:error name="modulePaymentReference" />
                         <flux:error name="modulePurchaseTermsAccepted" />
                         <div
-                            class="flex flex-col-reverse gap-3 border-t border-zinc-200 pt-5 sm:flex-row sm:justify-end dark:border-zinc-700">
+                            class="flex flex-col-reverse gap-3 border-t border-emerald-950/[0.08] pt-4 sm:flex-row sm:justify-end dark:border-white/[0.08]">
                             <flux:modal.close>
-                                <flux:button variant="ghost" type="button" class="w-full sm:w-auto">
+                                <flux:button variant="ghost" type="button" class="w-full rounded-xs sm:w-auto">
                                     {{ __('Fermer') }}
                                 </flux:button>
                             </flux:modal.close>
-                            <flux:button variant="primary" type="submit" class="w-full sm:w-auto"
+                            <flux:button variant="primary" type="submit" class="w-full rounded-xs sm:w-auto"
                                 wire:loading.attr="disabled" wire:target="requestModulePurchase">
                                 <span wire:loading.remove
                                     wire:target="requestModulePurchase">{{ __('Envoyer la référence') }}</span>

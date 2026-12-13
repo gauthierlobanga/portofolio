@@ -224,60 +224,43 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
 };
 ?>
 
-<div class="min-h-screen bg-zinc-50 dark:bg-zinc-950">
+<div class="min-h-screen bg-[#f4faf8] text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1]">
     @if ($deliveryMode === 'in_person')
         <x-formations.in-person-index :sessions="$sessions" :next-session="$nextSession" :session-topic="$sessionTopic" :search="$search" />
     @else
         {{-- ========== HEADER ========== --}}
         <x-formations-banner :about="$this->about" />
 
-        <nav class="border-b border-zinc-200 bg-white px-5 py-4 dark:border-zinc-800 dark:bg-zinc-950"
+        <nav class="border-b border-emerald-950/[0.08] bg-white px-4 py-3.5 sm:px-6 lg:px-8 dark:border-white/[0.08] dark:bg-[#0c1815]"
             aria-label="{{ __('Format des formations') }}">
             <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-2">
                 <a href="{{ route('formations.index', ['format' => 'online']) }}" wire:navigate aria-current="page"
-                    class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-600 px-5 font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">
+                    class="inline-flex h-9 items-center gap-2 rounded-xs bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#05120d]">
                     <flux:icon.computer-desktop class="size-4" /> {{ __('En ligne') }}
                 </a>
                 <a href="{{ route('formations.index', ['format' => 'in_person']) }}" wire:navigate
-                    class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-200 px-5 font-semibold text-zinc-700 hover:border-emerald-500 hover:text-emerald-800 dark:border-zinc-700 dark:text-zinc-200 dark:hover:border-emerald-500 dark:hover:text-emerald-300">
-                    <flux:icon.map-pin class="size-4" /> {{ __('En présentiel') }}
+                    class="inline-flex h-9 items-center gap-2 rounded-xs border border-emerald-950/[0.1] bg-[#f8fbf9] px-4 text-xs font-semibold text-[#173d31] hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#d5e7df] dark:hover:text-emerald-300">
+                    <flux:icon.map-pin class="size-4 text-emerald-600 dark:text-emerald-400" /> {{ __('En présentiel') }}
                 </a>
             </div>
         </nav>
 
-        <section class="border-b border-zinc-200 bg-white py-8 dark:border-zinc-800 dark:bg-zinc-950 sm:py-10"
+        <section class="border-b border-emerald-950/[0.08] bg-[#f4faf8] py-7 dark:border-white/[0.08] dark:bg-[#050d0b]"
             aria-label="{{ __('Les avantages des formations') }}">
-            <div class="mx-auto grid max-w-7xl gap-4 px-5 sm:grid-cols-3 sm:px-8 lg:px-12">
-                @foreach ([['title' => 'Cours en ligne', 'detail' => 'Accessibles à tout moment', 'icon' => 'screen'], ['title' => 'Pratique guidée', 'detail' => 'Exercices et mini-projets', 'icon' => 'code'], ['title' => 'Suivi de progression', 'detail' => 'Reprenez où vous en étiez', 'icon' => 'check']] as $feature)
+            <div class="mx-auto grid max-w-7xl gap-3 px-4 sm:grid-cols-3 sm:px-6 lg:px-8">
+                @foreach ([['title' => 'Cours en ligne', 'detail' => 'Accessibles à tout moment', 'icon' => 'computer-desktop'], ['title' => 'Pratique guidée', 'detail' => 'Exercices et mini-projets', 'icon' => 'code-bracket'], ['title' => 'Suivi de progression', 'detail' => 'Reprenez où vous en étiez', 'icon' => 'check-circle']] as $feature)
                     <div
-                        class="flex items-center gap-4 rounded-2xl border border-zinc-200 bg-slate-50 p-5 dark:border-zinc-800 dark:bg-zinc-900">
+                        class="flex items-center gap-3.5 rounded-sm border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815]">
                         <span
-                            class="grid size-14 shrink-0 place-items-center rounded-2xl border border-emerald-800/20 bg-emerald-100 text-emerald-800 dark:border-emerald-300/20 dark:bg-emerald-950/70 dark:text-emerald-300"
+                            class="grid size-10 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                             aria-hidden="true">
-                            @if ($feature['icon'] === 'screen')
-                                <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                    stroke-width="1.8">
-                                    <rect x="3" y="4" width="18" height="13" rx="1" />
-                                    <path stroke-linecap="round" d="M8 21h8m-4-4v4" />
-                                </svg>
-                            @elseif ($feature['icon'] === 'code')
-                                <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                    stroke-width="1.8">
-                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                        d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-13-2 18" />
-                                </svg>
-                            @else
-                                <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                    stroke-width="1.8">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="m5 12 4 4L19 6" />
-                                </svg>
-                            @endif
+                            <flux:icon :name="$feature['icon']" class="size-5" />
                         </span>
                         <span>
                             <span
-                                class="block font-semibold text-zinc-950 dark:text-white">{{ $feature['title'] }}</span>
+                                class="block text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ $feature['title'] }}</span>
                             <span
-                                class="mt-1 block text-sm text-zinc-600 dark:text-zinc-400">{{ $feature['detail'] }}</span>
+                                class="mt-0.5 block text-xs text-[#4f6d63] dark:text-[#9cb2a9]">{{ $feature['detail'] }}</span>
                         </span>
                     </div>
                 @endforeach
@@ -289,27 +272,26 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
         <section id="scroll-to-reference" data-preserve-scroll x-data="{ showFilters: false, sortOpen: false }"
             @keydown.window.slash="if (!$event.target.matches('input, textarea, select, [contenteditable]')) { $event.preventDefault(); $refs.searchInput.focus() }"
             aria-label="{{ __('Recherche et filtres des formations') }}"
-            class="scroll-mt-11 px-5 py-8 xs:px-8 md:p-10 mx-auto max-w-7xl lg:px-12">
+            class="scroll-mt-11 mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
 
-            <div class="mb-7">
+            <div class="mb-6">
                 <p
-                    class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-emerald-800 dark:text-emerald-400">
-                    <span class="h-px w-8 bg-emerald-600 dark:bg-emerald-400" aria-hidden="true"></span>
+                    class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
+                    <flux:icon.squares-2x2 class="size-3.5" aria-hidden="true" />
                     {{ __('Catalogue') }}
                 </p>
-                <h2 class="mt-3 text-3xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">{{ __('Choisissez
-                    votre parcours') }}</h2>
-                <div class="mt-5 flex flex-wrap gap-2.5" aria-label="{{ __('Filtrer par niveau') }}">
+                <h2 class="mt-1.5 text-2xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-3xl">{{ __('Choisissez votre parcours') }}</h2>
+                <div class="mt-4 flex flex-wrap gap-1.5" aria-label="{{ __('Filtrer par niveau') }}">
                     <button type="button" wire:click.preserve-scroll="$set('niveau', null)"
                         aria-pressed="{{ $niveau ? 'false' : 'true' }}"
-                        class="rounded-full border px-4 py-2 text-sm font-semibold transition {{ $niveau ? 'border-zinc-200 bg-white text-zinc-600 hover:border-emerald-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300' : 'border-emerald-700 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-300' }}">
+                        class="rounded-xs border px-3 py-1.5 text-xs font-semibold transition-colors {{ $niveau ? 'border-emerald-950/[0.1] bg-white text-[#4f6d63] hover:border-emerald-600/35 dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-[#9cb2a9]' : 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-[#05120d]' }}">
                         {{ __('Tous') }}
                     </button>
                     @foreach ($levels as $level)
                         <button type="button" wire:key="level-filter-{{ $level }}"
                             wire:click.preserve-scroll="$set('niveau', '{{ $level }}')"
                             aria-pressed="{{ $niveau === $level ? 'true' : 'false' }}"
-                            class="rounded-full border px-4 py-2 text-sm font-semibold transition {{ $niveau === $level ? 'border-emerald-700 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-300' : 'border-zinc-200 bg-white text-zinc-600 hover:border-emerald-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300' }}">
+                            class="rounded-xs border px-3 py-1.5 text-xs font-semibold transition-colors {{ $niveau === $level ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-[#05120d]' : 'border-emerald-950/[0.1] bg-white text-[#4f6d63] hover:border-emerald-600/35 dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-[#9cb2a9]' }}">
                             {{ $level }}
                         </button>
                     @endforeach
