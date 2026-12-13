@@ -323,7 +323,7 @@ new #[Layout('layouts::main')] class extends Component
             @endassets --}}
 
             {{-- Contenu Prose --}}
-            <div class="fi-prose max-w-none overflow-hidden" wire:ignore>
+            <div class="fi-prose max-w-[76ch] overflow-hidden" wire:ignore>
                 {!! $project->renderLocalizedRichContent('content') !!}
             </div>
 
@@ -553,7 +553,7 @@ new #[Layout('layouts::main')] class extends Component
             </main>
 
             <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start" aria-label="{{ __('Informations clés du projet') }}">
-                <section class="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                <section class="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white/90 dark:border-zinc-800 dark:bg-zinc-900/80">
                     <div class="border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
                         <p class="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">{{ __('Repères du projet') }}</p>
                         <h2 class="mt-1 text-base font-semibold text-zinc-950 dark:text-white">{{ __('Informations clés') }}</h2>

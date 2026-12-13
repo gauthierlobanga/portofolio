@@ -191,6 +191,7 @@ Avant déploiement en production:
 - Docs utiles:
   - Inscriptions et paiements de formation: [inscriptions-paiements-formations.md](inscriptions-paiements-formations.md)
   - Catalogue, contenus pédagogiques et accès aux formations: [formations-catalogue-et-contenus.md](formations-catalogue-et-contenus.md)
+  - Pages éditoriales des articles, projets et services: [pages-editoriales.md](pages-editoriales.md)
   - Laravel: <https://laravel.com/docs>
   - Livewire: <https://laravel-livewire.com/docs>
   - Vite + Laravel: <https://laravel.com/docs/vite>

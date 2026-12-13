@@ -441,7 +441,7 @@ new #[Layout('layouts::main')] class extends Component
                 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
                 @endassets
 
-                <div id="article-body" class="fi-prose max-w-none w-full scroll-mt-28 overflow-hidden" wire:ignore>
+                <div id="article-body" class="fi-prose w-full max-w-[72ch] scroll-mt-28 overflow-hidden" wire:ignore>
                     {!! $post->renderLocalizedRichContent('content') !!}
                 </div>
 
@@ -493,7 +493,7 @@ new #[Layout('layouts::main')] class extends Component
             {{-- Sidebar --}}
             <aside class="lg:col-span-4">
                 <div class="sticky top-28 flex flex-col gap-6 sm:gap-8">
-                    <section class="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900" aria-labelledby="post-key-details">
+                    <section class="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white/90 dark:border-zinc-800 dark:bg-zinc-900/80" aria-labelledby="post-key-details">
                         <div class="border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
                             <p class="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">{{ __('Repères de lecture') }}</p>
                             <h2 id="post-key-details" class="mt-1 text-base font-semibold text-zinc-950 dark:text-white">{{ __('Informations clés') }}</h2>
@@ -524,26 +524,21 @@ new #[Layout('layouts::main')] class extends Component
 
                     {{-- Carte Auteur --}}
                     @if ($post->user)
-                        <div class="group relative overflow-hidden rounded-3xl border border-zinc-200 bg-white p-1 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                        <div class="group relative overflow-hidden rounded-2xl border border-zinc-200/80 bg-white/90 dark:border-zinc-800 dark:bg-zinc-900/80">
                             <div
                                 class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-emerald-100/40 via-transparent to-transparent opacity-50 transition-opacity duration-300 group-hover:opacity-100 dark:from-emerald-900/20">
                             </div>
-                            <div class="relative bg-white/50 px-6 pb-8 pt-8 dark:bg-zinc-900/50">
-                                <div class="relative mx-auto mb-5 flex h-20 w-20 items-center justify-center">
-                                    <div
-                                        class="absolute inset-0 rounded-full transition-all duration-500 group-hover:bg-emerald-400/40 dark:bg-emerald-500/10">
-                                    </div>
-                                    <x-user-avatar :user="$post->user" size="size-20" class="relative ring-1 ring-white dark:ring-zinc-800" />
+                            <div class="relative flex items-center gap-4 p-5 dark:bg-zinc-900/50">
+                                <div class="relative flex size-14 shrink-0 items-center justify-center">
+                                    <div class="absolute inset-0 rounded-full bg-emerald-400/10 transition-colors group-hover:bg-emerald-400/20 dark:bg-emerald-500/10"></div>
+                                    <x-user-avatar :user="$post->user" size="size-14" class="relative ring-1 ring-white dark:ring-zinc-800" />
                                 </div>
-                                <div class="text-center">
+                                <div class="min-w-0">
                                     <h3 class="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">
                                         {{ $post->user->name }}
                                     </h3>
                                     <p class="mt-1 text-sm font-medium text-emerald-700 dark:text-emerald-300">
                                         {{ __('Auteur') }}
-                                    </p>
-                                    <p class="mt-4 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                                        Cet article est publié par {{ $post->user->name }}.
                                     </p>
                                 </div>
                             </div>
@@ -552,7 +547,7 @@ new #[Layout('layouts::main')] class extends Component
 
                     {{-- Documents PDF --}}
                     @if ($this->hasPdf)
-                        <div class="rounded-2xl border border-zinc-200/50 bg-zinc-50/50 p-5 backdrop-blur-lg shadow-sm dark:border-zinc-800/50 dark:bg-zinc-900/30">
+                        <div class="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
                             <h3 class="mb-4 flex items-center gap-2.5 text-sm font-semibold text-zinc-900 dark:text-white">
                                 <svg class="h-4 w-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                                 {{ __('Documents joints') }}
@@ -571,8 +566,8 @@ new #[Layout('layouts::main')] class extends Component
 
                     {{-- Thématiques --}}
                     @if ($post->tags && $post->tags->count() > 0)
-                        <div class="rounded-2xl border border-zinc-200/50 bg-zinc-50/50 p-8 backdrop-blur-lg shadow-sm dark:border-zinc-800/50 dark:bg-zinc-900/30">
-                            <h3 class="mb-5 flex items-center gap-3 text-sm font-bold uppercase tracking-widest text-zinc-900 dark:text-white">
+                        <div class="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
+                            <h3 class="mb-4 flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.12em] text-zinc-900 dark:text-white">
                                 <span class="h-2 w-2 bg-emerald-500"></span> {{ __('Thématiques') }}
                             </h3>
                             <div class="flex flex-wrap gap-2.5">
@@ -594,7 +589,7 @@ new #[Layout('layouts::main')] class extends Component
                         $shareUrl = url()->current();
                         $shareTitle = urlencode($post->localized('title'));
                     @endphp
-                    <div class="rounded-2xl border border-zinc-200 bg-zinc-50/50 p-6 shadow-sm dark:border-zinc-800/50 dark:bg-zinc-900/30"
+                    <div class="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 dark:border-zinc-800 dark:bg-zinc-900/60"
                         x-data="socialShare()" data-share-url="{{ $shareUrl }}"
                         data-share-title="{{ $shareTitle }}">
                         <h3 class="mb-4 text-center text-sm font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">{{ __('Partager cet article') }}</h3>

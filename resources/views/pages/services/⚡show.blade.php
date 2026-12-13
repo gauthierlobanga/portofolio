@@ -154,8 +154,8 @@ new #[Layout('layouts::main')] class extends Component
     {{-- Contenu & Galerie --}}
     <section id="service-details" class="relative scroll-mt-24 py-16 lg:py-24">
         <div class="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-12 lg:px-8">
-            <main class="mx-auto w-full max-w-3xl min-w-0 space-y-10">
-            <div class="fi-prose max-w-none">
+            <main class="w-full min-w-0 space-y-10">
+            <div class="fi-prose max-w-[76ch]">
                 {!! $service->renderLocalizedRichContent('content') !!}
             </div>
 
@@ -267,7 +267,7 @@ new #[Layout('layouts::main')] class extends Component
             </main>
 
             <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start" aria-label="{{ __('Informations clés du service') }}">
-                <section class="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                <section class="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white/90 dark:border-zinc-800 dark:bg-zinc-900/80">
                     <div class="border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
                         <p class="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">{{ __('À propos de l’offre') }}</p>
                         <h2 class="mt-1 text-base font-semibold text-zinc-950 dark:text-white">{{ __('Informations clés') }}</h2>
