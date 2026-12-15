@@ -74,96 +74,167 @@
 @endphp
 
 <x-layouts::announcement-registration :title="$isAlreadyRegistered ? 'Inscription déjà enregistrée' : 'Inscription reçue'">
-    <main class="relative isolate overflow-hidden bg-[#f7faf9] text-[#0b1713] dark:bg-[#050c09] dark:text-[#edf5f0]">
-        <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[40rem] opacity-75 dark:opacity-45" aria-hidden="true" style="background-image: radial-gradient(ellipse at 50% 0%, rgba(16,185,129,.11), transparent 60%), linear-gradient(rgba(16,120,83,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(16,120,83,.04) 1px, transparent 1px); background-size: auto, 48px 48px, 48px 48px;"></div>
+    <main class="relative isolate overflow-hidden bg-[#f5f8f6] text-[#14231c] dark:bg-[#07100c] dark:text-zinc-100">
+        <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[34rem] bg-[radial-gradient(ellipse_70%_65%_at_50%_0%,rgba(16,185,129,0.10),transparent_72%)] dark:bg-[radial-gradient(ellipse_70%_65%_at_50%_0%,rgba(16,185,129,0.10),transparent_72%)]"></div>
 
-        <section class="mx-auto max-w-6xl px-4 py-12 text-center sm:px-6 sm:py-16 lg:py-20">
-            <span class="mx-auto flex size-16 items-center justify-center rounded-sm border border-emerald-600/20 bg-emerald-50 text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-950/60 dark:text-emerald-300" aria-hidden="true">
-                <svg class="size-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12 4 4L19 6" /></svg>
-            </span>
-            <p class="mt-6 font-mono text-xs font-bold uppercase tracking-[0.22em] text-emerald-700 dark:text-emerald-400">{{ $eyebrow }}</p>
-            <h1 class="mx-auto mt-3 max-w-5xl text-3xl font-bold leading-tight tracking-tight sm:text-5xl">{{ $confirmationTitle }}</h1>
-            <p class="mx-auto mt-4 max-w-3xl text-base leading-7 text-[#586d62] dark:text-[#9aafa4] sm:text-lg">{{ $confirmationCopy }}</p>
-            @if ($ticket && ! $isConfirmed)
-                <p class="mx-auto mt-4 max-w-3xl rounded-sm border border-amber-500/20 bg-amber-50 p-4 text-left text-sm leading-6 text-amber-950 dark:border-amber-400/15 dark:bg-amber-950/30 dark:text-amber-100">{{ __('Votre place sera confirmée après validation du paiement. L’équipe GauDev vous enverra les informations d’accès dès que la vérification sera terminée.') }}</p>
-            @endif
-        </section>
-
-        @if ($ticket && $accessExpired)
-            <section class="mx-auto max-w-4xl px-4 pb-8 sm:px-6">
-                <flux:callout class="w-full" variant="warning" icon="clock" :heading="__('L’accès à l’événement a expiré')">
-                    <flux:callout.text>{{ __('La date ou l’échéance de la session est passée. Les liens d’accès sécurisés ne sont plus actifs. Contactez l’équipe GauDev si vous avez besoin d’aide.') }}</flux:callout.text>
-                </flux:callout>
-            </section>
-        @endif
-
-        @if ($ticket)
-            <section class="mx-auto max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
-                <article id="billet" class="relative scroll-mt-24 overflow-hidden rounded-sm border border-emerald-950/[0.06] bg-white dark:border-white/[0.06] dark:bg-[#091511]">
-                    <div class="grid lg:grid-cols-[minmax(0,1fr)_16rem]">
-                        <div class="p-6 sm:p-9 lg:p-10">
-                            <p class="font-mono text-xs font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400">{{ $isConfirmed ? 'Billet d’accès · '.($announcement['format'] ?? 'Événement GauDev') : 'Inscription · Paiement en attente' }}</p>
-                            <h2 class="mt-3 max-w-3xl text-2xl font-bold leading-tight sm:text-3xl">{{ $announcement['title'] ?? 'Événement GauDev' }}</h2>
-                            <dl class="mt-7 grid gap-x-8 gap-y-5 sm:grid-cols-2">
-                                <div><dt class="text-xs font-mono uppercase tracking-wider text-[#64796e] dark:text-[#8ca296]">{{ __('Date') }}</dt><dd class="mt-1 font-semibold">{{ $startsAt?->translatedFormat('l j F Y') ?? 'Date à confirmer' }}</dd></div>
-                                <div><dt class="text-xs font-mono uppercase tracking-wider text-[#64796e] dark:text-[#8ca296]">{{ __('Heure') }}</dt><dd class="mt-1 font-semibold">{{ $startsAt?->format('H\hi') ?? 'Heure à confirmer' }}{{ $startsAt ? ', '.config('app.timezone') : '' }}</dd></div>
-                                <div><dt class="text-xs font-mono uppercase tracking-wider text-[#64796e] dark:text-[#8ca296]">{{ __('Format') }}</dt><dd class="mt-1 font-semibold">{{ $announcement['format'] ?? 'Précisé par e-mail' }}</dd></div>
-                                @if (filled($announcement['location'] ?? null))
-                                    <div><dt class="text-xs font-mono uppercase tracking-wider text-[#64796e] dark:text-[#8ca296]">{{ __('Lieu') }}</dt><dd class="mt-1 font-semibold">{{ $announcement['location'] }}</dd></div>
-                                @endif
-                                <div><dt class="text-xs font-mono uppercase tracking-wider text-[#64796e] dark:text-[#8ca296]">{{ __('Participant') }}</dt><dd class="mt-1 font-semibold">{{ $participantName ?? 'Participant GauDev' }}</dd></div>
-                                <div><dt class="text-xs font-mono uppercase tracking-wider text-[#64796e] dark:text-[#8ca296]">{{ __('E-mail') }}</dt><dd class="mt-1 break-all font-semibold">{{ $ticket['email'] }}</dd></div>
-                            </dl>
-                        </div>
-                        <div class="flex flex-col items-center justify-center border-t border-dashed border-emerald-950/[0.08] bg-[#f2f7f4] p-6 text-center dark:border-white/[0.08] dark:bg-[#07110d] lg:border-l lg:border-t-0">
-                            @if ($qrCodeUri)
-                                <img src="{{ $qrCodeUri }}" alt="{{ __('Code QR vers l’événement GauDev') }}" width="144" height="144" class="size-36 rounded-sm border border-emerald-950/[0.08] bg-white p-2 dark:border-white/[0.08]">
-                                <span class="mt-3 text-xs text-[#64796e] dark:text-[#8ca296]">{{ __('Scanner pour ouvrir l’événement') }}</span>
-                            @else
-                                <span class="grid size-36 place-items-center rounded-sm border border-emerald-950/[0.08] bg-white text-amber-700 dark:border-white/[0.08] dark:bg-[#091511] dark:text-amber-300"><flux:icon.clock class="size-8" /></span>
-                                <span class="mt-3 text-xs text-[#64796e] dark:text-[#8ca296]">{{ __('Accès disponible jusqu’à la fin de l’événement') }}</span>
+        <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
+            <section class="relative overflow-hidden rounded-sm border border-[#dce7e0] bg-white p-6 shadow-sm shadow-emerald-950/[0.04] dark:border-white/[0.08] dark:bg-[#0c1913] sm:p-9 lg:p-10" aria-labelledby="registration-confirmation-title">
+                <div aria-hidden="true" class="pointer-events-none absolute -right-16 -top-24 size-64 rounded-full border border-emerald-600/[0.08] dark:border-emerald-300/[0.08]"></div>
+                <div class="relative flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-7">
+                    <span class="grid size-14 shrink-0 place-items-center rounded-sm {{ $isConfirmed ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200' }}" aria-hidden="true">
+                        @if ($isConfirmed)
+                            <flux:icon.check class="size-7" />
+                        @else
+                            <flux:icon.clock class="size-7" />
+                        @endif
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="inline-flex items-center gap-1.5 rounded-full {{ $isConfirmed ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-200' : 'bg-amber-50 text-amber-900 dark:bg-amber-400/10 dark:text-amber-200' }} px-3 py-1.5 text-xs font-semibold">
+                                <flux:icon :name="$isConfirmed ? 'check-circle' : 'clock'" class="size-3.5" aria-hidden="true" />
+                                {{ __($eyebrow) }}
+                            </span>
+                            @if ($ticket)
+                                <span class="inline-flex items-center gap-1.5 rounded-full bg-[#f1f5f2] px-3 py-1.5 text-xs font-medium text-[#586c61] dark:bg-white/[0.06] dark:text-zinc-300">
+                                    <flux:icon.ticket class="size-3.5" aria-hidden="true" />
+                                    {{ __('Billet') }} GAU-{{ $ticket['id'] }}
+                                </span>
                             @endif
-                            <span class="mt-5 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-[#64796e] dark:text-[#8ca296]">{{ __('N° billet') }}</span>
-                            <strong class="mt-2 font-mono text-lg tracking-[0.12em] text-emerald-800 dark:text-emerald-300">GAU-{{ $ticket['id'] }}</strong>
-                            <p class="mt-3 max-w-48 text-xs leading-5 text-[#64796e] dark:text-[#8ca296]">{{ __('Conservez ce numéro avec l’e-mail de confirmation.') }}</p>
                         </div>
-                    </div>
-                </article>
+        <h1 id="registration-confirmation-title" class="mt-4 max-w-4xl text-balance text-3xl font-bold leading-tight tracking-[-0.035em] text-[#14231c] dark:text-white sm:text-4xl lg:text-[2.65rem] lg:leading-[1.12]">
+                            {{ $confirmationTitle }}
+                        </h1>
+                        <p class="mt-4 max-w-3xl text-base leading-7 text-[#566b60] dark:text-zinc-300 sm:text-lg sm:leading-8">{{ $confirmationCopy }}</p>
 
-                <div x-data="{ copied: false, async copyEventLink() { await navigator.clipboard.writeText(@js($eventUrl)); this.copied = true; setTimeout(() => this.copied = false, 1800) } }" class="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+                        @if ($ticket && ! $isConfirmed)
+                            <flux:callout class="mt-5 max-w-3xl" variant="warning" icon="banknotes" :heading="__('Paiement en cours de vérification')">
+                                <flux:callout.text>{{ __('Votre place sera confirmée après validation du paiement. L’équipe GauDev vous enverra les informations d’accès dès que la vérification sera terminée.') }}</flux:callout.text>
+                            </flux:callout>
+                        @endif
+                    </div>
+                </div>
+            </section>
+
+            @if ($ticket && $accessExpired)
+                <section class="mt-6">
+                    <flux:callout class="w-full" variant="warning" icon="clock" :heading="__('L’accès à l’événement a expiré')">
+                        <flux:callout.text>{{ __('La date ou l’échéance de la session est passée. Les liens d’accès sécurisés ne sont plus actifs. Contactez l’équipe GauDev si vous avez besoin d’aide.') }}</flux:callout.text>
+                    </flux:callout>
+                </section>
+            @endif
+
+            @if ($ticket)
+                <section class="mt-6 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]" aria-label="{{ __('Détails du billet') }}">
+                    <article id="billet" class="overflow-hidden rounded-sm border border-[#dce7e0] bg-white shadow-sm shadow-emerald-950/[0.04] dark:border-white/[0.08] dark:bg-[#0c1913]">
+                        <div class="border-b border-[#e7eee9] px-5 py-5 dark:border-white/[0.08] sm:px-7">
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <div>
+                                    <p class="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">{{ $isConfirmed ? __('Billet d’accès') : __('Récapitulatif d’inscription') }}</p>
+                                    <h2 class="mt-1 text-xl font-bold leading-snug text-[#14231c] dark:text-white sm:text-2xl">{{ $announcement['title'] ?? 'Événement GauDev' }}</h2>
+                                </div>
+                                <span class="inline-flex items-center gap-1.5 rounded-full {{ $isConfirmed ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-200' : 'bg-amber-50 text-amber-900 dark:bg-amber-400/10 dark:text-amber-200' }} px-3 py-1.5 text-xs font-semibold">
+                                    <flux:icon :name="$isConfirmed ? 'check-circle' : 'clock'" class="size-3.5" aria-hidden="true" />
+                                    {{ $isConfirmed ? __('Confirmé') : __('En attente') }}
+                                </span>
+                            </div>
+                        </div>
+                        <dl class="grid gap-x-6 gap-y-5 p-5 sm:grid-cols-2 sm:p-7">
+                            <div>
+                                <dt class="text-xs font-medium uppercase tracking-[0.1em] text-[#718178] dark:text-zinc-500">{{ __('Date') }}</dt>
+                                <dd class="mt-1.5 font-semibold text-[#263b30] dark:text-zinc-200">{{ $startsAt?->translatedFormat('l j F Y') ?? __('Date à confirmer') }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-medium uppercase tracking-[0.1em] text-[#718178] dark:text-zinc-500">{{ __('Heure') }}</dt>
+                                <dd class="mt-1.5 font-semibold text-[#263b30] dark:text-zinc-200">{{ $startsAt?->format('H\hi') ?? __('À confirmer') }}{{ $startsAt ? ', '.config('app.timezone') : '' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-medium uppercase tracking-[0.1em] text-[#718178] dark:text-zinc-500">{{ __('Format') }}</dt>
+                                <dd class="mt-1.5 font-semibold text-[#263b30] dark:text-zinc-200">{{ $announcement['format'] ?? __('Précisé par e-mail') }}</dd>
+                            </div>
+                            @if (filled($announcement['location'] ?? null))
+                                <div>
+                                    <dt class="text-xs font-medium uppercase tracking-[0.1em] text-[#718178] dark:text-zinc-500">{{ __('Lieu') }}</dt>
+                                    <dd class="mt-1.5 break-words font-semibold text-[#263b30] dark:text-zinc-200">{{ $announcement['location'] }}</dd>
+                                </div>
+                            @endif
+                            <div>
+                                <dt class="text-xs font-medium uppercase tracking-[0.1em] text-[#718178] dark:text-zinc-500">{{ __('Participant') }}</dt>
+                                <dd class="mt-1.5 font-semibold text-[#263b30] dark:text-zinc-200">{{ $participantName ?? __('Participant GauDev') }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-medium uppercase tracking-[0.1em] text-[#718178] dark:text-zinc-500">{{ __('E-mail') }}</dt>
+                                <dd class="mt-1.5 break-all font-semibold text-[#263b30] dark:text-zinc-200">{{ $ticket['email'] }}</dd>
+                            </div>
+                        </dl>
+                    </article>
+
+                    <aside class="flex flex-col items-center justify-center rounded-sm border border-[#dce7e0] bg-white p-5 text-center shadow-sm shadow-emerald-950/[0.04] dark:border-white/[0.08] dark:bg-[#0c1913] sm:p-6">
+                        @if ($qrCodeUri)
+                            <img src="{{ $qrCodeUri }}" alt="{{ __('Code QR vers l’événement GauDev') }}" width="144" height="144" class="size-36 rounded-xs border border-[#e4ebe6] bg-white p-2 dark:border-white/[0.1]">
+                            <span class="mt-3 text-xs text-[#64796e] dark:text-zinc-400">{{ __('Scanner pour ouvrir l’événement') }}</span>
+                        @else
+                            <span class="grid size-36 place-items-center rounded-xs bg-[#f3f7f4] text-amber-700 dark:bg-white/[0.05] dark:text-amber-300"><flux:icon.clock class="size-8" aria-hidden="true" /></span>
+                            <span class="mt-3 max-w-48 text-xs leading-5 text-[#64796e] dark:text-zinc-400">{{ __('Accès disponible après confirmation ou jusqu’à la fin de l’événement.') }}</span>
+                        @endif
+                        <span class="mt-5 text-xs font-semibold uppercase tracking-[0.12em] text-[#718178] dark:text-zinc-500">{{ __('Référence du billet') }}</span>
+                        <strong class="mt-1.5 font-mono text-lg font-bold tracking-[0.1em] text-emerald-800 dark:text-emerald-300">GAU-{{ $ticket['id'] }}</strong>
+                        <p class="mt-2 max-w-48 text-xs leading-5 text-[#64796e] dark:text-zinc-400">{{ __('Conservez cette référence avec l’e-mail de confirmation.') }}</p>
+                    </aside>
+                </section>
+
+                <div x-data="{ copied: false, async copyEventLink() { try { await navigator.clipboard.writeText(@js($eventUrl)); this.copied = true; setTimeout(() => this.copied = false, 1800); } catch {} } }" class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                     @if ($calendarUrl)
-                        <a href="{{ $calendarUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-12 items-center justify-center rounded-sm bg-emerald-700 px-6 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#03130d] dark:hover:bg-emerald-400">{{ __('Ajouter à mon agenda') }} <span class="ml-2" aria-hidden="true">↗</span></a>
+                        <a href="{{ $calendarUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xs bg-emerald-700 px-5 font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#062014] dark:hover:bg-emerald-400">
+                            <flux:icon.calendar-days class="size-4" aria-hidden="true" />
+                            {{ __('Ajouter à mon agenda') }}
+                            <flux:icon.arrow-up-right class="size-4" aria-hidden="true" />
+                        </a>
                     @endif
                     @if ($eventUrl && ! $accessExpired)
-                        <button type="button" x-on:click="copyEventLink()" class="inline-flex min-h-12 items-center justify-center rounded-sm border border-emerald-950/[0.08] bg-white px-6 font-semibold text-[#14251d] transition hover:border-emerald-600/40 dark:border-white/[0.08] dark:bg-[#091511] dark:text-white dark:hover:border-emerald-400/40"><span x-text="copied ? 'Lien copié' : 'Copier le lien de l’événement'">{{ __('Copier le lien de l’événement') }}</span></button>
+                        <button type="button" x-on:click="copyEventLink()" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xs border border-[#d8e4dc] bg-white px-5 font-semibold text-[#263b30] transition hover:border-emerald-600/40 hover:bg-[#f8fbf9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-white/10 dark:bg-[#0c1913] dark:text-zinc-200 dark:hover:border-emerald-400/40 dark:hover:bg-white/[0.04]">
+                            <flux:icon.clipboard-document class="size-4" aria-hidden="true" />
+                            <span x-text="copied ? @js(__('Lien copié')) : @js(__('Copier le lien de l’événement'))">{{ __('Copier le lien de l’événement') }}</span>
+                        </button>
                     @endif
+                    <a href="{{ route('contact') }}" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xs px-5 font-semibold text-emerald-800 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-emerald-300 dark:hover:bg-emerald-400/10">
+                        <flux:icon.chat-bubble-left-right class="size-4" aria-hidden="true" />
+                        {{ __('Besoin d’aide ?') }}
+                    </a>
                 </div>
-                <p class="mt-5 text-center text-[#64796e] dark:text-[#8ca296]">{{ __('Un empêchement ?') }} <a href="{{ route('contact') }}" class="font-medium text-emerald-700 underline underline-offset-4 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-300">{{ __('Contactez-nous pour modifier ou annuler votre inscription') }}</a>.</p>
-            </section>
-        @endif
+            @endif
 
-        <section class="border-t border-[#dce8e1] bg-[#edf5f0]/70 px-4 py-12 dark:border-[#13251d] dark:bg-[#07100b] sm:px-6 sm:py-16">
-            <div class="mx-auto max-w-6xl">
-                <p class="font-mono text-xs font-bold uppercase tracking-[0.22em] text-emerald-700 dark:text-emerald-400">{{ __('Et maintenant ?') }}</p>
-                <h2 class="mt-3 text-3xl font-bold sm:text-4xl">{{ __('Trois choses à faire avant le jour J') }}</h2>
-                <div class="mt-8 grid gap-4 md:grid-cols-3">
-                @foreach ([['01', 'Vérifiez votre e-mail', 'Le message de confirmation arrive dans quelques minutes. Pensez à vérifier les courriers indésirables.'], ['02', 'Ajoutez la date à votre agenda', $isConfirmed ? 'Un rappel vous aidera à ne pas manquer le début de la session.' : 'Le lien agenda sera disponible après confirmation de votre paiement.'], ['03', 'Rejoignez-nous à l’heure', 'Les informations de connexion ou de lieu seront envoyées avant l’événement.']] as [$number, $title, $copy])
-                        <article class="rounded-2xl border border-[#dce8e1] bg-white p-5 dark:border-[#13251d] dark:bg-[#0b1711] sm:p-6">
-                            <p class="font-mono text-sm font-semibold tracking-[0.16em] text-emerald-700 dark:text-emerald-400">{{ $number }}</p>
-                            <h3 class="mt-4 text-xl font-bold">{{ $title }}</h3>
-                            <p class="mt-2 leading-6 text-[#64796e] dark:text-[#8ca296]">{{ $copy }}</p>
+            <section class="mt-10 border-t border-[#dce7e0] pt-8 dark:border-white/[0.08] sm:mt-14 sm:pt-10">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">{{ __('Prochaines étapes') }}</p>
+                        <h2 class="mt-1.5 text-2xl font-bold tracking-tight text-[#14231c] dark:text-white">{{ __('Tout est prêt pour la suite.') }}</h2>
+                    </div>
+                    <a href="{{ route('home') }}" class="inline-flex min-h-10 items-center gap-2 rounded-xs px-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-400/10">
+                        {{ __('Retour à GauDev') }} <flux:icon.arrow-right class="size-4" aria-hidden="true" />
+                    </a>
+                </div>
+
+                <div class="mt-5 grid gap-3 md:grid-cols-3">
+                    @foreach ([['envelope', 'Vérifiez votre e-mail', 'Le message de confirmation arrive dans quelques minutes. Pensez à vérifier les courriers indésirables.'], ['calendar-days', 'Gardez la date', $isConfirmed ? 'Ajoutez la session à votre agenda pour recevoir un rappel.' : 'Le lien agenda sera disponible après confirmation de votre paiement.'], ['bolt', 'Rejoignez la session', 'Les informations de connexion ou de lieu vous seront transmises avant l’événement.']] as [$icon, $title, $copy])
+                        <article class="rounded-sm border border-[#dce7e0] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1913] sm:p-6">
+                            <span class="grid size-10 place-items-center rounded-xs bg-emerald-50 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-200"><flux:icon :name="$icon" class="size-5" aria-hidden="true" /></span>
+                            <h3 class="mt-4 font-bold text-[#192c21] dark:text-white">{{ __($title) }}</h3>
+                            <p class="mt-2 text-sm leading-6 text-[#64796e] dark:text-zinc-400">{{ __($copy) }}</p>
                         </article>
                     @endforeach
                 </div>
-                <a href="{{ route('home') }}" class="mt-8 inline-flex min-h-11 items-center font-semibold text-emerald-700 hover:underline dark:text-emerald-400">{{ __('Retour à GauDev') }} <span class="ml-2" aria-hidden="true">→</span></a>
-            </div>
-        </section>
+            </section>
 
-        @if (! $ticket)
-            <div class="mx-auto max-w-3xl px-4 pb-16 text-center sm:px-6">
-                <p class="text-[#64796e] dark:text-[#8ca296]">{{ __('Les détails de votre inscription ne sont plus disponibles dans cette session. Consultez l’e-mail reçu ou contactez-nous si vous avez besoin d’aide.') }}</p>
-                <a href="{{ route('contact') }}" class="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl border border-[#cbdcd2] px-5 font-semibold hover:border-emerald-600 dark:border-[#183027]">{{ __('Contacter GauDev') }}</a>
-            </div>
-        @endif
+            @if (! $ticket)
+                <div class="mx-auto mt-8 max-w-3xl rounded-sm border border-[#dce7e0] bg-white p-6 text-center dark:border-white/[0.08] dark:bg-[#0c1913] sm:p-8">
+                    <span class="mx-auto grid size-11 place-items-center rounded-xs bg-[#f1f5f2] text-[#586c61] dark:bg-white/[0.06] dark:text-zinc-300"><flux:icon.information-circle class="size-5" aria-hidden="true" /></span>
+                    <p class="mt-4 text-sm leading-6 text-[#64796e] dark:text-zinc-400">{{ __('Les détails de votre inscription ne sont plus disponibles dans cette session. Consultez l’e-mail reçu ou contactez-nous si vous avez besoin d’aide.') }}</p>
+                    <a href="{{ route('contact') }}" class="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xs border border-[#d8e4dc] px-5 font-semibold text-[#263b30] hover:border-emerald-600/40 dark:border-white/10 dark:text-zinc-200 dark:hover:border-emerald-400/40">
+                        <flux:icon.chat-bubble-left-right class="size-4" aria-hidden="true" />
+                        {{ __('Contacter GauDev') }}
+                    </a>
+                </div>
+            @endif
+        </div>
     </main>
 </x-layouts::announcement-registration>

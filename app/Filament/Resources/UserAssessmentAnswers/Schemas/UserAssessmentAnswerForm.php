@@ -19,6 +19,10 @@ class UserAssessmentAnswerForm
                     ->required(),
                 Textarea::make('answer_text')
                     ->columnSpanFull(),
+                Textarea::make('justification_text')
+                    ->label('Justification de la réponse')
+                    ->rows(3)
+                    ->columnSpanFull(),
                 TextInput::make('file_path'),
                 Toggle::make('is_correct'),
                 TextInput::make('points_awarded')

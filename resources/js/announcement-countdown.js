@@ -4,6 +4,7 @@ document.addEventListener("alpine:init", () => {
 
     Alpine.data("announcementBanner", (dismissKey, startsAt = null, endsAt = null) => ({
         visible: true,
+        expanded: true,
         state: "upcoming",
         label: "Débute dans",
         remaining: "",
@@ -12,11 +13,20 @@ document.addEventListener("alpine:init", () => {
         init() {
             try {
                 this.visible = window.localStorage.getItem(dismissKey) !== "dismissed";
+                this.expanded = window.localStorage.getItem(`${dismissKey}-expanded`) !== "false";
             } catch {
                 this.visible = true;
+                this.expanded = true;
             }
 
-            if (!this.visible || !startsAt) {
+            if (!this.visible) {
+                return;
+            }
+
+            if (!startsAt) {
+                this.state = "unavailable";
+                this.label = "Date à confirmer";
+
                 return;
             }
 
@@ -37,12 +47,26 @@ document.addEventListener("alpine:init", () => {
             }
         },
 
+        toggleExpanded() {
+            this.expanded = !this.expanded;
+
+            try {
+                window.localStorage.setItem(`${dismissKey}-expanded`, String(this.expanded));
+            } catch {}
+        },
+
         update() {
             const startTimestamp = Date.parse(startsAt);
             const endTimestamp = endsAt ? Date.parse(endsAt) : null;
 
             if (!Number.isFinite(startTimestamp)) {
                 this.state = "unavailable";
+                this.label = "Date à confirmer";
+
+                if (this.interval !== null) {
+                    window.clearInterval(this.interval);
+                    this.interval = null;
+                }
 
                 return;
             }

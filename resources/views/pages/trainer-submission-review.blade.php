@@ -33,14 +33,14 @@ new #[Title('Correction de projet')] #[Layout('layouts::app.sidebar')] class ext
         $this->feedback = (string) ($record->feedback ?? '');
     }
 
-    public function publishGrade(ReviewProjectSubmission $reviewProjectSubmission): void
+    public function publishGrade(): void
     {
-        $this->saveReview(UserProjectSubmission::STATUS_GRADED, $reviewProjectSubmission);
+        $this->saveReview(UserProjectSubmission::STATUS_GRADED);
     }
 
-    public function requestCorrection(ReviewProjectSubmission $reviewProjectSubmission): void
+    public function requestCorrection(): void
     {
-        $this->saveReview(UserProjectSubmission::STATUS_REJECTED, $reviewProjectSubmission);
+        $this->saveReview(UserProjectSubmission::STATUS_REJECTED);
     }
 
     public function saveDraft(): void
@@ -112,7 +112,7 @@ new #[Title('Correction de projet')] #[Layout('layouts::app.sidebar')] class ext
         ];
     }
 
-    private function saveReview(string $status, ReviewProjectSubmission $reviewProjectSubmission): void
+    private function saveReview(string $status): void
     {
         $submission = $this->submission();
         abort_unless($submission->status === UserProjectSubmission::STATUS_SUBMITTED, 409);
@@ -130,7 +130,13 @@ new #[Title('Correction de projet')] #[Layout('layouts::app.sidebar')] class ext
         $reviewer = auth()->user();
         abort_unless($reviewer instanceof User, 403);
 
-        $reviewProjectSubmission($submission, $reviewer, $status, $status === UserProjectSubmission::STATUS_GRADED ? (string) $validated['grade'] : null, (string) $validated['feedback']);
+        app(ReviewProjectSubmission::class)(
+            $submission,
+            $reviewer,
+            $status,
+            $status === UserProjectSubmission::STATUS_GRADED ? (string) $validated['grade'] : null,
+            (string) $validated['feedback'],
+        );
 
         $this->dispatch('project-submission-review-updated', submissionId: $this->submissionId);
 
@@ -158,13 +164,18 @@ new #[Title('Correction de projet')] #[Layout('layouts::app.sidebar')] class ext
         class="min-h-dvh bg-[#f4faf8] px-4 py-7 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-10">
     @endunless
     <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+        @if (session('status'))
+            <flux:callout variant="success" color="emerald" icon="check-circle" :heading="session('status')" role="status" />
+        @endif
+
         @unless ($embedded ?? true)
-            <flux:button :href="route('notifications')" variant="ghost" icon="arrow-left" wire:navigate>
-                {{ __('Retour aux notifications') }}
+            <flux:button :href="route('trainer.submissions.index')" variant="ghost" icon="arrow-left" wire:navigate>
+                {{ __('Retour aux remises') }}
             </flux:button>
 
             <header class="rounded-3xl border border-[#cfe3dc] bg-white p-6 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8">
                 <div class="flex flex-wrap items-center gap-2">
+                    <flux:badge color="green" icon="code-bracket">{{ __('Exercice pratique · TP') }}</flux:badge>
                     <flux:badge color="amber" icon="clock">
                         {{ $canReview ? 'À corriger' : ($submission->status === \App\Models\UserProjectSubmission::STATUS_GRADED ? 'Note publiée' : ($submission->status === \App\Models\UserProjectSubmission::STATUS_REJECTED ? 'Correction demandée' : 'En attente de remise')) }}
                     </flux:badge><span
@@ -179,6 +190,7 @@ new #[Title('Correction de projet')] #[Layout('layouts::app.sidebar')] class ext
             </header>
         @else
             <div class="flex flex-wrap items-center gap-2.5">
+                <flux:badge color="green" icon="code-bracket">{{ __('Exercice pratique · TP') }}</flux:badge>
                 <flux:badge color="amber" icon="clock">
                     {{ $canReview ? 'À corriger' : ($submission->status === \App\Models\UserProjectSubmission::STATUS_GRADED ? 'Note publiée' : ($submission->status === \App\Models\UserProjectSubmission::STATUS_REJECTED ? 'Correction demandée' : 'En attente de remise')) }}
                 </flux:badge>
@@ -292,40 +304,61 @@ new #[Title('Correction de projet')] #[Layout('layouts::app.sidebar')] class ext
                             <flux:badge color="green" class="font-mono">Barème sur {{ $submission->project->points }}
                                 points</flux:badge>
                         </div>
-                        <div class="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_10rem] lg:items-end">
-                            <flux:field>
-                                <flux:label>{{ __('Note totale') }}</flux:label>
-                                <flux:input type="number" wire:model="grade" min="0"
-                                    max="{{ $submission->project->points }}" step="0.5"
-                                    placeholder="{{ __('Ex. 16') }}" />
-                                <flux:error name="grade" />
-                            </flux:field>
-                            <p class="text-2xl font-semibold">
-                                {{ filled($grade) ? number_format((float) $grade, 1, ',', ' ') : '0' }} /
-                                {{ $submission->project->points }}</p>
-                        </div>
-                        <div class="mt-4 h-2 overflow-hidden rounded-full bg-[#e5eee9] dark:bg-[#142820]">
-                            <div class="h-full rounded-full bg-emerald-500"
-                                style="width: {{ $submission->project->points > 0 ? min(100, max(0, ((float) $grade / $submission->project->points) * 100)) : 0 }}%">
+                        @php($formGrade = old('grade', $grade))
+                        <form method="POST" action="{{ route('trainer.submissions.review.store', $submission) }}" class="mt-5"
+                            x-data="{ submittingAction: null }"
+                            x-on:submit="submittingAction = $event.submitter?.value ?? 'publish'">
+                            @csrf
+                            <input type="hidden" name="action" x-bind:value="submittingAction ?? ''">
+                            <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_10rem] lg:items-end">
+                                <flux:field>
+                                    <flux:label>{{ __('Note totale') }}</flux:label>
+                                    <flux:input type="number" name="grade" :value="$formGrade" min="0"
+                                        max="{{ $submission->project->points }}" step="0.5"
+                                        placeholder="{{ __('Ex. 16') }}" />
+                                    <flux:error name="grade" />
+                                </flux:field>
+                                <p class="text-2xl font-semibold">
+                                    {{ filled($formGrade) ? number_format((float) $formGrade, 1, ',', ' ') : '0' }} /
+                                    {{ $submission->project->points }}</p>
                             </div>
-                        </div>
-                        <flux:field class="mt-5">
-                            <flux:label>{{ __('Commentaire pour l’apprenant') }}</flux:label>
-                            <flux:textarea wire:model="feedback" rows="5" maxlength="5000"
-                                placeholder="{{ __('Points forts, axes d’amélioration, conseils pour la suite…') }}" />
-                            <flux:error name="feedback" />
-                        </flux:field>
-                        <div class="mt-5 flex flex-wrap gap-3">
-                            <flux:button type="button" variant="primary" icon="paper-airplane"
-                                wire:click="publishGrade" wire:loading.attr="disabled" wire:target="publishGrade">
-                                {{ __('Publier la correction') }}</flux:button>
-                            <flux:button type="button" variant="outline" wire:click="saveDraft"
-                                wire:loading.attr="disabled" wire:target="saveDraft">
-                                {{ __('Enregistrer le brouillon') }}</flux:button>
-                            <flux:button type="button" variant="outline" icon="arrow-path"
-                                wire:click="requestCorrection" wire:loading.attr="disabled"
-                                wire:target="requestCorrection">{{ __('Demander une correction') }}</flux:button>
-                        </div>
+                            <div class="mt-4 h-2 overflow-hidden rounded-full bg-[#e5eee9] dark:bg-[#142820]" aria-hidden="true">
+                                <div class="h-full rounded-full bg-emerald-500"
+                                    style="width: {{ $submission->project->points > 0 ? min(100, max(0, ((float) $formGrade / $submission->project->points) * 100)) : 0 }}%">
+                                </div>
+                            </div>
+                            <flux:field class="mt-5">
+                                <flux:label>{{ __('Commentaire pour l’apprenant') }}</flux:label>
+                                <flux:textarea name="feedback" rows="5" maxlength="5000"
+                                    placeholder="{{ __('Points forts, axes d’amélioration, conseils pour la suite…') }}">{{ old('feedback', $feedback) }}</flux:textarea>
+                                <flux:error name="feedback" />
+                            </flux:field>
+                            <div class="mt-5 flex flex-wrap gap-3">
+                                <button type="submit" name="action" value="publish"
+                                    x-bind:disabled="submittingAction !== null"
+                                    class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-wait disabled:opacity-70 dark:bg-emerald-500 dark:text-[#052e22] dark:hover:bg-emerald-400">
+                                    <flux:icon.paper-airplane x-show="submittingAction !== 'publish'" class="size-4" />
+                                    <flux:icon.arrow-path x-show="submittingAction === 'publish'" x-cloak class="size-4 animate-spin" />
+                                    <span x-show="submittingAction !== 'publish'">{{ __('Publier la correction') }}</span>
+                                    <span x-show="submittingAction === 'publish'" x-cloak>{{ __('Publication…') }}</span>
+                                </button>
+                                <button type="submit" name="action" value="draft"
+                                    x-bind:disabled="submittingAction !== null"
+                                    class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#cfe3dc] bg-white px-4 py-2.5 text-sm font-semibold text-[#20372f] shadow-sm transition hover:bg-[#f4faf8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-wait disabled:opacity-70 dark:border-[#29453b] dark:bg-[#0c1815] dark:text-[#e8f2ef] dark:hover:bg-[#12251f]">
+                                    <span x-show="submittingAction !== 'draft'">{{ __('Enregistrer le brouillon') }}</span>
+                                    <flux:icon.arrow-path x-show="submittingAction === 'draft'" x-cloak class="size-4 animate-spin" />
+                                    <span x-show="submittingAction === 'draft'" x-cloak>{{ __('Enregistrement…') }}</span>
+                                </button>
+                                <button type="submit" name="action" value="request_correction"
+                                    x-bind:disabled="submittingAction !== null"
+                                    class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#cfe3dc] bg-white px-4 py-2.5 text-sm font-semibold text-[#20372f] shadow-sm transition hover:bg-[#f4faf8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-wait disabled:opacity-70 dark:border-[#29453b] dark:bg-[#0c1815] dark:text-[#e8f2ef] dark:hover:bg-[#12251f]">
+                                    <flux:icon.arrow-path x-show="submittingAction !== 'request_correction'" class="size-4" />
+                                    <flux:icon.arrow-path x-show="submittingAction === 'request_correction'" x-cloak class="size-4 animate-spin" />
+                                    <span x-show="submittingAction !== 'request_correction'">{{ __('Demander une correction') }}</span>
+                                    <span x-show="submittingAction === 'request_correction'" x-cloak>{{ __('Envoi…') }}</span>
+                                </button>
+                            </div>
+                        </form>
                     </section>
                 @else
                     <section

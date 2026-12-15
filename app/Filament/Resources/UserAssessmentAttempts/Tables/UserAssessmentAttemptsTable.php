@@ -16,9 +16,7 @@ class UserAssessmentAttemptsTable
     {
         return $table
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable(),
+
                 TextColumn::make('user.name')
                     ->label('Candidat / Apprenant')
                     ->searchable()
@@ -27,6 +25,11 @@ class UserAssessmentAttemptsTable
                     ->label('Évaluation')
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('competitionAnnouncement.title')
+                    ->label('Concours')
+                    ->placeholder('—')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('assessment.type')
                     ->label('Type')
                     ->badge()
@@ -66,6 +69,11 @@ class UserAssessmentAttemptsTable
                     ->label('Soumis le')
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),
+                TextColumn::make('last_activity_at')
+                    ->label('Dernière activité')
+                    ->dateTime('d/m/Y H:i')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('score')
                     ->label('Score')
                     ->numeric(decimalPlaces: 1)

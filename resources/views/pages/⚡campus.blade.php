@@ -10,6 +10,7 @@ use App\Notifications\CampusUpdateNotification;
 use App\Services\CampusService;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -20,16 +21,26 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Component {
     use WithFileUploads;
 
+    private const OTHER_OPTION = '__other__';
+
     #[Url]
     public string $tab = 'home';
 
     public string $university = '';
 
+    public string $customUniversity = '';
+
     public string $faculty = '';
+
+    public string $customFaculty = '';
 
     public string $program = '';
 
+    public string $customProgram = '';
+
     public string $promotion = '';
+
+    public string $customPromotion = '';
 
     public string $campusEmail = '';
 
@@ -78,10 +89,19 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
     public function mount(): void
     {
         $user = $this->authorizedUser();
-        $this->university = (string) ($user->campus_university ?? '');
-        $this->faculty = (string) ($user->campus_faculty ?? '');
-        $this->program = (string) ($user->campus_program ?? '');
-        $this->promotion = (string) ($user->campus_promotion ?? '');
+        $storedUniversity = (string) ($user->campus_university ?? '');
+        $storedFaculty = (string) ($user->campus_faculty ?? '');
+        $storedProgram = (string) ($user->campus_program ?? '');
+        $storedPromotion = (string) ($user->campus_promotion ?? '');
+
+        $this->university = $this->selectionOrOther($storedUniversity, $this->institutionOptions());
+        $this->customUniversity = $this->university === self::OTHER_OPTION ? $storedUniversity : '';
+        $this->faculty = $this->selectionOrOther($storedFaculty, $this->facultyOptions());
+        $this->customFaculty = $this->faculty === self::OTHER_OPTION ? $storedFaculty : '';
+        $this->program = $this->selectionOrOther($storedProgram, $this->programOptions());
+        $this->customProgram = $this->program === self::OTHER_OPTION ? $storedProgram : '';
+        $this->promotion = $this->selectionOrOther($storedPromotion, $this->promotionOptions());
+        $this->customPromotion = $this->promotion === self::OTHER_OPTION ? $storedPromotion : '';
         $this->campusEmail = (string) ($user->campus_email ?? '');
         $this->semesterGoal = (string) ($user->campus_semester_goal ?? '');
         $this->consent = $user->campus_consent_at !== null;
@@ -103,25 +123,47 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
         $this->tab = $tab;
     }
 
+    public function updatedUniversity(): void
+    {
+        $this->faculty = '';
+        $this->customFaculty = '';
+        $this->program = '';
+        $this->customProgram = '';
+    }
+
+    public function updatedFaculty(): void
+    {
+        $this->program = '';
+        $this->customProgram = '';
+    }
+
     public function saveVerification(): void
     {
         $this->verificationSaved = false;
         $user = $this->authorizedUser();
         $requiresProof = blank($user->campus_verification_proof_path);
         $validated = $this->validate([
-            'university' => ['required', 'string', 'max:180'],
-            'faculty' => ['required', 'string', 'max:180'],
-            'program' => ['required', 'string', 'max:180'],
-            'promotion' => ['required', 'string', 'max:80'],
+            'university' => ['required', 'string', Rule::in(array_keys($this->institutionOptions()))],
+            'customUniversity' => ['nullable', 'required_if:university,'.self::OTHER_OPTION, 'string', 'max:180'],
+            'faculty' => ['required', 'string', Rule::in(array_keys($this->facultyOptions()))],
+            'customFaculty' => ['nullable', 'required_if:faculty,'.self::OTHER_OPTION, 'string', 'max:180'],
+            'program' => ['required', 'string', Rule::in(array_keys($this->programOptions()))],
+            'customProgram' => ['nullable', 'required_if:program,'.self::OTHER_OPTION, 'string', 'max:180'],
+            'promotion' => ['required', 'string', Rule::in(array_keys($this->promotionOptions()))],
+            'customPromotion' => ['nullable', 'required_if:promotion,'.self::OTHER_OPTION, 'string', 'max:80'],
             'campusEmail' => ['nullable', 'email:rfc', 'max:255'],
             'semesterGoal' => ['nullable', 'string', 'max:1000'],
             'verificationProof' => [$requiresProof ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'consent' => ['accepted'],
         ], [
-            'university.required' => __('Indiquez le nom de votre université ou établissement.'),
-            'faculty.required' => __('Précisez votre faculté ou département.'),
-            'program.required' => __('Précisez votre filière ou programme d’études.'),
-            'promotion.required' => __('Indiquez votre promotion ou année académique.'),
+            'university.required' => __('Choisissez votre établissement.'),
+            'customUniversity.required_if' => __('Saisissez le nom de votre établissement.'),
+            'faculty.required' => __('Choisissez votre faculté.'),
+            'customFaculty.required_if' => __('Saisissez le nom de votre faculté ou département.'),
+            'program.required' => __('Choisissez votre filière ou programme.'),
+            'customProgram.required_if' => __('Saisissez votre filière ou programme.'),
+            'promotion.required' => __('Choisissez votre promotion et votre année académique.'),
+            'customPromotion.required_if' => __('Saisissez votre promotion et votre année académique.'),
             'campusEmail.email' => __('Saisissez une adresse e-mail valide.'),
             'verificationProof.required' => __('Ajoutez un justificatif de scolarité pour envoyer votre demande.'),
             'verificationProof.mimes' => __('Le justificatif doit être au format PDF, JPG ou PNG.'),
@@ -130,10 +172,10 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
         ]);
 
         $identity = [
-            'campus_university' => Str::squish($validated['university']),
-            'campus_faculty' => Str::squish($validated['faculty']),
-            'campus_program' => Str::squish($validated['program']),
-            'campus_promotion' => Str::squish($validated['promotion']),
+            'campus_university' => Str::squish($validated['university'] === self::OTHER_OPTION ? $validated['customUniversity'] : $validated['university']),
+            'campus_faculty' => Str::squish($validated['faculty'] === self::OTHER_OPTION ? $validated['customFaculty'] : $validated['faculty']),
+            'campus_program' => Str::squish($validated['program'] === self::OTHER_OPTION ? $validated['customProgram'] : $validated['program']),
+            'campus_promotion' => Str::squish($validated['promotion'] === self::OTHER_OPTION ? $validated['customPromotion'] : $validated['promotion']),
             'campus_email' => filled($validated['campusEmail'] ?? null) ? Str::lower(trim($validated['campusEmail'])) : null,
         ];
         $identityChanged = collect($identity)->contains(fn (mixed $value, string $key): bool => (string) ($user->{$key} ?? '') !== (string) ($value ?? ''));
@@ -171,6 +213,167 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
         $this->verificationProof = null;
         $this->verificationSaved = true;
         $this->resetValidation();
+    }
+
+    /** @return array<string, array{label: string, description: string, image: ?string}> */
+    private function institutionOptions(): array
+    {
+        $institutions = [
+            'ISIPA' => ['label' => 'ISIPA', 'description' => __('Institut Supérieur d’Informatique, Programmation et Analyse · Kinshasa'), 'image' => $this->institutionImage('isipa')],
+            'Université de Kinshasa (UNIKIN)' => ['label' => 'Université de Kinshasa (UNIKIN)', 'description' => __('Université publique · Kinshasa'), 'image' => $this->institutionImage('unikin')],
+            'Université Pédagogique Nationale (UPN)' => ['label' => 'Université Pédagogique Nationale (UPN)', 'description' => __('Université publique · Kinshasa'), 'image' => $this->institutionImage('upn')],
+            'Université Protestante au Congo (UPC)' => ['label' => 'Université Protestante au Congo (UPC)', 'description' => __('Université · Kinshasa'), 'image' => $this->institutionImage('upc')],
+            'Université Catholique du Congo (UCC)' => ['label' => 'Université Catholique du Congo (UCC)', 'description' => __('Université · Kinshasa'), 'image' => $this->institutionImage('ucc')],
+            'Université de Lubumbashi (UNILU)' => ['label' => 'Université de Lubumbashi (UNILU)', 'description' => __('Université publique · Lubumbashi'), 'image' => $this->institutionImage('unilu')],
+            'Université de Kisangani (UNIKIS)' => ['label' => 'Université de Kisangani (UNIKIS)', 'description' => __('Université publique · Kisangani'), 'image' => $this->institutionImage('unikis')],
+            'Université de Goma (UNIGOM)' => ['label' => 'Université de Goma (UNIGOM)', 'description' => __('Université publique · Goma'), 'image' => $this->institutionImage('unigom')],
+            'Institut Supérieur de Commerce de Kinshasa (ISC)' => ['label' => 'Institut Supérieur de Commerce de Kinshasa (ISC)', 'description' => __('Institut supérieur · Kinshasa'), 'image' => $this->institutionImage('isc-kinshasa')],
+            'Institut Supérieur des Techniques Appliquées (ISTA)' => ['label' => 'Institut Supérieur des Techniques Appliquées (ISTA)', 'description' => __('Institut supérieur · Kinshasa'), 'image' => $this->institutionImage('ista')],
+        ];
+
+        return [...$institutions, self::OTHER_OPTION => [
+            'label' => __('Autre établissement'),
+            'description' => __('Votre établissement n’est pas dans la liste ? Saisissez son nom.'),
+            'image' => null,
+        ]];
+    }
+
+    /** @return array<string, string> */
+    private function facultyOptions(): array
+    {
+        $faculties = [
+            'Sciences et technologies',
+            'Polytechnique et ingénierie',
+            'Sciences économiques et de gestion',
+            'Droit et sciences politiques',
+            'Médecine et sciences de la santé',
+            'Sciences agronomiques et environnementales',
+            'Lettres, langues et arts',
+            'Sciences sociales et humaines',
+            'Psychologie et sciences de l’éducation',
+            'Communication et information',
+            'Architecture et urbanisme',
+            'Sciences pharmaceutiques',
+            'Théologie et sciences religieuses',
+            'Sciences administratives',
+        ];
+
+        return [...array_combine($faculties, $faculties), self::OTHER_OPTION => __('Autre faculté / département')];
+    }
+
+    /** @return array<string, string> */
+    private function programOptions(): array
+    {
+        $programsByFaculty = [
+            'Sciences et technologies' => [
+                'Informatique', 'Génie logiciel', 'Réseaux et télécommunications', 'Cybersécurité',
+                'Intelligence artificielle et science des données', 'Mathématiques et informatique',
+                'Électronique', 'Sciences informatiques',
+            ],
+            'Polytechnique et ingénierie' => [
+                'Génie civil', 'Génie électrique', 'Génie mécanique', 'Génie industriel',
+                'Génie informatique', 'Électromécanique', 'Télécommunications', 'Mécatronique',
+            ],
+            'Sciences économiques et de gestion' => [
+                'Gestion financière', 'Comptabilité et audit', 'Marketing', 'Économie',
+                'Finance et banque', 'Gestion des entreprises', 'Entrepreneuriat', 'Ressources humaines',
+            ],
+            'Droit et sciences politiques' => [
+                'Droit public', 'Droit privé et judiciaire', 'Droit économique et social',
+                'Relations internationales', 'Sciences politiques', 'Administration publique',
+            ],
+            'Médecine et sciences de la santé' => [
+                'Médecine générale', 'Soins infirmiers', 'Santé publique', 'Biologie médicale',
+                'Nutrition et diététique', 'Kinésithérapie', 'Sage-femme',
+            ],
+            'Sciences agronomiques et environnementales' => [
+                'Agronomie générale', 'Production végétale', 'Production animale',
+                'Gestion de l’environnement', 'Développement rural', 'Agroéconomie',
+            ],
+            'Lettres, langues et arts' => [
+                'Lettres françaises', 'Langues et cultures africaines', 'Anglais et informatique',
+                'Traduction et interprétation', 'Histoire', 'Arts et design',
+            ],
+            'Sciences sociales et humaines' => [
+                'Sociologie', 'Anthropologie', 'Philosophie', 'Géographie',
+                'Sciences du travail', 'Développement communautaire',
+            ],
+            'Psychologie et sciences de l’éducation' => [
+                'Psychologie', 'Pédagogie générale', 'Administration et planification de l’éducation',
+                'Orientation scolaire', 'Didactique des disciplines',
+            ],
+            'Communication et information' => [
+                'Journalisme', 'Communication des organisations', 'Relations publiques',
+                'Documentation et archives', 'Communication numérique',
+            ],
+            'Architecture et urbanisme' => [
+                'Architecture', 'Urbanisme', 'Aménagement du territoire', 'Architecture d’intérieur',
+            ],
+            'Sciences pharmaceutiques' => [
+                'Pharmacie', 'Pharmacologie', 'Sciences pharmaceutiques',
+            ],
+            'Théologie et sciences religieuses' => [
+                'Théologie', 'Sciences bibliques', 'Philosophie et religion',
+            ],
+            'Sciences administratives' => [
+                'Administration des affaires', 'Gestion des projets', 'Administration publique',
+                'Secrétariat de direction', 'Gestion des ressources humaines',
+            ],
+        ];
+
+        $programs = $programsByFaculty[$this->faculty] ?? array_values(array_unique(array_merge(...array_values($programsByFaculty))));
+        $options = array_combine($programs, $programs);
+
+        return [...$options, self::OTHER_OPTION => __('Autre filière / programme')];
+    }
+
+    /** @return array<string, string> */
+    private function promotionOptions(): array
+    {
+        $academicYearStart = now()->month >= 8 ? now()->year : now()->year - 1;
+        $levels = [
+            'Préparatoire', 'Bac 1', 'Bac 2', 'Bac 3',
+            'Graduat 1', 'Graduat 2', 'Graduat 3',
+            'L1', 'L2', 'L3', 'Master 1', 'Master 2',
+            'Doctorat 1', 'Doctorat 2', 'Doctorat 3',
+        ];
+        $options = [];
+
+        foreach ([$academicYearStart - 1, $academicYearStart, $academicYearStart + 1] as $year) {
+            $academicYear = $year.'–'.($year + 1);
+
+            foreach ($levels as $level) {
+                $value = $level.' · '.$academicYear;
+                $options[$value] = $value;
+            }
+        }
+
+        return [...$options, self::OTHER_OPTION => __('Autre promotion / année')];
+    }
+
+    /**
+     * @param  array<string, mixed>  $options
+     */
+    private function selectionOrOther(string $value, array $options): string
+    {
+        if (blank($value)) {
+            return '';
+        }
+
+        return array_key_exists($value, $options) ? $value : self::OTHER_OPTION;
+    }
+
+    private function institutionImage(string $slug): ?string
+    {
+        foreach (['webp', 'png', 'jpg', 'jpeg', 'svg'] as $extension) {
+            $path = 'campus/institutions/'.$slug.'.'.$extension;
+
+            if (Storage::disk('public')->exists($path)) {
+                return Storage::disk('public')->url($path);
+            }
+        }
+
+        return null;
     }
 
     public function saveProject(): void
@@ -459,6 +662,10 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
 
         return [
             'user' => $user,
+            'campusInstitutionOptions' => $this->institutionOptions(),
+            'campusFacultyOptions' => $this->facultyOptions(),
+            'campusProgramOptions' => $this->programOptions(),
+            'campusPromotionOptions' => $this->promotionOptions(),
             'campusProject' => $project,
             'campusStatusLabel' => User::campusStatuses()[$user->campus_status ?? 'not_requested'] ?? __('Aucune demande'),
             'campusIsVerified' => $user->isCampusVerified(),
@@ -1019,33 +1226,98 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                                 <flux:callout.text>{{ $user->campus_rejection_reason }}</flux:callout.text>
                             </flux:callout>
                         @endif
-                        @if ($errors->hasAny(['university', 'faculty', 'program', 'promotion', 'campusEmail', 'semesterGoal', 'verificationProof', 'consent']))
+                        @if ($errors->hasAny(['university', 'customUniversity', 'faculty', 'customFaculty', 'program', 'customProgram', 'promotion', 'customPromotion', 'campusEmail', 'semesterGoal', 'verificationProof', 'consent']))
                             <flux:callout class="mt-4" variant="danger" icon="exclamation-triangle" :heading="__('Complétez les champs obligatoires')">
                                 <flux:callout.text>{{ __('Certains champs du dossier sont manquants ou invalides. Vérifiez les indications ci-dessous.') }}</flux:callout.text>
                             </flux:callout>
                         @endif
                         <form wire:submit="saveVerification" novalidate class="mt-5 space-y-4">
                             <div class="grid min-w-0 gap-4 sm:grid-cols-2">
-                                <flux:field class="sm:col-span-2">
-                                    <flux:label>{{ __('Établissement') }}</flux:label>
-                                    <flux:input wire:model="university" maxlength="180" required />
-                                    <flux:error name="university" />
-                                </flux:field>
-                                <flux:field>
-                                    <flux:label>{{ __('Faculté') }}</flux:label>
-                                    <flux:input wire:model="faculty" maxlength="180" required />
-                                    <flux:error name="faculty" />
-                                </flux:field>
-                                <flux:field>
-                                    <flux:label>{{ __('Filière / programme') }}</flux:label>
-                                    <flux:input wire:model="program" maxlength="180" required />
-                                    <flux:error name="program" />
-                                </flux:field>
-                                <flux:field>
-                                    <flux:label>{{ __('Promotion / année académique') }}</flux:label>
-                                    <flux:input wire:model="promotion" maxlength="80" required placeholder="L2 · 2026–2027" />
-                                    <flux:error name="promotion" />
-                                </flux:field>
+                                <div class="space-y-3 sm:col-span-2">
+                                    @php($selectedInstitution = $campusInstitutionOptions[$university] ?? null)
+                                    <x-listbox-select
+                                        wire:model.live="university"
+                                        :options="$campusInstitutionOptions"
+                                        :label="__('Établissement')"
+                                        :description="__('Choisissez votre établissement ; son logo s’affiche lorsqu’il est disponible.')"
+                                        :placeholder="__('Rechercher un établissement…')"
+                                        searchable
+                                        required
+                                    />
+                                    @if ($university === '__other__')
+                                        <flux:field>
+                                            <flux:label>{{ __('Nom de l’établissement') }}</flux:label>
+                                            <flux:input wire:model="customUniversity" maxlength="180" required />
+                                            <flux:error name="customUniversity" />
+                                        </flux:field>
+                                    @elseif ($selectedInstitution !== null)
+                                        <div class="flex min-w-0 items-center gap-3 rounded-xl border border-emerald-600/15 bg-emerald-50/70 p-3 dark:border-emerald-300/15 dark:bg-emerald-950/20">
+                                            @if (filled($selectedInstitution['image'] ?? null))
+                                                <img src="{{ $selectedInstitution['image'] }}" alt="" class="size-11 shrink-0 rounded-lg border border-emerald-950/10 bg-white object-contain p-1 dark:border-white/10 dark:bg-white/5" />
+                                            @else
+                                                <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-white text-emerald-700 dark:bg-white/5 dark:text-emerald-300">
+                                                    <flux:icon name="building-library" class="size-5" aria-hidden="true" />
+                                                </span>
+                                            @endif
+                                            <div class="min-w-0">
+                                                <p class="truncate text-sm font-semibold text-[#10231c] dark:text-white">{{ $selectedInstitution['label'] }}</p>
+                                                <p class="mt-0.5 truncate text-xs text-[#566b62] dark:text-[#a4b9b1]">{{ $selectedInstitution['description'] }}</p>
+                                            </div>
+                                        </div>
+                                    @endif
+                                </div>
+                                <div class="space-y-3">
+                                    <x-listbox-select
+                                        wire:model.live="faculty"
+                                        :options="$campusFacultyOptions"
+                                        :label="__('Faculté')"
+                                        :placeholder="__('Rechercher une faculté…')"
+                                        searchable
+                                        required
+                                    />
+                                    @if ($faculty === '__other__')
+                                        <flux:field>
+                                            <flux:label>{{ __('Nom de la faculté ou du département') }}</flux:label>
+                                            <flux:input wire:model="customFaculty" maxlength="180" required />
+                                            <flux:error name="customFaculty" />
+                                        </flux:field>
+                                    @endif
+                                </div>
+                                <div class="space-y-3">
+                                    <x-listbox-select
+                                        wire:key="campus-program-{{ $faculty ?: 'all' }}"
+                                        wire:model.live="program"
+                                        :options="$campusProgramOptions"
+                                        :label="__('Filière / programme')"
+                                        :placeholder="__('Rechercher une filière…')"
+                                        searchable
+                                        required
+                                    />
+                                    @if ($program === '__other__')
+                                        <flux:field>
+                                            <flux:label>{{ __('Nom de la filière ou du programme') }}</flux:label>
+                                            <flux:input wire:model="customProgram" maxlength="180" required />
+                                            <flux:error name="customProgram" />
+                                        </flux:field>
+                                    @endif
+                                </div>
+                                <div class="space-y-3">
+                                    <x-listbox-select
+                                        wire:model.live="promotion"
+                                        :options="$campusPromotionOptions"
+                                        :label="__('Promotion / année académique')"
+                                        :placeholder="__('Choisir une promotion…')"
+                                        searchable
+                                        required
+                                    />
+                                    @if ($promotion === '__other__')
+                                        <flux:field>
+                                            <flux:label>{{ __('Promotion et année académique') }}</flux:label>
+                                            <flux:input wire:model="customPromotion" maxlength="80" required placeholder="L2 · 2026–2027" />
+                                            <flux:error name="customPromotion" />
+                                        </flux:field>
+                                    @endif
+                                </div>
                                 <flux:field>
                                     <flux:label>{{ __('E-mail étudiant (facultatif)') }}</flux:label>
                                     <flux:input type="email" wire:model="campusEmail" maxlength="255" />

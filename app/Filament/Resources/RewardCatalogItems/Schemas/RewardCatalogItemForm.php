@@ -60,6 +60,14 @@ class RewardCatalogItemForm
                             ->preload()
                             ->nullable(),
 
+                        Select::make('media_id')
+                            ->label(__('Image de la récompense'))
+                            ->relationship('media', 'name')
+                            ->getOptionLabelFromRecordUsing(fn ($record): string => $record->name.' · '.$record->file_name)
+                            ->searchable()
+                            ->preload()
+                            ->nullable(),
+
                         TextInput::make('discount_percent')
                             ->label(__('Réduction générée (%)'))
                             ->numeric()

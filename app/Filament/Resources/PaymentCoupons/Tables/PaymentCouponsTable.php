@@ -49,6 +49,11 @@ class PaymentCouponsTable
                 TextColumn::make('expires_at')
                     ->label(__('Expire le'))
                     ->dateTime('d/m/Y H:i')
+                    ->badge()
+                    ->color(fn (PaymentCoupon $record): string => $record->isExpired() ? 'danger' : 'success')
+                    ->description(fn (PaymentCoupon $record): string => $record->isExpired()
+                        ? __('Code expiré')
+                        : __('Utilisable jusqu’à la date affichée'))
                     ->placeholder(__('Sans limite')),
             ])
             ->recordActions([

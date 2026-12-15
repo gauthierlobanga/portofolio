@@ -83,6 +83,16 @@ class NewsletterSendsTable
                     ->icon('heroicon-m-signal')
                     ->toggleable(isToggledHiddenByDefault: true),
 
+                TextColumn::make('user_agent')
+                    ->label('Navigateur')
+                    ->limit(50)
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('metadata')
+                    ->label('Métadonnées')
+                    ->formatStateUsing(fn ($state): string => is_array($state) ? count($state).' champ(s)' : '—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('created_at')
                     ->label('Envoyé le')
                     ->dateTime('d/m/Y H:i')

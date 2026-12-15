@@ -52,7 +52,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
             }
 
             return [
-                'sessions' => $this->inPersonSessionsQuery()->paginate(6),
+                'sessions' => $this->inPersonSessionsQuery()->paginate(12),
                 'nextSession' => $this->nextInPersonSession(),
             ];
         }
@@ -85,7 +85,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
             $this->sort = 'newest';
         }
 
-        $formations = $this->search === '' ? $this->applyFormationFilters(Formation::query())->paginate(6) : Formation::search($this->search)->query(fn(Builder $query): Builder => $this->applyFormationFilters($query))->paginate(6);
+        $formations = $this->search === '' ? $this->applyFormationFilters(Formation::query())->paginate(12) : Formation::search($this->search)->query(fn(Builder $query): Builder => $this->applyFormationFilters($query))->paginate(12);
 
         return [
             'formations' => $formations,
@@ -240,7 +240,8 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                 </a>
                 <a href="{{ route('formations.index', ['format' => 'in_person']) }}" wire:navigate
                     class="inline-flex h-9 items-center gap-2 rounded-xs border border-emerald-950/[0.1] bg-[#f8fbf9] px-4 text-xs font-semibold text-[#173d31] hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#d5e7df] dark:hover:text-emerald-300">
-                    <flux:icon.map-pin class="size-4 text-emerald-600 dark:text-emerald-400" /> {{ __('En présentiel') }}
+                    <flux:icon.map-pin class="size-4 text-emerald-600 dark:text-emerald-400" />
+                    {{ __('En présentiel') }}
                 </a>
             </div>
         </nav>
@@ -280,7 +281,8 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                     <flux:icon.squares-2x2 class="size-3.5" aria-hidden="true" />
                     {{ __('Catalogue') }}
                 </p>
-                <h2 class="mt-1.5 text-2xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-3xl">{{ __('Choisissez votre parcours') }}</h2>
+                <h2 class="mt-1.5 text-2xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-3xl">
+                    {{ __('Choisissez votre parcours') }}</h2>
                 <div class="mt-4 flex flex-wrap gap-1.5" aria-label="{{ __('Filtrer par niveau') }}">
                     <button type="button" wire:click.preserve-scroll="$set('niveau', null)"
                         aria-pressed="{{ $niveau ? 'false' : 'true' }}"
@@ -391,7 +393,8 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                         <input autocomplete="off" id="formation-search" type="search" enterkeyhint="search"
                             class="h-full w-full border-0 bg-transparent pl-10 pr-12 text-sm font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-0 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                             wire:model.live.debounce.250ms.preserve-scroll="search" x-ref="searchInput"
-                            placeholder="{{ __('Rechercher une formation...') }}" aria-label="{{ __('Rechercher une formation') }}">
+                            placeholder="{{ __('Rechercher une formation...') }}"
+                            aria-label="{{ __('Rechercher une formation') }}">
                         <button x-cloak x-show="$wire.search !== ''"
                             @click="$wire.set('search', ''); $nextTick(() => $refs.searchInput?.focus())"
                             x-transition:enter="transition ease-out duration-200"
@@ -423,7 +426,8 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
             <div x-cloak id="filters-panel" x-show="showFilters" x-collapse style="display: none">
                 <div class="mt-5 flex flex-col gap-4">
                     <fieldset>
-                        <legend class="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Catégorie :') }}</legend>
+                        <legend class="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                            {{ __('Catégorie :') }}</legend>
                         <div class="flex flex-wrap gap-2">
                             <button type="button" wire:click.preserve-scroll="$set('category', null)"
                                 class="cursor-pointer select-none rounded px-4 py-2 text-sm font-medium transition-all duration-300 ease-out active:scale-95"
@@ -447,7 +451,8 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                     </fieldset>
 
                     <fieldset>
-                        <legend class="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Niveau :') }}</legend>
+                        <legend class="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Niveau :') }}
+                        </legend>
                         <div class="flex flex-wrap gap-2">
                             <button type="button" wire:click.preserve-scroll="$set('niveau', null)"
                                 class="cursor-pointer select-none rounded px-4 py-2 text-sm font-medium transition-all duration-300 ease-out active:scale-95"
@@ -471,7 +476,8 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                     </fieldset>
 
                     <fieldset>
-                        <legend class="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Format :') }}</legend>
+                        <legend class="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Format :') }}
+                        </legend>
                         <div class="flex flex-wrap gap-2">
                             <button type="button" wire:click.preserve-scroll="$set('deliveryMode', null)"
                                 class="rounded border px-4 py-2 text-sm font-medium transition-colors"
@@ -494,7 +500,8 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                     </fieldset>
 
                     <fieldset>
-                        <legend class="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Accès :') }}</legend>
+                        <legend class="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Accès :') }}
+                        </legend>
                         <div class="flex flex-wrap gap-2">
                             <button type="button" wire:click.preserve-scroll="$set('priceType', null)"
                                 class="rounded border px-4 py-2 text-sm font-medium transition-colors"
@@ -518,9 +525,11 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                                 {{ __('Payant ou avec options payantes') }}
                             </button>
                         </div>
-                        <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ __('Les formations avec des modules à
-                            l’achat
-                            séparé apparaissent dans les options payantes.') }}</p>
+                        <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                            {{ __('Les formations avec des modules à
+                                                        l’achat
+                                                        séparé apparaissent dans les options payantes.') }}
+                        </p>
                     </fieldset>
 
                     <fieldset class="max-w-md">
@@ -532,7 +541,8 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                     </fieldset>
 
                     <fieldset>
-                        <legend class="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Trier par :') }}</legend>
+                        <legend class="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                            {{ __('Trier par :') }}</legend>
                         <div class="flex flex-wrap gap-2">
                             @foreach ([
         'newest' => 'Plus récents',
@@ -582,7 +592,8 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                                         @if ($formation->hasMedia('gallery'))
                                             <img loading="lazy" decoding="async"
                                                 src="{{ $formation->getFirstMediaUrl('gallery') }}"
-                                                alt="{{ $formation->localized('title') }}" class="size-full object-contain" />
+                                                alt="{{ $formation->localized('title') }}"
+                                                class="size-full object-contain" />
                                         @else
                                             <svg class="h-10 w-10" fill="none" stroke="currentColor"
                                                 viewBox="0 0 24 24">
@@ -650,17 +661,21 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                             </div>
 
                             @if ($formation->user)
-                                <div class="mt-1 flex items-center justify-between gap-2 border-t border-zinc-100 pt-3 text-xs dark:border-zinc-800">
+                                <div
+                                    class="mt-1 flex items-center justify-between gap-2 border-t border-zinc-100 pt-3 text-xs dark:border-zinc-800">
                                     <div class="flex min-w-0 items-center gap-2">
                                         <x-user-avatar :user="$formation->user" size="size-7" />
                                         <div class="min-w-0">
-                                            <p class="truncate font-semibold text-zinc-800 dark:text-zinc-200">{{ $formation->user->name }}</p>
+                                            <p class="truncate font-semibold text-zinc-800 dark:text-zinc-200">
+                                                {{ $formation->user->name }}</p>
                                             @if (filled($formation->user->professional_title))
-                                                <p class="truncate text-[11px] text-zinc-500 dark:text-zinc-400">{{ $formation->user->professional_title }}</p>
+                                                <p class="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+                                                    {{ $formation->user->professional_title }}</p>
                                             @endif
                                         </div>
                                     </div>
-                                    <span class="shrink-0 rounded-full border border-emerald-500/25 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                    <span
+                                        class="shrink-0 rounded-full border border-emerald-500/25 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                                         {{ __('Formateur') }}
                                     </span>
                                 </div>
@@ -709,7 +724,8 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                                             d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9.5a2 2 0 00-2-2h-2" />
                                     </svg>
                                 </div>
-                                <h3 class="text-xl font-bold text-zinc-900 dark:text-white">{{ __('Aucune formation trouvée') }}
+                                <h3 class="text-xl font-bold text-zinc-900 dark:text-white">
+                                    {{ __('Aucune formation trouvée') }}
                                 </h3>
                                 <p class="mt-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
                                     {{ __('Essayez d\'ajuster votre recherche ou vos filtres.') }}
@@ -743,8 +759,9 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                     {{ __('Fonctionnement') }}
                 </p>
                 <h2 id="formation-steps-heading"
-                    class="mt-3 text-3xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">{{ __('Comment ça
-                    marche') }}</h2>
+                    class="mt-3 text-3xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
+                    {{ __('Comment ça
+                                        marche') }}</h2>
 
                 <div class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     @foreach ([['number' => '01', 'title' => 'Créez votre compte', 'detail' => 'Inscrivez-vous pour accéder à votre espace personnel d’apprentissage.'], ['number' => '02', 'title' => 'Choisissez un parcours', 'detail' => 'Sélectionnez la formation qui correspond à votre niveau et à votre objectif.'], ['number' => '03', 'title' => 'Apprenez et pratiquez', 'detail' => 'Suivez les leçons, faites les exercices et construisez vos propres projets.'], ['number' => '04', 'title' => 'Suivez votre progression', 'detail' => 'Retrouvez vos cours en cours et reprenez exactement là où vous vous êtes arrêté.']] as $step)
@@ -775,7 +792,8 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                     </p>
                     <h2 id="learner-login-heading"
                         class="mt-3 max-w-xl text-3xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
-                        {{ __('Déjà inscrit ?') }} <span class="text-emerald-700 dark:text-emerald-400">{{ __('Reprenez vos cours.') }}</span>
+                        {{ __('Déjà inscrit ?') }} <span
+                            class="text-emerald-700 dark:text-emerald-400">{{ __('Reprenez vos cours.') }}</span>
                     </h2>
                     <p class="mt-4 max-w-xl text-base leading-7 text-zinc-600 dark:text-zinc-300">
                         {{ __('Connectez-vous pour retrouver vos formations, votre progression et vos exercices.') }}
@@ -794,7 +812,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                             <div>
                                 <label for="learner-email"
                                     class="mb-2 block text-sm font-semibold text-zinc-800 dark:text-zinc-200">{{ __('Adresse
-                                    e-mail') }}</label>
+                                                                        e-mail') }}</label>
                                 <input id="learner-email" type="email" name="email" value="{{ old('email') }}"
                                     autocomplete="username" required
                                     class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3.5 text-base text-zinc-900 placeholder:text-zinc-400 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/15">
@@ -805,7 +823,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                             <div>
                                 <label for="learner-password"
                                     class="mb-2 block text-sm font-semibold text-zinc-800 dark:text-zinc-200">{{ __('Mot de
-                                    passe') }}</label>
+                                                                        passe') }}</label>
                                 <input id="learner-password" type="password" name="password"
                                     autocomplete="current-password" required
                                     class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3.5 text-base text-zinc-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:focus:border-emerald-400 dark:focus:ring-emerald-400/15">
@@ -816,7 +834,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                             <div class="flex justify-end">
                                 <a href="{{ route('password.request') }}"
                                     class="text-sm font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300">{{ __('Mot
-                                    de passe oublié ?') }}</a>
+                                                                        de passe oublié ?') }}</a>
                             </div>
                             <button type="submit"
                                 class="min-h-12 w-full rounded-xl bg-emerald-700 px-5 py-3 font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">
@@ -825,7 +843,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                             <p class="pt-1 text-center text-sm text-zinc-600 dark:text-zinc-400">
                                 {{ __('Pas encore de compte ?') }} <a href="{{ route('register') }}" wire:navigate
                                     class="font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300">{{ __('Créer
-                                    un compte') }}</a>
+                                                                        un compte') }}</a>
                             </p>
                         </form>
                     @endauth

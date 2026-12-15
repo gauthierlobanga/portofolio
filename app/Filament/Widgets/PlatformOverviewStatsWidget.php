@@ -54,7 +54,7 @@ class PlatformOverviewStatsWidget extends StatsOverviewWidget
             ->selectRaw('currency, SUM(amount) as total')
             ->groupBy('currency')
             ->get()
-            ->map(fn ($row): string => Number::currency((float) $row->total, $row->currency ?: 'EUR'))
+            ->map(fn ($row): string => Number::currency((float) $row->total, $row->currency ?: 'USD'))
             ->implode(' · ');
 
         $pendingSubmissionsCount = $this->applyDateRange(
@@ -100,7 +100,7 @@ class PlatformOverviewStatsWidget extends StatsOverviewWidget
             Stat::make('Inscriptions à traiter', $pendingRegistrationsCount)
                 ->description(__('Demandes et listes d’attente'))
                 ->color('warning'),
-            Stat::make('Paiements encaissés', $revenueByCurrency ?: '0 EUR')
+            Stat::make('Paiements encaissés', $revenueByCurrency ?: Number::currency(0, 'USD'))
                 ->description(__('Total confirmé, regroupé par devise'))
                 ->color('success'),
             Stat::make('Projets à corriger', $pendingSubmissionsCount)

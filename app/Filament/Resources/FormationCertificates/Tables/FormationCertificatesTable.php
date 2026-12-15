@@ -15,9 +15,7 @@ class FormationCertificatesTable
     {
         return $table
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable(),
+
                 TextColumn::make('formation_registration_id')
                     ->searchable(),
                 TextColumn::make('formation.title')

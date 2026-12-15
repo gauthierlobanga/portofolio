@@ -23,10 +23,31 @@ class CommunityPostsTable
                     ->searchable(),
                 TextColumn::make('formation.title')
                     ->searchable(),
+                TextColumn::make('campusGroup.name')
+                    ->label('Groupe Campus')
+                    ->searchable()
+                    ->placeholder('—')
+                    ->toggleable(),
                 TextColumn::make('category')
                     ->searchable(),
                 TextColumn::make('title')
                     ->searchable(),
+                TextColumn::make('poll_question')
+                    ->label('Sondage')
+                    ->limit(70)
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('poll_options')
+                    ->label('Choix')
+                    ->formatStateUsing(fn ($state): string => is_array($state) ? implode(' · ', $state) : (string) $state)
+                    ->limit(80)
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('solutionComment.excerpt')
+                    ->label('Réponse retenue')
+                    ->limit(70)
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('is_pinned')
                     ->label('Épinglé')
                     ->boolean(),

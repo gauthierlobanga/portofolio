@@ -12,6 +12,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Propaganistas\LaravelPhone\Rules\Phone;
 
@@ -37,6 +38,13 @@ class UserSubscriptionForm
                             ->searchable()
                             ->preload()
                             ->required(),
+
+                        Select::make('coupon_id')
+                            ->label(__('Code promotionnel'))
+                            ->relationship('coupon', 'code')
+                            ->searchable()
+                            ->preload()
+                            ->nullable(),
 
                         Select::make('status')
                             ->label(__('Statut'))
@@ -83,16 +91,44 @@ class UserSubscriptionForm
                             ->numeric()
                             ->required(),
 
+                        TextInput::make('discount_amount')
+                            ->label(__('Réduction appliquée'))
+                            ->numeric()
+                            ->minValue(0)
+                            ->default(0),
+
                         Select::make('currency')
                             ->label(__('Devise'))
-                            ->options(Formation::currencyOptions())
-                            ->default('USD'),
+                            ->options(fn (Get $get): array => Formation::currencyOptions($get('currency')))
+                            ->default('USD')
+                            ->native(false),
+
+                        TextInput::make('stripe_session_id')
+                            ->label(__('Session Stripe'))
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->columnSpanFull(),
+
+                        Textarea::make('payment_notes')
+                            ->label(__('Détails communiqués pour le paiement'))
+                            ->rows(3)
+                            ->columnSpanFull(),
 
                         DateTimePicker::make('starts_at')
                             ->label(__('Début d’accès')),
 
                         DateTimePicker::make('ends_at')
                             ->label(__('Fin d’accès')),
+
+                        DateTimePicker::make('approved_at')
+                            ->label(__('Abonnement validé le'))
+                            ->disabled()
+                            ->dehydrated(false),
+
+                        DateTimePicker::make('cancelled_at')
+                            ->label(__('Abonnement annulé le'))
+                            ->disabled()
+                            ->dehydrated(false),
 
                         Textarea::make('admin_notes')
                             ->label(__('Notes internes'))

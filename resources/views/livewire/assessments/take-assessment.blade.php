@@ -158,7 +158,11 @@
                                     @elseif ($attempt->passed)
                                         {{ __('Score requis : :passing % · Votre résultat : :score %.', ['passing' => number_format($passingScore, 0), 'score' => number_format($score, 1, ',', ' ')]) }}
                                     @else
-                                        {{ __('Seuil exigé : :passing %. Analysez vos réponses ci-dessous avant une nouvelle tentative.', ['passing' => number_format($passingScore, 0)]) }}
+                                        @if ($attemptsRemaining > 0)
+                                            {{ __('Seuil exigé : :passing %. Analysez vos réponses ci-dessous avant votre prochaine tentative.', ['passing' => number_format($passingScore, 0)]) }}
+                                        @else
+                                            {{ __('Les tentatives sont épuisées. Consultez la correction et demandez un accompagnement à l’équipe pédagogique si vous devez repasser cette évaluation.') }}
+                                        @endif
                                     @endif
                                 </p>
                             </div>
@@ -174,6 +178,27 @@
                         @endif
                     </div>
                 </section>
+            @endif
+
+            @if ($resultIsGraded && ! $attempt->passed && ! $isAdmissionAssessment)
+                <flux:callout variant="warning" icon="exclamation-triangle" :heading="$attemptsRemaining > 0 ? __('Résultat à retravailler') : __('Tentatives épuisées')">
+                    <flux:callout.text>
+                        @if ($attemptsRemaining > 0)
+                            {{ trans_choice('Vous disposez encore de :count tentative. Relisez les explications puis recommencez lorsque vous êtes prêt.|Vous disposez encore de :count tentatives. Relisez les explications puis recommencez lorsque vous êtes prêt.', $attemptsRemaining, ['count' => $attemptsRemaining]) }}
+                        @else
+                            {{ __('Vous avez utilisé toutes les tentatives autorisées. Votre résultat et la correction restent consultables. Si cette évaluation conditionne la suite du module, demandez une révision pédagogique à votre formateur. Aucune tentative supplémentaire ne s’ouvre automatiquement.') }}
+                        @endif
+                    </flux:callout.text>
+                    @if ($attemptsRemaining > 0)
+                        <flux:button variant="primary" size="sm" wire:click="retry" wire:loading.attr="disabled" wire:target="retry" class="mt-3">
+                            <flux:icon.arrow-path class="size-4" /> {{ __('Recommencer l’évaluation') }}
+                        </flux:button>
+                    @else
+                        <a href="{{ route('support') }}" class="mt-3 inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-emerald-800 underline underline-offset-4 dark:text-emerald-300">
+                            {{ __('Contacter le support') }} <flux:icon.arrow-up-right class="size-4" />
+                        </a>
+                    @endif
+                </flux:callout>
             @endif
 
             <div class="grid items-stretch gap-5 lg:grid-cols-[1.25fr_1fr]">

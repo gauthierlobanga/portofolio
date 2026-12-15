@@ -182,7 +182,7 @@ new #[Title('Notifications')] #[Layout('layouts::app.sidebar')] class extends Co
             ->when($search !== '', function ($items) use ($search) {
                 return $items->filter(function ($notification) use ($search): bool {
                     $data = collect($notification->data ?? [])
-                        ->only(['project_title', 'assessment_title', 'formation_title', 'contact_subject', 'title', 'type', 'status', 'feedback'])
+                        ->only(['project_title', 'assessment_title', 'formation_title', 'topic_title', 'event_title', 'group_name', 'contact_subject', 'title', 'type', 'status', 'feedback'])
                         ->filter(fn ($value): bool => is_scalar($value))
                         ->implode(' ');
 

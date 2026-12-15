@@ -74,7 +74,7 @@ final class RegisterForFormation
                     ? FormationRegistration::PAYMENT_PENDING
                     : FormationRegistration::PAYMENT_FREE,
                 'amount' => $lockedFormation->price,
-                'currency' => $lockedFormation->currency ?: 'EUR',
+                'currency' => $lockedFormation->currency ?: 'USD',
                 'payment_method' => null,
                 'payment_provider' => null,
                 'attendance_status' => FormationRegistration::ATTENDANCE_REGISTERED,

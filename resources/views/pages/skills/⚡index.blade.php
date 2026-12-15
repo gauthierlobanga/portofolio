@@ -387,7 +387,7 @@ new #[Layout('layouts::main')] class extends Component {
                                         <flux:icon.squares-plus class="size-6" />
                                     @endif
                                 </span>
-                                <h3 class="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $category->localized('name') }}</h3>
+                                <h3 class="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $category->name }}</h3>
                             </div>
 
                             <p class="mt-5 text-sm leading-6 text-zinc-600 dark:text-zinc-300">{{ $domainDescription }}</p>

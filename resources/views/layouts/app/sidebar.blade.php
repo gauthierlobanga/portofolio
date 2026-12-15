@@ -7,6 +7,7 @@
 
 @php
     $reverbClient = app(\App\Support\RuntimeIntegrationSettings::class)->publicReverbConfiguration();
+    $isPrivateMessages = request()->routeIs('dashboard.community.groups.messages.show');
     $showDashboardSearch =
         auth()->check() &&
         request()->routeIs(
@@ -27,6 +28,7 @@
             'trainer.exams',
             'trainer.exams.review',
             'trainer.events',
+            'trainer.submissions.index',
             'trainer.campus',
             'trainer.competitions',
             'trainer.competitions.corrections',
@@ -39,7 +41,7 @@
 @endphp
 
 <body
-    class="site-theme min-h-dvh min-w-0 bg-[#f4faf8] dark:bg-[#050d0b] {{ $showDashboardSearch ? 'dashboard-search-layout' : '' }}"
+    class="site-theme min-h-dvh min-w-0 bg-[#f4faf8] dark:bg-[#050d0b] {{ $showDashboardSearch ? 'dashboard-search-layout' : '' }} {{ $isPrivateMessages ? 'private-messages-shell' : '' }}"
     @auth data-authenticated-user-id="{{ auth()->id() }}" @endauth
     @if ($reverbClient['enabled']) data-reverb-app-key="{{ $reverbClient['key'] }}"
         data-reverb-host="{{ $reverbClient['host'] }}"
@@ -77,9 +79,9 @@
                         :current="request()->routeIs('notifications')" wire:navigate>
                         {{ __('Notifications') }}
                     </flux:sidebar.item>
-                    <flux:sidebar.item icon="clipboard-document-check" :href="route('trainer.submissions.reviewed')"
-                        :current="request()->routeIs('trainer.submissions.reviewed')" wire:navigate>
-                        {{ __('Projets corrigés') }}
+                    <flux:sidebar.item icon="clipboard-document-check" :href="route('trainer.submissions.index')"
+                        :current="request()->routeIs('trainer.submissions.*')" wire:navigate>
+                        {{ __('Remises et corrections') }}
                     </flux:sidebar.item>
                     <flux:sidebar.item icon="document-check" :href="route('trainer.exams')"
                         :current="request()->routeIs('trainer.exams*')" wire:navigate>
@@ -189,7 +191,7 @@
             </flux:sidebar.item>
         </flux:sidebar.nav>
 
-        <div class="flex shrink-0 items-center justify-between gap-3 px-3 py-2">
+        <div class="flex shrink-0 items-center justify-between gap-3 px-3 py-1">
             <span class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">{{ __('Langue') }}</span>
             <x-language-switcher />
         </div>
@@ -198,69 +200,73 @@
     </flux:sidebar>
 
     <!-- Mobile User Menu -->
-    <flux:header
-        class="sticky top-0 z-10 border-b border-[#cfe3dc] bg-white/95 backdrop-blur lg:hidden dark:border-[#1a332c] dark:bg-[#0c1815]/95">
-        <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
+    @unless ($isPrivateMessages)
+        <flux:header
+            class="sticky top-0 z-10 border-b border-[#cfe3dc] bg-white/95 backdrop-blur lg:hidden dark:border-[#1a332c] dark:bg-[#0c1815]/95">
+            <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
 
-        <flux:spacer />
+            <flux:spacer />
 
-        <div class="flex items-center gap-1.5">
-            <a href="{{ route('search') }}" wire:navigate aria-label="{{ __('Rechercher sur le site') }}"
-                class="inline-flex size-9 items-center justify-center rounded-xl text-zinc-500 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-zinc-400 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-300">
-                <flux:icon.magnifying-glass class="size-5" />
-            </a>
-            <button x-data aria-label="{{ __('Changer le thème') }}" x-bind:aria-label="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'" x-bind:aria-pressed="$flux.dark" x-on:click="$flux.dark = !$flux.dark"
-                class="relative flex h-9 w-9 items-center justify-center rounded-xl text-zinc-500 hover:bg-emerald-50 hover:text-emerald-600 dark:text-zinc-400 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-400">
-                <flux:icon.sun variant="mini" class="size-5 dark:hidden" />
-                <flux:icon.moon variant="mini" class="hidden size-5 dark:block" />
-            </button>
-        </div>
+            <div class="flex items-center gap-1.5">
+                <a href="{{ route('search') }}" wire:navigate aria-label="{{ __('Rechercher sur le site') }}"
+                    class="inline-flex size-9 items-center justify-center rounded-xl text-zinc-500 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-zinc-400 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-300">
+                    <flux:icon.magnifying-glass class="size-5" />
+                </a>
+                <button x-data aria-label="{{ __('Changer le thème') }}"
+                    x-bind:aria-label="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'"
+                    x-bind:aria-pressed="$flux.dark" x-on:click="$flux.dark = !$flux.dark"
+                    class="relative flex h-9 w-9 items-center justify-center rounded-xl text-zinc-500 hover:bg-emerald-50 hover:text-emerald-600 dark:text-zinc-400 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-400">
+                    <flux:icon.sun variant="mini" class="size-5 dark:hidden" />
+                    <flux:icon.moon variant="mini" class="hidden size-5 dark:block" />
+                </button>
+            </div>
 
-        <flux:dropdown position="top" align="end">
-            <flux:profile circle
-                :avatar="auth()->user()->hasMedia('avatar') ? auth()->user()->getFirstMediaUrl('avatar', 'thumb') : null"
-                :initials="auth()->user()->initials()" />
+            <flux:dropdown position="top" align="end">
+                <flux:profile circle
+                    :avatar="auth()->user()->hasMedia('avatar') ? auth()->user()->getFirstMediaUrl('avatar', 'thumb') : null"
+                    :initials="auth()->user()->initials()" />
 
-            <flux:menu>
-                <flux:menu.radio.group>
-                    <div class="p-0 text-sm font-normal">
-                        <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
-                            {{-- Avatar --}}
-                            <flux:avatar
-                                :src="auth()->user()->hasMedia('avatar') ? auth()->user()->getFirstMediaUrl('avatar', 'thumb') : null"
-                                :name="auth()->user()->name" :initials="auth()->user()->initials()" size="sm"
-                                circle
-                                class="ring-1 ring-zinc-200 dark:ring-zinc-700 transition-all duration-200 group-hover:ring-emerald-300/50" />
+                <flux:menu>
+                    <flux:menu.radio.group>
+                        <div class="p-0 text-sm font-normal">
+                            <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
+                                {{-- Avatar --}}
+                                <flux:avatar
+                                    :src="auth()->user()->hasMedia('avatar') ? auth()->user()->getFirstMediaUrl('avatar', 'thumb') : null"
+                                    :name="auth()->user()->name" :initials="auth()->user()->initials()" size="sm"
+                                    circle
+                                    class="ring-1 ring-zinc-200 dark:ring-zinc-700 transition-all duration-200 group-hover:ring-emerald-300/50" />
 
-                            <div class="grid flex-1 text-start text-sm leading-tight">
-                                <flux:heading class="truncate">{{ auth()->user()->name }}</flux:heading>
-                                <flux:text class="truncate">{{ auth()->user()->email }}</flux:text>
+                                <div class="grid flex-1 text-start text-sm leading-tight">
+                                    <flux:heading class="truncate">{{ auth()->user()->name }}</flux:heading>
+                                    <flux:text class="truncate">{{ auth()->user()->email }}</flux:text>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                </flux:menu.radio.group>
+                    </flux:menu.radio.group>
 
-                <flux:menu.separator />
+                    <flux:menu.separator />
 
-                <flux:menu.radio.group>
-                    <flux:menu.item :href="route('profile.edit')" icon="cog-6-tooth" wire:navigate>
-                        {{ __('Paramètres du compte') }}
-                    </flux:menu.item>
-                </flux:menu.radio.group>
+                    <flux:menu.radio.group>
+                        <flux:menu.item :href="route('profile.edit')" icon="cog-6-tooth" wire:navigate>
+                            {{ __('Paramètres du compte') }}
+                        </flux:menu.item>
+                    </flux:menu.radio.group>
 
-                <flux:menu.separator />
+                    <flux:menu.separator />
 
-                <form method="POST" action="{{ route('logout') }}" class="w-full">
-                    @csrf
-                    <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle"
-                        class="w-full cursor-pointer" data-test="logout-button">
-                        {{ __('Se déconnecter') }}
-                    </flux:menu.item>
-                </form>
-            </flux:menu>
-        </flux:dropdown>
-    </flux:header>
-    <x-announcement-banner />
+                    <form method="POST" action="{{ route('logout') }}" class="w-full">
+                        @csrf
+                        <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle"
+                            class="w-full cursor-pointer" data-test="logout-button">
+                            {{ __('Se déconnecter') }}
+                        </flux:menu.item>
+                    </form>
+                </flux:menu>
+            </flux:dropdown>
+        </flux:header>
+        <x-announcement-banner />
+    @endunless
 
     @if ($showDashboardSearch)
         <section aria-label="{{ __('Recherche dans votre espace') }}"
@@ -278,28 +284,34 @@
 
     {{ $slot }}
 
-    @auth
-        <livewire:assistant.floating-coach />
-    @endauth
-    <livewire:scroll-to-top />
+    @unless ($isPrivateMessages)
+        @auth
+            <livewire:assistant.floating-coach />
+        @endauth
+        <livewire:scroll-to-top />
+    @endunless
 
-    @php
-        $latestUnreadNotification = auth()->user()?->unreadNotifications()->latest()->first();
-        $initialDashboardNotification = null;
+    @unless ($isPrivateMessages)
+        @php
+            $latestUnreadNotification = auth()->user()?->unreadNotifications()->latest()->first();
+            $initialDashboardNotification = null;
 
-        if ($latestUnreadNotification !== null) {
-            $notificationData = $latestUnreadNotification->data;
-            $notificationTitle = $notificationData['title'] ?? null;
-            $notificationMessage = $notificationData['message'] ?? null;
+            if ($latestUnreadNotification !== null) {
+                $notificationData = $latestUnreadNotification->data;
+                $notificationTitle = $notificationData['title'] ?? null;
+                $notificationMessage = $notificationData['message'] ?? null;
 
-            $initialDashboardNotification = [
-                'id' => (string) $latestUnreadNotification->getKey(),
-                'title' => is_string($notificationTitle) ? $notificationTitle : __('Notification à consulter'),
-                'message' => is_string($notificationMessage) ? $notificationMessage : __('Une notification reste à lire.'),
-            ];
-        }
-    @endphp
-    <x-live-notification-alert :initial-notification="$initialDashboardNotification" />
+                $initialDashboardNotification = [
+                    'id' => (string) $latestUnreadNotification->getKey(),
+                    'title' => is_string($notificationTitle) ? $notificationTitle : __('Notification à consulter'),
+                    'message' => is_string($notificationMessage)
+                        ? $notificationMessage
+                        : __('Une notification reste à lire.'),
+                ];
+            }
+        @endphp
+        <x-live-notification-alert :initial-notification="$initialDashboardNotification" />
+    @endunless
 
     @persist('toast')
         <flux:toast.group position="top center">
@@ -315,7 +327,7 @@
         @filamentScripts
     @endif
     @fluxScripts
-    @livewireScripts
+    @livewireScriptConfig
 
     <script>
         // Désactiver les transitions lors du changement de thème pour éviter les effets de "flash" blanc

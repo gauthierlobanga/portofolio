@@ -2,6 +2,7 @@
 
 use App\Concerns\ProfileValidationRules;
 use App\Services\PhoneInputService;
+use App\Services\WebRiskUrlReputation;
 use App\ValueObjects\UserPreferences;
 use Flux\Flux;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -98,6 +99,13 @@ new #[Title('Paramètres du profil')] class extends Component {
                 'avatarUpload' => __('photo de profil'),
             ],
         );
+
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe([
+            'githubUrl' => $validated['githubUrl'] ?? null,
+            'linkedinUrl' => $validated['linkedinUrl'] ?? null,
+            'xUrl' => $validated['xUrl'] ?? null,
+            'websiteUrl' => $validated['websiteUrl'] ?? null,
+        ]);
 
         $user->fill([
             'name' => $validated['name'],

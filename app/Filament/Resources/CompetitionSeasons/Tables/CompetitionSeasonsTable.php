@@ -15,9 +15,7 @@ class CompetitionSeasonsTable
     {
         return $table
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable(),
+
                 TextColumn::make('title')
                     ->searchable(),
                 TextColumn::make('slug')

@@ -33,10 +33,34 @@ class FormationModulePurchasesTable
                     ->searchable()
                     ->sortable(),
 
+                TextColumn::make('coupon.code')
+                    ->label(__('Code promo'))
+                    ->placeholder('—')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('amount')
                     ->label(__('Montant'))
-                    ->money(fn (FormationModulePurchase $record): string => $record->currency)
+                    ->money(fn (FormationModulePurchase $record): string => $record->currency ?: 'USD')
                     ->sortable(),
+
+                TextColumn::make('discount_amount')
+                    ->label(__('Réduction'))
+                    ->money(fn (FormationModulePurchase $record): string => $record->currency ?: 'USD')
+                    ->placeholder('—')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('invoice_number')
+                    ->label(__('Facture'))
+                    ->placeholder('—')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('payment_method')
+                    ->label(__('Moyen de paiement'))
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('payment_reference')
                     ->label(__('Référence'))
@@ -59,6 +83,13 @@ class FormationModulePurchasesTable
                     ->label(__('Reçu'))
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),
+
+                TextColumn::make('approved_at')
+                    ->label(__('Validé le'))
+                    ->dateTime('d/m/Y H:i')
+                    ->placeholder('—')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')
@@ -135,6 +166,11 @@ class FormationModulePurchasesTable
                         }
                     }),
             ])
-            ->defaultSort('created_at', 'desc');
+            ->defaultSort('created_at', 'desc')
+            ->striped()
+            ->paginated([10, 25, 50, 100])
+            ->persistInSession()
+            ->reorderableColumns()
+            ->deferLoading();
     }
 }

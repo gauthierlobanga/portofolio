@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CodeSubmissions\Schemas;
 
+use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -27,7 +28,16 @@ class CodeSubmissionForm
                 Textarea::make('run_output')
                     ->columnSpanFull(),
                 Toggle::make('passed'),
-                TextInput::make('test_results'),
+                KeyValue::make('test_results')
+                    ->label('Résultats des tests')
+                    ->keyLabel('Test')
+                    ->valueLabel('Résultat')
+                    ->columnSpanFull(),
+                TextInput::make('judge0_token')
+                    ->label('Jeton de soumission Judge0')
+                    ->disabled()
+                    ->dehydrated(false)
+                    ->columnSpanFull(),
                 TextInput::make('status')
                     ->required()
                     ->default('pending'),

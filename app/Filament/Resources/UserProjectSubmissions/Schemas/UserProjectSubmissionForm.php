@@ -2,11 +2,13 @@
 
 namespace App\Filament\Resources\UserProjectSubmissions\Schemas;
 
+use App\Models\UserProjectSubmission;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TextColor;
 use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -47,14 +49,23 @@ class UserProjectSubmissionForm
                             ->floatingToolbars(self::richEditorFloatingToolbars()),
 
                         Select::make('status')
-                            ->options([
-                                'pending' => 'En attente',
-                                'submitted' => 'Soumis',
-                                'graded' => 'Noté',
-                                'rejected' => 'Rejeté',
-                            ])
+                            ->options(UserProjectSubmission::statusOptions())
                             ->required()
-                            ->default('pending'),
+                            ->default(UserProjectSubmission::STATUS_PENDING),
+
+                        TextInput::make('attempt_number')
+                            ->label('Numéro de tentative')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(1)
+                            ->default(1)
+                            ->required(),
+
+                        Textarea::make('source_code')
+                            ->label('Code source remis')
+                            ->rows(14)
+                            ->extraAttributes(['class' => 'font-mono'])
+                            ->columnSpanFull(),
 
                         TextInput::make('grade')
                             ->label('Note / Points')

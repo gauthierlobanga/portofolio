@@ -1,16 +1,17 @@
 <?php
 
 use App\Models\CommentReport;
+use App\Models\CommunityModerationRule;
 use App\Models\CommunityPost;
 use App\Models\CommunityPostPollVote;
 use App\Models\CommunityPostReaction;
-use App\Models\CommunityModerationRule;
 use App\Models\Formation;
 use App\Models\User;
 use App\Notifications\CommunityMemberMentioned;
 use App\Notifications\CommunityPostPublished;
 use App\Notifications\ContentReportSubmitted;
 use App\Services\CommunityMentionResolver;
+use App\Services\WebRiskUrlReputation;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -125,7 +126,7 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
 
     public function setStatusFilter(string $status): void
     {
-        $valid = Auth::check() ? ['all', 'unsolved', 'solved', 'saved'] : ['all', 'unsolved', 'solved'];
+        $valid = Auth::check() ? ['all', 'unsolved', 'unanswered', 'solved', 'saved'] : ['all', 'unsolved', 'unanswered', 'solved'];
         $this->statusFilter = in_array($status, $valid, true) ? $status : 'all';
         $this->resetPage();
     }
@@ -300,7 +301,18 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
             'postBody' => ['required', 'string', 'min:10', 'max:5000'],
             'postFormationId' => ['nullable', 'uuid', 'exists:formations,id'],
             'postTags' => ['nullable', 'string', 'max:120'],
-            'postResourceUrl' => ['nullable', 'url', 'max:500'],
+            'postResourceUrl' => [
+                'nullable',
+                'url',
+                'max:500',
+                static function (string $attribute, mixed $value, \Closure $fail): void {
+                    $scheme = strtolower((string) parse_url((string) $value, PHP_URL_SCHEME));
+
+                    if (! in_array($scheme, ['http', 'https'], true)) {
+                        $fail(__('Le lien doit utiliser une adresse HTTP ou HTTPS.'));
+                    }
+                },
+            ],
         ];
 
         if ($this->includePoll) {
@@ -316,6 +328,12 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
             'postResourceUrl' => __('lien ressource'),
             'pollQuestion' => __('question du sondage'),
             'pollOptions.*' => __('option du sondage'),
+        ]);
+
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe([
+            'postTitle' => $validated['postTitle'],
+            'postBody' => $validated['postBody'],
+            'postResourceUrl' => $validated['postResourceUrl'] ?? null,
         ]);
 
         $tags = collect(preg_split('/[,;]+/', (string) ($validated['postTags'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [])
@@ -833,6 +851,7 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
             ->when($this->categoryFilter !== 'all', fn (Builder $q): Builder => $q->where('category', $this->categoryFilter))
             ->when($this->statusFilter === 'solved', fn (Builder $q): Builder => $q->where('is_solved', true))
             ->when($this->statusFilter === 'unsolved', fn (Builder $q): Builder => $q->where('is_solved', false))
+            ->when($this->statusFilter === 'unanswered', fn (Builder $q): Builder => $q->whereDoesntHave('comments', fn (Builder $comments): Builder => $comments->where('status', 'approved')))
             ->when($this->statusFilter === 'saved' && $currentUserId, fn (Builder $q): Builder => $q->whereHas('bookmarks', fn (Builder $b): Builder => $b->where('users.id', $currentUserId)))
             ->when($this->tagFilter !== '', fn (Builder $q): Builder => $q->whereJsonContains('tags', $this->tagFilter))
             ->when($search !== '', function (Builder $q) use ($search): void {
@@ -893,115 +912,166 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
             setTimeout(() => { if (this.copiedPostId === postId) { this.copiedPostId = null; } }, 2000);
         }
     }">
-    {{-- Modern Clean Editorial Hero --}}
-    <section class="relative overflow-hidden border-b border-emerald-950/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#08120e]">
+    {{-- Community hero --}}
+    @php
+        $metrics = $this->communityMetrics;
+    @endphp
+    <section class="relative isolate overflow-hidden border-b border-emerald-950/[0.08] bg-[#f0f8f4] dark:border-white/[0.08] dark:bg-[#08120e]">
         <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
             <div class="absolute inset-0 opacity-40 [background-image:linear-gradient(to_right,rgba(16,185,129,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.06)_1px,transparent_1px)] [background-size:40px_40px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"></div>
+            <div class="absolute -right-24 -top-40 size-[32rem] rounded-full bg-emerald-400/10 blur-3xl dark:bg-emerald-500/10"></div>
         </div>
 
-        <div class="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+        <div class="relative mx-auto max-w-[96rem] px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
             <nav aria-label="{{ __('Fil d’Ariane') }}" class="mb-6 flex items-center gap-2 text-xs font-medium text-[#5c7d71] dark:text-[#8ea99e]">
                 <a href="{{ route('home') }}" wire:navigate class="hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Accueil') }}</a>
                 <flux:icon.chevron-right class="size-3.5 opacity-60" aria-hidden="true" />
                 <span aria-current="page" class="font-semibold text-[#0b1f1a] dark:text-white">{{ __('Communauté') }}</span>
             </nav>
 
-            <div class="grid items-start gap-8 lg:grid-cols-12">
+            <div class="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
                 <div class="min-w-0 lg:col-span-7">
-                    <span class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-600/20 bg-emerald-500/[0.07] px-2.5 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
+                    <span class="inline-flex items-center gap-1.5 border border-emerald-600/20 bg-emerald-500/[0.07] px-2.5 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
                         <flux:icon.sparkles class="size-3.5" aria-hidden="true" />
-                        {{ __('Hub d’entraide & Showcase') }}
+                        {{ __('Communauté GauDev') }}
                     </span>
 
-                    <h1 class="mt-4 text-balance text-3xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-4xl lg:text-[2.65rem] lg:leading-[1.12]">
-                        {{ __('Apprenez, résolvez,') }}
-                        <span class="text-emerald-700 dark:text-emerald-400">{{ __('progressez ensemble.') }}</span>
+                    <h1 class="mt-4 max-w-3xl text-balance text-3xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-4xl lg:text-5xl lg:leading-[1.08]">
+                        {{ __('Apprenez, partagez et') }}
+                        <span class="text-emerald-700 dark:text-emerald-400">{{ __('avancez ensemble.') }}</span>
                     </h1>
 
-                    <p class="mt-3 max-w-2xl text-sm leading-relaxed text-[#4f6d63] dark:text-[#9cb2a9] sm:text-base">
-                        {{ __('Posez vos questions techniques avec suivi de solutions validées, partagez vos projets, votez aux sondages et constituez votre bibliothèque de ressources.') }}
+                    <p class="mt-4 max-w-2xl text-sm leading-relaxed text-[#4f6d63] dark:text-[#9cb2a9] sm:text-base sm:leading-7">
+                        {{ __('Posez vos questions, trouvez de l’entraide, partagez vos projets et gardez les meilleures ressources à portée de main.') }}
                     </p>
 
                     <div class="mt-6 flex flex-wrap items-center gap-2.5">
                         @auth
-                            <flux:button type="button" variant="primary" icon="pencil-square"
-                                wire:click="openComposer" class="rounded-xs!">
+                            <flux:button type="button" variant="primary" icon="pencil-square" wire:click="openComposer" class="min-h-11 rounded-xs!">
                                 {{ __('Nouvelle publication') }}
                             </flux:button>
                             <a href="{{ route('questions.index') }}" wire:navigate
-                                class="inline-flex items-center justify-center gap-2 rounded-xs border border-emerald-950/[0.1] bg-[#f8fbf9] px-3.5 py-2 text-xs font-semibold text-[#173d31] transition-colors hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-[#d5e7df] dark:hover:border-emerald-400/35 dark:hover:text-emerald-300">
-                                <flux:icon.chat-bubble-left-right class="size-4 text-emerald-600 dark:text-emerald-400" />
+                                class="inline-flex min-h-11 items-center justify-center gap-2 border border-emerald-950/[0.1] bg-white px-3.5 py-2 text-xs font-semibold text-[#173d31] transition-colors hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-[#d5e7df] dark:hover:border-emerald-400/35 dark:hover:text-emerald-300">
+                                <flux:icon.chat-bubble-left-right class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                                 {{ __('Mes Q&R modules') }}
                             </a>
                         @else
                             <a href="{{ route('login') }}"
-                                class="inline-flex items-center justify-center gap-2 rounded-xs bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#05120d]">
-                                <flux:icon.arrow-right-end-on-rectangle class="size-4" />
+                                class="inline-flex min-h-11 items-center justify-center gap-2 bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#05120d]">
+                                <flux:icon.arrow-right-end-on-rectangle class="size-4" aria-hidden="true" />
                                 {{ __('Se connecter pour participer') }}
                             </a>
                         @endauth
                         <a href="#regles"
-                            class="inline-flex items-center justify-center gap-1.5 rounded-xs border border-emerald-950/[0.08] bg-white px-3.5 py-2 text-xs font-semibold text-[#3d5c50] transition-colors hover:border-emerald-600/30 hover:text-emerald-800 dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#9cb2a9] dark:hover:text-emerald-300">
-                            <flux:icon.shield-check class="size-4 text-emerald-600 dark:text-emerald-400" />
+                            class="inline-flex min-h-11 items-center justify-center gap-1.5 border border-emerald-950/[0.08] bg-white px-3.5 py-2 text-xs font-semibold text-[#3d5c50] transition-colors hover:border-emerald-600/30 hover:text-emerald-800 dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#9cb2a9] dark:hover:text-emerald-300">
+                            <flux:icon.shield-check class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                             {{ __('Charte') }}
                         </a>
                     </div>
                 </div>
 
-                {{-- Community Health & Proof KPI Strip --}}
-                @php
-                    $metrics = $this->communityMetrics;
-                @endphp
-                <div class="grid grid-cols-2 gap-3 lg:col-span-5">
-                    <div class="rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                        <div class="flex items-center gap-1.5 text-[0.7rem] font-semibold uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">
-                            <flux:icon.chat-bubble-bottom-center-text class="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                            <span>{{ __('Sujets actifs') }}</span>
+                <div class="relative min-h-[14rem] overflow-hidden border border-emerald-400/20 bg-gradient-to-br from-[#0b2c22] via-[#0d4534] to-[#08734d] p-4 text-white shadow-xl shadow-emerald-950/10 sm:min-h-[19rem] sm:p-6 lg:col-span-5 lg:min-h-[22rem] lg:p-7">
+                    <div aria-hidden="true" class="absolute -right-12 -top-16 size-64 rounded-full border border-white/10"></div>
+                    <div aria-hidden="true" class="absolute -bottom-28 -left-8 size-72 rounded-full border border-white/10"></div>
+                    <div class="relative flex h-full flex-col justify-between gap-8">
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-100/80">
+                                <span class="size-2 rounded-full bg-emerald-300 shadow-[0_0_0_5px_rgba(110,231,183,0.12)]"></span>
+                                {{ __('Le savoir circule') }}
+                            </span>
+                            <flux:icon.user-group class="size-5 text-emerald-100/80" aria-hidden="true" />
                         </div>
-                        <p class="mt-2 text-2xl font-bold tabular-nums text-[#0b1f1a] dark:text-white">{{ number_format($metrics['total']) }}</p>
-                        <p class="mt-0.5 text-[11px] text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Discussions, showcases & entraide') }}</p>
-                    </div>
 
-                    <div class="rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                        <div class="flex items-center gap-1.5 text-[0.7rem] font-semibold uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">
-                            <flux:icon.check-badge class="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                            <span>{{ __('Taux de résolution') }}</span>
+                        <div class="space-y-3">
+                            <div class="max-w-sm border border-white/15 bg-[#071a15]/75 p-4 backdrop-blur-sm">
+                                <div class="flex items-start gap-3">
+                                    <span class="grid size-9 shrink-0 place-items-center bg-emerald-400/15 text-emerald-200">
+                                        <flux:icon.chat-bubble-left-right class="size-4" aria-hidden="true" />
+                                    </span>
+                                    <div>
+                                        <p class="text-sm font-semibold">{{ __('Une question, une idée ?') }}</p>
+                                        <p class="mt-1 text-xs leading-5 text-emerald-50/70">{{ __('La communauté vous aide à transformer un blocage en prochaine étape.') }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="ml-auto grid max-w-sm grid-cols-3 gap-2">
+                                @foreach ([['lifebuoy', __('Entraide')], ['rocket-launch', __('Projets')], ['book-open', __('Ressources')]] as [$icon, $label])
+                                    <div class="border border-white/10 bg-white/[0.08] px-2 py-2.5 text-center backdrop-blur-sm">
+                                        <flux:icon :name="$icon" class="mx-auto size-4 text-emerald-200" aria-hidden="true" />
+                                        <span class="mt-1 block text-[10px] font-medium text-emerald-50/85">{{ $label }}</span>
+                                    </div>
+                                @endforeach
+                            </div>
                         </div>
-                        <p class="mt-2 text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{{ $metrics['resolution_rate'] }}%</p>
-                        <p class="mt-0.5 text-[11px] text-[#5c7d71] dark:text-[#8ea99e]">
-                            {{ trans_choice(':count solution validée|:count solutions validées', $metrics['solved'], ['count' => $metrics['solved']]) }}
-                        </p>
-                    </div>
 
-                    <div class="rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                        <div class="flex items-center gap-1.5 text-[0.7rem] font-semibold uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">
-                            <flux:icon.users class="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                            <span>{{ __('Contributeurs') }}</span>
-                        </div>
-                        <p class="mt-2 text-2xl font-bold tabular-nums text-[#0b1f1a] dark:text-white">{{ number_format($metrics['contributors']) }}</p>
-                        <p class="mt-0.5 text-[11px] text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Membres impliqués') }}</p>
+                        <p class="text-xs text-emerald-50/65">{{ __('Un espace pour apprendre les uns des autres.') }}</p>
                     </div>
-
-                    <button type="button" wire:click="setSort('unanswered')"
-                        class="rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 text-left transition-colors hover:border-emerald-600/35 dark:border-white/[0.08] dark:bg-[#0c1815] dark:hover:border-emerald-400/35">
-                        <div class="flex items-center gap-1.5 text-[0.7rem] font-semibold uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">
-                            <flux:icon.lifebuoy class="size-3.5 text-amber-600 dark:text-amber-400" />
-                            <span>{{ __('À aider') }}</span>
-                        </div>
-                        <p class="mt-2 text-2xl font-bold tabular-nums text-[#0b1f1a] dark:text-white">{{ number_format($metrics['unanswered']) }}</p>
-                        <p class="mt-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">{{ __('Voir les sujets sans réponse →') }}</p>
-                    </button>
                 </div>
+            </div>
+
+            <div class="mt-8 grid grid-cols-2 gap-2.5 sm:mt-9 sm:grid-cols-4 sm:gap-3">
+                <div class="border border-emerald-950/[0.08] bg-white/85 p-3.5 dark:border-white/[0.08] dark:bg-[#0c1815]/90 sm:p-4">
+                    <div class="flex items-center gap-1.5 text-[0.65rem] font-semibold uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e] sm:text-[0.7rem]">
+                        <flux:icon.chat-bubble-bottom-center-text class="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        <span>{{ __('Sujets actifs') }}</span>
+                    </div>
+                    <p class="mt-1.5 text-xl font-bold tabular-nums text-[#0b1f1a] dark:text-white sm:text-2xl">{{ number_format($metrics['total']) }}</p>
+                    <p class="mt-0.5 text-[10px] text-[#5c7d71] dark:text-[#8ea99e] sm:text-[11px]">{{ __('Discussions, projets et entraide') }}</p>
+                </div>
+
+                <div class="border border-emerald-950/[0.08] bg-white/85 p-3.5 dark:border-white/[0.08] dark:bg-[#0c1815]/90 sm:p-4">
+                    <div class="flex items-center gap-1.5 text-[0.65rem] font-semibold uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e] sm:text-[0.7rem]">
+                        <flux:icon.check-badge class="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        <span>{{ __('Résolution') }}</span>
+                    </div>
+                    <p class="mt-1.5 text-xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400 sm:text-2xl">{{ $metrics['resolution_rate'] }}%</p>
+                    <p class="mt-0.5 text-[10px] text-[#5c7d71] dark:text-[#8ea99e] sm:text-[11px]">{{ trans_choice(':count solution validée|:count solutions validées', $metrics['solved'], ['count' => $metrics['solved']]) }}</p>
+                </div>
+
+                <div class="border border-emerald-950/[0.08] bg-white/85 p-3.5 dark:border-white/[0.08] dark:bg-[#0c1815]/90 sm:p-4">
+                    <div class="flex items-center gap-1.5 text-[0.65rem] font-semibold uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e] sm:text-[0.7rem]">
+                        <flux:icon.users class="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        <span>{{ __('Contributeurs') }}</span>
+                    </div>
+                    <p class="mt-1.5 text-xl font-bold tabular-nums text-[#0b1f1a] dark:text-white sm:text-2xl">{{ number_format($metrics['contributors']) }}</p>
+                    <p class="mt-0.5 text-[10px] text-[#5c7d71] dark:text-[#8ea99e] sm:text-[11px]">{{ __('Membres impliqués') }}</p>
+                </div>
+
+                <button type="button" wire:click="setSort('unanswered')"
+                    class="border border-amber-600/15 bg-amber-50/80 p-3.5 text-left transition-colors hover:border-amber-600/35 dark:border-amber-400/15 dark:bg-amber-400/[0.06] dark:hover:border-amber-400/35 sm:p-4">
+                    <div class="flex items-center gap-1.5 text-[0.65rem] font-semibold uppercase tracking-wider text-[#76521a] dark:text-amber-200 sm:text-[0.7rem]">
+                        <flux:icon.lifebuoy class="size-3.5 text-amber-600 dark:text-amber-300" aria-hidden="true" />
+                        <span>{{ __('À aider') }}</span>
+                    </div>
+                    <p class="mt-1.5 text-xl font-bold tabular-nums text-[#0b1f1a] dark:text-white sm:text-2xl">{{ number_format($metrics['unanswered']) }}</p>
+                    <p class="mt-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300 sm:text-[11px]">{{ __('Voir les sujets sans réponse') }} <span aria-hidden="true">→</span></p>
+                </button>
             </div>
         </div>
     </section>
 
     <x-help-tabs active="community" />
 
-    <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
-            <div class="min-w-0 space-y-6">
-                {{-- Interactive Create / Edit Post Composer --}}
+    <nav aria-label="{{ __('Sections de la communauté') }}" class="border-b border-emerald-950/[0.08] bg-white/80 dark:border-white/[0.08] dark:bg-[#050d0b]">
+        <div class="mx-auto flex max-w-[96rem] items-center gap-1 overflow-x-auto px-4 sm:px-6 lg:px-8">
+            <a href="#publications" aria-current="page" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 border-emerald-600 px-3 text-sm font-semibold text-[#0b1f1a] dark:border-emerald-400 dark:text-white">
+                <flux:icon.chat-bubble-left-right class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                {{ __('Discussions') }}
+            </a>
+            <a href="#balises" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 border-transparent px-3 text-sm font-medium text-[#5c7d71] transition-colors hover:border-emerald-600/30 hover:text-emerald-800 dark:text-[#8ea99e] dark:hover:border-emerald-400/30 dark:hover:text-emerald-300">
+                <flux:icon.hashtag class="size-4" aria-hidden="true" />
+                {{ __('Balises') }}
+            </a>
+            <a href="#regles" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 border-transparent px-3 text-sm font-medium text-[#5c7d71] transition-colors hover:border-emerald-600/30 hover:text-emerald-800 dark:text-[#8ea99e] dark:hover:border-emerald-400/30 dark:hover:text-emerald-300">
+                <flux:icon.question-mark-circle class="size-4" aria-hidden="true" />
+                {{ __('Aide') }}
+            </a>
+        </div>
+    </nav>
+
+    <main class="mx-auto max-w-[96rem] px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
+        <div class="mb-6">
+        {{-- Interactive Create / Edit Post Composer --}}
                 @auth
                     @if ($showComposer)
                         <form wire:submit="savePost"
@@ -1203,16 +1273,29 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
                         </form>
                     @endif
                 @endauth
+        </div>
 
+        <div class="grid grid-cols-1 items-start gap-4 sm:gap-5 xl:grid-cols-[15rem_minmax(0,1fr)] 2xl:grid-cols-[15rem_minmax(0,1fr)_20rem] 2xl:gap-6">
+            {{-- Filters, like the Q&A reference layout --}}
+            <aside class="min-w-0 self-start" aria-label="{{ __('Filtres du fil communautaire') }}">
                 {{-- Modern Filter & Discovery Bar --}}
                 <section class="rounded-sm border border-emerald-950/[0.08] bg-white p-4 sm:p-5 dark:border-white/[0.08] dark:bg-[#0c1815]"
                     aria-label="{{ __('Filtres du fil communautaire') }}">
+                    <div class="mb-4 flex items-center justify-between gap-2 border-b border-emerald-950/[0.08] pb-3 dark:border-white/[0.08]">
+                        <h2 class="text-lg font-semibold tracking-tight text-[#0b1f1a] dark:text-white">{{ __('Filtrer') }}</h2>
+                        @if ($tagFilter !== '' || $categoryFilter !== 'all' || $statusFilter !== 'all' || trim($search) !== '')
+                            <button type="button" wire:click="resetFilters" class="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300">
+                                {{ __('Effacer') }}
+                            </button>
+                        @endif
+                    </div>
                     <div class="flex flex-col gap-4">
-                        <div class="flex flex-wrap items-center justify-between gap-3">
-                            <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="{{ __('Catégories') }}">
-                                <button type="button" role="tab" aria-selected="{{ $categoryFilter === 'all' ? 'true' : 'false' }}"
+                        <div class="space-y-2">
+                            <h3 class="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Catégories') }}</h3>
+                            <div class="flex flex-col items-stretch gap-1.5" role="group" aria-label="{{ __('Catégories') }}">
+                                <button type="button" aria-pressed="{{ $categoryFilter === 'all' ? 'true' : 'false' }}"
                                     wire:click="setCategoryFilter('all')"
-                                    class="inline-flex items-center gap-1.5 rounded-xs border px-2.5 py-1.5 text-xs font-semibold transition-colors {{ $categoryFilter === 'all' ? 'border-emerald-600/35 bg-emerald-600 text-white dark:border-emerald-400/35 dark:bg-emerald-500 dark:text-[#05120d]' : 'border-emerald-950/[0.08] bg-[#f8fbf9] text-[#3d5c50] hover:border-emerald-600/30 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]' }}">
+                                    class="flex min-h-10 w-full items-center justify-between gap-1.5 px-2.5 py-1.5 text-left text-sm font-semibold transition-colors {{ $categoryFilter === 'all' ? 'bg-emerald-500/10 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300' : 'text-[#3d5c50] hover:bg-emerald-500/[0.06] dark:text-[#9cb2a9] dark:hover:bg-white/[0.04]' }}">
                                     <flux:icon.squares-2x2 class="size-3.5" />
                                     {{ __('Tout') }}
                                     <span class="rounded-xs bg-black/10 px-1.5 py-0.5 text-[10px] tabular-nums dark:bg-white/15">{{ $totalPostsCount }}</span>
@@ -1230,9 +1313,9 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
                                     @php
                                         $iconName = $catIcons[$catKey] ?? 'tag';
                                     @endphp
-                                    <button type="button" role="tab" aria-selected="{{ $categoryFilter === $catKey ? 'true' : 'false' }}"
+                                    <button type="button" aria-pressed="{{ $categoryFilter === $catKey ? 'true' : 'false' }}"
                                         wire:click="setCategoryFilter('{{ $catKey }}')"
-                                        class="inline-flex items-center gap-1.5 rounded-xs border px-2.5 py-1.5 text-xs font-semibold transition-colors {{ $categoryFilter === $catKey ? 'border-emerald-600/35 bg-emerald-600 text-white dark:border-emerald-400/35 dark:bg-emerald-500 dark:text-[#05120d]' : 'border-emerald-950/[0.08] bg-[#f8fbf9] text-[#3d5c50] hover:border-emerald-600/30 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]' }}">
+                                        class="flex min-h-10 w-full items-center justify-between gap-1.5 px-2.5 py-1.5 text-left text-sm font-medium transition-colors {{ $categoryFilter === $catKey ? 'bg-emerald-500/10 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300' : 'text-[#3d5c50] hover:bg-emerald-500/[0.06] dark:text-[#9cb2a9] dark:hover:bg-white/[0.04]' }}">
                                         <flux:icon :name="$iconName" class="size-3.5" />
                                         {{ $catLabel }}
                                         <span class="rounded-xs bg-black/10 px-1.5 py-0.5 text-[10px] tabular-nums dark:bg-white/15">{{ (int) ($categoryCounts[$catKey] ?? 0) }}</span>
@@ -1241,58 +1324,47 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
                             </div>
                         </div>
 
-                        <div class="flex flex-col gap-3 border-t border-emerald-950/[0.06] pt-3.5 dark:border-white/[0.06] sm:flex-row sm:items-center">
-                            <div class="min-w-0 flex-1">
-                                <flux:input wire:model.live.debounce.250ms="search" icon="magnifying-glass"
-                                    :placeholder="__('Rechercher un sujet, mot-clé ou extrait…')" clearable />
-                            </div>
-
-                            <div class="w-full shrink-0 sm:w-52">
-                                <x-listbox-select
-                                    wire:model.live="sort"
-                                    :value="$sort"
-                                    :options="[
-                                        'recent' => __('Plus récents'),
-                                        'popular' => __('Plus appréciés'),
-                                        'discussed' => __('Plus commentés'),
-                                        'unanswered' => __('Sans réponse d’abord'),
-                                    ]"
-                                />
-                            </div>
-                        </div>
-
-                        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-emerald-950/[0.06] pt-3 dark:border-white/[0.06]">
-                            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="{{ __('Filtrer par statut') }}">
-                                <span class="mr-1 text-[11px] font-semibold uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">
-                                    {{ __('Statut') }}
+                        <div class="border-t border-emerald-950/[0.06] pt-3 dark:border-white/[0.06]">
+                            <div class="flex flex-col items-stretch gap-1.5" role="group" aria-label="{{ __('Filtrer par statut') }}">
+                                <span class="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">
+                                    {{ __('Réponses') }}
                                 </span>
 
-                                <button type="button" wire:click="setStatusFilter('all')"
-                                    class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-xs border px-2.5 text-xs font-semibold transition-colors {{ $statusFilter === 'all' ? 'border-emerald-600/35 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/35 dark:text-emerald-300' : 'border-emerald-950/[0.08] bg-[#f8fbf9] text-[#4f6d63] hover:border-emerald-600/30 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]' }}">
+                                <button type="button" wire:click="setStatusFilter('all')" aria-pressed="{{ $statusFilter === 'all' ? 'true' : 'false' }}"
+                                    class="flex min-h-10 w-full items-center gap-2 whitespace-nowrap rounded-xs border px-2.5 text-sm font-semibold transition-colors {{ $statusFilter === 'all' ? 'border-emerald-600/35 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/35 dark:text-emerald-300' : 'border-emerald-950/[0.08] bg-[#f8fbf9] text-[#4f6d63] hover:border-emerald-600/30 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]' }}">
                                     <flux:icon.bars-3-bottom-left class="size-3.5" aria-hidden="true" />
                                     {{ __('Tous statuts') }}
                                 </button>
 
-                                <button type="button" wire:click="setStatusFilter('unsolved')"
-                                    class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-xs border px-2.5 text-xs font-semibold transition-colors {{ $statusFilter === 'unsolved' ? 'border-amber-600/35 bg-amber-500/10 text-amber-800 dark:border-amber-400/35 dark:text-amber-300' : 'border-emerald-950/[0.08] bg-[#f8fbf9] text-[#4f6d63] hover:border-amber-600/30 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]' }}">
+                                <button type="button" wire:click="setStatusFilter('unsolved')" aria-pressed="{{ $statusFilter === 'unsolved' ? 'true' : 'false' }}"
+                                    class="flex min-h-10 w-full items-center gap-2 whitespace-nowrap rounded-xs border px-2.5 text-sm font-semibold transition-colors {{ $statusFilter === 'unsolved' ? 'border-amber-600/35 bg-amber-500/10 text-amber-800 dark:border-amber-400/35 dark:text-amber-300' : 'border-emerald-950/[0.08] bg-[#f8fbf9] text-[#4f6d63] hover:border-amber-600/30 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]' }}">
                                     <flux:icon.clock class="size-3.5" aria-hidden="true" />
                                     {{ __('Non résolus') }}
                                 </button>
 
-                                <button type="button" wire:click="setStatusFilter('solved')"
-                                    class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-xs border px-2.5 text-xs font-semibold transition-colors {{ $statusFilter === 'solved' ? 'border-emerald-600/35 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/35 dark:text-emerald-300' : 'border-emerald-950/[0.08] bg-[#f8fbf9] text-[#4f6d63] hover:border-emerald-600/30 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]' }}">
+                                <button type="button" wire:click="setStatusFilter('solved')" aria-pressed="{{ $statusFilter === 'solved' ? 'true' : 'false' }}"
+                                    class="flex min-h-10 w-full items-center gap-2 whitespace-nowrap rounded-xs border px-2.5 text-sm font-semibold transition-colors {{ $statusFilter === 'solved' ? 'border-emerald-600/35 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/35 dark:text-emerald-300' : 'border-emerald-950/[0.08] bg-[#f8fbf9] text-[#4f6d63] hover:border-emerald-600/30 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]' }}">
                                     <flux:icon.check-badge class="size-3.5" aria-hidden="true" />
                                     {{ __('Résolus') }}
                                 </button>
 
                                 @auth
-                                    <button type="button" wire:click="setStatusFilter('saved')"
-                                        class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-xs border px-2.5 text-xs font-semibold transition-colors {{ $statusFilter === 'saved' ? 'border-emerald-600/35 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/35 dark:text-emerald-300' : 'border-emerald-950/[0.08] bg-[#f8fbf9] text-[#4f6d63] hover:border-emerald-600/30 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]' }}">
+                                    <button type="button" wire:click="setStatusFilter('saved')" aria-pressed="{{ $statusFilter === 'saved' ? 'true' : 'false' }}"
+                                        class="flex min-h-10 w-full items-center gap-2 whitespace-nowrap rounded-xs border px-2.5 text-sm font-semibold transition-colors {{ $statusFilter === 'saved' ? 'border-emerald-600/35 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/35 dark:text-emerald-300' : 'border-emerald-950/[0.08] bg-[#f8fbf9] text-[#4f6d63] hover:border-emerald-600/30 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]' }}">
                                         <flux:icon.bookmark class="size-3.5" aria-hidden="true" />
                                         {{ __('Favoris') }}
                                         <span class="rounded-xs bg-black/5 px-1.5 py-0.5 text-[10px] tabular-nums dark:bg-white/10">{{ $savedCount }}</span>
                                     </button>
                                 @endauth
+                            </div>
+
+                            <div class="mt-4 border-t border-emerald-950/[0.06] pt-4 dark:border-white/[0.06]" role="group" aria-label="{{ __('Filtrer par commentaires') }}">
+                                <span class="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Commentaires') }}</span>
+                                <button type="button" wire:click="setStatusFilter('unanswered')" aria-pressed="{{ $statusFilter === 'unanswered' ? 'true' : 'false' }}"
+                                    class="flex min-h-10 w-full items-center gap-2 px-2.5 text-left text-sm font-medium transition-colors {{ $statusFilter === 'unanswered' ? 'bg-sky-500/10 text-sky-800 dark:bg-sky-400/10 dark:text-sky-300' : 'text-[#345448] hover:bg-sky-500/[0.06] dark:text-[#b8cdc4] dark:hover:bg-white/[0.04]' }}">
+                                    <flux:icon.chat-bubble-left class="size-4 shrink-0" aria-hidden="true" />
+                                    {{ __('Aucun commentaire') }}
+                                </button>
                             </div>
 
                             @if ($tagFilter !== '' || $categoryFilter !== 'all' || $statusFilter !== 'all' || trim($search) !== '')
@@ -1317,6 +1389,37 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
                         </div>
                     </div>
                 </section>
+            </aside>
+
+            <div class="min-w-0 space-y-5">
+                <div class="grid min-w-0 gap-4 border-b border-emerald-950/[0.08] pb-4 dark:border-white/[0.08] md:grid-cols-[minmax(0,1fr)_14rem] md:items-end">
+                    <div class="min-w-0">
+                        <flux:input wire:model.live.debounce.250ms="search" icon="magnifying-glass" :label="__('Rechercher')"
+                            :placeholder="__('Rechercher dans la communauté…')" clearable />
+                    </div>
+                    <div class="min-w-0">
+                        <x-listbox-select
+                            wire:model.live="sort"
+                            :value="$sort"
+                            :label="__('Trier par')"
+                            :options="[
+                                'recent' => __('Plus récents'),
+                                'popular' => __('Plus appréciés'),
+                                'discussed' => __('Plus commentés'),
+                                'unanswered' => __('Sans réponse d’abord'),
+                            ]"
+                        />
+                    </div>
+                </div>
+
+                <div class="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                    <div class="min-w-0">
+                        <h2 id="publications" class="text-lg font-semibold tracking-tight text-[#0b1f1a] dark:text-white">{{ __('Discussions de la communauté') }}</h2>
+                        <p class="mt-0.5 text-sm text-[#5c7d71] dark:text-[#8ea99e]">
+                            {{ trans_choice(':count publication|:count publications', $posts->total(), ['count' => number_format($posts->total(), 0, ',', ' ')]) }}
+                        </p>
+                    </div>
+                </div>
 
                 {{-- Feed List --}}
                 <section class="space-y-4" aria-label="{{ __('Publications de la communauté') }}">
@@ -1336,9 +1439,51 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
 
                         <article wire:key="community-post-{{ $post->getKey() }}"
                             class="rounded-sm border p-5 transition-colors sm:p-6 {{ $post->is_pinned ? 'border-emerald-600/35 bg-white dark:border-emerald-400/30 dark:bg-[#0c1815]' : 'border-emerald-950/[0.08] bg-white hover:border-emerald-600/25 dark:border-white/[0.08] dark:bg-[#0c1815] dark:hover:border-emerald-400/25' }}">
-                            <div class="flex flex-wrap items-start justify-between gap-3">
-                                <div class="flex min-w-0 items-center gap-3">
-                                    <x-user-avatar :user="$post->user" size="size-10" shape="rounded-xs" />
+                            <div class="grid gap-4 border-b border-emerald-950/[0.07] pb-4 dark:border-white/[0.07] xl:grid-cols-[minmax(0,1fr)_13rem] xl:gap-5">
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="border border-emerald-950/[0.08] bg-[#f8fbf9] px-2 py-0.5 text-[11px] font-medium text-[#345448] dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#b8cdc4]">
+                                            {{ $catLabel }}
+                                        </span>
+                                        <span @class([
+                                            'inline-flex items-center gap-1 border px-2 py-0.5 text-[11px] font-semibold tabular-nums',
+                                            'border-emerald-600/35 bg-emerald-500/[0.08] text-emerald-800 dark:border-emerald-400/35 dark:text-emerald-300' => $post->is_solved,
+                                            'border-emerald-950/[0.1] bg-[#f8fbf9] text-[#345448] dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#b8cdc4]' => ! $post->is_solved,
+                                        ])>
+                                            <flux:icon.chat-bubble-oval-left-ellipsis class="size-3.5" aria-hidden="true" />
+                                            {{ trans_choice(':count réponse|:count réponses', (int) $post->approved_comments_count, ['count' => (int) $post->approved_comments_count]) }}
+                                        </span>
+                                        @if ($post->is_solved)
+                                            <span class="inline-flex items-center gap-1 border border-emerald-600/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:border-emerald-400/25 dark:text-emerald-300">
+                                                <flux:icon.check-badge class="size-3.5" aria-hidden="true" /> {{ __('Résolu') }}
+                                            </span>
+                                        @endif
+                                        @if ($post->is_pinned)
+                                            <span class="inline-flex items-center gap-1 border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-400/25 dark:text-amber-300">
+                                                <flux:icon.bookmark-square class="size-3" aria-hidden="true" /> {{ __('Épinglé') }}
+                                            </span>
+                                        @endif
+                                        @if ($post->is_locked)
+                                            <span class="inline-flex items-center gap-1 border border-zinc-500/25 bg-zinc-500/10 px-2 py-0.5 text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">
+                                                <flux:icon.lock-closed class="size-3" aria-hidden="true" /> {{ __('Verrouillé') }}
+                                            </span>
+                                        @endif
+                                    </div>
+
+                                    <h3 class="mt-2 text-base font-semibold tracking-tight text-[#0b1f1a] dark:text-white sm:text-lg">
+                                        <button type="button" wire:click="toggleComments('{{ $post->getKey() }}')"
+                                            class="text-left transition-colors hover:text-emerald-700 dark:hover:text-emerald-300">
+                                            {{ $post->title }}
+                                        </button>
+                                    </h3>
+
+                                    <div class="mt-1.5 line-clamp-3 text-sm leading-relaxed text-[#345448] dark:text-[#b8cdc4]">
+                                        {!! $mentionResolver->renderHtml($post->body, $post->mentionedUsers) !!}
+                                    </div>
+                                </div>
+
+                                <div class="flex min-w-0 items-center gap-3 border-t border-emerald-950/[0.06] pt-3 dark:border-white/[0.06] xl:items-start xl:border-l xl:border-t-0 xl:pl-4 xl:pt-1">
+                                    <x-user-avatar :user="$post->user" size="size-9" shape="rounded-xs" />
                                     <div class="min-w-0">
                                         <div class="flex flex-wrap items-center gap-1.5">
                                             @if ($post->user && $post->user->public_learning_profile)
@@ -1347,73 +1492,30 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
                                                     {{ $post->user->name }}
                                                 </a>
                                             @else
-                                                <span class="truncate text-sm font-semibold text-[#0b1f1a] dark:text-white">
-                                                    {{ $post->user?->name ?? __('Membre') }}
-                                                </span>
+                                                <span class="truncate text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ $post->user?->name ?? __('Membre') }}</span>
                                             @endif
-
                                             @if ($isTrainerAuthor)
-                                                <span class="rounded-xs border border-emerald-600/20 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">
-                                                    {{ __('Formateur') }}
-                                                </span>
-                                            @endif
-                                            @if (filled($post->user?->professional_title))
-                                                <span class="hidden text-xs text-[#5c7d71] dark:text-[#8ea99e] sm:inline">
-                                                    · {{ $post->user->professional_title }}
-                                                </span>
+                                                <span class="border border-emerald-600/20 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">{{ __('Formateur') }}</span>
                                             @endif
                                         </div>
-
-                                        <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-[#5c7d71] dark:text-[#8ea99e]">
+                                        @if (filled($post->user?->professional_title))
+                                            <p class="mt-0.5 truncate text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ $post->user->professional_title }}</p>
+                                        @endif
+                                        <p class="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-[#5c7d71] dark:text-[#8ea99e]">
                                             <span>{{ $post->created_at?->diffForHumans() }}</span>
-                                            @if ($post->formation)
-                                                <span aria-hidden="true">·</span>
-                                                <a href="{{ route('formations.show', $post->formation->slug) }}" wire:navigate
-                                                    class="font-medium text-emerald-700 hover:underline dark:text-emerald-400">
-                                                    {{ $post->formation->localized('title') }}
-                                                </a>
-                                            @endif
                                             @if ($post->views_count > 0)
                                                 <span aria-hidden="true">·</span>
-                                                <span class="inline-flex items-center gap-1 tabular-nums">
-                                                    <flux:icon.eye class="size-3" /> {{ $post->views_count }}
-                                                </span>
+                                                <span class="inline-flex items-center gap-1 tabular-nums"><flux:icon.eye class="size-3" aria-hidden="true" />{{ $post->views_count }}</span>
                                             @endif
                                         </p>
+                                        @if ($post->formation)
+                                            <a href="{{ route('formations.show', $post->formation->slug) }}" wire:navigate
+                                                class="mt-1 block truncate text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400">
+                                                {{ $post->formation->localized('title') }}
+                                            </a>
+                                        @endif
                                     </div>
                                 </div>
-
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    @if ($post->is_solved)
-                                        <span class="inline-flex items-center gap-1 rounded-xs bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white dark:bg-emerald-500 dark:text-[#05120d]">
-                                            <flux:icon.check-badge class="size-3.5" /> {{ __('Résolu') }}
-                                        </span>
-                                    @endif
-                                    @if ($post->is_pinned)
-                                        <span class="inline-flex items-center gap-1 rounded-xs border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-400/25 dark:text-amber-300">
-                                            <flux:icon.bookmark-square class="size-3" /> {{ __('Épinglé') }}
-                                        </span>
-                                    @endif
-                                    @if ($post->is_locked)
-                                        <span class="inline-flex items-center gap-1 rounded-xs border border-zinc-500/25 bg-zinc-500/10 px-2 py-0.5 text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">
-                                            <flux:icon.lock-closed class="size-3" /> {{ __('Verrouillé') }}
-                                        </span>
-                                    @endif
-                                    <span class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2 py-0.5 text-[11px] font-medium text-[#345448] dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#b8cdc4]">
-                                        {{ $catLabel }}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <h3 class="mt-4 text-lg font-semibold tracking-tight text-[#0b1f1a] dark:text-white">
-                                <button type="button" wire:click="toggleComments('{{ $post->getKey() }}')"
-                                    class="text-left transition-colors hover:text-emerald-700 dark:hover:text-emerald-300">
-                                    {{ $post->title }}
-                                </button>
-                            </h3>
-
-                            <div class="mt-2 text-sm leading-relaxed text-[#345448] dark:text-[#b8cdc4]">
-                                {!! $mentionResolver->renderHtml($post->body, $post->mentionedUsers) !!}
                             </div>
 
                             @if ($post->mentionedUsers->isNotEmpty() || preg_match('/(?:^|\\s)@all(?=$|\\s|[.,;:!?])/iu', $post->body) === 1)
@@ -1511,63 +1613,15 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
                                 </div>
                             @endif
 
-                            {{-- Interactive Emoji Reactions Bar --}}
+                            {{-- Interactive Emoji Reactions --}}
                             @php
                                 $groupedReactions = $post->reactions->groupBy('emoji');
                                 $myReactionEmoji = auth()->check()
                                     ? $post->reactions->firstWhere('user_id', auth()->id())?->emoji
                                     : null;
                             @endphp
-                            @if ($groupedReactions->isNotEmpty() || auth()->check())
-                                <div class="mt-3.5 flex flex-wrap items-center gap-1.5">
-                                    @foreach ($groupedReactions as $emoji => $emojiRows)
-                                        @php
-                                            $reactedByMe = auth()->check() && $emojiRows->contains('user_id', auth()->id());
-                                        @endphp
-                                        @auth
-                                            <button type="button" wire:click="toggleReaction('{{ $post->getKey() }}', '{{ $emoji }}')"
-                                                class="inline-flex h-7 items-center gap-1 rounded-xs border px-2 text-xs transition-colors {{ $reactedByMe ? 'border-emerald-600/35 bg-emerald-500/12 font-semibold text-emerald-800 dark:border-emerald-400/35 dark:text-emerald-300' : 'border-emerald-950/[0.08] bg-[#f8fbf9] text-[#345448] hover:border-emerald-600/30 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#b8cdc4]' }}">
-                                                <span>{{ $emoji }}</span>
-                                                <span class="text-[11px] tabular-nums">{{ $emojiRows->count() }}</span>
-                                            </button>
-                                        @else
-                                            <span class="inline-flex h-7 items-center gap-1 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2 text-xs text-[#4f6d63] dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]">
-                                                <span>{{ $emoji }}</span>
-                                                <span class="text-[11px] tabular-nums">{{ $emojiRows->count() }}</span>
-                                            </span>
-                                        @endauth
-                                    @endforeach
-
-                                    @auth
-                                        <div x-data="{ openReact: false }" @click.outside="openReact = false" class="relative">
-                                            <button type="button" @click="openReact = !openReact"
-                                                title="{{ $myReactionEmoji ? __('Changer de réaction') : __('Réagir avec un émoji') }}"
-                                                class="inline-flex h-7 items-center gap-1 rounded-xs border border-dashed border-emerald-950/[0.14] bg-[#f8fbf9] px-2 text-xs text-[#4f6d63] transition-colors hover:border-emerald-600/35 hover:text-emerald-700 dark:border-white/[0.14] dark:bg-[#08120e] dark:text-[#9cb2a9] dark:hover:text-emerald-300">
-                                                <flux:icon.face-smile class="size-3.5" aria-hidden="true" />
-                                                <span>+</span>
-                                            </button>
-
-                                            <div x-show="openReact" x-cloak
-                                                x-transition:enter="transition ease-out duration-150"
-                                                x-transition:enter-start="opacity-0 scale-95"
-                                                x-transition:enter-end="opacity-100 scale-100"
-                                                class="absolute bottom-full left-0 z-30 mb-1.5 flex items-center gap-1 rounded-sm border border-emerald-950/[0.12] bg-white p-1.5 dark:border-white/[0.12] dark:bg-[#0c1815]">
-                                                @foreach (\App\Models\CommunityPost::REACTION_EMOJIS as $reactionEmoji)
-                                                    <button type="button"
-                                                        wire:click="toggleReaction('{{ $post->getKey() }}', '{{ $reactionEmoji }}')"
-                                                        @click="openReact = false"
-                                                        class="grid size-7 place-items-center rounded-xs text-base transition-transform hover:scale-115 hover:bg-emerald-500/12 {{ $myReactionEmoji === $reactionEmoji ? 'bg-emerald-500/15 ring-1 ring-emerald-600/35 dark:ring-emerald-400/35' : '' }}">
-                                                        {{ $reactionEmoji }}
-                                                    </button>
-                                                @endforeach
-                                            </div>
-                                        </div>
-                                    @endauth
-                                </div>
-                            @endif
-
                             {{-- Action Bar --}}
-                            <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-950/[0.06] pt-3.5 dark:border-white/[0.06]">
+                            <div class="mt-4 flex flex-col gap-3 border-t border-emerald-950/[0.06] pt-3.5 dark:border-white/[0.06] sm:flex-row sm:items-center sm:justify-between">
                                 <div class="flex flex-wrap items-center gap-2">
                                     @auth
                                         <button type="button" wire:click="toggleLike('{{ $post->getKey() }}')"
@@ -1608,10 +1662,58 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
                                             {{ __('Copié') }}
                                         </span>
                                     </button>
+
+                                    @if ($groupedReactions->isNotEmpty() || auth()->check())
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            @foreach ($groupedReactions as $emoji => $emojiRows)
+                                                @php
+                                                    $reactedByMe = auth()->check() && $emojiRows->contains('user_id', auth()->id());
+                                                @endphp
+                                                @auth
+                                                    <button type="button" wire:click="toggleReaction('{{ $post->getKey() }}', '{{ $emoji }}')"
+                                                        class="inline-flex h-8 items-center gap-1 rounded-xs border px-2 text-xs transition-colors {{ $reactedByMe ? 'border-emerald-600/35 bg-emerald-500/12 font-semibold text-emerald-800 dark:border-emerald-400/35 dark:text-emerald-300' : 'border-emerald-950/[0.08] bg-[#f8fbf9] text-[#345448] hover:border-emerald-600/30 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#b8cdc4]' }}">
+                                                        <span>{{ $emoji }}</span>
+                                                        <span class="text-[11px] tabular-nums">{{ $emojiRows->count() }}</span>
+                                                    </button>
+                                                @else
+                                                    <span class="inline-flex h-8 items-center gap-1 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2 text-xs text-[#4f6d63] dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]">
+                                                        <span>{{ $emoji }}</span>
+                                                        <span class="text-[11px] tabular-nums">{{ $emojiRows->count() }}</span>
+                                                    </span>
+                                                @endauth
+                                            @endforeach
+
+                                            @auth
+                                                <div x-data="{ openReact: false }" @click.outside="openReact = false" class="relative">
+                                                    <button type="button" @click="openReact = !openReact"
+                                                        title="{{ $myReactionEmoji ? __('Changer de réaction') : __('Réagir avec un émoji') }}"
+                                                        class="inline-flex h-8 items-center gap-1 rounded-xs border border-dashed border-emerald-950/[0.14] bg-[#f8fbf9] px-2 text-xs text-[#4f6d63] transition-colors hover:border-emerald-600/35 hover:text-emerald-700 dark:border-white/[0.14] dark:bg-[#08120e] dark:text-[#9cb2a9] dark:hover:text-emerald-300">
+                                                        <flux:icon.face-smile class="size-3.5" aria-hidden="true" />
+                                                        <span>+</span>
+                                                    </button>
+
+                                                    <div x-show="openReact" x-cloak
+                                                        x-transition:enter="transition ease-out duration-150"
+                                                        x-transition:enter-start="opacity-0 scale-95"
+                                                        x-transition:enter-end="opacity-100 scale-100"
+                                                        class="absolute bottom-full left-0 z-30 mb-1.5 flex items-center gap-1 rounded-sm border border-emerald-950/[0.12] bg-white p-1.5 dark:border-white/[0.12] dark:bg-[#0c1815]">
+                                                        @foreach (\App\Models\CommunityPost::REACTION_EMOJIS as $reactionEmoji)
+                                                            <button type="button"
+                                                                wire:click="toggleReaction('{{ $post->getKey() }}', '{{ $reactionEmoji }}')"
+                                                                @click="openReact = false"
+                                                                class="grid size-7 place-items-center rounded-xs text-base transition-transform hover:scale-115 hover:bg-emerald-500/12 {{ $myReactionEmoji === $reactionEmoji ? 'bg-emerald-500/15 ring-1 ring-emerald-600/35 dark:ring-emerald-400/35' : '' }}">
+                                                                {{ $reactionEmoji }}
+                                                            </button>
+                                                        @endforeach
+                                                    </div>
+                                                </div>
+                                            @endauth
+                                        </div>
+                                    @endif
                                 </div>
 
                                 @auth
-                                    <div class="flex flex-wrap items-center gap-2.5 text-xs">
+                                    <div class="flex flex-wrap items-center gap-2.5 text-xs sm:justify-end">
                                         @if ($isOwner || $canModerate)
                                             <button type="button" wire:click="startEditing('{{ $post->getKey() }}')"
                                                 class="font-medium text-[#4f6d63] hover:text-emerald-700 dark:text-[#9cb2a9] dark:hover:text-emerald-300">
@@ -1686,7 +1788,7 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
                 @endif
 
                 {{-- Espaces de formation --}}
-                <section class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 sm:p-6 dark:border-white/[0.08] dark:bg-[#0c1815]">
+                <section class="w-full min-w-0 max-w-full rounded-sm border border-emerald-950/[0.08] bg-white p-4 sm:p-6 dark:border-white/[0.08] dark:bg-[#0c1815]">
                     <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                         <div>
                             <p class="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ __('Espaces de formation') }}</p>
@@ -1696,18 +1798,18 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
                         <a href="{{ route('formations.index') }}" wire:navigate class="shrink-0 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">{{ __('Voir les formations →') }}</a>
                     </div>
 
-                    <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div class="mt-4 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
                         @forelse ($this->formations->take(6) as $formation)
                             <a wire:key="community-formation-{{ $formation->getKey() }}" href="{{ route('formations.show', $formation->slug) }}" wire:navigate
-                                class="group flex items-start gap-3 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-3.5 transition-colors hover:border-emerald-600/35 dark:border-white/[0.08] dark:bg-[#08120e] dark:hover:border-emerald-400/35">
+                                class="group flex w-full min-w-0 items-start gap-3 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-3 transition-colors hover:border-emerald-600/35 sm:p-3.5 dark:border-white/[0.08] dark:bg-[#08120e] dark:hover:border-emerald-400/35">
                                 <span class="grid size-9 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/[0.08] text-emerald-700 dark:text-emerald-400">
                                     <flux:icon.academic-cap class="size-4" />
                                 </span>
-                                <span class="min-w-0">
-                                    <span class="block truncate text-sm font-semibold text-[#0b1f1a] group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">
+                                <span class="min-w-0 flex-1">
+                                    <span class="block line-clamp-2 break-words text-sm font-semibold text-[#0b1f1a] group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">
                                         {{ $formation->localized('title') }}
                                     </span>
-                                    <span class="mt-0.5 block truncate text-xs text-[#4f6d63] dark:text-[#9cb2a9]">
+                                    <span class="mt-0.5 block line-clamp-2 break-words text-xs text-[#4f6d63] dark:text-[#9cb2a9]">
                                         {{ $formation->delivery_mode_label }}{{ filled($formation->localized('subtitle')) ? ' · '.$formation->localized('subtitle') : '' }}
                                     </span>
                                 </span>
@@ -1722,7 +1824,7 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
             </div>
 
             {{-- Sidebar: Top Contributors, Trending Tags, Rules & Support --}}
-            <aside class="space-y-5">
+            <aside class="space-y-5 xl:col-span-2 xl:grid xl:grid-cols-2 xl:items-start xl:gap-5 xl:space-y-0 2xl:col-span-1 2xl:block 2xl:space-y-5">
                 @if ($this->topContributors->isNotEmpty())
                     <section class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815]">
                         <div class="flex items-center justify-between gap-2">
@@ -1768,6 +1870,7 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
                     </section>
                 @endif
 
+                <div id="balises" class="scroll-mt-24">
                 @if ($this->trendingTags->isNotEmpty())
                     <section class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815]">
                         <div class="flex items-center gap-2">
@@ -1785,43 +1888,47 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
                         </div>
                     </section>
                 @endif
+                </div>
 
-                <section id="regles" class="scroll-mt-24 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                    <div class="flex items-center gap-2">
-                        <flux:icon.shield-check class="size-4 text-emerald-600 dark:text-emerald-400" />
-                        <h2 class="text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ __('Charte de la communauté') }}</h2>
-                    </div>
-                    <ol class="mt-4 space-y-3.5">
-                        @foreach ([
-                            [__('Cherchez avant de poster'), __('Une question similaire dispose peut-être déjà d’une solution validée.')],
-                            [__('Donnez du contexte'), __('Précisez la formation, votre code et ce que vous avez essayé.')],
-                            [__('Validez les solutions'), __('Marquez la réponse qui vous a aidé pour orienter les prochains apprenants.')],
-                            [__('Protégez vos données'), __('Ne partagez jamais de mots de passe ni de clés API.')],
-                        ] as [$title, $description])
-                            <li class="flex gap-2.5">
-                                <span class="grid size-6 shrink-0 place-items-center rounded-xs border border-emerald-600/25 bg-emerald-500/[0.08] font-mono text-xs font-semibold text-emerald-800 dark:border-emerald-400/25 dark:text-emerald-300">
-                                    {{ $loop->iteration }}
-                                </span>
-                                <div>
-                                    <h3 class="text-xs font-semibold text-[#0b1f1a] dark:text-white">{{ $title }}</h3>
-                                    <p class="mt-0.5 text-xs leading-relaxed text-[#4f6d63] dark:text-[#9cb2a9]">{{ $description }}</p>
-                                </div>
-                            </li>
-                        @endforeach
-                    </ol>
-                </section>
-
-                <section class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                    <span class="grid size-9 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/[0.08] text-emerald-700 dark:text-emerald-400">
-                        <flux:icon.lifebuoy class="size-4" />
-                    </span>
-                    <h2 class="mt-3 text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ __('Besoin d’une réponse officielle ?') }}</h2>
-                    <p class="mt-1 text-xs leading-relaxed text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Pour un souci de compte, d’accès ou de paiement, écrivez au support.') }}</p>
-                    <a href="{{ route('support') }}" wire:navigate class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
-                        {{ __('Contacter le support →') }}
-                    </a>
-                </section>
             </aside>
+        </div>
+
+        <div class="mt-5 grid grid-cols-1 items-stretch gap-5 lg:grid-cols-2">
+            <section class="flex h-full flex-col rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815]">
+                <span class="grid size-9 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/[0.08] text-emerald-700 dark:text-emerald-400">
+                    <flux:icon.lifebuoy class="size-4" />
+                </span>
+                <h2 class="mt-3 text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ __('Besoin d’une réponse officielle ?') }}</h2>
+                <p class="mt-1 text-xs leading-relaxed text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Pour un souci de compte, d’accès ou de paiement, écrivez au support.') }}</p>
+                <a href="{{ route('support') }}" wire:navigate class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
+                    {{ __('Contacter le support →') }}
+                </a>
+            </section>
+
+            <section id="regles" class="scroll-mt-24 h-full rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815]">
+                <div class="flex items-center gap-2">
+                    <flux:icon.shield-check class="size-4 text-emerald-600 dark:text-emerald-400" />
+                    <h2 class="text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ __('Charte de la communauté') }}</h2>
+                </div>
+                <ol class="mt-4 space-y-3.5">
+                    @foreach ([
+                        [__('Cherchez avant de poster'), __('Une question similaire dispose peut-être déjà d’une solution validée.')],
+                        [__('Donnez du contexte'), __('Précisez la formation, votre code et ce que vous avez essayé.')],
+                        [__('Validez les solutions'), __('Marquez la réponse qui vous a aidé pour orienter les prochains apprenants.')],
+                        [__('Protégez vos données'), __('Ne partagez jamais de mots de passe ni de clés API.')],
+                    ] as [$title, $description])
+                        <li class="flex gap-2.5">
+                            <span class="grid size-6 shrink-0 place-items-center rounded-xs border border-emerald-600/25 bg-emerald-500/[0.08] font-mono text-xs font-semibold text-emerald-800 dark:border-emerald-400/25 dark:text-emerald-300">
+                                {{ $loop->iteration }}
+                            </span>
+                            <div>
+                                <h3 class="text-xs font-semibold text-[#0b1f1a] dark:text-white">{{ $title }}</h3>
+                                <p class="mt-0.5 text-xs leading-relaxed text-[#4f6d63] dark:text-[#9cb2a9]">{{ $description }}</p>
+                            </div>
+                        </li>
+                    @endforeach
+                </ol>
+            </section>
         </div>
     </main>
 

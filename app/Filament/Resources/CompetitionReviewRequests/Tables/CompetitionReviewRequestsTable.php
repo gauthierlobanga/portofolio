@@ -15,9 +15,7 @@ class CompetitionReviewRequestsTable
     {
         return $table
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable(),
+
                 TextColumn::make('announcement_registration_id')
                     ->searchable(),
                 TextColumn::make('submitted_by')

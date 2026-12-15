@@ -1,5 +1,6 @@
 import { gsap } from "gsap";
 import intersect from "@alpinejs/intersect";
+import { Livewire, Alpine } from "../../vendor/livewire/livewire/dist/livewire.esm";
 // Import flowbite locally (avoid CDN / tracking prevention issues)
 import "flowbite";
 import autoAnimate from "@formkit/auto-animate";
@@ -18,10 +19,9 @@ import { SplitText } from "gsap/SplitText";
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, SplitText);
 
-// Livewire 4 bundle son propre Alpine — ne jamais importer alpinejs séparément.
-// On enregistre le plugin Intersect et toutes les données Alpine via l'événement
-// alpine:init, qui est déclenché par l'Alpine de Livewire/Flux AVANT le start().
-// Cela garantit que $flux et les autres magics Flux sont déjà disponibles.
+// Livewire 4 fournit son propre Alpine. Démarrer ce bundle après Flux permet
+// d'enregistrer les composants et plugins avant l'initialisation d'Alpine.
+window.Alpine = Alpine;
 
 globalThis.gsap = globalThis.gsap || gsap;
 globalThis.SplitText = globalThis.SplitText || SplitText;
@@ -182,63 +182,55 @@ document.addEventListener("alpine:init", () => {
 
     Alpine.data("liveNotificationAlert", (config) => ({
         notification: null,
-        compact: false,
+        dismissTimer: null,
         init() {
-            const notificationId = window.sessionStorage.getItem("gaudev-pending-notification");
+            const dismissedNotificationId = window.sessionStorage.getItem("gaudev-pending-notification");
+            const initialNotification = config.initialNotification;
 
-            if (notificationId) {
-                const initialNotification = config.initialNotification?.id === notificationId
-                    ? config.initialNotification
-                    : null;
+            if (typeof initialNotification?.id !== "string" || dismissedNotificationId === initialNotification.id) return;
 
-                this.notification = {
-                    id: notificationId,
-                    title: initialNotification?.title ?? config.genericTitle,
-                    message: initialNotification?.message ?? config.genericMessage,
-                };
-                this.compact = true;
-
-                return;
-            }
-
-            if (typeof config.initialNotification?.id === "string") {
-                this.notification = config.initialNotification;
-                this.compact = false;
-            }
+            this.show(initialNotification);
         },
         receive(notification) {
             if (!notification || typeof notification.id !== "string") return;
 
-            this.notification = {
+            this.show({
                 id: notification.id,
                 title: String(notification.title ?? "Nouvelle notification"),
                 message: String(notification.message ?? "Une nouvelle activité nécessite votre attention."),
-            };
-            this.compact = false;
+            });
+        },
+        show(notification) {
+            window.clearTimeout(this.dismissTimer);
+            this.notification = notification;
             window.sessionStorage.setItem("gaudev-pending-notification", notification.id);
+            this.dismissTimer = window.setTimeout(() => this.dismiss(), 8000);
         },
         dismiss() {
+            window.clearTimeout(this.dismissTimer);
+
             if (this.notification?.id) {
                 window.sessionStorage.setItem("gaudev-pending-notification", this.notification.id);
             }
 
-            this.compact = true;
-        },
-        expand() {
-            if (this.notification) this.compact = false;
+            this.notification = null;
         },
         visited(notificationId) {
             if (!notificationId || this.notification?.id !== String(notificationId)) return;
 
+            window.clearTimeout(this.dismissTimer);
             window.sessionStorage.removeItem("gaudev-pending-notification");
             this.notification = null;
-            this.compact = false;
         },
         open() {
             if (!this.notification?.id) return;
 
+            window.clearTimeout(this.dismissTimer);
             window.sessionStorage.removeItem("gaudev-pending-notification");
             window.location.assign(config.urlTemplate.replace("NOTIFICATION_ID_PLACEHOLDER", encodeURIComponent(this.notification.id)));
+        },
+        destroy() {
+            window.clearTimeout(this.dismissTimer);
         },
     }));
 
@@ -2620,11 +2612,8 @@ if (
     initAnchorSmoothScroll();
 }
 
-// Ne pas appeler Alpine.start() manuellement.
-// Livewire 4 intègre Alpine et le démarre après que @fluxScripts a
-// enregistré le magic $flux. Appeler Alpine.start() ici provoquerait
-// une erreur « $flux is not defined » car Flux n'aurait pas encore
-// enregistré ses plugins Alpine.
+// @livewireScriptConfig fournit la configuration sans démarrer le script CDN.
+// Flux a déjà enregistré ses extensions avant l'exécution de ce module.
 
 /**
  * Echo exposes an expressive API for subscribing to channels and listening
@@ -2639,3 +2628,5 @@ if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
         navigator.serviceWorker.register('/sw.js').catch(() => {});
     });
 }
+
+Livewire.start();

@@ -196,7 +196,7 @@ new #[Title('Suivi des apprenants')] #[Layout('layouts::app.sidebar')] class ext
     }
 }; ?>
 
-<flux:main data-no-global-animations class="min-h-dvh w-full min-w-0 overflow-x-clip bg-[#f4faf8] px-4 py-6 text-[#10211c] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-9">
+<flux:main data-no-global-animations class="gaudev-shared-design min-h-dvh w-full min-w-0 overflow-x-clip bg-[#f4faf8] px-4 py-6 text-[#10211c] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-9">
     <div class="mx-auto w-full min-w-0 max-w-7xl space-y-7">
         <header class="flex flex-col gap-5 border-b border-[#d5e6df] pb-6 sm:flex-row sm:items-end sm:justify-between dark:border-[#1b332b]">
             <div class="max-w-3xl">
@@ -204,7 +204,7 @@ new #[Title('Suivi des apprenants')] #[Layout('layouts::app.sidebar')] class ext
                 <h1 class="mt-2 text-3xl font-semibold tracking-tight text-[#10211c] dark:text-white sm:text-4xl">{{ __('Suivi des apprenants') }}</h1>
                 <p class="mt-2 max-w-2xl text-sm leading-6 text-[#60766e] dark:text-[#a5b7b0] sm:text-base">{{ __('Repérez les avancées, les remises à examiner et les parcours qui ont besoin d’un accompagnement.') }}</p>
             </div>
-            <a href="{{ route('trainer.submissions.reviewed') }}" wire:navigate class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-[#c8ddd4] bg-white px-4 py-2 text-sm font-semibold text-[#24433a] transition-colors hover:border-emerald-500 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#29463c] dark:bg-[#0d1a16] dark:text-[#d7e6e0] dark:hover:text-emerald-300">
+            <a href="{{ route('trainer.submissions.index') }}" wire:navigate class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-[#c8ddd4] bg-white px-4 py-2 text-sm font-semibold text-[#24433a] transition-colors hover:border-emerald-500 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#29463c] dark:bg-[#0d1a16] dark:text-[#d7e6e0] dark:hover:text-emerald-300">
                 <flux:icon.clipboard-document-check class="size-4" /> {{ __('Voir les corrections') }}
             </a>
         </header>
@@ -245,28 +245,49 @@ new #[Title('Suivi des apprenants')] #[Layout('layouts::app.sidebar')] class ext
         </section>
 
         <section class="rounded-xl border border-[#d5e6df] bg-white p-4 dark:border-[#1b332b] dark:bg-[#0b1713] sm:p-5" aria-label="{{ __('Filtres des apprenants') }}">
-            <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(16rem,0.55fr)_auto] md:items-center">
+            <div class="grid min-w-0 gap-3 md:grid-cols-2 md:items-center lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.55fr)_auto]">
                 <label class="relative block">
                     <span class="sr-only">{{ __('Rechercher un apprenant') }}</span>
                     <flux:icon.magnifying-glass class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-[#82968e]" />
                     <input type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('Nom ou adresse e-mail…') }}" class="min-h-11 w-full rounded-lg border border-[#cfe3dc] bg-white ps-10 pe-3 text-sm text-[#10211c] placeholder:text-[#82968e] focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 dark:border-[#29463c] dark:bg-[#07110e] dark:text-[#e8f2ef] dark:placeholder:text-[#82968e]" autocomplete="off">
                 </label>
-                <label class="block">
+                <div class="min-w-0">
                     <span class="sr-only">{{ __('Filtrer par formation') }}</span>
-                    <select wire:model.live="formationFilter" class="min-h-11 w-full rounded-lg border border-[#cfe3dc] bg-white px-3 text-sm text-[#10211c] focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 dark:border-[#29463c] dark:bg-[#07110e] dark:text-[#e8f2ef]">
-                        <option value="all">{{ __('Toutes les formations') }}</option>
-                        @foreach ($formations as $formation)
-                            <option value="{{ $formation->getKey() }}">{{ $formation->localized('title') }}</option>
-                        @endforeach
-                    </select>
-                </label>
+                    @php
+                        $selectedFormation = $formations->firstWhere('id', $formationFilter);
+                        $selectedFormationLabel = $selectedFormation?->localized('title') ?? __('Toutes les formations');
+                    @endphp
+                    <flux:dropdown position="bottom" align="start" class="block w-full min-w-0">
+                        <flux:button type="button" variant="outline" aria-label="{{ __('Filtrer par formation') }}" class="!h-11 !w-full min-w-0 justify-between border-[#cfe3dc] bg-white px-3 text-left text-sm font-medium text-[#10211c] hover:bg-[#f4faf8] dark:border-[#29463c] dark:bg-[#07110e] dark:text-[#e8f2ef] dark:hover:bg-[#10221c]">
+                            <span class="min-w-0 truncate">{{ $selectedFormationLabel }}</span>
+                            <flux:icon.chevron-down class="ms-2 size-4 shrink-0 text-[#82968e]" aria-hidden="true" />
+                        </flux:button>
+                        <flux:menu class="mt-1 max-h-72 w-[min(36rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain border-[#cfe3dc] bg-white p-1 shadow-xl shadow-emerald-950/10 dark:border-[#29463c] dark:bg-[#0c1815] dark:shadow-black/30">
+                            <flux:menu.radio.group wire:model.live="formationFilter">
+                                <flux:menu.radio value="all" class="whitespace-normal text-left">{{ __('Toutes les formations') }}</flux:menu.radio>
+                                @foreach ($formations as $formation)
+                                    <flux:menu.radio :value="$formation->getKey()" class="whitespace-normal text-left">
+                                        <span class="block min-w-0 break-words">{{ $formation->localized('title') }}</span>
+                                    </flux:menu.radio>
+                                @endforeach
+                            </flux:menu.radio.group>
+                        </flux:menu>
+                    </flux:dropdown>
+                </div>
                 @if ($search !== '' || $formationFilter !== 'all')
-                    <button type="button" wire:click="clearFilters" class="min-h-11 rounded-lg px-3 text-sm font-semibold text-[#60766e] underline decoration-[#a8bdb4] underline-offset-4 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-[#a5b7b0] dark:hover:text-emerald-300">{{ __('Effacer les filtres') }}</button>
+                    <button type="button" wire:click="clearFilters" class="min-h-11 rounded-lg px-3 text-sm font-semibold text-[#60766e] underline decoration-[#a8bdb4] underline-offset-4 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-[#a5b7b0] dark:hover:text-emerald-300 md:col-span-2 md:justify-self-end lg:col-span-1">{{ __('Effacer les filtres') }}</button>
                 @endif
             </div>
         </section>
 
         <section aria-label="{{ __('Liste des apprenants') }}" class="space-y-3">
+            <div class="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-semibold text-[#10211c] dark:text-white">{{ __('Parcours à suivre') }}</h2>
+                    <p class="mt-0.5 text-xs text-[#60766e] dark:text-[#a5b7b0]">{{ trans_choice(':count inscription correspond à votre recherche.|:count inscriptions correspondent à votre recherche.', $registrations->total(), ['count' => number_format($registrations->total(), 0, ',', ' ')]) }}</p>
+                </div>
+                <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#60766e] dark:text-[#a5b7b0]"><flux:icon.arrow-path class="size-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />{{ __('Mis à jour à chaque consultation') }}</span>
+            </div>
             @forelse ($registrations as $registration)
                 @php
                     $activeModules = (int) $registration->active_modules_count;
@@ -309,7 +330,7 @@ new #[Title('Suivi des apprenants')] #[Layout('layouts::app.sidebar')] class ext
                         </div>
 
                         <div class="flex min-w-0 flex-wrap items-center gap-2 xl:justify-end">
-                            <a href="{{ route('trainer.submissions.reviewed', ['q' => $registration->user->email]) }}" wire:navigate class="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-[#c8ddd4] px-3 py-2 text-sm font-semibold text-[#24433a] transition-colors hover:border-emerald-500 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#29463c] dark:text-[#d7e6e0] dark:hover:text-emerald-300 sm:flex-none">
+                            <a href="{{ route('trainer.submissions.index', ['q' => $registration->user->email]) }}" wire:navigate class="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-[#c8ddd4] px-3 py-2 text-sm font-semibold text-[#24433a] transition-colors hover:border-emerald-500 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#29463c] dark:text-[#d7e6e0] dark:hover:text-emerald-300 sm:flex-none">
                                 <flux:icon.arrow-top-right-on-square class="size-4" /> {{ __('Voir les remises') }}
                             </a>
                         </div>

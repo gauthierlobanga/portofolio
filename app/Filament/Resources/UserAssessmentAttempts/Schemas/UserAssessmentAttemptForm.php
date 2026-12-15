@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\UserAssessmentAttempts\Schemas;
 
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -26,6 +27,11 @@ class UserAssessmentAttemptForm
                         Select::make('assessment_id')
                             ->relationship('assessment', 'title')
                             ->disabled(),
+                        Select::make('competition_announcement_id')
+                            ->label('Concours associé')
+                            ->relationship('competitionAnnouncement', 'title')
+                            ->disabled()
+                            ->dehydrated(false),
                         Select::make('status')
                             ->options([
                                 'started' => 'En cours',
@@ -71,7 +77,16 @@ class UserAssessmentAttemptForm
                             ->itemLabel(fn (array $state): ?string => 'Réponse'),
                     ]),
                 DateTimePicker::make('started_at')->disabled(),
+                DateTimePicker::make('last_activity_at')
+                    ->label('Dernière activité')
+                    ->disabled()
+                    ->dehydrated(false),
                 DateTimePicker::make('completed_at')->disabled(),
+                KeyValue::make('question_order')
+                    ->label('Ordre des questions tirées')
+                    ->disabled()
+                    ->dehydrated(false)
+                    ->columnSpanFull(),
             ]);
     }
 }

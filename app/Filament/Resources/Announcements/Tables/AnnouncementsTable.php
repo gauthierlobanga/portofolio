@@ -48,6 +48,12 @@ class AnnouncementsTable
                         default => $state,
                     }),
 
+                TextColumn::make('creator.name')
+                    ->label('Créée par')
+                    ->searchable()
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 IconColumn::make('is_active')
                     ->label('Actif')
                     ->boolean()
@@ -68,6 +74,27 @@ class AnnouncementsTable
                     ->dateTime('d/m/Y H:i')
                     ->sortable()
                     ->placeholder('Illimitée'),
+
+                TextColumn::make('notifications_dispatched_at')
+                    ->label('Notifications envoyées')
+                    ->dateTime('d/m/Y H:i')
+                    ->placeholder('Pas encore')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('competition_results_published_at')
+                    ->label('Résultats publiés le')
+                    ->dateTime('d/m/Y H:i')
+                    ->placeholder('—')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('competition_reward_claim_deadline')
+                    ->label('Réclamation avant')
+                    ->dateTime('d/m/Y H:i')
+                    ->placeholder('—')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('created_at')
                     ->label('Créé le')
@@ -157,8 +184,9 @@ class AnnouncementsTable
             ->defaultSort('created_at', 'desc')
             ->striped()
             ->poll('60s')
-            ->persistFiltersInSession()
-            ->persistSearchInSession()
+            ->persistInSession()
+            ->reorderableColumns()
+            ->deferLoading()
             ->paginated([10, 25, 50, 100, 'all'])
             ->emptyStateHeading('Aucune annonce')
             ->emptyStateDescription('Créez votre première annonce pour informer vos acheteurs.')

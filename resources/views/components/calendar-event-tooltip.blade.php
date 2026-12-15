@@ -1,6 +1,6 @@
 @props(['event' => 'ev'])
 
-<flux:tooltip.content class="!bg-transparent !p-0">
+<flux:tooltip.content class="!border-0 !bg-transparent !p-0 !shadow-none">
     <article class="w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-emerald-100 bg-white text-[#14251d] shadow-2xl shadow-slate-950/20 ring-1 ring-black/5 dark:border-emerald-900/70 dark:bg-[#0b1712] dark:text-zinc-100">
         <header class="flex items-start justify-between gap-3 border-b border-slate-100 bg-slate-50/80 p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
             <div class="min-w-0">

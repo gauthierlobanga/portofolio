@@ -13,6 +13,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Pages\SettingsPage;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Storage;
@@ -49,6 +50,11 @@ class ManageAppSettings extends SettingsPage
             Storage::disk('public')->delete($oldLogo);
         }
         $data['logo_url'] = $newLogo;
+        $data['phone'] = app(PhoneInputService::class)->normalize(
+            is_string($data['phone'] ?? null) ? $data['phone'] : null,
+            is_string($data['phone_country'] ?? null) ? $data['phone_country'] : null,
+        ) ?? '';
+        unset($data['phone_country']);
 
         return $data;
     }
@@ -91,11 +97,17 @@ class ManageAppSettings extends SettingsPage
                                     ->maxLength(255),
                                 PhoneInput::make('phone')
                                     ->label('Téléphone')
-                                    ->countryField('phone_country')
-                                    ->rules(['nullable', (new Phone)->countryField('phone_country')]),
+                                    ->countryStatePath('data.phone_country', isAbsolute: true)
+                                    ->defaultCountry(fn (): string => app(PhoneInputService::class)->defaultCountry(session('country')))
+                                    ->rules(fn (Get $get): array => [
+                                        'nullable',
+                                        (new Phone)->country(app(PhoneInputService::class)->defaultCountry(
+                                            is_string($country = $get('data.phone_country', true)) ? $country : null,
+                                        )),
+                                    ]),
                                 Hidden::make('phone_country')
                                     ->default(fn (): string => app(PhoneInputService::class)->defaultCountry(session('country')))
-                                    ->rules(app(PhoneInputService::class)->countryRules('phone'))
+                                    ->rules(app(PhoneInputService::class)->countryRules('data.phone'))
                                     ->dehydrated(false),
                                 TextInput::make('email')
                                     ->label('Email principal')

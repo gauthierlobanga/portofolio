@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\CommentReports\Schemas;
 
 use App\Models\CommentReport;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -35,6 +36,28 @@ class CommentReportForm
                             ->nullable()
                             ->label('Commentaire lié (optionnel)')
                             ->getOptionLabelFromRecordUsing(fn ($record): string => Str::limit($record->content ?? '', 50)),
+
+                        Select::make('formation_question_id')
+                            ->label('Question de formation liée')
+                            ->relationship('question', 'question_text')
+                            ->searchable()
+                            ->preload()
+                            ->nullable(),
+
+                        Select::make('formation_question_reply_id')
+                            ->label('Réponse de formation liée')
+                            ->relationship('reply', 'body')
+                            ->searchable()
+                            ->preload()
+                            ->nullable()
+                            ->getOptionLabelFromRecordUsing(fn ($record): string => Str::limit(strip_tags($record->body ?? ''), 70)),
+
+                        Select::make('community_post_id')
+                            ->label('Publication communautaire liée')
+                            ->relationship('communityPost', 'title')
+                            ->searchable()
+                            ->preload()
+                            ->nullable(),
 
                         Select::make('user_id')
                             ->relationship(
@@ -86,6 +109,17 @@ class CommentReportForm
                             ->columnSpanFull()
                             ->maxLength(1000)
                             ->placeholder('Expliquez la décision prise par l’équipe de modération.'),
+
+                        Select::make('moderated_by')
+                            ->label('Modéré par')
+                            ->relationship('moderator', 'name')
+                            ->disabled()
+                            ->dehydrated(false),
+
+                        DateTimePicker::make('moderated_at')
+                            ->label('Modéré le')
+                            ->disabled()
+                            ->dehydrated(false),
                     ])->columns(2),
             ]);
     }

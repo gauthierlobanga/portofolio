@@ -12,8 +12,6 @@ class AssessmentOptionInfolist
     {
         return $schema
             ->components([
-                TextEntry::make('id')
-                    ->label('ID'),
                 TextEntry::make('assessment_question_id'),
                 TextEntry::make('option_text')
                     ->columnSpanFull(),

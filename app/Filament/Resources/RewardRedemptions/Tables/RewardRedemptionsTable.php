@@ -15,9 +15,7 @@ class RewardRedemptionsTable
     {
         return $table
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable(),
+
                 TextColumn::make('user.name')
                     ->searchable(),
                 TextColumn::make('reward_catalog_item_id')

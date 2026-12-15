@@ -18,6 +18,12 @@ Le champ `assessment_questions.type` prend en charge :
 
 Les anciens alias `qcm` et `code` sont normalisés par le modèle `AssessmentQuestion`.
 
+## Nombre de tentatives
+
+Une évaluation de formation permet au plus deux tentatives par apprenant. Une configuration inférieure à deux reste possible; une valeur supérieure ne dépasse pas la limite serveur de deux. La migration `2026_12_15_175658_enforce_two_attempts_for_assessments` met le défaut à deux et plafonne les évaluations déjà configurées au-dessus.
+
+Chaque tentative commencée compte, y compris si elle est interrompue puis finalisée par échéance ou inactivité. Après la deuxième soumission, le résultat reste consultable mais une nouvelle tentative n’est pas créée. Pour une difficulté ou une demande de revue, l’apprenant doit contacter son formateur ou le support; il ne peut pas contourner la limite en rechargeant la page.
+
 ## Configuration dans Filament
 
 Dans une fiche d’évaluation, l’onglet **Questions** contient un formulaire répétable. Une question à choix propose les options et un indicateur pour autoriser plusieurs réponses correctes. Le formateur doit cocher l’ensemble des options correctes.

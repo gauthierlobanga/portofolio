@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Notifications\ContentReportSubmitted;
 use App\Notifications\FormationQuestionAnswered;
 use App\Notifications\FormationQuestionAsked;
+use App\Services\WebRiskUrlReputation;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\MentionProvider;
 use Filament\Forms\Components\RichEditor\RichContentRenderer;
@@ -172,6 +173,11 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
         $module = $this->accessibleModules()->firstWhere('id', $validated['questionModuleId']);
         abort_unless($module instanceof FormationModule, 403);
 
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe([
+            'questionTitle' => $validated['questionTitle'],
+            'questionData.body' => $questionBody,
+        ]);
+
         $question = FormationQuestion::query()->create([
             'formation_module_id' => $module->getKey(),
             'user_id' => auth()->id(),
@@ -254,6 +260,8 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
         $question = $this->currentQuestion();
 
         abort_unless($question !== null && ! $question->is_resolved, 404);
+
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe(['replyData.body' => $replyBody]);
 
         $reply = FormationQuestionReply::query()->create([
             'formation_question_id' => $question->getKey(),
@@ -788,38 +796,45 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
 @endassets
 
 <flux:main data-no-global-animations data-questions-page
-    class="h-full min-h-0 overflow-y-auto overscroll-y-contain bg-[#f4faf8] px-4 py-7 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-10">
-    <div class="mx-auto w-full max-w-7xl space-y-7">
-        <header class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+    class="gaudev-shared-design h-full min-h-0 overflow-y-auto overscroll-y-contain bg-[#f4faf8] px-4 py-7 text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1] sm:px-6 lg:px-8">
+    <div class="mx-auto w-full max-w-7xl space-y-6">
+        <header class="flex flex-col justify-between gap-5 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:flex-row sm:items-end sm:p-6">
             <div>
-                <nav class="mb-4 flex items-center gap-2 text-sm text-[#71877f] dark:text-[#8aa39c]"
+                <nav class="mb-3 flex items-center gap-2 text-xs font-medium text-[#5c7d71] dark:text-[#8ea99e]"
                     aria-label="{{ __('Fil d’Ariane') }}">
                     <a href="{{ route('formations.suivi') }}" wire:navigate
                         class="hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Mes formations') }}</a>
-                    <flux:icon.chevron-right class="size-4" />
+                    <flux:icon.chevron-right class="size-3.5 opacity-60" />
                     <span aria-current="page"
-                        class="text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Questions-réponses') }}</span>
+                        class="font-semibold text-[#0b1f1a] dark:text-white">{{ __('Questions-réponses') }}</span>
                 </nav>
-                <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">{{ __('Questions-réponses') }}</h1>
-                <p class="mt-2 max-w-2xl text-sm leading-6 text-[#587068] dark:text-[#8aa39c]">
-                    {{ __('Posez vos questions au formateur et à la communauté, puis retrouvez les réponses par module.') }}
+                <h1 class="text-2xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-3xl">{{ __('Questions-réponses') }}</h1>
+                <p class="mt-1.5 max-w-2xl text-sm leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">
+                    {{ __('Posez vos questions au formateur et à la communauté, puis retrouvez les solutions par module.') }}
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 @if ($myReports->isNotEmpty())
-                    <flux:button type="button" variant="outline" icon="flag" wire:click="$set('showMyReportsModal', true)">
+                    <flux:button type="button" variant="outline" icon="flag" wire:click="$set('showMyReportsModal', true)" class="rounded-xs">
                         {{ __('Mes signalements') }} ({{ $myReports->count() }})
                     </flux:button>
                 @endif
                 @if ($isTrainer)
-                    <flux:button type="button" variant="{{ $pendingReportsCount > 0 ? 'danger' : 'outline' }}" icon="shield-exclamation" wire:click="$toggle('showModerationPanel')">
+                    <flux:button type="button" variant="{{ $pendingReportsCount > 0 ? 'danger' : 'outline' }}" icon="shield-exclamation" wire:click="$toggle('showModerationPanel')" class="rounded-xs">
                         {{ __('Modération') }} @if ($pendingReportsCount > 0) ({{ $pendingReportsCount }}) @endif
                     </flux:button>
                 @endif
                 <flux:button type="button" variant="primary" icon="chat-bubble-left-right"
-                    wire:click="$toggle('showQuestionForm')">{{ __('Poser une question') }}</flux:button>
+                    wire:click="$toggle('showQuestionForm')" class="rounded-xs">{{ __('Poser une question') }}</flux:button>
             </div>
         </header>
+
+        @if ($modules->isNotEmpty())
+            <div class="flex flex-col gap-3 border border-emerald-700/15 bg-emerald-50/70 px-4 py-3 text-sm text-[#345448] dark:border-emerald-400/15 dark:bg-emerald-950/20 dark:text-[#c5d9d0] sm:flex-row sm:items-center sm:justify-between" role="note">
+                <p class="flex items-start gap-2.5 leading-6"><flux:icon.light-bulb class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />{{ __('Choisissez le module concerné pour que votre formateur et les autres apprenants puissent retrouver la réponse dans le bon contexte.') }}</p>
+                <span class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300"><flux:icon.check-circle class="size-4" aria-hidden="true" />{{ __('Les réponses utiles sont mises en avant') }}</span>
+            </div>
+        @endif
 
         @if ($isTrainer && $showModerationPanel)
             <section class="rounded-2xl border border-rose-300/70 bg-white p-5 dark:border-rose-900/50 dark:bg-[#0c1815] sm:p-6" aria-label="{{ __('File de modération Q&R') }}">
@@ -903,17 +918,17 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
 
         @if ($modules->isEmpty())
             <section
-                class="rounded-2xl border border-dashed border-[#b7d1c7] bg-white p-10 text-center dark:border-[#1a332c] dark:bg-[#0c1815]">
+                class="rounded-sm border border-dashed border-emerald-950/[0.15] bg-white p-10 text-center dark:border-white/[0.15] dark:bg-[#0c1815]">
                 <flux:icon.chat-bubble-left-right class="mx-auto size-8 text-emerald-700 dark:text-emerald-400" />
-                <h2 class="mt-4 text-lg font-semibold">{{ __('Aucune formation accessible') }}</h2>
-                <p class="mt-2 text-sm text-[#587068] dark:text-[#8aa39c]">
+                <h2 class="mt-4 text-base font-bold text-[#0b1f1a] dark:text-white">{{ __('Aucune formation accessible') }}</h2>
+                <p class="mt-1.5 text-xs text-[#4f6d63] dark:text-[#9cb2a9]">
                     {{ __('Les échanges apparaîtront ici après votre inscription à une formation.') }}</p>
             </section>
         @else
             <div class="grid items-start gap-5 xl:grid-cols-[minmax(20rem,0.8fr)_minmax(0,1.2fr)]">
-                <section class="min-w-0 space-y-4" aria-label="{{ __('Liste des questions') }}">
+                <section class="min-w-0 space-y-3" aria-label="{{ __('Liste des questions') }}">
                     <div
-                        class="space-y-3 rounded-2xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815]">
+                        class="space-y-3 rounded-sm border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815]">
                         <flux:input wire:model.live.debounce.250ms="search" icon="magnifying-glass"
                             :placeholder="__('Rechercher une question…')" :aria-label="__('Rechercher une question')" />
                         <x-responsive-select id="questions-module-filter" :aria-label="__('Filtrer par module')" model="moduleId"
@@ -926,51 +941,51 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                                         ],
                                     )
                                     ->all()" searchable />
-                        <nav class="flex flex-wrap gap-2" aria-label="{{ __('Filtrer les questions') }}">
+                        <nav class="flex flex-wrap gap-1.5" aria-label="{{ __('Filtrer les questions') }}">
                             @foreach (['all' => __('Toutes'), 'mine' => __('Mes questions'), 'unanswered' => __('Sans réponse'), 'resolved' => __('Résolues')] as $key => $label)
                                 <button type="button" wire:click="setFilter('{{ $key }}')"
                                     aria-pressed="{{ $filter === $key ? 'true' : 'false' }}"
-                                    class="inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-sm font-medium {{ $filter === $key ? 'border-emerald-600 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/50 dark:text-emerald-300' : 'border-[#cfe3dc] text-[#587068] hover:border-emerald-400 dark:border-[#1a332c] dark:text-[#a6b9b1]' }}">{{ $label }}<span
-                                        class="text-xs opacity-70">{{ $questionCounts[$key] }}</span></button>
+                                    class="inline-flex h-8 items-center gap-1.5 rounded-xs border px-2.5 text-xs font-semibold transition-colors {{ $filter === $key ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-[#05120d]' : 'border-emerald-950/[0.1] bg-[#f8fbf9] text-[#4f6d63] hover:border-emerald-600/35 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#9cb2a9]' }}">{{ $label }}<span
+                                        class="font-mono text-[10px] opacity-80">{{ $questionCounts[$key] }}</span></button>
                             @endforeach
                         </nav>
                     </div>
 
-                    <div class="space-y-3">
+                    <div class="space-y-2.5">
                         @forelse ($questions as $question)
                             <button type="button" wire:key="question-card-{{ $question->getKey() }}"
                                 wire:click="selectQuestion('{{ $question->getKey() }}')"
-                                class="block w-full rounded-2xl border p-4 text-left transition {{ $selectedQuestion?->is($question) ? 'border-emerald-700 bg-emerald-50/80 dark:border-emerald-500 dark:bg-emerald-950/30' : 'border-[#cfe3dc] bg-white hover:border-emerald-500/60 dark:border-[#1a332c] dark:bg-[#0c1815] dark:hover:border-emerald-700' }}">
+                                class="block w-full rounded-sm border p-4 text-left transition-colors {{ $selectedQuestion?->is($question) ? 'border-emerald-600 bg-emerald-500/[0.06] dark:border-emerald-400' : 'border-emerald-950/[0.08] bg-white hover:border-emerald-600/35 dark:border-white/[0.08] dark:bg-[#0c1815]' }}">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="min-w-0">
                                         <p
-                                            class="flex min-w-0 items-center gap-2 text-xs text-[#71877f] dark:text-[#8aa39c]">
+                                            class="flex min-w-0 items-center gap-2 text-xs text-[#5c7d71] dark:text-[#8ea99e]">
                                             <x-user-avatar :user="$question->user" size="size-6" />
                                             <span class="truncate">{{ $question->module->title }} ·
                                                 {{ $question->user->name }}</span>
                                         </p>
-                                        <h2 class="mt-2 font-semibold leading-6">{{ $question->title }}</h2>
+                                        <h2 class="mt-2 text-sm font-bold leading-5 text-[#0b1f1a] dark:text-white">{{ $question->title }}</h2>
                                     </div>
                                     <div class="flex shrink-0 flex-col items-end gap-1">
                                         <span
-                                            class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $question->is_resolved ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300' }}">{{ $question->is_resolved ? __('Résolue') : ($question->replies_count ? __('Réponses') : __('Sans réponse')) }}</span>
+                                            class="rounded-xs border px-2 py-0.5 text-[11px] font-semibold {{ $question->is_resolved ? 'border-emerald-600/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-300' }}">{{ $question->is_resolved ? __('Résolue') : ($question->replies_count ? __('Réponses') : __('Sans réponse')) }}</span>
                                         @if (filled($question->ai_answer) && ! $question->is_resolved)
-                                            <span class="inline-flex items-center gap-1 rounded-full bg-teal-100/80 px-2 py-0.5 text-[10px] font-semibold text-teal-900 dark:bg-teal-950/60 dark:text-teal-200">
+                                            <span class="inline-flex items-center gap-1 rounded-xs border border-teal-500/25 bg-teal-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-teal-800 dark:text-teal-300">
                                                 <flux:icon.sparkles class="size-3" /> {{ __('Piste IA') }}
                                             </span>
                                         @endif
                                     </div>
                                 </div>
-                                <p class="mt-2 line-clamp-2 text-sm leading-6 text-[#587068] dark:text-[#8aa39c]">
+                                <p class="mt-1.5 line-clamp-2 text-xs leading-5 text-[#4f6d63] dark:text-[#9cb2a9]">
                                     {{ \Illuminate\Support\Str::limit(html_entity_decode(strip_tags($question->body), ENT_QUOTES | ENT_HTML5, 'UTF-8'), 220) }}</p>
-                                <div class="mt-3 flex items-center gap-3 text-xs text-[#71877f] dark:text-[#8aa39c]">
+                                <div class="mt-2.5 flex items-center gap-2.5 text-[11px] text-[#5c7d71] dark:text-[#8ea99e]">
                                     <span>{{ trans_choice('1 réponse|:count réponses', (int) $question->replies_count, ['count' => (int) $question->replies_count]) }}</span><span>·</span><time
                                         datetime="{{ $question->created_at?->toIso8601String() }}">{{ $question->created_at?->diffForHumans() }}</time>
                                 </div>
                             </button>
                         @empty
                             <div
-                                class="rounded-2xl border border-dashed border-[#b7d1c7] px-5 py-12 text-center text-sm text-[#587068] dark:border-[#1a332c] dark:text-[#8aa39c]">
+                                class="rounded-sm border border-dashed border-emerald-950/[0.15] bg-white px-5 py-10 text-center text-xs text-[#4f6d63] dark:border-white/[0.15] dark:bg-[#0c1815] dark:text-[#9cb2a9]">
                                 {{ __('Aucune question ne correspond à ces filtres.') }}</div>
                         @endforelse
                     </div>
@@ -979,12 +994,12 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                 <section class="min-w-0" aria-label="{{ __('Détail de la question sélectionnée') }}">
                     @if ($selectedQuestion)
                         <article
-                            class="space-y-5 rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-7">
+                            class="space-y-5 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span
-                                    class="rounded-full border border-emerald-700/30 px-3 py-1 font-mono text-xs text-emerald-800 dark:text-emerald-300">{{ $selectedQuestion->module->title }}</span>
+                                    class="rounded-xs border border-emerald-600/25 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">{{ $selectedQuestion->module->title }}</span>
                                 <span
-                                    class="rounded-full border border-emerald-700/30 px-3 py-1 text-xs font-medium text-emerald-800 dark:text-emerald-300">{{ $selectedQuestion->is_resolved ? __('Résolue') : __('En cours') }}</span>
+                                    class="rounded-xs border border-emerald-950/[0.1] bg-[#f8fbf9] px-2.5 py-0.5 text-[11px] font-semibold text-[#345448] dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#b8cdc4]">{{ $selectedQuestion->is_resolved ? __('Résolue') : __('En cours') }}</span>
                             </div>
                             <header>
                                 <h2 class="text-2xl font-semibold leading-tight">{{ $selectedQuestion->title }}</h2>
@@ -1058,14 +1073,14 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                             @php $questionHasTrainerReply = $selectedQuestion->hasTrainerReply(); @endphp
 
                             @if (filled($selectedQuestion->ai_answer))
-                                <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-500/25 bg-gradient-to-r from-teal-50/80 via-emerald-50/45 to-white px-4 py-3.5 dark:border-teal-400/20 dark:from-teal-950/35 dark:via-[#0b1713] dark:to-[#0c1815]">
+                                <div class="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-emerald-600/25 bg-[#f8fbf9] px-4 py-3.5 dark:border-emerald-400/20 dark:bg-[#08120e]">
                                     <div class="flex min-w-0 items-center gap-3">
-                                        <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-teal-600 text-white dark:bg-teal-400 dark:text-zinc-950">
+                                        <span class="grid size-9 shrink-0 place-items-center rounded-xs bg-emerald-600 text-white dark:bg-emerald-500 dark:text-[#05120d]">
                                             <flux:icon.sparkles class="size-4" />
                                         </span>
                                         <div class="min-w-0">
-                                            <p class="text-sm font-semibold text-[#0b1a16] dark:text-white">{{ __('Assistant GauDev · Aide instantanée') }}</p>
-                                            <p class="truncate text-xs text-[#587068] dark:text-[#8aa39c]">
+                                            <p class="text-xs font-bold text-[#0b1f1a] dark:text-white">{{ __('Assistant GauDev · Aide instantanée') }}</p>
+                                            <p class="truncate text-xs text-[#5c7d71] dark:text-[#8ea99e]">
                                                 {{ $questionHasTrainerReply
                                                     ? __('Piste IA générée avant la réponse officielle du formateur.')
                                                     : __('Réponse intelligente prête en l’absence temporaire d’un formateur.') }}
@@ -1073,97 +1088,88 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                                         </div>
                                     </div>
                                     <flux:button type="button" size="sm" variant="primary" icon="sparkles"
-                                        wire:click="openAssistantSheet" wire:loading.attr="disabled" wire:target="openAssistantSheet">
+                                        wire:click="openAssistantSheet" wire:loading.attr="disabled" wire:target="openAssistantSheet" class="rounded-xs">
                                         {{ __('Ouvrir la réponse IA') }}
                                     </flux:button>
                                 </div>
                             @elseif (! $questionHasTrainerReply && ! $selectedQuestion->is_resolved)
-                                <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-teal-500/35 bg-teal-50/45 px-4 py-3.5 text-xs dark:border-teal-400/25 dark:bg-teal-950/20">
-                                    <div class="flex items-center gap-2 text-[#30443d] dark:text-[#c5d5ce]">
-                                        <flux:icon.sparkles class="size-4 shrink-0 text-teal-700 dark:text-teal-300" />
+                                <div class="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-dashed border-emerald-600/35 bg-[#f8fbf9] px-4 py-3.5 text-xs dark:border-emerald-400/25 dark:bg-[#08120e]">
+                                    <div class="flex items-center gap-2 text-[#345448] dark:text-[#b8cdc4]">
+                                        <flux:icon.sparkles class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                                         <span>{{ __('Aucun formateur n’a encore répondu. Obtenez une première analyse de l’Assistant GauDev.') }}</span>
                                     </div>
                                     <flux:button type="button" size="sm" variant="outline" icon="sparkles"
-                                        wire:click="openAssistantSheet" wire:loading.attr="disabled" wire:target="openAssistantSheet">
+                                        wire:click="openAssistantSheet" wire:loading.attr="disabled" wire:target="openAssistantSheet" class="rounded-xs">
                                         {{ __('Demander à l’Assistant GauDev') }}
                                     </flux:button>
                                 </div>
                             @endif
 
                             @if ($selectedQuestion->replies->isNotEmpty())
-                                <section class="space-y-3 border-t border-[#e3eee9] pt-5 dark:border-[#1a332c]"
+                                <section class="space-y-3 border-t border-emerald-950/[0.08] pt-5 dark:border-white/[0.08]"
                                     aria-labelledby="replies-heading">
-                                    <h3 id="replies-heading" class="text-lg font-semibold">
+                                    <h3 id="replies-heading" class="text-sm font-bold uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">
                                         {{ trans_choice('1 réponse|:count réponses', $selectedQuestion->replies->count(), ['count' => $selectedQuestion->replies->count()]) }}
                                     </h3>
                                     @foreach ($selectedQuestion->replies as $reply)
                                         <article wire:key="question-reply-{{ $reply->getKey() }}"
-                                            class="rounded-xl border p-4 {{ $reply->is_best_answer ? 'border-emerald-600/60 bg-emerald-50/70 dark:border-emerald-600/50 dark:bg-emerald-950/25' : 'border-[#cfe3dc] bg-[#f8fbf9] dark:border-[#1a332c] dark:bg-[#09120f]' }}">
+                                            class="rounded-sm border p-4 {{ $reply->is_best_answer ? 'border-emerald-600/40 bg-emerald-500/[0.06] dark:border-emerald-400/35' : 'border-emerald-950/[0.08] bg-[#f8fbf9] dark:border-white/[0.08] dark:bg-[#08120e]' }}">
                                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                                <div class="flex items-center gap-2">
+                                                <div class="flex items-center gap-2.5">
                                                     <x-user-avatar :user="$reply->user" size="size-8" />
                                                     <div>
                                                         <div class="flex flex-wrap items-center gap-2">
-                                                            <h4 class="font-semibold">{{ $reply->user->name }}</h4>
+                                                            <h4 class="text-xs font-bold text-[#0b1f1a] dark:text-white">{{ $reply->user->name }}</h4>
                                                             @if ((string) $selectedQuestion->module?->formation?->user_id === (string) $reply->user_id || $reply->user->canAccessTrainerDashboard())
-                                                                <flux:badge size="sm" color="emerald">{{ __('Formateur') }}</flux:badge>
+                                                                <span class="rounded-xs border border-emerald-600/25 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300">{{ __('Formateur') }}</span>
                                                             @endif
                                                         </div>
-                                                        <p class="text-xs text-[#71877f] dark:text-[#8aa39c]">
+                                                        <p class="text-[11px] text-[#5c7d71] dark:text-[#8ea99e]">
                                                             {{ $reply->created_at?->diffForHumans() }}</p>
                                                     </div>
                                                 </div>
                                                 @if ($reply->is_best_answer)
                                                     <span
-                                                        class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">{{ __('Meilleure réponse') }}</span>
+                                                        class="inline-flex items-center gap-1 rounded-xs border border-emerald-600/30 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
+                                                        <flux:icon.check-circle class="size-3.5" /> {{ __('Meilleure réponse') }}
+                                                    </span>
                                                 @endif
                                                 @if (!$reply->is_best_answer && ((string) $selectedQuestion->user_id === $userId || $isTrainer))
                                                     <button type="button"
                                                         wire:click="markBestAnswer('{{ $reply->getKey() }}')"
-                                                        class="text-xs font-semibold text-emerald-800 hover:underline dark:text-emerald-300">{{ __('Choisir comme meilleure réponse') }}</button>
+                                                        class="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">{{ __('Choisir comme meilleure réponse') }}</button>
                                                 @endif
                                             </div>
                                             <div
-                                                class="question-rich-content fi-prose mt-3 max-w-none text-sm leading-6 text-[#30443d] dark:text-[#c5d5ce]">
+                                                class="question-rich-content fi-prose mt-3 max-w-none text-sm leading-6 text-[#345448] dark:text-[#b8cdc4]">
                                                 {!! $replyContents[$reply->getKey()] ?? '' !!}
                                             </div>
                                             <div
-                                                class="mt-4 flex items-center justify-between gap-3 border-t border-[#dce9e4] pt-3 dark:border-[#1a332c]">
+                                                class="mt-3.5 flex items-center justify-between gap-3 border-t border-emerald-950/[0.06] pt-3 dark:border-white/[0.06]">
                                                 @if ((string) $reply->user_id !== $userId)
                                                     <button type="button"
                                                         wire:click="toggleReplyVote('{{ $reply->getKey() }}')"
                                                         wire:loading.attr="disabled"
                                                         wire:target="toggleReplyVote('{{ $reply->getKey() }}')"
                                                         aria-pressed="{{ $reply->is_voted_by_current_user ? 'true' : 'false' }}"
-                                                        class="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 {{ $reply->is_voted_by_current_user ? 'border-emerald-600 bg-emerald-50 text-emerald-900 dark:border-emerald-500/50 dark:bg-emerald-950/40 dark:text-emerald-200' : 'border-[#cfe3dc] text-[#587068] hover:border-emerald-500 hover:text-emerald-800 dark:border-[#1a332c] dark:text-[#a6b9b1] dark:hover:text-emerald-300' }}">
-                                                        <svg class="size-4" aria-hidden="true" fill="none"
-                                                            stroke="currentColor" stroke-width="1.7"
-                                                            viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                                d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 3a3.13 3.13 0 0 1 3 2.88Z" />
-                                                        </svg>
+                                                        class="inline-flex h-8 items-center gap-1.5 rounded-xs border px-2.5 text-xs font-semibold transition-colors {{ $reply->is_voted_by_current_user ? 'border-emerald-600 bg-emerald-500/15 text-emerald-800 dark:border-emerald-400/50 dark:text-emerald-300' : 'border-emerald-950/[0.1] bg-white text-[#4f6d63] hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-[#9cb2a9] dark:hover:text-emerald-300' }}">
+                                                        <flux:icon.hand-thumb-up class="size-3.5" />
                                                         {{ $reply->is_voted_by_current_user ? __('Utile') : __('Marquer comme utile') }}
-                                                        <span
-                                                            class="tabular-nums">{{ number_format((int) $reply->votes_count) }}</span>
+                                                        <span class="font-mono tabular-nums">{{ number_format((int) $reply->votes_count) }}</span>
                                                     </button>
                                                     @if ($reply->has_user_reported)
-                                                        <span class="text-xs text-[#71877f] dark:text-[#8aa39c]"
+                                                        <span class="text-xs text-[#5c7d71] dark:text-[#8ea99e]"
                                                             role="status">{{ __('Signalée') }}</span>
                                                     @else
                                                         <button type="button"
                                                             wire:click="startReport('reply', '{{ $reply->getKey() }}')"
-                                                            class="min-h-9 rounded-lg px-2 text-sm font-semibold text-[#587068] hover:text-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:text-[#a6b9b1] dark:hover:text-rose-200">{{ __('Signaler') }}</button>
+                                                            class="h-8 rounded-xs px-2 text-xs font-semibold text-[#5c7d71] hover:text-rose-700 dark:text-[#8ea99e] dark:hover:text-rose-300">{{ __('Signaler') }}</button>
                                                     @endif
                                                 @else
                                                     <span
-                                                        class="inline-flex items-center gap-2 text-sm text-[#71877f] dark:text-[#8aa39c]"
-                                                        aria-label="{{ trans_choice(':count vote utile|:count votes utiles', (int) $reply->votes_count, ['count' => (int) $reply->votes_count]) }}"><svg
-                                                            class="size-4" aria-hidden="true" fill="none"
-                                                            stroke="currentColor" stroke-width="1.7"
-                                                            viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                                d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 3a3.13 3.13 0 0 1 3 2.88Z" />
-                                                        </svg>
+                                                        class="inline-flex items-center gap-1.5 text-xs text-[#5c7d71] dark:text-[#8ea99e]"
+                                                        aria-label="{{ trans_choice(':count vote utile|:count votes utiles', (int) $reply->votes_count, ['count' => (int) $reply->votes_count]) }}">
+                                                        <flux:icon.hand-thumb-up class="size-3.5" />
                                                         {{ trans_choice(':count vote utile|:count votes utiles', (int) $reply->votes_count, ['count' => (int) $reply->votes_count]) }}</span>
                                                 @endif
                                             </div>
@@ -1172,39 +1178,39 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                                 </section>
                             @else
                                 <p
-                                    class="rounded-xl bg-[#f4faf8] p-4 text-sm text-[#587068] dark:bg-[#09120f] dark:text-[#8aa39c]">
+                                    class="rounded-xs border border-dashed border-emerald-950/[0.14] bg-[#f8fbf9] p-4 text-xs text-[#4f6d63] dark:border-white/[0.14] dark:bg-[#08120e] dark:text-[#9cb2a9]">
                                     {{ __('Aucune réponse pour le moment. Partagez une piste pour aider l’apprenant.') }}
                                 </p>
                             @endif
 
                             @if (!$selectedQuestion->is_resolved)
                                 <form wire:submit="postReply"
-                                    class="border-t border-[#e3eee9] pt-5 dark:border-[#1a332c]">
+                                    class="border-t border-emerald-950/[0.08] pt-5 dark:border-white/[0.08]">
                                     <div>
                                         {{ $this->replyForm }}
                                     </div>
                                     <div class="mt-3 flex flex-wrap justify-between gap-2">
                                         @if ((string) $selectedQuestion->user_id === $userId || $isTrainer)
                                             <flux:button type="button" variant="outline" icon="check"
-                                                wire:click="toggleResolved">
+                                                wire:click="toggleResolved" class="rounded-xs">
                                                 {{ __('Marquer comme :state', ['state' => __($selectedQuestion->is_resolved ? 'ouverte' : 'résolue')]) }}
                                             </flux:button>
                                         @else
                                             <span></span>
                                         @endif
                                         <flux:button type="submit" variant="primary" icon="paper-airplane"
-                                            wire:loading.attr="disabled" wire:target="postReply">
+                                            wire:loading.attr="disabled" wire:target="postReply" class="rounded-xs">
                                             {{ __('Publier la réponse') }}</flux:button>
                                     </div>
                                 </form>
                             @elseif ((string) $selectedQuestion->user_id === $userId || $isTrainer)
-                                <flux:button type="button" variant="outline" wire:click="toggleResolved">
+                                <flux:button type="button" variant="outline" wire:click="toggleResolved" class="rounded-xs">
                                     {{ __('Rouvrir la question') }}</flux:button>
                             @endif
                         </article>
                     @else
                         <div
-                            class="grid min-h-64 place-items-center rounded-2xl border border-dashed border-[#b7d1c7] p-8 text-center text-sm text-[#587068] dark:border-[#1a332c] dark:text-[#8aa39c]">
+                            class="grid min-h-64 place-items-center rounded-sm border border-dashed border-emerald-950/[0.15] bg-white p-8 text-center text-xs text-[#4f6d63] dark:border-white/[0.15] dark:bg-[#0c1815] dark:text-[#9cb2a9]">
                             {{ __('Choisissez une question dans la liste ou posez-en une nouvelle.') }}</div>
                     @endif
                 </section>

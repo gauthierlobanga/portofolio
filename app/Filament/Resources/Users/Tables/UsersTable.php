@@ -271,6 +271,9 @@ class UsersTable
             ->emptyStateIcon('heroicon-o-users')
             ->defaultSort('created_at', 'desc')
             ->striped()
-            ->paginated([10, 25, 50, 100]);
+            ->paginated([10, 25, 50, 100])
+            ->persistInSession()
+            ->reorderableColumns()
+            ->deferLoading();
     }
 }

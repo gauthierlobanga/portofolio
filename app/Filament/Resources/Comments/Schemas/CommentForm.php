@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Comments\Schemas;
 
 use App\Models\Post;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -12,6 +13,7 @@ use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Str;
 
 class CommentForm
 {
@@ -97,6 +99,14 @@ class CommentForm
                                     ->default('pending')
                                     ->required(),
 
+                                Select::make('parent_id')
+                                    ->label('Commentaire parent')
+                                    ->relationship('parent', 'content')
+                                    ->searchable()
+                                    ->preload()
+                                    ->nullable()
+                                    ->getOptionLabelFromRecordUsing(fn ($record): string => Str::limit(strip_tags($record->content ?? ''), 70)),
+
                                 TextInput::make('approved_at_display')
                                     ->label("Date d'approbation")
                                     ->disabled()
@@ -140,12 +150,17 @@ class CommentForm
                                     ->formatStateUsing(fn ($record) => $record?->user_agent ?? '-')
                                     ->columnSpanFull(),
 
-                                TextInput::make('metadata_display')
+                                KeyValue::make('metadata')
                                     ->label('Métadonnées')
                                     ->disabled()
                                     ->dehydrated(false)
-                                    ->formatStateUsing(fn ($record) => $record?->metadata ? json_encode($record->metadata, JSON_PRETTY_PRINT) : '-')
                                     ->columnSpanFull(),
+
+                                TextInput::make('edited_at_display')
+                                    ->label('Modifié le')
+                                    ->disabled()
+                                    ->dehydrated(false)
+                                    ->formatStateUsing(fn ($record): string => $record?->edited_at?->format('d/m/Y H:i') ?? '—'),
 
                                 TextInput::make('created_at_display')
                                     ->label('Créé le')

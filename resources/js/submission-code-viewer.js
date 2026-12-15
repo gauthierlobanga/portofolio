@@ -74,12 +74,18 @@ document.addEventListener("alpine:init", () => {
         copied: false,
         wrap: false,
         fullscreen: false,
+        cursorLine: 1,
+        cursorColumn: 1,
         resizeObserver: null,
         copyTimeout: null,
         fullscreenListener: null,
 
         get lineCount() {
             return this.code.length ? this.code.split(/\r\n|\r|\n/).length : 1;
+        },
+
+        get editorHeight() {
+            return Math.min(640, Math.max(176, this.lineCount * 22 + 24));
         },
 
         get languageLabel() {
@@ -147,6 +153,14 @@ document.addEventListener("alpine:init", () => {
                 });
                 this.editor.session.setUseWrapMode(this.wrap);
                 this.editor.renderer.setPadding(16);
+                this.editor.selection.on("changeCursor", () => {
+                    const position = this.editor?.getCursorPosition();
+
+                    if (!position) return;
+
+                    this.cursorLine = position.row + 1;
+                    this.cursorColumn = position.column + 1;
+                });
                 this.ready = true;
 
                 this.resizeObserver = new ResizeObserver(() => this.editor?.resize(true));
@@ -245,9 +259,23 @@ document.addEventListener("alpine:init", () => {
         sourceCode: boundSourceCode,
         editor: null,
         mode: "php",
+        languages: [
+            { value: "php", label: "PHP" },
+            { value: "sql", label: "SQL" },
+            { value: "javascript", label: "JavaScript" },
+            { value: "python", label: "Python" },
+            { value: "html", label: "HTML" },
+            { value: "css", label: "CSS" },
+            { value: "json", label: "JSON" },
+            { value: "text", label: "Texte brut" },
+        ],
         ready: false,
         error: false,
         resizeObserver: null,
+
+        get languageLabel() {
+            return this.languages.find((language) => language.value === this.mode)?.label ?? "PHP";
+        },
 
         get lineCount() {
             const source = String(this.sourceCode ?? "");
@@ -338,6 +366,11 @@ document.addEventListener("alpine:init", () => {
             } catch {
                 this.error = true;
             }
+        },
+
+        selectLanguage(language) {
+            this.mode = language;
+            this.changeMode();
         },
 
         destroy() {

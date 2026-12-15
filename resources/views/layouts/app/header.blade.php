@@ -112,7 +112,7 @@
         </flux:navbar>
     </flux:header>
     <flux:sidebar sticky collapsible="mobile"
-        class="site-mobile-sidebar lg:hidden h-dvh max-h-dvh overflow-y-auto border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+        class="site-mobile-sidebar lg:hidden h-dvh max-h-dvh !overflow-hidden border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
         <flux:sidebar.header>
             <a href="{{ route('home') }}" wire:navigate
                 class="group inline-flex items-center gap-3 rounded-lg py-1.5 transition duration-300 ease-out
@@ -122,72 +122,42 @@
             <flux:sidebar.collapse class="lg:hidden" />
         </flux:sidebar.header>
 
-        <flux:sidebar.nav>
+        <flux:sidebar.nav class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <flux:sidebar.group :heading="__('Navigation')">
                 @php
                     $links = [
-                        ['route' => 'search', 'pattern' => 'search', 'label' => __('Recherche')],
-                        ['route' => 'services.index', 'pattern' => 'services.*', 'label' => __('Services')],
-                        ['route' => 'projects.index', 'pattern' => 'projects.*', 'label' => __('Projets')],
-                        ['route' => 'skill', 'pattern' => 'skill', 'label' => __('Compétences')],
-                        ['route' => 'formations.index', 'pattern' => 'formations.*', 'label' => __('Formations')],
-                        ['route' => 'concours.index', 'pattern' => 'concours.*', 'label' => __('Concours')],
-                        ['route' => 'premium.index', 'pattern' => 'premium.*', 'label' => __('Premium')],
-                        ['route' => 'posts.index', 'pattern' => 'posts.*', 'label' => __('Articles')],
-                        ['route' => 'assistant', 'pattern' => 'assistant', 'label' => __('Assistant')],
-                        ['route' => 'gallery', 'pattern' => 'gallery', 'label' => __('Galerie')],
-                        ['route' => 'about', 'pattern' => 'about', 'label' => __('À propos')],
-                        ['route' => 'help.center', 'pattern' => 'help.center', 'label' => __('Centre d’aide')],
-                        ['route' => 'faq', 'pattern' => 'faq', 'label' => __('Questions fréquentes')],
-                        ['route' => 'support', 'pattern' => 'support', 'label' => __('Support')],
-                        ['route' => 'community', 'pattern' => 'community', 'label' => __('Communauté')],
-                        ['route' => 'work-with-us', 'pattern' => 'work-with-us', 'label' => __('Travaillons ensemble')],
-                        ['route' => 'contact', 'pattern' => 'contact', 'label' => __('Contact')],
+                        ['route' => 'search', 'pattern' => 'search', 'label' => __('Recherche'), 'icon' => 'magnifying-glass'],
+                        ['route' => 'services.index', 'pattern' => 'services.*', 'label' => __('Services'), 'icon' => 'briefcase'],
+                        ['route' => 'projects.index', 'pattern' => 'projects.*', 'label' => __('Projets'), 'icon' => 'rectangle-stack'],
+                        ['route' => 'skill', 'pattern' => 'skill', 'label' => __('Compétences'), 'icon' => 'light-bulb'],
+                        ['route' => 'formations.index', 'pattern' => 'formations.*', 'label' => __('Formations'), 'icon' => 'academic-cap'],
+                        ['route' => 'concours.index', 'pattern' => 'concours.*', 'label' => __('Concours'), 'icon' => 'trophy'],
+                        ['route' => 'premium.index', 'pattern' => 'premium.*', 'label' => __('Premium'), 'icon' => 'sparkles', 'badge' => __('Pass')],
+                        ['route' => 'posts.index', 'pattern' => 'posts.*', 'label' => __('Articles'), 'icon' => 'newspaper'],
+                        ['route' => 'assistant', 'pattern' => 'assistant', 'label' => __('Assistant'), 'icon' => 'chat-bubble-left-right'],
+                        ['route' => 'gallery', 'pattern' => 'gallery', 'label' => __('Galerie'), 'icon' => 'photo'],
+                        ['route' => 'about', 'pattern' => 'about', 'label' => __('À propos'), 'icon' => 'information-circle'],
+                        ['route' => 'help.center', 'pattern' => 'help.center', 'label' => __('Centre d’aide'), 'icon' => 'lifebuoy'],
+                        ['route' => 'faq', 'pattern' => 'faq', 'label' => __('Questions fréquentes'), 'icon' => 'question-mark-circle'],
+                        ['route' => 'support', 'pattern' => 'support', 'label' => __('Support'), 'icon' => 'chat-bubble-left-right'],
+                        ['route' => 'community', 'pattern' => 'community', 'label' => __('Communauté'), 'icon' => 'user-group'],
+                        ['route' => 'work-with-us', 'pattern' => 'work-with-us', 'label' => __('Travaillons ensemble'), 'icon' => 'user-group'],
+                        ['route' => 'contact', 'pattern' => 'contact', 'label' => __('Contact'), 'icon' => 'envelope'],
                     ];
                 @endphp
 
                 @foreach ($links as $link)
-                    <a href="{{ route($link['route']) }}" wire:navigate
-                        @if (request()->routeIs($link['pattern'])) aria-current="page" @endif
-                        class="group relative flex items-center gap-3 h-10 lg:h-8 rounded-lg px-3
-                      !text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600
-                      dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400
-                      !transition-colors !duration-200
-                      focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500
-                      @if (request()->routeIs($link['pattern'])) !text-emerald-600 dark:!text-emerald-400
-                          !bg-emerald-50 dark:!bg-emerald-900/20 @endif">
-                        {{-- Losange animé --}}
-                        <span
-                            class="absolute
-                             transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]
-                             group-hover:opacity-100 group-hover:scale-100 group-hover:rotate-0
-                             group-hover:left-3 text-emerald-500
-                             @if (request()->routeIs($link['pattern'])) opacity-100 scale-100 rotate-0 left-3 @endif">
-                            <svg aria-hidden="true" class="size-2" viewBox="0 0 8 8" fill="none">
-                                <path d="M4 0L8 4L4 8L0 4L4 0Z" class="fill-current" />
-                            </svg>
-                        </span>
-                        {{-- Texte --}}
-                        <span
-                            class="transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:translate-x-3
-                             @if (request()->routeIs($link['pattern'])) translate-x-3 @endif">
+                    <flux:sidebar.item href="{{ route($link['route']) }}" :icon="$link['icon']"
+                        :badge="$link['badge'] ?? null" badge:color="emerald"
+                        :current="request()->routeIs($link['pattern'])" :accent="false" wire:navigate
+                        class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-700 dark:!text-zinc-300 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-300 data-current:!bg-emerald-50 data-current:!text-emerald-700 dark:data-current:!bg-emerald-900/20 dark:data-current:!text-emerald-300 !transition-colors !duration-200 !rounded-lg">
                             {{ $link['label'] }}
-                        </span>
-                        @if ($link['route'] === 'premium.index')
-                            <span
-                                class="ml-auto inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-linear-to-r from-emerald-600 via-teal-600 to-emerald-500 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white shadow-xs dark:border-emerald-400/40 dark:from-emerald-500/25 dark:via-teal-500/20 dark:to-amber-500/20 dark:text-emerald-100">
-                                <flux:icon.sparkles variant="micro" class="size-3 text-amber-300" />
-                                {{ __('Pass') }}
-                            </span>
-                        @endif
-                    </a>
+                    </flux:sidebar.item>
                 @endforeach
             </flux:sidebar.group>
         </flux:sidebar.nav>
 
-        <flux:sidebar.spacer />
-
-        <flux:sidebar.nav>
+        <flux:sidebar.nav class="shrink-0 border-t border-zinc-200 pt-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] dark:border-zinc-700">
             <flux:sidebar.group class="grid">
                 <div
                     class="flex items-center justify-between gap-3 rounded-lg border border-zinc-200/70 bg-white/70 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950/50 mb-2">
@@ -244,7 +214,7 @@
     @endpersist
 
     @fluxScripts
-    @livewireScripts
+    @livewireScriptConfig
 
     <script>
         // Désactiver les transitions lors du changement de thème pour éviter les effets de "flash" blanc

@@ -9,6 +9,7 @@ use Filament\Forms\Components\RichEditor\TextColor;
 use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
@@ -30,6 +31,7 @@ class FormationModuleForm
                         Select::make('formation_id')
                             ->relationship('formation', 'title')
                             ->required()
+                            ->live()
                             ->searchable()
                             ->preload(),
 
@@ -55,6 +57,40 @@ class FormationModuleForm
                             ->label('Ordre')
                             ->numeric()
                             ->default(0),
+
+                        Select::make('prerequisite_module_id')
+                            ->label('Module prérequis')
+                            ->options(fn (Get $get, ?FormationModule $record): array => FormationModule::query()
+                                ->where('formation_id', $record?->formation_id ?? $get('formation_id'))
+                                ->when($record?->getKey(), fn ($query, $id) => $query->where('id', '!=', $id))
+                                ->orderBy('sort_order')
+                                ->orderBy('title')
+                                ->pluck('title', 'id')
+                                ->all())
+                            ->searchable()
+                            ->preload()
+                            ->nullable()
+                            ->helperText('L’apprenant devra terminer ce module avant de débloquer celui-ci.'),
+
+                        Toggle::make('is_paid')
+                            ->label('Module payant')
+                            ->live()
+                            ->default(false)
+                            ->helperText('Activez cette option uniquement si ce module se vend séparément.'),
+
+                        TextInput::make('price')
+                            ->label('Prix du module')
+                            ->numeric()
+                            ->minValue(0.01)
+                            ->step(0.01)
+                            ->required(fn (Get $get): bool => (bool) $get('is_paid'))
+                            ->visible(fn (Get $get): bool => (bool) $get('is_paid'))
+                            ->helperText('La devise est celle de la formation liée.'),
+
+                        TagsInput::make('objectives')
+                            ->label('Objectifs pédagogiques')
+                            ->placeholder('Ajouter un objectif puis valider')
+                            ->columnSpanFull(),
 
                         Toggle::make('is_active')
                             ->label('Actif')

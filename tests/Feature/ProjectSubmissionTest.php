@@ -12,13 +12,19 @@ use App\Models\UserProjectSubmission;
 use App\Models\UserSubscription;
 use App\Notifications\ProjectSubmissionReviewed;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
 it('lets an approved verified learner submit a project and prevents duplicate submission', function (): void {
+    projectSubmissionWebRiskAcceptsUrls();
+
     $formation = Formation::factory()->create([
         'is_active' => true,
         'price' => null,
@@ -63,19 +69,21 @@ it('lets an approved verified learner submit a project and prevents duplicate su
 
     Livewire::actingAs($user)
         ->test('pages::formations.project', ['formation' => $formation, 'project' => $project])
-        ->assertSee('Soumis · correction en attente')
+        ->assertSee('En attente de correction')
         ->assertSee('Historique des remises');
 
     Livewire::actingAs($user)
         ->test(SubmitModuleProject::class, ['project' => $project])
         ->set('submissionUrl', 'https://github.com/example/second-version')
         ->call('submit')
-        ->assertHasErrors('submissionUrl');
+        ->assertForbidden();
 
     expect(UserProjectSubmission::query()->count())->toBe(1);
 });
 
 it('lets an active Premium subscriber submit a project without a separate formation registration', function (): void {
+    projectSubmissionWebRiskAcceptsUrls();
+
     $formation = Formation::factory()->create([
         'is_active' => true,
         'price' => 150,
@@ -180,11 +188,19 @@ it('sends a notification with the grade when a submitted project is reviewed', f
 
     Notification::fake();
 
-    $submission->update([
-        'status' => UserProjectSubmission::STATUS_GRADED,
-        'grade' => '18',
-        'feedback' => 'Très bon travail, les tests sont complets.',
-    ]);
+    $connection = DB::connection();
+    $transactionManager = app(DatabaseTransactionsManager::class);
+    $connection->setTransactionManager(new DatabaseTransactionsManager);
+
+    try {
+        $submission->update([
+            'status' => UserProjectSubmission::STATUS_GRADED,
+            'grade' => '18',
+            'feedback' => 'Très bon travail, les tests sont complets.',
+        ]);
+    } finally {
+        $connection->setTransactionManager($transactionManager);
+    }
 
     Notification::assertSentTo($user, ProjectSubmissionReviewed::class, function (ProjectSubmissionReviewed $notification) use ($project, $user): bool {
         $message = $notification->toMail($user);
@@ -232,6 +248,8 @@ it('requires a grade within the project points and written feedback before valid
 });
 
 it('allows a learner to resubmit after the trainer asks for changes', function (): void {
+    projectSubmissionWebRiskAcceptsUrls();
+
     $formation = Formation::factory()->create([
         'is_active' => true,
         'price' => null,
@@ -283,6 +301,8 @@ it('allows a learner to resubmit after the trainer asks for changes', function (
 });
 
 it('publishes the grade for a resubmitted project from the notification page and shows it to the learner', function (): void {
+    projectSubmissionWebRiskAcceptsUrls();
+
     $trainer = User::factory()->create(['email_verified_at' => now()]);
     $trainer->assignRole(Role::findOrCreate('trainer', 'web'));
     $learner = User::factory()->create(['email_verified_at' => now()]);
@@ -380,3 +400,16 @@ it('publishes the grade for a resubmitted project from the notification page and
         ->assertSee('80,0 / 100 points')
         ->assertSee('Le projet corrigé répond aux objectifs.');
 });
+
+function projectSubmissionWebRiskAcceptsUrls(): void
+{
+    config([
+        'cache.default' => 'array',
+        'services.web_risk.runtime_api_key' => 'test-web-risk-key',
+    ]);
+    Cache::flush();
+    Http::preventStrayRequests();
+    Http::fake([
+        'webrisk.googleapis.com/*' => Http::response([]),
+    ]);
+}

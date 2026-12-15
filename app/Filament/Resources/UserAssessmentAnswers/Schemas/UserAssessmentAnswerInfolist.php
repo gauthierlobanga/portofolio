@@ -20,6 +20,10 @@ class UserAssessmentAnswerInfolist
                 TextEntry::make('answer_text')
                     ->placeholder('-')
                     ->columnSpanFull(),
+                TextEntry::make('justification_text')
+                    ->label('Justification')
+                    ->placeholder('-')
+                    ->columnSpanFull(),
                 IconEntry::make('is_correct')
                     ->boolean()
                     ->placeholder('-'),

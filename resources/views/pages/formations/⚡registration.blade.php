@@ -572,10 +572,10 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
                     @endif
 
                     <dl class="mt-5 space-y-3 text-sm">
-                        <div class="flex justify-between gap-4"><dt class="text-zinc-600 dark:text-[#9cb2a9]">{{ __('Formation') }}</dt><dd class="text-right font-medium">{{ (float) ($formation->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'EUR', locale: app()->getLocale()) : __('Gratuit') }}</dd></div>
+                        <div class="flex justify-between gap-4"><dt class="text-zinc-600 dark:text-[#9cb2a9]">{{ __('Formation') }}</dt><dd class="text-right font-medium">{{ (float) ($formation->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'USD', locale: app()->getLocale()) : __('Gratuit') }}</dd></div>
                         @if ((float) ($formation->price ?? 0) > 0 && $this->couponPreview['valid'])
-                            <div class="flex justify-between gap-4 text-emerald-700 dark:text-emerald-300"><dt>{{ __('Réduction') }}</dt><dd>−{{ \Illuminate\Support\Number::currency($this->couponPreview['discount'], $formation->currency ?: 'EUR', locale: app()->getLocale()) }}</dd></div>
-                            <div class="flex justify-between gap-4 border-t border-emerald-950/[0.07] pt-3 dark:border-white/[0.07]"><dt class="font-semibold">{{ __('À régler') }}</dt><dd class="text-right font-bold">{{ \Illuminate\Support\Number::currency($this->couponPreview['final_amount'], $formation->currency ?: 'EUR', locale: app()->getLocale()) }}</dd></div>
+                            <div class="flex justify-between gap-4 text-emerald-700 dark:text-emerald-300"><dt>{{ __('Réduction') }}</dt><dd>−{{ \Illuminate\Support\Number::currency($this->couponPreview['discount'], $formation->currency ?: 'USD', locale: app()->getLocale()) }}</dd></div>
+                            <div class="flex justify-between gap-4 border-t border-emerald-950/[0.07] pt-3 dark:border-white/[0.07]"><dt class="font-semibold">{{ __('À régler') }}</dt><dd class="text-right font-bold">{{ \Illuminate\Support\Number::currency($this->couponPreview['final_amount'], $formation->currency ?: 'USD', locale: app()->getLocale()) }}</dd></div>
                         @endif
                     </dl>
 

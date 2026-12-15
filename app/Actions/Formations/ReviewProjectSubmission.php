@@ -38,6 +38,7 @@ class ReviewProjectSubmission
             $lockedSubmission->status = $status;
             $lockedSubmission->grade = $status === UserProjectSubmission::STATUS_GRADED ? $grade : null;
             $lockedSubmission->feedback = trim($feedback);
+            $lockedSubmission->graded_at = now();
             $lockedSubmission->save();
 
             $lockedSubmission->reviews()->create([

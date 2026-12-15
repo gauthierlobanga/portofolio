@@ -45,6 +45,35 @@ class FormationModulesTable
                     ->sortable()
                     ->alignCenter(),
 
+                TextColumn::make('prerequisiteModule.title')
+                    ->label('Prérequis')
+                    ->placeholder('Aucun')
+                    ->searchable()
+                    ->toggleable(),
+
+                IconColumn::make('is_paid')
+                    ->label('Accès payant')
+                    ->boolean()
+                    ->trueIcon('heroicon-o-banknotes')
+                    ->falseIcon('heroicon-o-lock-open')
+                    ->trueColor('warning')
+                    ->falseColor('gray')
+                    ->sortable(),
+
+                TextColumn::make('price')
+                    ->label('Prix')
+                    ->money(fn ($record): string => $record->formation?->currency ?: 'USD')
+                    ->placeholder('Inclus')
+                    ->sortable()
+                    ->toggleable(),
+
+                TextColumn::make('objectives')
+                    ->label('Objectifs')
+                    ->formatStateUsing(fn ($state): string => is_array($state) ? implode(' · ', array_filter($state)) : (string) $state)
+                    ->limit(100)
+                    ->tooltip(fn ($state): ?string => is_array($state) ? implode("\n", array_filter($state)) : $state)
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 IconColumn::make('is_active')
                     ->label('Actif')
                     ->boolean()
@@ -84,6 +113,9 @@ class FormationModulesTable
 
                 TernaryFilter::make('is_active')
                     ->label('Actif'),
+
+                TernaryFilter::make('is_paid')
+                    ->label('Accès payant'),
             ])
             ->recordActions([
                 EditAction::make(),
@@ -95,6 +127,9 @@ class FormationModulesTable
                 ]),
             ])
             ->searchOnBlur()
-            ->striped();
+            ->striped()
+            ->persistInSession()
+            ->reorderableColumns()
+            ->deferLoading();
     }
 }

@@ -8,6 +8,7 @@ use App\Models\CampusProject;
 use App\Models\User;
 use App\Notifications\CampusUpdateNotification;
 use App\Services\CampusService;
+use App\Services\WebRiskUrlReputation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
@@ -241,7 +242,13 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
             'meetingUrl' => ['nullable', 'url:http,https', 'max:2048'],
             'meetingNote' => ['nullable', 'string', 'max:2000'],
         ]);
+
         $meeting = $student->campusMeetings()->whereKey($validated['meetingId'])->where('trainer_id', $actor->getKey())->firstOrFail();
+
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe([
+            'meetingUrl' => $validated['meetingUrl'] ?? null,
+            'meetingNote' => $validated['meetingNote'] ?? null,
+        ]);
         if ($validated['meetingStatus'] === 'confirmed') {
             abort_unless(filled($validated['meetingStartsAt']) && now()->parse($validated['meetingStartsAt'])->isFuture(), 422, __('Choisissez une date future pour confirmer le rendez-vous.'));
         }
@@ -386,6 +393,11 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
         ]);
 
         $group = filled($validated['editingGroupId'] ?? null) ? CampusGroup::query()->findOrFail($validated['editingGroupId']) : new CampusGroup(['created_by' => $actor->getKey()]);
+
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe([
+            'groupName' => $validated['groupName'],
+            'groupDescription' => $validated['groupDescription'] ?? null,
+        ]);
         $oldAvatarPath = $group->avatar_path;
         $oldCoverPath = $group->cover_path;
         $group

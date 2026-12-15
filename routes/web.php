@@ -12,6 +12,7 @@ use App\Http\Controllers\Events\AnnouncementEventAccessController;
 use App\Http\Controllers\FormationCertificateController;
 use App\Http\Controllers\FormationMediaController;
 use App\Http\Controllers\FormationModuleMediaController;
+use App\Http\Controllers\Formations\ReviewUserProjectSubmissionController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\PaymentController;
@@ -77,10 +78,10 @@ Route::get('/events/{announcement}/access/{registration?}', AnnouncementEventAcc
     ->middleware('throttle:30,1')
     ->name('events.access');
 Route::get('/announcements/{announcement}/registration', StartAnnouncementRegistrationController::class)
-    ->middleware('throttle:5,1')
+    ->middleware(['auth', 'verified', 'throttle:5,1'])
     ->name('announcements.registration.start');
 Route::get('/announcements/{announcement}/register/{token}', RegisterForAnnouncement::class)
-    ->middleware(['signed', 'throttle:10,1'])
+    ->middleware(['signed', 'auth', 'verified', 'throttle:10,1'])
     ->name('announcements.register');
 Route::view('/announcements/registration/submitted', 'pages.announcements.registration-submitted')
     ->name('announcements.registration.complete');
@@ -175,9 +176,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('/trainer/exams', 'pages::trainer-exams')->name('trainer.exams');
     Route::livewire('/trainer/exams/{attempt}/review', 'pages::trainer-exam-review')->name('trainer.exams.review');
     Route::livewire('/trainer/events', 'pages::trainer-events')->name('trainer.events');
+    Route::livewire('/trainer/submissions', 'pages::trainer-reviewed-submissions')
+        ->name('trainer.submissions.index');
     Route::livewire('/trainer/submissions/reviewed', 'pages::trainer-reviewed-submissions')
         ->name('trainer.submissions.reviewed');
     Route::livewire('/trainer/submissions/{submission}/review', 'pages::trainer-submission-review')->name('trainer.submissions.review');
+    Route::post('/trainer/submissions/{submission}/review', ReviewUserProjectSubmissionController::class)
+        ->name('trainer.submissions.review.store');
     Route::livewire('dashboard', 'pages::dashboard')->name('dashboard');
 
 });

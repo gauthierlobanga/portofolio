@@ -25,6 +25,10 @@ class LocalizedContentTranslationsTable
                     ->searchable(),
                 TextColumn::make('status')
                     ->searchable(),
+                TextColumn::make('translator.name')
+                    ->label('Traduit par')
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('published_at')
                     ->dateTime()
                     ->sortable(),

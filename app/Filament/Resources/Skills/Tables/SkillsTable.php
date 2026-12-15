@@ -47,6 +47,11 @@ class SkillsTable
                     ->searchable()
                     ->sortable(),
 
+                TextColumn::make('category')
+                    ->label('Spécialité')
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('created_at')
                     ->dateTime('d/m/Y')
                     ->sortable()

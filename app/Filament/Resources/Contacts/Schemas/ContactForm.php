@@ -6,6 +6,7 @@ use App\Filament\Forms\Components\PhoneInput;
 use App\Models\Contact;
 use App\Services\PhoneInputService;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\MarkdownEditor;
@@ -76,6 +77,18 @@ class ContactForm
                                     ->required()
                                     ->rows(6)
                                     ->placeholder('Détaillez votre demande...'),
+
+                                FileUpload::make('attachments')
+                                    ->label('Pièces jointes')
+                                    ->multiple()
+                                    ->disk('local')
+                                    ->directory('contacts/attachments')
+                                    ->acceptedFileTypes(['image/*', 'application/pdf', 'text/plain', 'application/zip'])
+                                    ->maxFiles(10)
+                                    ->maxSize(20480)
+                                    ->downloadable()
+                                    ->openable()
+                                    ->columnSpanFull(),
                             ]),
                     ]),
 
@@ -152,6 +165,15 @@ class ContactForm
                                             ->label('Répondu le')
                                             ->native(false)
                                             ->displayFormat('d/m/Y H:i')
+                                            ->disabled()
+                                            ->dehydrated(false),
+
+                                        Select::make('repondu_par')
+                                            ->label('Répondu par')
+                                            ->relationship('reponduPar', 'name')
+                                            ->searchable()
+                                            ->preload()
+                                            ->nullable()
                                             ->disabled()
                                             ->dehydrated(false),
                                     ]),

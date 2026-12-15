@@ -15,9 +15,6 @@ class AssessmentQuestionsTable
     {
         return $table
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable(),
                 TextColumn::make('assessment.title')
                     ->searchable(),
                 TextColumn::make('type')

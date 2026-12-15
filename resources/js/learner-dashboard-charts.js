@@ -227,6 +227,7 @@ document.addEventListener("alpine:init", () => {
 const learnerDashboardChartSelector = "[data-learning-dashboard-charts]";
 let learnerDashboardMorphHookRegistered = false;
 let learnerDashboardChartClass = null;
+let learnerDashboardDomObserver = null;
 const learnerDashboardSectionRenderTokens = new WeakMap();
 
 function attachLearnerDashboardMorphHook() {
@@ -526,6 +527,51 @@ function renderLearnerDashboardCharts(root = document, retry = 0) {
         });
     });
 }
+
+function observeLearnerDashboardCharts() {
+    if (learnerDashboardDomObserver || typeof MutationObserver === "undefined" || !document.documentElement) {
+        return;
+    }
+
+    const chartSectionSelector = `${learnerDashboardChartSelector}, [data-trainer-dashboard-charts]`;
+
+    learnerDashboardDomObserver = new MutationObserver((mutations) => {
+        const affectedSections = new Set();
+        const collectSections = (node) => {
+            if (!(node instanceof Element)) {
+                return;
+            }
+
+            const matchingSection = node.matches(chartSectionSelector) ? node : node.closest(chartSectionSelector);
+
+            if (matchingSection) {
+                affectedSections.add(matchingSection);
+            }
+
+            node.querySelectorAll(chartSectionSelector).forEach((section) => affectedSections.add(section));
+        };
+
+        mutations.forEach((mutation) => {
+            if (mutation.type === "attributes") {
+                collectSections(mutation.target);
+                return;
+            }
+
+            mutation.addedNodes.forEach(collectSections);
+        });
+
+        affectedSections.forEach((section) => renderLearnerDashboardCharts(section));
+    });
+
+    learnerDashboardDomObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-learning-dashboard-charts", "data-trainer-dashboard-charts", "data-chart-data"],
+        childList: true,
+        subtree: true,
+    });
+}
+
+observeLearnerDashboardCharts();
 
 if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => renderLearnerDashboardCharts(), { once: true });

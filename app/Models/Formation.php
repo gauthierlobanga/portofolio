@@ -338,13 +338,21 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
         ];
     }
 
-    public static function currencyOptions(): array
+    /** @return array<string, string> */
+    public static function currencyOptions(?string $currentCurrency = null): array
     {
-        return [
-            'EUR' => 'EUR (€)',
+        $options = [
             'USD' => 'USD ($)',
             'CDF' => 'CDF (FC)',
         ];
+
+        $currentCurrency = strtoupper(trim((string) $currentCurrency));
+
+        if ($currentCurrency !== '' && ! array_key_exists($currentCurrency, $options)) {
+            $options[$currentCurrency] = "{$currentCurrency} (historique)";
+        }
+
+        return $options;
     }
 
     public function getDeliveryModeLabelAttribute(): string
@@ -611,7 +619,9 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
         }
         $nodes = $content['content'] ?? [];
 
-        return count(array_filter($nodes, fn ($node) => ($node['type'] ?? '') === 'heading' && ($node['attrs']['level'] ?? 0) === 2
+        return count(array_filter(
+            $nodes,
+            fn ($node) => ($node['type'] ?? '') === 'heading' && ($node['attrs']['level'] ?? 0) === 2
         ));
     }
 }

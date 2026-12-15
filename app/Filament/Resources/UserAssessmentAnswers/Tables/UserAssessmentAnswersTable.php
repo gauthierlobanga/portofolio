@@ -19,6 +19,10 @@ class UserAssessmentAnswersTable
                 TextColumn::make('question.question_text')
                     ->label('Question')
                     ->limit(60),
+                TextColumn::make('justification_text')
+                    ->label('Justification')
+                    ->limit(80)
+                    ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('is_correct')
                     ->boolean(),
                 TextColumn::make('points_awarded')

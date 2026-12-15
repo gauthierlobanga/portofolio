@@ -120,6 +120,11 @@ class NewsletterCampaignsTable
                     ->placeholder('—')
                     ->icon('heroicon-m-paper-airplane'),
 
+                TextColumn::make('metadata')
+                    ->label('Métadonnées')
+                    ->formatStateUsing(fn ($state): string => is_array($state) ? count($state).' champ(s)' : '—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('created_at')
                     ->label('Créé le')
                     ->dateTime('d/m/Y')

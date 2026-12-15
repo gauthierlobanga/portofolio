@@ -8,6 +8,7 @@ use App\Models\FormationCategory;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TextColor;
 use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
@@ -85,7 +86,7 @@ class FormationForm
 
                         RichEditor::make('excerpt')
                             ->label('Résumé')
-                            ->maxLength(500)
+                            ->maxLength(5000)
                             ->columnSpanFull()
                             ->json()
                             ->textColors(self::richEditorTextColors())
@@ -263,9 +264,9 @@ class FormationForm
 
                                 Select::make('currency')
                                     ->label('Devise')
-                                    ->options(Formation::currencyOptions())
+                                    ->options(fn (Get $get): array => Formation::currencyOptions($get('currency')))
                                     ->required()
-                                    ->default('EUR'),
+                                    ->default('USD'),
 
                                 TextInput::make('capacity')
                                     ->label('Nombre de places')
@@ -286,7 +287,7 @@ class FormationForm
                                     ->url()
                                     ->maxLength(2048)
                                     ->visible(fn (callable $get): bool => in_array($get('delivery_mode'), ['online', 'hybrid'], true))
-                                    ->required(fn (callable $get): bool => in_array($get('delivery_mode'), ['online', 'hybrid'], true))
+                                    // ->required(fn (callable $get): bool => in_array($get('delivery_mode'), ['online', 'hybrid'], true))
                                     ->helperText('Ce lien sera communiqué uniquement aux participants approuvés.')
                                     ->columnSpanFull(),
 
@@ -329,6 +330,11 @@ class FormationForm
                                     ->live()
                                     ->default(false),
 
+                                Toggle::make('requires_registration_approval')
+                                    ->label('Approbation manuelle des inscriptions')
+                                    ->helperText('Les nouvelles demandes restent en attente jusqu’à leur validation par l’équipe.')
+                                    ->default(false),
+
                                 Select::make('admission_assessment_id')
                                     ->label('Test d’admission associé')
                                     ->relationship(
@@ -350,6 +356,18 @@ class FormationForm
                 Section::make('Paramètres')
                     ->icon('heroicon-o-cog-6-tooth')
                     ->schema([
+                        KeyValue::make('meta')
+                            ->label('Métadonnées complémentaires')
+                            ->keyLabel('Clé')
+                            ->valueLabel('Valeur')
+                            ->addActionLabel('Ajouter une métadonnée')
+                            ->afterStateHydrated(function (KeyValue $component): void {
+                                $component->state(self::formatMetadataForKeyValue($component->getState()));
+                            })
+                            ->dehydrateStateUsing(fn (mixed $state): array => self::restoreStructuredMetadataValues($state))
+                            ->helperText('Les valeurs simples restent du texte. Pour une liste ou un objet, saisissez un JSON valide afin de conserver sa structure.')
+                            ->columnSpanFull(),
+
                         Grid::make(3)
                             ->schema([
 
@@ -389,6 +407,58 @@ class FormationForm
                             ]),
                     ]),
             ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function formatMetadataForKeyValue(mixed $metadata): array
+    {
+        if (! is_array($metadata)) {
+            return [];
+        }
+
+        foreach ($metadata as $key => $value) {
+            if (is_array($value) || is_object($value)) {
+                $metadata[$key] = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            }
+        }
+
+        return $metadata;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function restoreStructuredMetadataValues(mixed $metadata): array
+    {
+        if (! is_array($metadata)) {
+            return [];
+        }
+
+        foreach ($metadata as $key => $value) {
+            if (! is_string($value)) {
+                continue;
+            }
+
+            $json = trim($value);
+
+            if (! in_array($json[0] ?? '', ['[', '{'], true)) {
+                continue;
+            }
+
+            try {
+                $decoded = json_decode($json, associative: true, flags: JSON_THROW_ON_ERROR);
+            } catch (\JsonException) {
+                continue;
+            }
+
+            if (is_array($decoded)) {
+                $metadata[$key] = $decoded;
+            }
+        }
+
+        return $metadata;
     }
 
     private static function richEditorTextColors(): array

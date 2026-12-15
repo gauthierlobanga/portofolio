@@ -20,6 +20,7 @@ class StartAnnouncementRegistrationController extends Controller
     {
         $user = Auth::user();
 
+        abort_unless($user instanceof User && $user->is_active && $user->hasVerifiedEmail(), 403);
         abort_unless($announcement->isPaidEvent(), 404);
 
         if (! $announcement->acceptsRegistrations()) {
@@ -28,14 +29,6 @@ class StartAnnouncementRegistrationController extends Controller
                 : __('La période d’inscription ou l’échéance de cet événement est passée. Les nouvelles demandes ne sont plus acceptées.');
 
             return response()->view('pages.announcements.event-access-unavailable', ['message' => $message], 410);
-        }
-
-        if ($announcement->target_audience !== 'all' && ! ($user instanceof User)) {
-            return redirect()->guest(route('login'));
-        }
-
-        if ($announcement->target_audience !== 'all' && $user instanceof User && ! $user->hasVerifiedEmail()) {
-            abort(403, 'Votre adresse e-mail doit être vérifiée avant de vous inscrire à cet événement.');
         }
 
         abort_unless(

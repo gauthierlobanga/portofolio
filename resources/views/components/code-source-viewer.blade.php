@@ -47,13 +47,13 @@
     </header>
 
     <div class="flex items-center justify-between gap-3 border-b border-white/5 bg-[#262a33] px-4 py-2 text-[11px] text-[#98a0b0]">
-        <span class="flex min-w-0 items-center gap-2 truncate font-mono"><span class="size-2 rounded-full bg-[#9bf872]"></span><span x-text="fileName"></span></span>
-        <span class="shrink-0 font-mono">{{ __('UTF-8') }}</span>
+        <span class="flex min-w-0 items-center gap-2 truncate font-mono"><span class="size-2 shrink-0 rounded-full bg-[#9bf872]"></span><span x-text="fileName"></span></span>
+        <span class="flex shrink-0 items-center gap-4 font-mono"><span x-text="`Ln ${cursorLine}, Col ${cursorColumn}`"></span><span>{{ __('UTF-8') }}</span></span>
     </div>
 
     <div x-ref="shell" class="submission-code-shell relative">
-        <pre x-show="!ready" class="submission-code-fallback max-h-[32rem] overflow-auto p-4 text-[13px] leading-6"><code>{{ $code }}</code></pre>
-        <div x-cloak x-show="ready" x-ref="editor" wire:ignore class="submission-code-editor h-[24rem] w-full sm:h-[32rem]" aria-label="{{ __('Code source en lecture seule') }}"></div>
+        <pre x-show="!ready" :style="`height: ${editorHeight}px`" class="submission-code-fallback overflow-auto p-4 text-[13px] leading-[22px]"><code>{{ $code }}</code></pre>
+        <div x-cloak x-show="ready" x-ref="editor" wire:ignore :style="`height: ${editorHeight}px`" class="submission-code-editor w-full" aria-label="{{ __('Code source en lecture seule') }}"></div>
         <div x-cloak x-show="error" class="border-t border-amber-400/20 bg-amber-300/10 px-4 py-2 text-xs text-amber-200" role="status">{{ __('L’éditeur enrichi est indisponible. Le code reste consultable ci-dessus.') }}</div>
     </div>
 </div>

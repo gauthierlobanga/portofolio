@@ -9,7 +9,7 @@
 
     <div class="flex flex-col gap-5">
         <div class="space-y-1.5">
-            <h1 class="text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+            <h1 class="font-heading text-2xl font-semibold tracking-tight text-[#14231c] dark:text-white sm:text-3xl">
                 {{ __('Créer mon compte') }}
             </h1>
             <p class="text-sm text-zinc-500 dark:text-zinc-400">
@@ -142,7 +142,7 @@
                 <a href="{{ route('privacy') }}" class="font-medium text-emerald-700 hover:underline dark:text-emerald-400">{{ __('politique de confidentialité') }}</a>.
             </p>
 
-            <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-500 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">
+            <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-sm bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#062014] dark:hover:bg-emerald-400">
                 {{ __('Créer mon compte') }}
             </button>
         </form>

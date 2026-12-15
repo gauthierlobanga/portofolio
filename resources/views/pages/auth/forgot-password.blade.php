@@ -9,10 +9,10 @@
 
     <div class="flex flex-col gap-6">
         <div class="space-y-3">
-            <span class="inline-flex size-11 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <span class="inline-flex size-11 items-center justify-center rounded-sm border border-emerald-700/15 bg-emerald-50 text-emerald-800 dark:border-emerald-300/15 dark:bg-emerald-400/10 dark:text-emerald-300">
                 <flux:icon.lock-closed class="size-5" />
             </span>
-            <h1 class="text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+            <h1 class="font-heading text-2xl font-semibold tracking-tight text-[#14231c] dark:text-white sm:text-3xl">
                 {{ __('Mot de passe oublié ?') }}
             </h1>
             <p class="text-sm leading-6 text-zinc-500 dark:text-zinc-400">
@@ -38,7 +38,7 @@
             />
 
             <button type="submit"
-                class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-500 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">
+                class="inline-flex min-h-11 w-full items-center justify-center rounded-sm bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#062014] dark:hover:bg-emerald-400">
                 {{ __('Envoyer le lien') }}
             </button>
         </form>

@@ -1,6 +1,6 @@
-# CADERSA-ASBL — Documentation complète
+# GauDev — Documentation de la plateforme
 
-Ce document décrit l'architecture, l'installation, la configuration, les tests, la sécurité et les points importants pour le projet CADERSA-ASBL (application Laravel + Livewire/Volt + Vite).
+Ce document regroupe les repères d’installation, de configuration, de sécurité, de développement et d’exploitation de GauDev (Laravel, Livewire/Volt, Filament, FluxUI et Vite).
 
 ---
 
@@ -118,6 +118,7 @@ Résumé des modifications / recommandations:
 - Secrets:
   - NE JAMAIS committer `.env`. Si `.env` a été poussé, retirer du Git (`git rm --cached .env`) et rotater `APP_KEY` et toutes API keys exposées.
   - Utiliser un secret manager en production.
+  - La vérification des URL contre l’hameçonnage et les logiciels malveillants est décrite dans [Protection anti-hameçonnage des liens externes](protection-liens-web-risk.md).
 
 ---
 
@@ -193,6 +194,9 @@ Avant déploiement en production:
   - Catalogue, contenus pédagogiques et accès aux formations: [formations-catalogue-et-contenus.md](formations-catalogue-et-contenus.md)
   - Pages éditoriales des articles, projets et services: [pages-editoriales.md](pages-editoriales.md)
   - Communauté, groupes Campus, invitations, modération et notifications: [communaute-groupes-et-recherche.md](communaute-groupes-et-recherche.md)
+  - Secrets e-mail, fournisseurs IA, Google, GitHub et Web Risk: [configurer-secrets-integrations.md](configurer-secrets-integrations.md)
+  - Récapitulatif des changements, migrations, tentatives, coupons, devises et seeder MySQL 8: [ameliorations-plateforme-decembre-2026.md](ameliorations-plateforme-decembre-2026.md)
+  - Sécurité des liens externes et limites du contrôle Web Risk: [protection-liens-web-risk.md](protection-liens-web-risk.md)
   - Laravel: <https://laravel.com/docs>
   - Livewire: <https://laravel-livewire.com/docs>
   - Vite + Laravel: <https://laravel.com/docs/vite>

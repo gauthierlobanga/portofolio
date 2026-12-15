@@ -18,10 +18,12 @@ class Assessment extends Model
     protected static function booted(): void
     {
         static::creating(function (Assessment $assessment): void {
-            $assessment->attempts_limit ??= $assessment->type === 'exam' ? 2 : 3;
+            $assessment->attempts_limit ??= 2;
         });
 
         static::saving(function (Assessment $assessment): void {
+            $assessment->attempts_limit = min(2, max(1, (int) ($assessment->attempts_limit ?? 2)));
+
             if ($assessment->opens_at !== null
                 && $assessment->closes_at !== null
                 && $assessment->closes_at->lessThanOrEqualTo($assessment->opens_at)) {

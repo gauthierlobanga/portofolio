@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Newsletters\Schemas;
 
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -66,6 +67,19 @@ class NewsletterForm
                             ->label('Date de confirmation')
                             ->native(false)
                             ->prefixIcon('heroicon-m-check-badge'),
+                        DateTimePicker::make('confirmation_sent_at')
+                            ->label('Confirmation envoyée le')
+                            ->disabled()
+                            ->dehydrated(false),
+                        DateTimePicker::make('confirmation_expires_at')
+                            ->label('Expiration du lien de confirmation')
+                            ->disabled()
+                            ->dehydrated(false),
+                        KeyValue::make('preferences')
+                            ->label('Préférences de contenu')
+                            ->keyLabel('Préférence')
+                            ->valueLabel('Valeur')
+                            ->columnSpanFull(),
                     ]),
 
                 Section::make('Informations techniques')
@@ -80,6 +94,16 @@ class NewsletterForm
                         TextInput::make('user_agent')
                             ->label('User Agent')
                             ->disabled()
+                            ->columnSpanFull(),
+                        TextInput::make('token_confirmation')
+                            ->label('Jeton de confirmation (masqué)')
+                            ->formatStateUsing(fn (?string $state): string => filled($state) ? str_repeat('•', 16) : '—')
+                            ->disabled()
+                            ->dehydrated(false),
+                        KeyValue::make('metadata')
+                            ->label('Métadonnées techniques')
+                            ->disabled()
+                            ->dehydrated(false)
                             ->columnSpanFull(),
                     ]),
             ]);

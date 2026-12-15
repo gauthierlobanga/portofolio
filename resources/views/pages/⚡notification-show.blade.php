@@ -346,7 +346,7 @@ new #[Title('Détail de la notification')] #[Layout('layouts::app.sidebar')] cla
                 ? (int) $assessmentAttempt->started_at->diffInMinutes($assessmentAttempt->completed_at)
                 : null,
             'assessmentAttemptNumber' => $attemptNumber,
-            'assessmentAttemptLimit' => (int) ($assessment?->attempts_limit ?? 3),
+            'assessmentAttemptLimit' => min(2, (int) ($assessment?->attempts_limit ?? 2)),
             'assessmentFormationTitle' => $assessment?->module?->formation?->title ?? $assessment?->formation?->title,
             'assessmentModuleTitle' => $assessment?->module?->title,
             'assessmentModuleNumber' => $assessmentModuleNumber,
@@ -470,8 +470,8 @@ new #[Title('Détail de la notification')] #[Layout('layouts::app.sidebar')] cla
                             <div class="h-full bg-emerald-600 transition-[width] duration-[2800ms] ease-linear dark:bg-emerald-400" :style="'width: ' + progress + '%'" aria-hidden="true"></div>
                         </div>
                         <div class="mt-4 flex flex-wrap justify-end gap-2.5">
-                            <flux:button :href="route('trainer.submissions.reviewed')" variant="outline" size="sm" icon="clipboard-document-check" wire:navigate x-on:click="window.clearTimeout(redirectTimer)" class="rounded-xs!">
-                                {{ __('Voir les projets corrigés') }}
+                            <flux:button :href="route('trainer.submissions.index')" variant="outline" size="sm" icon="clipboard-document-check" wire:navigate x-on:click="window.clearTimeout(redirectTimer)" class="rounded-xs!">
+                                {{ __('Voir les remises et corrections') }}
                             </flux:button>
                             <flux:button type="button" variant="primary" size="sm" icon="arrow-left" wire:click="redirectAfterReview" class="rounded-xs!">
                                 {{ __('Retourner maintenant') }}

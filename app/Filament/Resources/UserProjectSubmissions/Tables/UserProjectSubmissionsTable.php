@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\UserProjectSubmissions\Tables;
 
-
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -46,6 +45,19 @@ class UserProjectSubmissionsTable
                     ->numeric()
                     ->sortable(),
 
+                TextColumn::make('attempt_number')
+                    ->label('Tentative')
+                    ->numeric()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('source_code')
+                    ->label('Code remis')
+                    ->formatStateUsing(fn (?string $state): string => filled($state) ? 'Fourni' : '—')
+                    ->badge()
+                    ->color(fn (?string $state): string => filled($state) ? 'success' : 'gray')
+                    ->toggleable(),
+
                 TextColumn::make('submitted_at')
                     ->dateTime()
                     ->sortable(),
@@ -61,6 +73,11 @@ class UserProjectSubmissionsTable
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->striped()
+            ->paginated([10, 25, 50, 100])
+            ->persistInSession()
+            ->reorderableColumns()
+            ->deferLoading();
     }
 }

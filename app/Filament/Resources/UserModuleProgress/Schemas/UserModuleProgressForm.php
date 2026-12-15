@@ -30,6 +30,12 @@ class UserModuleProgressForm
                             ->searchable()
                             ->preload(),
 
+                        Select::make('last_accessed_project_id')
+                            ->label('Dernier projet consulté')
+                            ->relationship('lastAccessedProject', 'title')
+                            ->disabled()
+                            ->dehydrated(false),
+
                         Select::make('status')
                             ->options([
                                 'pending' => 'En attente',
@@ -49,6 +55,11 @@ class UserModuleProgressForm
 
                         DateTimePicker::make('completed_at')
                             ->label('Date de fin'),
+
+                        DateTimePicker::make('last_accessed_at')
+                            ->label('Dernier accès')
+                            ->disabled()
+                            ->dehydrated(false),
                     ]),
             ]);
     }

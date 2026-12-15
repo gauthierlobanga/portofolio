@@ -25,26 +25,26 @@ class CurrencyForm
                     ->label('Nom de la devise')
                     ->required()
                     ->maxLength(100)
-                    ->placeholder('Ex: Euro'),
+                    ->placeholder('Ex: Dollar américain ou Franc congolais'),
 
                 TextInput::make('code')
                     ->label('Code ISO')
                     ->required()
                     ->maxLength(3)
-                    ->hint('Ex: EUR, USD')
+                    ->hint('Devises de référence : USD et CDF')
                     ->afterStateUpdated(fn ($set, $state) => $set('code', strtoupper($state))),
 
                 TextInput::make('symbol')
                     ->label('Symbole')
                     ->required()
                     ->maxLength(10)
-                    ->placeholder('€, $'),
+                    ->placeholder('$, FC'),
 
                 TextInput::make('symbol_native')
                     ->label('Symbole natif')
                     ->required()
                     ->maxLength(10)
-                    ->placeholder('€, $'),
+                    ->placeholder('$, FC'),
 
                 TextInput::make('precision')
                     ->label('Décimales')

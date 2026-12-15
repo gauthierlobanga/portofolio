@@ -1,4 +1,5 @@
 let chartModulePromise;
+const chartInstances = new WeakMap();
 
 function loadChartModule() {
     chartModulePromise ??= import("chart.js/auto").catch((error) => {
@@ -14,8 +15,6 @@ document.addEventListener("alpine:init", () => {
     if (!Alpine) return;
 
     Alpine.data("trainerCorrectionActivityChart", (data) => ({
-        chart: null,
-        Chart: null,
         renderToken: 0,
         chartObserver: null,
         themeObserver: null,
@@ -96,8 +95,7 @@ document.addEventListener("alpine:init", () => {
 
             const theme = this.theme();
             const component = this;
-            this.Chart = Chart;
-            this.chart = new Chart(canvas, {
+            const chart = new Chart(canvas, {
                 type: "bar",
                 data: {
                     labels: chartData.labels,
@@ -193,6 +191,7 @@ document.addEventListener("alpine:init", () => {
                     },
                 },
             });
+            chartInstances.set(this.$el, chart);
 
             window.requestAnimationFrame(() => {
                 if (token === this.renderToken) {
@@ -209,9 +208,11 @@ document.addEventListener("alpine:init", () => {
             this.resizeFrame = window.requestAnimationFrame(() => {
                 this.resizeFrame = null;
 
-                if (!this.chart || !this.$el.isConnected || this.$el.clientWidth === 0) return;
+                const chart = chartInstances.get(this.$el);
 
-                this.chart.resize();
+                if (!chart || !this.$el.isConnected || this.$el.clientWidth === 0) return;
+
+                chart.resize();
             });
         },
 
@@ -228,19 +229,21 @@ document.addEventListener("alpine:init", () => {
         },
 
         refreshTheme() {
-            if (!this.chart) return;
+            const chart = chartInstances.get(this.$el);
+
+            if (!chart) return;
 
             const theme = this.theme();
 
-            this.chart.data.datasets[0].backgroundColor = theme.graded;
-            this.chart.data.datasets[0].borderColor = theme.graded;
-            this.chart.data.datasets[1].backgroundColor = theme.rework;
-            this.chart.data.datasets[1].borderColor = theme.rework;
-            this.chart.options.color = theme.text;
-            this.chart.options.scales.x.ticks.color = theme.text;
-            this.chart.options.scales.y.ticks.color = theme.text;
-            this.chart.options.plugins.legend.labels.color = theme.text;
-            this.chart.update("none");
+            chart.data.datasets[0].backgroundColor = theme.graded;
+            chart.data.datasets[0].borderColor = theme.graded;
+            chart.data.datasets[1].backgroundColor = theme.rework;
+            chart.data.datasets[1].borderColor = theme.rework;
+            chart.options.color = theme.text;
+            chart.options.scales.x.ticks.color = theme.text;
+            chart.options.scales.y.ticks.color = theme.text;
+            chart.options.plugins.legend.labels.color = theme.text;
+            chart.update("none");
         },
 
         updateExternalTooltip({ chart, tooltip }) {
@@ -337,14 +340,18 @@ document.addEventListener("alpine:init", () => {
         },
 
         isDatasetVisible(datasetIndex) {
-            return this.chart ? this.chart.isDatasetVisible(datasetIndex) : true;
+            const chart = chartInstances.get(this.$el);
+
+            return chart ? chart.isDatasetVisible(datasetIndex) : true;
         },
 
         toggleDataset(datasetIndex) {
-            if (!this.chart || !this.chart.data.datasets[datasetIndex]) return;
+            const chart = chartInstances.get(this.$el);
 
-            this.chart.setDatasetVisibility(datasetIndex, !this.chart.isDatasetVisible(datasetIndex));
-            this.chart.update("none");
+            if (!chart || !chart.data.datasets[datasetIndex]) return;
+
+            chart.setDatasetVisibility(datasetIndex, !chart.isDatasetVisible(datasetIndex));
+            chart.update("none");
         },
 
         destroy() {
@@ -355,8 +362,8 @@ document.addEventListener("alpine:init", () => {
             if (this.resizeFrame !== null) {
                 window.cancelAnimationFrame(this.resizeFrame);
             }
-            this.chart?.destroy();
-            this.chart = null;
+            chartInstances.get(this.$el)?.destroy();
+            chartInstances.delete(this.$el);
         },
     }));
 });

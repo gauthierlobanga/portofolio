@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\LocalizedContentTranslations\Schemas;
 
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Schema;
@@ -25,6 +26,15 @@ class LocalizedContentTranslationForm
                     ->options(['draft' => 'Brouillon', 'published' => 'Publié'])
                     ->required()
                     ->default('draft'),
+                Select::make('translated_by')
+                    ->label('Traduit par')
+                    ->relationship('translator', 'name')
+                    ->disabled()
+                    ->dehydrated(false),
+                DateTimePicker::make('published_at')
+                    ->label('Publié le')
+                    ->disabled()
+                    ->dehydrated(false),
             ]);
     }
 }

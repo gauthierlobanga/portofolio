@@ -164,7 +164,7 @@ new #[Title('Examen final')] #[Layout('layouts::app.sidebar')] class extends Com
             ->where('assessment_id', $this->assessment->getKey())
             ->latest('started_at')
             ->first();
-        $attemptsLimit = max(1, (int) $this->assessment->attempts_limit);
+        $attemptsLimit = min(2, max(1, (int) $this->assessment->attempts_limit));
         $canResume = $latestAttempt?->status === 'started';
         $allPrerequisitesMet = collect($prerequisiteRows)->every(fn (array $row): bool => $row['complete']);
 

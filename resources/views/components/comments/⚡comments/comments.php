@@ -4,9 +4,11 @@ use App\Actions\Comments\FindPublicCommentTarget;
 use App\Models\Comment;
 use App\Models\CommunityPost;
 use App\Models\User;
+use App\Services\WebRiskUrlReputation;
 use Flux\Flux;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -170,6 +172,14 @@ new class extends Component
 
         $this->authorizeCommentTarget(forWrite: true);
         $this->validate();
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe(['newComment' => $this->newComment]);
+        $rateLimitKey = 'comment-create:'.$user->getKey();
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, 6)) {
+            $this->addError('newComment', __('Vous avez atteint la limite de commentaires. Réessayez dans une heure.'));
+
+            return;
+        }
 
         $type = str_replace('\\\\', '\\', $this->commentableType);
         $model = app(FindPublicCommentTarget::class)->execute($type, $this->commentableId);
@@ -179,6 +189,7 @@ new class extends Component
 
         $comment = $model->addComment($user, $this->newComment);
         $comment->update(['metadata' => ['rating' => $this->rating]]);
+        RateLimiter::hit($rateLimitKey, 3600);
         $this->newComment = '';
         $this->rating = 5;
         $this->loadComments();

@@ -24,7 +24,7 @@ class FormationModulePurchaseFactory extends Factory
             'user_id' => User::factory(),
             'status' => FormationModulePurchase::STATUS_PENDING,
             'amount' => fake()->randomFloat(2, 5, 250),
-            'currency' => 'EUR',
+            'currency' => 'USD',
             'payment_reference' => strtoupper(fake()->bothify('PAY-########')),
             'terms_accepted_at' => now(),
             'approved_at' => null,

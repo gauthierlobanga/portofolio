@@ -126,7 +126,8 @@ class AssessmentForm
                                             ->label('Tentatives max')
                                             ->default(2)
                                             ->minValue(1)
-                                            ->maxValue(20)
+                                            ->maxValue(2)
+                                            ->helperText('Deux tentatives au maximum. Après deux échecs, l’apprenant garde accès à son résultat et à la correction et peut demander un examen pédagogique.')
                                             ->columnSpan(1),
                                         TextInput::make('passing_score')
                                             ->required()

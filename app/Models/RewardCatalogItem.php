@@ -104,6 +104,11 @@ class RewardCatalogItem extends Model
         return $this->belongsTo(FormationModule::class, 'formation_module_id');
     }
 
+    public function media(): BelongsTo
+    {
+        return $this->belongsTo(Media::class);
+    }
+
     public function redemptions(): HasMany
     {
         return $this->hasMany(RewardRedemption::class);

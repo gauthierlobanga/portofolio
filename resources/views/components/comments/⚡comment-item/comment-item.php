@@ -2,8 +2,11 @@
 
 use App\Actions\Comments\FindPublicCommentTarget;
 use App\Models\Comment;
+use App\Models\User;
+use App\Services\WebRiskUrlReputation;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -55,13 +58,17 @@ new class extends Component
 
     public function addReply(): void
     {
-        if (! Auth::check()) {
+        $user = Auth::user();
+
+        if (! $user instanceof User || ! $user->is_active || ! $user->hasVerifiedEmail()) {
             return;
         }
 
         $this->validate([
             'replyContent' => ['required', 'string', 'max:5000'],
         ]);
+
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe(['replyContent' => $this->replyContent]);
 
         $type = str_replace('\\\\', '\\', $this->commentableType);
         abort_unless(
@@ -76,8 +83,17 @@ new class extends Component
             return;
         }
 
+        $rateLimitKey = 'comment-reply:'.$user->getKey();
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, 6)) {
+            $this->addError('replyContent', __('Vous avez atteint la limite de réponses. Réessayez dans une heure.'));
+
+            return;
+        }
+
         try {
-            $model->addComment(Auth::user(), $this->replyContent, $this->comment);
+            $model->addComment($user, $this->replyContent, $this->comment);
+            RateLimiter::hit($rateLimitKey, 3600);
             $this->replyContent = '';
             $this->showReplyForm = false;
             $this->comment->refresh();

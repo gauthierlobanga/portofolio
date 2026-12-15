@@ -257,6 +257,10 @@ class ProjectForm
                             ->default(true)
                             ->onColor('success')
                             ->offColor('danger'),
+
+                        Toggle::make('is_pinned')
+                            ->label('Mettre en avant dans le portfolio')
+                            ->helperText('Les projets épinglés apparaissent en priorité sur le site.'),
                     ]),
             ]);
     }

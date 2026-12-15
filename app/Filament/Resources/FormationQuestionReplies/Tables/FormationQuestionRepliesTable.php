@@ -16,9 +16,7 @@ class FormationQuestionRepliesTable
     {
         return $table
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable(),
+
                 TextColumn::make('formation_question_id')
                     ->searchable(),
                 TextColumn::make('user.name')

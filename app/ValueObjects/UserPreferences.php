@@ -44,7 +44,7 @@ class UserPreferences implements JsonSerializable
         self::KEY_LANGUAGE => 'fr',
         self::KEY_TIMEZONE => 'Europe/Paris',
         self::KEY_DATE_FORMAT => 'd/m/Y',
-        self::KEY_CURRENCY => 'EUR',
+        self::KEY_CURRENCY => 'USD',
         self::KEY_PAGE_SIZE => 25,
         self::KEY_DASHBOARD_WIDGETS => [],
         self::KEY_EMAIL_FREQUENCY => 'daily',

@@ -352,9 +352,9 @@ class LearningSearch extends Component
                     'keywords' => 'apprenants etudiants inscrits cohortes',
                 ],
                 [
-                    'title' => __('Projets corrigés'),
+                    'title' => __('Remises et corrections'),
                     'detail' => __('Devoirs et rendus évalués'),
-                    'href' => route('trainer.submissions.reviewed'),
+                    'href' => route('trainer.submissions.index'),
                     'icon' => 'clipboard-document-check',
                     'group' => __('Pédagogie'),
                     'keywords' => 'projets soumissions corrections devoirs',

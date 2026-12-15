@@ -99,9 +99,9 @@ class FormationAssessmentSeeder extends Seeder
     }
 
     /**
-     * @param  list<array{question: string, correct: string, distractors: list<string>}>  $targetedQuestions
-     * @param  list<array{question: string, correct: string, distractors: list<string>}>  $followUpQuestions
-     * @return list<array{question: string, correct: string, distractors: list<string>}>
+     * @param  list<array{question: string, correct: string, distractors: list<string>, allows_justification?: bool, requires_justification?: bool}>  $targetedQuestions
+     * @param  list<array{question: string, correct: string, distractors: list<string>, allows_justification?: bool, requires_justification?: bool}>  $followUpQuestions
+     * @return list<array{question: string, correct: string, distractors: list<string>, allows_justification?: bool, requires_justification?: bool}>
      */
     private function completeModuleQuestionSet(FormationModule $module, array $targetedQuestions, array $followUpQuestions): array
     {
@@ -179,8 +179,8 @@ class FormationAssessmentSeeder extends Seeder
     }
 
     /**
-     * @param  list<list<array{question: string, correct: string, distractors: list<string>}>>  $questionPools
-     * @return list<array{question: string, correct: string, distractors: list<string>}>
+     * @param  list<list<array{question: string, correct: string, distractors: list<string>, allows_justification?: bool, requires_justification?: bool}>>  $questionPools
+     * @return list<array{question: string, correct: string, distractors: list<string>, allows_justification?: bool, requires_justification?: bool}>
      */
     private function interleaveQuestions(array $questionPools, int $limit): array
     {
@@ -212,7 +212,7 @@ class FormationAssessmentSeeder extends Seeder
     }
 
     /**
-     * @param  list<array{question: string, correct: string, distractors: list<string>}>  $questions
+     * @param  list<array{question: string, correct: string, distractors: list<string>, allows_justification?: bool, requires_justification?: bool}>  $questions
      */
     private function syncQuestions(Assessment $assessment, array $questions): void
     {
@@ -225,6 +225,8 @@ class FormationAssessmentSeeder extends Seeder
                 [
                     'question_text' => $questionData['question'],
                     'type' => AssessmentQuestion::TYPE_MULTIPLE_CHOICE,
+                    'allows_justification' => (bool) ($questionData['allows_justification'] ?? false),
+                    'requires_justification' => (bool) ($questionData['requires_justification'] ?? false),
                     'points' => 1,
                 ],
             );
@@ -249,7 +251,7 @@ class FormationAssessmentSeeder extends Seeder
     }
 
     /**
-     * @return array<string, array<string, list<array{question: string, correct: string, distractors: list<string>}>>>
+     * @return array<string, array<string, list<array{question: string, correct: string, distractors: list<string>, allows_justification?: bool, requires_justification?: bool}>>>
      */
     private function followUpQuestionBank(): array
     {
@@ -269,6 +271,8 @@ class FormationAssessmentSeeder extends Seeder
                     'question' => 'Comment éviter qu’une action Livewire enregistre une valeur périmée ou invalide ?',
                     'correct' => 'Valider l’état côté serveur dans l’action avant toute écriture.',
                     'distractors' => ['Se fier à la valeur affichée dans le navigateur.', 'Désactiver le bouton sans contrôler la requête.', 'Valider seulement lors du premier affichage de la page.'],
+                    'allows_justification' => true,
+                    'requires_justification' => true,
                 ]],
                 'droits-tests' => [[
                     'question' => 'Quel scénario vérifie une autorisation par propriétaire ?',
@@ -291,6 +295,8 @@ class FormationAssessmentSeeder extends Seeder
                     'question' => 'Comment garantir qu’une transition de statut n’est pas déclenchée hors de son contexte ?',
                     'correct' => 'Vérifier les permissions et l’état courant dans l’action serveur qui exécute la transition.',
                     'distractors' => ['Masquer uniquement le bouton dans le navigateur.', 'Changer la couleur du badge après le clic.', 'Faire confiance à la valeur de statut envoyée par le client.'],
+                    'allows_justification' => true,
+                    'requires_justification' => true,
                 ]],
                 'medias-contenu' => [[
                     'question' => 'Quel ensemble de contrôles sécurise un fichier téléversé ?',
@@ -318,6 +324,8 @@ class FormationAssessmentSeeder extends Seeder
                     'question' => 'Un client est authentifié mais ne peut pas modifier la ressource demandée. Quelle réponse convient ?',
                     'correct' => 'Refuser l’action avec une autorisation serveur sur cette ressource précise.',
                     'distractors' => ['Autoriser la modification parce que le token est valide.', 'Retourner un succès sans effectuer le contrôle.', 'Masquer l’erreur dans le client sans vérifier la requête.'],
+                    'allows_justification' => true,
+                    'requires_justification' => true,
                 ]],
                 'validation-pagination' => [[
                     'question' => 'Comment éviter qu’une pagination API demande un volume excessif ou un tri arbitraire ?',

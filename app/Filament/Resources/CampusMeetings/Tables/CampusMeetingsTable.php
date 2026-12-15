@@ -15,9 +15,7 @@ class CampusMeetingsTable
     {
         return $table
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable(),
+
                 TextColumn::make('student.name')
                     ->searchable(),
                 TextColumn::make('trainer.name')

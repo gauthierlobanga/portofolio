@@ -34,6 +34,12 @@ class FormationCategoryForm
                             ->unique(ignoreRecord: true)
                             ->helperText('Généré automatiquement si laissé vide.'),
 
+                        TextInput::make('icon')
+                            ->label('Icône Heroicon')
+                            ->maxLength(120)
+                            ->placeholder('heroicon-o-code-bracket')
+                            ->helperText('Nom d’icône Heroicon utilisé dans les filtres de formation.'),
+
                         ColorPicker::make('color')
                             ->label('Couleur')
                             ->default('#6b7280'),

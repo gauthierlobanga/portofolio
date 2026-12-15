@@ -6,6 +6,7 @@ use App\Filament\Components\LocalizedContentTranslationsSection;
 use App\Models\Announcement;
 use App\Models\Assessment;
 use App\Models\CompetitionSeason;
+use App\Models\Formation;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -90,6 +91,14 @@ class AnnouncementForm
                                     ->default(true)
                                     ->onColor('success')
                                     ->offColor('danger'),
+
+                                Select::make('created_by')
+                                    ->label('Créée par')
+                                    ->relationship('creator', 'name')
+                                    ->searchable()
+                                    ->preload()
+                                    ->default(fn (): ?string => auth()->id())
+                                    ->nullable(),
                             ]),
 
                     ]),
@@ -216,10 +225,12 @@ class AnnouncementForm
                                     ->numeric()
                                     ->minValue(0),
 
-                                TextInput::make('currency')
-                                    ->label('Devise (ISO 3 lettres)')
+                                Select::make('currency')
+                                    ->label('Devise')
+                                    ->options(fn (Get $get): array => Formation::currencyOptions($get('currency')))
+                                    ->required()
                                     ->default('USD')
-                                    ->maxLength(3),
+                                    ->native(false),
 
                                 Textarea::make('payment_instructions')
                                     ->label('Instructions de paiement')
@@ -253,6 +264,18 @@ class AnnouncementForm
 
                                         DateTimePicker::make('competition_submission_deadline')
                                             ->label('Date limite de dépôt')
+                                            ->native(false)
+                                            ->seconds(false)
+                                            ->timezone('Europe/Paris'),
+
+                                        DateTimePicker::make('competition_results_published_at')
+                                            ->label('Publication des résultats')
+                                            ->native(false)
+                                            ->seconds(false)
+                                            ->timezone('Europe/Paris'),
+
+                                        DateTimePicker::make('competition_reward_claim_deadline')
+                                            ->label('Date limite de réclamation')
                                             ->native(false)
                                             ->seconds(false)
                                             ->timezone('Europe/Paris'),

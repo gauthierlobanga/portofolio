@@ -926,7 +926,7 @@
                                 </div>
                                 <div class="mt-3 flex items-center justify-between gap-3 border-t border-emerald-950/[0.06] pt-3 text-xs dark:border-white/[0.06]">
                                     <span class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Accès à la formation') }}</span>
-                                    <span class="font-semibold text-[#173d31] dark:text-[#d5e7df]">{{ (float) ($related->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $related->price, $related->currency ?: 'EUR', locale: app()->getLocale()) : __('Gratuit') }}</span>
+                                    <span class="font-semibold text-[#173d31] dark:text-[#d5e7df]">{{ (float) ($related->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $related->price, $related->currency ?: 'USD', locale: app()->getLocale()) : __('Gratuit') }}</span>
                                 </div>
                             </div>
                         </a>

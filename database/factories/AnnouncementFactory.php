@@ -27,7 +27,7 @@ class AnnouncementFactory extends Factory
             'action_text' => 'Réserver ma place',
             'requires_paid_registration' => true,
             'price' => 25,
-            'currency' => 'EUR',
+            'currency' => 'USD',
             'payment_instructions' => 'Instructions de paiement de test.',
             'is_active' => true,
         ];

@@ -15,9 +15,7 @@ class CompetitionRewardMeetingsTable
     {
         return $table
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable(),
+
                 TextColumn::make('competition_reward_claim_id')
                     ->searchable(),
                 TextColumn::make('trainer.name')

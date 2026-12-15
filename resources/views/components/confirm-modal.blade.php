@@ -28,10 +28,10 @@
             this.submitting = false;
             this.errorMessage = '';
 
-            window.dispatchEvent(new CustomEvent('modal-show', { detail: { name: 'gaudev-confirm' } }));
+            document.dispatchEvent(new CustomEvent('modal-show', { detail: { name: 'gaudev-confirm' } }));
         },
         closeConfirm() {
-            window.dispatchEvent(new CustomEvent('modal-close', { detail: { name: 'gaudev-confirm' } }));
+            document.dispatchEvent(new CustomEvent('modal-close', { detail: { name: 'gaudev-confirm' } }));
         },
         async executeConfirmedAction() {
             if (this.submitting) {
@@ -45,8 +45,7 @@
                     throw new Error('Livewire action target is unavailable.');
                 }
 
-                const component = window.Livewire.find(this.componentId);
-                const wire = component?.$wire;
+                const wire = window.Livewire.find(this.componentId);
 
                 if (! wire || typeof wire.$call !== 'function') {
                     throw new Error('Livewire action could not be resolved.');

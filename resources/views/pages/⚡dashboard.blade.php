@@ -182,6 +182,29 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
         if (! $user->canAccessLearnerDashboard()) {
             return [
                 'dashboardAudience' => 'restricted',
+                'featuredFormations' => Formation::query()
+                    ->published()
+                    ->with(['media', 'localizedContentTranslations'])
+                    ->withCount([
+                        'modules as active_modules_count' => fn (Builder $modules): Builder => $modules->where('is_active', true),
+                    ])
+                    ->orderBy('sort_order')
+                    ->orderByDesc('published_at')
+                    ->limit(12)
+                    ->get([
+                        'id',
+                        'title',
+                        'slug',
+                        'subtitle',
+                        'excerpt',
+                        'niveau',
+                        'duration',
+                        'delivery_mode',
+                        'price',
+                        'currency',
+                        'sort_order',
+                        'published_at',
+                    ]),
             ];
         }
 
@@ -393,6 +416,26 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
 <flux:main data-no-global-animations class="min-h-dvh w-full min-w-0 overflow-x-clip bg-[#f4faf8] px-3 py-5 dark:bg-[#050d0b] sm:px-6 sm:py-8 lg:px-8">
     <div class="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6 sm:gap-8">
         @island(name: 'trainer-dashboard', lazy: true, skip: $this->dashboardAudience !== 'trainer')
+        @placeholder
+            @if ($this->dashboardAudience === 'trainer')
+                <section class="space-y-5" role="status" aria-live="polite" aria-busy="true" aria-label="{{ __('Chargement du tableau de bord formateur') }}">
+                    <span class="sr-only">{{ __('Chargement des formations, inscriptions et retours récents…') }}</span>
+                    <div class="animate-pulse rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8">
+                        <div class="h-6 w-48 max-w-full rounded bg-[#eaf5f1] dark:bg-[#12251f]"></div>
+                        <div class="mt-4 h-4 w-2/3 max-w-full rounded bg-[#eaf5f1] dark:bg-[#12251f]"></div>
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                        @foreach (range(1, 4) as $skeletonCard)
+                            <div wire:key="trainer-dashboard-placeholder-{{ $skeletonCard }}" class="h-28 animate-pulse rounded-xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
+                        @endforeach
+                    </div>
+                    <div class="grid gap-5 xl:grid-cols-2">
+                        <div class="h-64 animate-pulse rounded-2xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
+                        <div class="h-64 animate-pulse rounded-2xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
+                    </div>
+                </section>
+            @endif
+        @endplaceholder
         @if ($this->dashboardAudience === 'trainer')
             @php
                 $dashboardData = $this->dashboardData;
@@ -631,17 +674,133 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                 </div>
             </section>
         @endif
+        @endisland
+
+        @if ($this->dashboardAudience === 'restricted')
+            @php
+                $featuredFormations = $this->dashboardData['featuredFormations'];
+            @endphp
+
+            <div class="space-y-8">
+                <section class="relative isolate min-w-0 overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]" aria-labelledby="learning-access-title">
+                    <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_55%_90%_at_100%_0%,rgba(16,185,129,0.14),transparent_70%)] dark:bg-[radial-gradient(ellipse_55%_90%_at_100%_0%,rgba(16,185,129,0.12),transparent_70%)]" aria-hidden="true"></div>
+                    <div class="grid gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-center lg:p-10">
+                        <div class="min-w-0">
+                            <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+                                <flux:icon.academic-cap class="size-4" /> {{ __('Espace apprenant') }}
+                            </span>
+                            <h1 id="learning-access-title" class="mt-5 max-w-2xl text-3xl font-semibold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef] sm:text-4xl">
+                                {{ __('Votre prochain parcours commence ici') }}
+                            </h1>
+                            <p class="mt-3 max-w-2xl text-sm leading-6 text-[#587068] dark:text-[#a6b9b1] sm:text-base">
+                                {{ __('Choisissez une formation pour débloquer votre espace de suivi, vos évaluations et les outils de progression. Votre profil et vos paramètres de sécurité restent accessibles.') }}
+                            </p>
+                            @if (session('learning-access-notice'))
+                                <p class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-100" role="status">
+                                    {{ session('learning-access-notice') }}
+                                </p>
+                            @endif
+                            <div class="mt-6 flex flex-wrap gap-3">
+                                <a href="{{ route('formations.index') }}" wire:navigate class="inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#06100d] dark:hover:bg-emerald-400">
+                                    {{ __('Explorer le catalogue') }} <flux:icon.arrow-right class="size-4" />
+                                </a>
+                                <a href="{{ route('community') }}" wire:navigate class="inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-xl border border-[#cfe3dc] bg-white/80 px-5 py-2.5 text-center text-sm font-semibold text-[#24483b] transition hover:border-emerald-500 hover:text-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-[#28483d] dark:bg-[#0a1511]/80 dark:text-[#d5e1dc] dark:hover:text-emerald-300">
+                                    <flux:icon.user-group class="size-4" /> {{ __('Découvrir la communauté') }}
+                                </a>
+                            </div>
+                        </div>
+
+                        <aside class="rounded-2xl border border-[#cfe3dc] bg-[#f7fbf9]/90 p-5 dark:border-[#1a332c] dark:bg-[#091410]/85" aria-label="{{ __('Les étapes pour démarrer') }}">
+                            <div class="flex items-center gap-3">
+                                <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"><flux:icon.sparkles class="size-5" /></span>
+                                <div>
+                                    <p class="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">{{ __('Démarrage simple') }}</p>
+                                    <h2 class="mt-0.5 font-semibold text-[#10231c] dark:text-[#e8f2ef]">{{ __('Votre parcours en trois étapes') }}</h2>
+                                </div>
+                            </div>
+                            <ol class="mt-5 space-y-4">
+                                <li class="flex gap-3"><span class="grid size-7 shrink-0 place-items-center rounded-full border border-emerald-700/20 text-xs font-bold text-emerald-800 dark:border-emerald-400/25 dark:text-emerald-300">1</span><span class="pt-1 text-sm text-[#587068] dark:text-[#a6b9b1]">{{ __('Choisissez un sujet et un niveau adaptés.') }}</span></li>
+                                <li class="flex gap-3"><span class="grid size-7 shrink-0 place-items-center rounded-full border border-emerald-700/20 text-xs font-bold text-emerald-800 dark:border-emerald-400/25 dark:text-emerald-300">2</span><span class="pt-1 text-sm text-[#587068] dark:text-[#a6b9b1]">{{ __('Consultez le programme et les modalités d’accès.') }}</span></li>
+                                <li class="flex gap-3"><span class="grid size-7 shrink-0 place-items-center rounded-full border border-emerald-700/20 text-xs font-bold text-emerald-800 dark:border-emerald-400/25 dark:text-emerald-300">3</span><span class="pt-1 text-sm text-[#587068] dark:text-[#a6b9b1]">{{ __('Retrouvez votre progression depuis ce tableau de bord.') }}</span></li>
+                            </ol>
+                        </aside>
+                    </div>
+                </section>
+
+                <section aria-labelledby="featured-formations-title">
+                    <div class="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ __('À découvrir') }}</p>
+                            <h2 id="featured-formations-title" class="mt-1 text-2xl font-semibold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Des formations pour commencer') }}</h2>
+                            <p class="mt-1 text-sm text-[#587068] dark:text-[#a6b9b1]">{{ __('Une sélection du catalogue, mise à jour avec les parcours publiés.') }}</p>
+                        </div>
+                        <a href="{{ route('formations.index') }}" wire:navigate class="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-emerald-800 hover:text-emerald-950 dark:text-emerald-300 dark:hover:text-emerald-200">
+                            {{ __('Explorer tout le catalogue') }} <flux:icon.arrow-right class="size-4" />
+                        </a>
+                    </div>
+
+                    @if ($featuredFormations->isNotEmpty())
+                        <div class="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                            @foreach ($featuredFormations as $formation)
+                                @php
+                                    $formationCover = $formation->getFirstMediaUrl('cover', 'card');
+                                    $formationTitle = $formation->localized('title');
+                                    $formationSubtitle = $formation->localized('subtitle');
+                                    $formationExcerpt = $formation->localizedPlainText('excerpt', 120);
+                                @endphp
+                                <a wire:key="dashboard-discovery-formation-{{ $formation->getKey() }}" href="{{ route('formations.show', $formation->slug) }}" wire:navigate class="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#cfe3dc] bg-white transition duration-200 hover:-translate-y-0.5 hover:border-emerald-500/50 hover:shadow-lg hover:shadow-emerald-950/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#1a332c] dark:bg-[#0c1815] dark:hover:border-emerald-500/40 dark:hover:shadow-emerald-950/20">
+                                    <div class="relative aspect-[16/9] overflow-hidden bg-[#eaf5f1] dark:bg-[#12251f]">
+                                        @if (filled($formationCover))
+                                            <img src="{{ $formationCover }}" alt="{{ $formationTitle }}" loading="lazy" decoding="async" class="size-full object-cover transition duration-300 group-hover:scale-[1.02] motion-reduce:transition-none" />
+                                        @else
+                                            <div class="grid size-full place-items-center bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,.18),transparent_60%)] text-emerald-800 dark:text-emerald-300"><flux:icon.book-open-text class="size-10" /></div>
+                                        @endif
+                                        <span class="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/90 px-3 py-1 text-xs font-semibold text-[#24483b] shadow-sm backdrop-blur dark:border-white/10 dark:bg-[#091410]/90 dark:text-[#d5e1dc]">
+                                            {{ (float) $formation->price > 0 ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'USD') : __('Gratuit') }}
+                                        </span>
+                                    </div>
+                                    <div class="flex flex-1 flex-col p-5">
+                                        <div class="flex flex-wrap items-center gap-2 text-xs text-[#71877f] dark:text-[#91a89f]">
+                                            @if (filled($formation->niveau)) <span>{{ $formation->niveau }}</span>@endif
+                                            @if (filled($formation->niveau) && filled($formation->delivery_mode)) <span aria-hidden="true">·</span>@endif
+                                            @if (filled($formation->delivery_mode)) <span>{{ \App\Models\Formation::deliveryModes()[$formation->delivery_mode] ?? $formation->delivery_mode }}</span>@endif
+                                        </div>
+                                        <h3 class="mt-3 line-clamp-2 text-lg font-semibold leading-6 text-[#10231c] group-hover:text-emerald-800 dark:text-[#e8f2ef] dark:group-hover:text-emerald-300">{{ $formationTitle }}</h3>
+                                        @if (filled($formationSubtitle))
+                                            <p class="mt-1 line-clamp-1 text-sm font-medium text-[#587068] dark:text-[#a6b9b1]">{{ $formationSubtitle }}</p>
+                                        @endif
+                                        <p class="mt-3 line-clamp-3 flex-1 text-sm leading-6 text-[#71877f] dark:text-[#91a89f]">{{ $formationExcerpt ?: __('Découvrez un parcours pratique, avec des modules et des objectifs de progression clairement présentés.') }}</p>
+                                        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2eee8] pt-4 text-xs font-medium text-[#587068] dark:border-[#1a332c] dark:text-[#a6b9b1]">
+                                            <span class="inline-flex items-center gap-1.5"><flux:icon.document-check class="size-4" />{{ trans_choice(':count module|:count modules', (int) $formation->active_modules_count, ['count' => (int) $formation->active_modules_count]) }}</span>
+                                            @if (filled($formation->duration)) <span class="inline-flex items-center gap-1.5"><flux:icon.clock class="size-4" />{{ $formation->duration }}</span>@endif
+                                        </div>
+                                        <span class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">{{ __('Consulter le parcours') }} <flux:icon.arrow-right class="size-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" /></span>
+                                    </div>
+                                </a>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="rounded-2xl border border-dashed border-[#b7d1c7] bg-white p-6 text-sm text-[#587068] dark:border-[#1a332c] dark:bg-[#0c1815] dark:text-[#a6b9b1]">
+                            {{ __('Le catalogue se met à jour. Consultez-le pour voir les prochains parcours publiés.') }}
+                            <a href="{{ route('formations.index') }}" wire:navigate class="ml-1 font-semibold text-emerald-800 underline-offset-4 hover:underline dark:text-emerald-300">{{ __('Ouvrir le catalogue') }}</a>
+                        </div>
+                    @endif
+                </section>
+            </div>
+        @endif
+
+        @island(name: 'learner-dashboard', lazy: true, skip: $this->dashboardAudience !== 'learner')
         @placeholder
-            @if ($this->dashboardAudience === 'trainer')
-                <section class="space-y-5" role="status" aria-live="polite" aria-busy="true" aria-label="{{ __('Chargement du tableau de bord formateur') }}">
-                    <span class="sr-only">{{ __('Chargement des formations, inscriptions et retours récents…') }}</span>
+            @if ($this->dashboardAudience === 'learner')
+                <section class="space-y-5" role="status" aria-live="polite" aria-busy="true" aria-label="{{ __('Chargement du tableau de bord apprenant') }}">
+                    <span class="sr-only">{{ __('Chargement de vos formations, de votre progression et de vos notifications…') }}</span>
                     <div class="animate-pulse rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8">
                         <div class="h-6 w-48 max-w-full rounded bg-[#eaf5f1] dark:bg-[#12251f]"></div>
                         <div class="mt-4 h-4 w-2/3 max-w-full rounded bg-[#eaf5f1] dark:bg-[#12251f]"></div>
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        @foreach (range(1, 4) as $skeletonCard)
-                            <div wire:key="trainer-dashboard-placeholder-{{ $skeletonCard }}" class="h-28 animate-pulse rounded-xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
+                    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        @foreach (range(1, 6) as $skeletonCard)
+                            <div wire:key="learner-dashboard-placeholder-{{ $skeletonCard }}" class="h-28 animate-pulse rounded-xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
                         @endforeach
                     </div>
                     <div class="grid gap-5 xl:grid-cols-2">
@@ -651,32 +810,6 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                 </section>
             @endif
         @endplaceholder
-        @endisland
-
-        @if ($this->dashboardAudience === 'restricted')
-            <section class="relative isolate min-w-0 overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white p-5 shadow-sm dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-10" aria-labelledby="learning-access-title">
-                <div class="pointer-events-none absolute -right-24 -top-24 -z-10 size-72 rounded-full bg-emerald-400/15 blur-3xl" aria-hidden="true"></div>
-                <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
-                    <flux:icon.academic-cap class="size-4" /> {{ __('Espace apprenant') }}
-                </span>
-                <h1 id="learning-access-title" class="mt-5 max-w-2xl text-2xl font-semibold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef] sm:text-3xl">
-                    {{ __('Votre espace de formation vous attend') }}
-                </h1>
-                <p class="mt-3 max-w-2xl text-sm leading-6 text-[#587068] dark:text-[#a6b9b1] sm:text-base">
-                    {{ __('Inscrivez-vous à une formation pour débloquer votre tableau de bord, le suivi de vos cours, les évaluations et les notifications liées à votre parcours. Votre profil et vos paramètres de sécurité restent accessibles.') }}
-                </p>
-                @if (session('learning-access-notice'))
-                    <p class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-100" role="status">
-                        {{ session('learning-access-notice') }}
-                    </p>
-                @endif
-                <a href="{{ route('formations.index') }}" wire:navigate class="mt-6 inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#06100d] dark:hover:bg-emerald-400">
-                    {{ __('Découvrir les formations') }} <flux:icon.arrow-right class="size-4" />
-                </a>
-            </section>
-        @endif
-
-        @island(name: 'learner-dashboard', lazy: true, skip: $this->dashboardAudience !== 'learner')
         @if ($this->dashboardAudience === 'learner')
         @php
             $dashboardData = $this->dashboardData;
@@ -977,56 +1110,102 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
             </article>
         </section>
 
-        <section class="grid min-w-0 gap-5 2xl:grid-cols-2" data-learning-dashboard-charts data-chart-data="{{ json_encode($chartData, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) }}">
-            <article
-                class="min-w-0 rounded-xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6"
-                data-dashboard-chart-card>
-                <div class="flex items-start justify-between gap-4">
-                    <div class="min-w-0">
-                        <h2 class="text-base font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Activité d’apprentissage') }}</h2>
-                        <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Modules consultés cette semaine') }}</p>
-                    </div>
-                    <flux:icon.calendar-days class="size-5 text-emerald-600 dark:text-emerald-300" />
+        <section class="grid min-w-0 gap-4 xl:grid-cols-2" data-learning-dashboard-charts data-chart-data="{{ json_encode($chartData, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) }}" aria-label="{{ __('Graphiques de progression') }}">
+            <header class="flex min-w-0 flex-col justify-between gap-3 xl:col-span-2 sm:flex-row sm:items-end">
+                <div class="min-w-0">
+                    <p class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">
+                        <span class="h-px w-5 bg-emerald-600 dark:bg-emerald-400" aria-hidden="true"></span>
+                        {{ __('Votre progression') }}
+                    </p>
+                    <h2 class="mt-1 text-lg font-semibold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Les chiffres de votre parcours') }}</h2>
+                    <p class="mt-1 max-w-2xl text-sm leading-relaxed text-[#587068] dark:text-[#8aa39c]">{{ __('Suivez votre activité, l’avancement des modules et vos résultats au même endroit.') }}</p>
                 </div>
-                <div class="relative mt-5 h-56 w-full min-w-0 sm:h-64"><canvas wire:ignore data-dashboard-chart="activity" class="block h-full w-full" role="img"
-                        aria-label="{{ __('Activité d’apprentissage sur les sept derniers jours') }}"></canvas></div>
-            </article>
+                <span class="inline-flex w-fit shrink-0 items-center gap-2 border border-emerald-950/[0.08] bg-white px-3 py-2 text-xs font-medium text-[#345448] dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#b8cdc4]">
+                    <flux:icon.chart-bar class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    {{ __('Vue d’ensemble') }}
+                </span>
+            </header>
 
             <article
-                class="min-w-0 rounded-xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6"
+                class="min-w-0 border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-5"
                 data-dashboard-chart-card>
                 <div class="flex items-start justify-between gap-4">
-                    <div class="min-w-0">
-                        <h2 class="text-base font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('État des modules') }}</h2>
-                        <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Répartition sur vos formations accessibles') }}</p>
-                        <div class="mt-2 flex flex-wrap items-center gap-3 text-xs text-[#587068] dark:text-[#a6b9b1]">
-                            <span class="inline-flex items-center gap-1.5"><flux:icon.check-circle class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />{{ __('Terminés') }}</span>
-                            <span class="inline-flex items-center gap-1.5"><flux:icon.play class="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />{{ __('En cours') }}</span>
-                            <span class="inline-flex items-center gap-1.5"><flux:icon.clock class="size-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />{{ __('À démarrer') }}</span>
+                    <div class="flex min-w-0 items-start gap-3">
+                        <span class="grid size-9 shrink-0 place-items-center border border-emerald-600/20 bg-emerald-500/[0.08] text-emerald-700 dark:text-emerald-400">
+                            <flux:icon.calendar-days class="size-4" aria-hidden="true" />
+                        </span>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Activité d’apprentissage') }}</h3>
+                            <p class="mt-1 text-xs leading-relaxed text-[#71877f] dark:text-[#8aa39c]">{{ __('Modules consultés cette semaine') }}</p>
                         </div>
                     </div>
-                    <flux:icon.chart-pie class="size-5 text-emerald-700 dark:text-emerald-400" />
                 </div>
-                <div class="relative mt-5 h-56 w-full min-w-0 sm:h-64"><canvas wire:ignore data-dashboard-chart="modules" class="block h-full w-full" role="img"
-                        aria-label="{{ __('Répartition des modules terminés, en cours et à démarrer') }}"></canvas></div>
+                @if (array_sum($chartData['activity']['values']) > 0)
+                    <div class="relative mt-4 h-52 w-full min-w-0 sm:h-60"><canvas wire:ignore data-dashboard-chart="activity" class="block h-full w-full" role="img"
+                            aria-label="{{ __('Activité d’apprentissage sur les sept derniers jours') }}"></canvas></div>
+                @else
+                    <div class="mt-4 flex min-h-52 flex-col items-center justify-center gap-2 border border-dashed border-emerald-950/[0.1] bg-[#f8fbf9] px-5 py-8 text-center dark:border-white/[0.1] dark:bg-[#08120e] sm:min-h-60">
+                        <flux:icon.chart-bar class="size-6 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        <p class="text-sm font-medium text-[#345448] dark:text-[#b8cdc4]">{{ __('Votre activité de la semaine apparaîtra ici.') }}</p>
+                        <p class="text-xs text-[#71877f] dark:text-[#8aa39c]">{{ __('Ouvrez un module pour commencer à suivre votre progression.') }}</p>
+                    </div>
+                @endif
             </article>
 
             <article
-                class="min-w-0 rounded-xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6 2xl:col-span-2"
+                class="min-w-0 border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-5"
                 data-dashboard-chart-card>
                 <div class="flex items-start justify-between gap-4">
-                    <div class="min-w-0">
-                        <h2 class="text-base font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Résultats des évaluations') }}</h2>
-                        <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">Votre score moyen par type d’évaluation
-                            · {{ $stats['gradedAssessments'] }} évaluation(s) notée(s)</p>
+                    <div class="flex min-w-0 items-start gap-3">
+                        <span class="grid size-9 shrink-0 place-items-center border border-emerald-600/20 bg-emerald-500/[0.08] text-emerald-700 dark:text-emerald-400">
+                            <flux:icon.chart-pie class="size-4" aria-hidden="true" />
+                        </span>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('État des modules') }}</h3>
+                            <p class="mt-1 text-xs leading-relaxed text-[#71877f] dark:text-[#8aa39c]">{{ __('Répartition sur vos formations accessibles') }}</p>
+                        </div>
                     </div>
-                    <flux:icon.presentation-chart-bar class="size-5 text-emerald-700 dark:text-emerald-400" />
                 </div>
-                <div class="relative mt-5 h-56 w-full min-w-0 sm:h-64"><canvas wire:ignore data-dashboard-chart="assessments" class="block h-full w-full" role="img"
-                        aria-label="{{ __('Scores moyens par type d’évaluation') }}"></canvas></div>
-                @if ($stats['gradedAssessments'] === 0)
-                    <p class="mt-3 text-center text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Vos résultats apparaîtront dès
-                        la première évaluation corrigée.') }}</p>
+                <div class="mt-3 flex flex-wrap gap-2 text-[11px] text-[#587068] dark:text-[#a6b9b1]">
+                    <span class="inline-flex items-center gap-1.5 border border-emerald-950/[0.08] bg-[#f8fbf9] px-2 py-1 dark:border-white/[0.08] dark:bg-[#08120e]"><span class="size-1.5 bg-emerald-500" aria-hidden="true"></span>{{ __('Terminés') }}</span>
+                    <span class="inline-flex items-center gap-1.5 border border-emerald-950/[0.08] bg-[#f8fbf9] px-2 py-1 dark:border-white/[0.08] dark:bg-[#08120e]"><span class="size-1.5 bg-amber-500" aria-hidden="true"></span>{{ __('En cours') }}</span>
+                    <span class="inline-flex items-center gap-1.5 border border-emerald-950/[0.08] bg-[#f8fbf9] px-2 py-1 dark:border-white/[0.08] dark:bg-[#08120e]"><span class="size-1.5 bg-slate-400" aria-hidden="true"></span>{{ __('À démarrer') }}</span>
+                </div>
+                @if (array_sum($chartData['modules']['values']) > 0)
+                    <div class="relative mt-2 h-48 w-full min-w-0 sm:h-56"><canvas wire:ignore data-dashboard-chart="modules" class="block h-full w-full" role="img"
+                            aria-label="{{ __('Répartition des modules terminés, en cours et à démarrer') }}"></canvas></div>
+                @else
+                    <div class="mt-2 flex min-h-48 flex-col items-center justify-center gap-2 border border-dashed border-emerald-950/[0.1] bg-[#f8fbf9] px-5 py-8 text-center dark:border-white/[0.1] dark:bg-[#08120e] sm:min-h-56">
+                        <flux:icon.academic-cap class="size-6 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        <p class="text-sm font-medium text-[#345448] dark:text-[#b8cdc4]">{{ __('Aucun module à représenter pour le moment.') }}</p>
+                        <a href="{{ route('formations.index') }}" wire:navigate class="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300">{{ __('Explorer les formations →') }}</a>
+                    </div>
+                @endif
+            </article>
+
+            <article
+                class="min-w-0 border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-5 xl:col-span-2"
+                data-dashboard-chart-card>
+                <div class="flex items-start justify-between gap-4">
+                    <div class="flex min-w-0 items-start gap-3">
+                        <span class="grid size-9 shrink-0 place-items-center border border-emerald-600/20 bg-emerald-500/[0.08] text-emerald-700 dark:text-emerald-400">
+                            <flux:icon.presentation-chart-bar class="size-4" aria-hidden="true" />
+                        </span>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Résultats des évaluations') }}</h3>
+                            <p class="mt-1 text-xs leading-relaxed text-[#71877f] dark:text-[#8aa39c]">{{ __('Votre score moyen par type d’évaluation') }} · {{ $stats['gradedAssessments'] }} {{ trans_choice('évaluation notée|évaluations notées', $stats['gradedAssessments']) }}</p>
+                        </div>
+                    </div>
+                </div>
+                @if ($stats['gradedAssessments'] > 0)
+                    <div class="relative mt-4 h-52 w-full min-w-0 sm:h-60"><canvas wire:ignore data-dashboard-chart="assessments" class="block h-full w-full" role="img"
+                            aria-label="{{ __('Scores moyens par type d’évaluation') }}"></canvas></div>
+                @else
+                    <div class="mt-4 flex min-h-52 flex-col items-center justify-center gap-2 border border-dashed border-emerald-950/[0.1] bg-[#f8fbf9] px-5 py-8 text-center dark:border-white/[0.1] dark:bg-[#08120e] sm:min-h-60">
+                        <flux:icon.clipboard-document-check class="size-6 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        <p class="text-sm font-medium text-[#345448] dark:text-[#b8cdc4]">{{ __('Vos résultats apparaîtront après la correction de votre première évaluation.') }}</p>
+                        <a href="{{ route('assessments.index') }}" wire:navigate class="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300">{{ __('Voir mes évaluations →') }}</a>
+                    </div>
                 @endif
             </article>
         </section>
@@ -1321,26 +1500,6 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                 @endif
             </section>
         @endif
-        @placeholder
-            @if ($this->dashboardAudience === 'learner')
-                <section class="space-y-5" role="status" aria-live="polite" aria-busy="true" aria-label="{{ __('Chargement du tableau de bord apprenant') }}">
-                    <span class="sr-only">{{ __('Chargement de vos formations, de votre progression et de vos notifications…') }}</span>
-                    <div class="animate-pulse rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8">
-                        <div class="h-6 w-48 max-w-full rounded bg-[#eaf5f1] dark:bg-[#12251f]"></div>
-                        <div class="mt-4 h-4 w-2/3 max-w-full rounded bg-[#eaf5f1] dark:bg-[#12251f]"></div>
-                    </div>
-                    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                        @foreach (range(1, 6) as $skeletonCard)
-                            <div wire:key="learner-dashboard-placeholder-{{ $skeletonCard }}" class="h-28 animate-pulse rounded-xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
-                        @endforeach
-                    </div>
-                    <div class="grid gap-5 xl:grid-cols-2">
-                        <div class="h-64 animate-pulse rounded-2xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
-                        <div class="h-64 animate-pulse rounded-2xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
-                    </div>
-                </section>
-            @endif
-        @endplaceholder
         @endisland
         </div>
     </flux:main>

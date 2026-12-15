@@ -77,6 +77,31 @@ class CommentReportsTable
                     ->placeholder('—')
                     ->toggleable(),
 
+                TextColumn::make('moderated_at')
+                    ->label('Modéré le')
+                    ->dateTime('d/m/Y H:i')
+                    ->placeholder('—')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('question.question_text')
+                    ->label('Question liée')
+                    ->limit(45)
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('reply.body')
+                    ->label('Réponse liée')
+                    ->limit(45)
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('communityPost.title')
+                    ->label('Publication liée')
+                    ->limit(45)
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('resolution_note')
                     ->label('Décision')
                     ->limit(35)

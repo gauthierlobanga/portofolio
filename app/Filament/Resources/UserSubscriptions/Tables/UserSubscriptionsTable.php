@@ -39,9 +39,22 @@ class UserSubscriptionsTable
                     ->searchable()
                     ->placeholder('—'),
 
+                TextColumn::make('coupon.code')
+                    ->label(__('Code promo'))
+                    ->placeholder('—')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('amount')
                     ->label(__('Montant'))
                     ->money(fn (UserSubscription $record): string => $record->currency ?: 'USD'),
+
+                TextColumn::make('discount_amount')
+                    ->label(__('Réduction'))
+                    ->money(fn (UserSubscription $record): string => $record->currency ?: 'USD')
+                    ->placeholder('—')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('status')
                     ->label(__('Statut'))
@@ -58,6 +71,13 @@ class UserSubscriptionsTable
                     ->label(__('Expire le'))
                     ->date('d/m/Y')
                     ->placeholder('—'),
+
+                TextColumn::make('approved_at')
+                    ->label(__('Validé le'))
+                    ->dateTime('d/m/Y H:i')
+                    ->placeholder('—')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')
@@ -80,6 +100,11 @@ class UserSubscriptionsTable
                     ->action(fn (UserSubscription $record) => app(ActivateUserSubscription::class)($record, UserSubscription::STATUS_REJECTED)),
 
                 EditAction::make(),
-            ]);
+            ])
+            ->striped()
+            ->paginated([10, 25, 50, 100])
+            ->persistInSession()
+            ->reorderableColumns()
+            ->deferLoading();
     }
 }

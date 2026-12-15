@@ -70,7 +70,7 @@ class FormationRegistration extends Model
         'status' => self::STATUS_PENDING,
         'payment_status' => self::PAYMENT_FREE,
         'attendance_status' => self::ATTENDANCE_REGISTERED,
-        'currency' => 'EUR',
+        'currency' => 'USD',
     ];
 
     protected function casts(): array

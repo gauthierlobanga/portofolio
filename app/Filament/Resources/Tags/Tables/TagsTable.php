@@ -21,6 +21,9 @@ class TagsTable
                     ->searchable(),
                 TextColumn::make('type')
                     ->searchable(),
+                TextColumn::make('description')
+                    ->limit(80)
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('order_column')
                     ->numeric()
                     ->sortable(),

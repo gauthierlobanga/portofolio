@@ -80,8 +80,16 @@ class PaymentCoupon extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function isValidFor(User $user, string $targetType, float $amount): bool
+    public function isExpired(?\DateTimeInterface $at = null): bool
     {
+        return $this->expires_at !== null
+            && $this->expires_at->lessThanOrEqualTo($at ?? now());
+    }
+
+    public function isValidFor(User $user, string $targetType, float $amount, ?\DateTimeInterface $at = null): bool
+    {
+        $at ??= now();
+
         if (! $this->is_active) {
             return false;
         }
@@ -94,11 +102,11 @@ class PaymentCoupon extends Model
             return false;
         }
 
-        if ($this->starts_at !== null && $this->starts_at->isFuture()) {
+        if ($this->starts_at !== null && $this->starts_at->greaterThan($at)) {
             return false;
         }
 
-        if ($this->expires_at !== null && $this->expires_at->isPast()) {
+        if ($this->isExpired($at)) {
             return false;
         }
 

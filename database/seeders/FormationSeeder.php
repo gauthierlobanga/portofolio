@@ -359,7 +359,7 @@ class FormationSeeder extends Seeder
                     'sort_order' => array_search($data['slug'], array_column($formations, 'slug'), true) + 1,
                     'duration' => $data['hours'].' heures',
                     'price' => $data['price'],
-                    'currency' => 'EUR',
+                    'currency' => 'USD',
                     'capacity' => $data['capacity'],
                 ],
             );

@@ -20,6 +20,13 @@ class CookieConsentsTable
                     ->label('Consentement enregistré le')
                     ->dateTime()
                     ->sortable(),
+                TextColumn::make('ip_address')
+                    ->label('IP')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('session_id')
+                    ->label('Session')
+                    ->limit(24)
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([

@@ -50,6 +50,11 @@ class UserAssessmentAttempt extends Model
         return $this->belongsTo(Assessment::class);
     }
 
+    public function competitionAnnouncement(): BelongsTo
+    {
+        return $this->belongsTo(Announcement::class, 'competition_announcement_id');
+    }
+
     public function answers(): HasMany
     {
         return $this->hasMany(UserAssessmentAnswer::class, 'user_assessment_attempt_id');

@@ -15,9 +15,7 @@ class CampusProjectsTable
     {
         return $table
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable(),
+
                 TextColumn::make('user_id')
                     ->searchable(),
                 TextColumn::make('academicSupervisor.name')

@@ -276,23 +276,23 @@
                 </button>
             </flux:tooltip>
 
-            <flux:tooltip content="{{ __('Notifications') }}">
             <flux:modal.trigger name="dashboard-notifications">
-                <button
-                    type="button"
-                    aria-haspopup="dialog"
-                    aria-label="Notifications{{ $unreadCount > 0 ? ', '.$unreadCount.' non lue(s)' : '' }}"
-                    class="relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#cfe3dc] bg-white text-[#20362f] shadow-[0_2px_10px_rgba(16,42,33,0.04)] transition hover:border-emerald-700 hover:bg-[#f4faf7] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#1b362e] dark:bg-[#0b1814] dark:text-[#d5e1dc] dark:hover:border-emerald-500 dark:hover:bg-[#11241e] dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400"
-                >
-                    <flux:icon.bell class="size-4.5" />
-                    @if ($unreadCount > 0)
-                        <span class="absolute -right-1.5 -top-1.5 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-[#f4faf8] dark:bg-emerald-400 dark:text-[#06100d] dark:ring-[#050d0b]">
-                            {{ $unreadCount > 9 ? '9+' : $unreadCount }}
-                        </span>
-                    @endif
-                </button>
+                <flux:tooltip content="{{ __('Notifications') }}" position="bottom" align="center">
+                    <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        aria-label="Notifications{{ $unreadCount > 0 ? ', '.$unreadCount.' non lue(s)' : '' }}"
+                        class="relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#cfe3dc] bg-white text-[#20362f] shadow-[0_2px_10px_rgba(16,42,33,0.04)] transition hover:border-emerald-700 hover:bg-[#f4faf7] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#1b362e] dark:bg-[#0b1814] dark:text-[#d5e1dc] dark:hover:border-emerald-500 dark:hover:bg-[#11241e] dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400"
+                    >
+                        <flux:icon.bell class="size-4.5" />
+                        @if ($unreadCount > 0)
+                            <span class="absolute -right-1.5 -top-1.5 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-[#f4faf8] dark:bg-emerald-400 dark:text-[#06100d] dark:ring-[#050d0b]">
+                                {{ $unreadCount > 9 ? '9+' : $unreadCount }}
+                            </span>
+                        @endif
+                    </button>
+                </flux:tooltip>
             </flux:modal.trigger>
-            </flux:tooltip>
 
             <flux:modal
                 name="dashboard-notifications"

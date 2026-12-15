@@ -8,8 +8,10 @@ use App\Models\CampusGroup;
 use App\Models\CampusGroupConversation as Conversation;
 use App\Models\CampusGroupMessage;
 use App\Models\User;
+use App\Services\WebRiskUrlReputation;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -82,6 +84,13 @@ class CampusGroupConversation extends Component
 
         $user = $this->currentUser();
         $this->assertConversationAccess();
+        $rateLimitKey = 'campus-group-message:'.$this->conversation->getKey().':'.$user->getKey();
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, 30)) {
+            throw ValidationException::withMessages([
+                'messageBody' => __('Vous envoyez des messages trop rapidement. Réessayez dans une minute.'),
+            ]);
+        }
 
         $validated = $this->validate([
             'messageBody' => ['nullable', 'string', 'max:5000'],
@@ -96,6 +105,8 @@ class CampusGroupConversation extends Component
         if ($this->attachmentViewOnce && ! $this->attachment instanceof TemporaryUploadedFile) {
             throw ValidationException::withMessages(['attachment' => __('Ajoutez une image pour activer la vue unique.')]);
         }
+
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe(['messageBody' => $body]);
 
         $isViewOnce = $this->attachmentViewOnce;
         $replyToMessageId = $this->replyToMessageId;
@@ -169,6 +180,7 @@ class CampusGroupConversation extends Component
 
         $this->reset('messageBody', 'attachment', 'attachmentViewOnce');
         $this->replyToMessageId = null;
+        RateLimiter::hit($rateLimitKey, 60);
         $this->dispatch('campus-private-message-sent', messageId: (string) $message->getKey());
     }
 
@@ -278,6 +290,8 @@ class CampusGroupConversation extends Component
         if ($body === '') {
             throw ValidationException::withMessages(['messageBody' => __('Le message ne peut pas être vide.')]);
         }
+
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe(['messageBody' => $body]);
 
         $user = $this->currentUser();
         $messageId = $this->editingMessageId;

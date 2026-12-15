@@ -72,10 +72,36 @@ class FormationRegistrationsTable
 
                 TextColumn::make('amount')
                     ->label('Montant')
-                    ->money(fn (FormationRegistration $record): string => $record->currency)
+                    ->money(fn (FormationRegistration $record): string => $record->currency ?: 'USD')
                     ->placeholder('Gratuit')
                     ->sortable()
                     ->toggleable(),
+
+                TextColumn::make('discount_amount')
+                    ->label('Réduction')
+                    ->money(fn (FormationRegistration $record): string => $record->currency ?: 'USD')
+                    ->placeholder('—')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('coupon.code')
+                    ->label('Code promo')
+                    ->placeholder('—')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('invoice_number')
+                    ->label('Facture')
+                    ->placeholder('—')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('access_expires_at')
+                    ->label('Fin d’accès')
+                    ->dateTime('d/m/Y H:i')
+                    ->placeholder('Selon la formation')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('created_at')
                     ->label('Demande reçue')
@@ -199,6 +225,9 @@ class FormationRegistrationsTable
             ])
             ->defaultSort('created_at', 'desc')
             ->striped()
-            ->paginated([10, 25, 50, 100]);
+            ->paginated([10, 25, 50, 100])
+            ->persistInSession()
+            ->reorderableColumns()
+            ->deferLoading();
     }
 }

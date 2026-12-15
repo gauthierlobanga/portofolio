@@ -33,6 +33,11 @@ class SkillForm
                                     ->maxLength(100)
                                     ->placeholder('Ex. : Laravel, React, Docker')
                                     ->helperText('Le nom affiché sur votre portfolio.'),
+                                TextInput::make('category')
+                                    ->label('Spécialité affichée')
+                                    ->maxLength(100)
+                                    ->placeholder('Frontend, Backend, DevOps…')
+                                    ->helperText('Libellé utilisé dans les filtres historiques du portfolio.'),
                                 Select::make('skill_category_id')
                                     ->label('Catégorie')
                                     ->relationship('categorySkill', 'name')

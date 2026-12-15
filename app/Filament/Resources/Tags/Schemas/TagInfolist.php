@@ -16,6 +16,9 @@ class TagInfolist
                     ->label('Tag'),
                 TextEntry::make('type')
                     ->placeholder('-'),
+                TextEntry::make('description')
+                    ->placeholder('-')
+                    ->columnSpanFull(),
                 TextEntry::make('order_column')
                     ->numeric()
                     ->placeholder('-'),

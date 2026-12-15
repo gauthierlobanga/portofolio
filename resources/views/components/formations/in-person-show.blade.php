@@ -639,7 +639,7 @@
                             class="mt-4 flex items-center justify-between border-t border-emerald-950/[0.08] pt-4 dark:border-white/[0.08]">
                             <span class="text-sm text-zinc-600 dark:text-zinc-400">{{ __('Total') }}</span>
                             <strong class="text-lg font-bold text-zinc-950 dark:text-white">
-                                {{ (float) ($formation->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'EUR') : __('Gratuit') }}
+                                {{ (float) ($formation->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'USD') : __('Gratuit') }}
                             </strong>
                         </div>
                     </section>

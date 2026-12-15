@@ -6,6 +6,7 @@ use App\Models\Formation;
 use App\Models\FormationRegistration;
 use App\Models\User;
 use App\Services\CalendarEventPresenter;
+use App\Services\WebRiskUrlReputation;
 use Carbon\CarbonImmutable;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
@@ -93,6 +94,8 @@ new #[Title('Calendrier & événements formateur')] #[Layout('layouts::app.sideb
             'defaultMeetingUrl' => ['nullable', 'url:http,https', 'max:255'],
         ]);
 
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe(['defaultMeetingUrl' => $validated['defaultMeetingUrl'] ?? null]);
+
         $user->forceFill([
             'trainer_calendar_settings' => [
                 'default_view' => $validated['defaultView'],
@@ -177,6 +180,12 @@ new #[Title('Calendrier & événements formateur')] #[Layout('layouts::app.sideb
 
             return;
         }
+
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe([
+            'eventTitle' => $validated['eventTitle'],
+            'eventMessage' => $validated['eventMessage'],
+            'eventLocation' => $validated['eventLocation'] ?? $this->defaultMeetingUrl,
+        ]);
 
         $announcementData = [
             'event_type' => $validated['eventType'],
@@ -349,7 +358,7 @@ new #[Title('Calendrier & événements formateur')] #[Layout('layouts::app.sideb
                 ->findOrFail($this->selectedEventId);
 
             $eventRegistrations = $selectedEvent->registrations()
-                ->with('user.media')
+                ->with(['announcement:id,event_type,event_starts_at', 'user.media'])
                 ->latest()
                 ->paginate(8, pageName: 'eventRegistrantsPage');
 

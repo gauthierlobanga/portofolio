@@ -26,6 +26,14 @@ return [
         'redirect' => null,
     ],
 
+    'web_risk' => [
+        'api_key' => env('GOOGLE_WEB_RISK_API_KEY'),
+        'runtime_api_key' => null,
+        'endpoint' => 'https://webrisk.googleapis.com/v1/uris:search',
+        'user_requests_per_minute' => 30,
+        'requests_per_minute' => 300,
+    ],
+
     'github' => [
         'client_id' => null,
         'client_secret' => null,
@@ -76,10 +84,10 @@ return [
 
     'mobile_money' => [
         'account_name' => env('MOBILE_MONEY_ACCOUNT_NAME', 'GauDev Academy'),
-        'mpesa_number' => env('MOBILE_MONEY_MPESA_NUMBER', '+243 81 000 0000'),
+        'mpesa_number' => env('MOBILE_MONEY_MPESA_NUMBER', '+243 86 120 6189'),
         'airtel_number' => env('MOBILE_MONEY_AIRTEL_NUMBER', '+243 99 000 0000'),
-        'orange_number' => env('MOBILE_MONEY_ORANGE_NUMBER', '+243 89 000 0000'),
-        'africell_number' => env('MOBILE_MONEY_AFRICELL_NUMBER', '+243 90 000 0000'),
+        'orange_number' => env('MOBILE_MONEY_ORANGE_NUMBER', '+243 89 503 1546'),
+        'africell_number' => env('MOBILE_MONEY_AFRICELL_NUMBER', '+243 90 315 0020'),
     ],
 
 ];

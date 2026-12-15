@@ -23,6 +23,7 @@
                     'value' => (string) ($item['value'] ?? $key),
                     'label' => (string) ($item['label'] ?? ''),
                     'description' => $item['description'] ?? null,
+                    'image' => $item['image'] ?? null,
                 ];
             }
 
@@ -30,6 +31,7 @@
                 'value' => (string) $key,
                 'label' => (string) $item,
                 'description' => null,
+                'image' => null,
             ];
         })
         ->values()
@@ -96,11 +98,16 @@
             aria-haspopup="listbox"
             class="flex h-10 !min-h-0 w-full min-w-0 items-center justify-between gap-2 rounded-xs border bg-white px-3.5 text-left text-sm transition focus:outline-none focus:ring-1 dark:bg-white/[0.06] dark:hover:bg-white/[0.09] {{ $hasError ? 'border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/20' : 'border-emerald-950/[0.09] hover:border-emerald-600/35 focus:border-emerald-600/60 focus:ring-emerald-500/15 dark:border-white/[0.09] dark:hover:border-white/20 dark:focus:border-emerald-400/60' }}"
         >
-            <span
-                class="min-w-0 flex-1 truncate"
-                :class="selectedOption ? 'font-medium text-[#14251d] dark:text-[#e8f2ef]' : 'text-zinc-400 dark:text-zinc-500'"
-                x-text="selectedOption ? selectedOption.label : placeholder"
-            ></span>
+            <span class="flex min-w-0 flex-1 items-center gap-2.5">
+                <template x-if="selectedOption?.image">
+                    <img :src="selectedOption.image" :alt="''" class="size-6 shrink-0 rounded-full border border-emerald-950/10 object-cover dark:border-white/10" />
+                </template>
+                <span
+                    class="min-w-0 flex-1 truncate"
+                    :class="selectedOption ? 'font-medium text-[#14251d] dark:text-[#e8f2ef]' : 'text-zinc-400 dark:text-zinc-500'"
+                    x-text="selectedOption ? selectedOption.label : placeholder"
+                ></span>
+            </span>
             <flux:icon.chevron-up-down class="size-4 shrink-0 text-[#71877f] transition dark:text-[#8aa39c]" />
         </button>
 
@@ -136,10 +143,17 @@
                             : 'text-[#20362f] hover:bg-emerald-50/70 dark:text-[#d5e1dc] dark:hover:bg-white/[5%]'"
                     >
                         <span class="min-w-0 flex-1">
-                            <span class="block truncate" x-text="opt.label"></span>
-                            <template x-if="opt.description">
-                                <span class="mt-0.5 block truncate text-xs font-normal text-zinc-500 dark:text-zinc-400" x-text="opt.description"></span>
-                            </template>
+                            <span class="flex min-w-0 items-center gap-2.5">
+                                <template x-if="opt.image">
+                                    <img :src="opt.image" :alt="''" class="size-7 shrink-0 rounded-full border border-emerald-950/10 object-cover dark:border-white/10" />
+                                </template>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate" x-text="opt.label"></span>
+                                    <template x-if="opt.description">
+                                        <span class="mt-0.5 block truncate text-xs font-normal text-zinc-500 dark:text-zinc-400" x-text="opt.description"></span>
+                                    </template>
+                                </span>
+                            </span>
                         </span>
                         <flux:icon.check
                             x-show="String(selected ?? '') === opt.value"

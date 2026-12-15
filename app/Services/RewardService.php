@@ -13,6 +13,7 @@ use App\Models\RewardTransaction;
 use App\Models\User;
 use App\Models\UserSubscription;
 use App\Notifications\RewardPointsEarnedNotification;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -50,15 +51,17 @@ final class RewardService
 
     public static function resolveTierForPoints(int $lifetimePoints): string
     {
-        if ($lifetimePoints >= 3500) {
+        $thresholds = self::tierThresholds();
+
+        if ($lifetimePoints >= $thresholds['platinum']) {
             return 'platinum';
         }
 
-        if ($lifetimePoints >= 1500) {
+        if ($lifetimePoints >= $thresholds['gold']) {
             return 'gold';
         }
 
-        if ($lifetimePoints >= 500) {
+        if ($lifetimePoints >= $thresholds['silver']) {
             return 'silver';
         }
 
@@ -113,6 +116,18 @@ final class RewardService
             'points_remaining' => max(0, $ceiling - $lifetime),
             'progress_percent' => $percent,
         ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function activeCatalogItemIds(User $user): array
+    {
+        return $this->activeRewardRedemptionsQuery($user)
+            ->distinct()
+            ->pluck('reward_catalog_item_id')
+            ->map(fn ($id): string => (string) $id)
+            ->all();
     }
 
     public function awardPoints(
@@ -230,10 +245,59 @@ final class RewardService
             $lockedUser = User::query()->lockForUpdate()->findOrFail($user->getKey());
             $lockedItem = RewardCatalogItem::query()->lockForUpdate()->findOrFail($item->getKey());
 
+            $activeRedemption = $this->activeRewardRedemptionsQuery($lockedUser)
+                ->where('reward_catalog_item_id', $lockedItem->getKey())
+                ->with(['grantedCoupon', 'grantedSubscription'])
+                ->latest('fulfilled_at')
+                ->first();
+
+            if ($activeRedemption instanceof RewardRedemption) {
+                $expiresAt = $activeRedemption->grantedCoupon?->expires_at
+                    ?? $activeRedemption->grantedSubscription?->ends_at;
+
+                $message = $expiresAt !== null
+                    ? __('Cette récompense est déjà active jusqu’au :date. Choisissez une autre récompense.', ['date' => $expiresAt->translatedFormat('d M Y')])
+                    : __('Vous avez déjà débloqué cette récompense permanente. Choisissez une autre récompense.');
+
+                throw ValidationException::withMessages(['reward' => $message]);
+            }
+
             if (! $lockedItem->hasAvailableStock()) {
                 throw ValidationException::withMessages([
                     'reward' => __('Cette récompense n’est plus disponible pour le moment.'),
                 ]);
+            }
+
+            $formationForReward = null;
+
+            if ($lockedItem->reward_type === RewardCatalogItem::TYPE_FORMATION_ACCESS) {
+                $formationForReward = $lockedItem->formation_id !== null
+                    ? Formation::query()->find($lockedItem->formation_id)
+                    : null;
+
+                if (! $formationForReward instanceof Formation || ! $formationForReward->acceptsRegistrations()) {
+                    throw ValidationException::withMessages([
+                        'reward' => __('Cette formation n’accepte plus les inscriptions.'),
+                    ]);
+                }
+
+                $alreadyRegistered = $formationForReward->registrations()
+                    ->where('user_id', $lockedUser->getKey())
+                    ->withActiveAccess()
+                    ->exists();
+
+                if ($alreadyRegistered) {
+                    throw ValidationException::withMessages([
+                        'reward' => __('Votre compte possède déjà un accès actif à cette formation. Choisissez une autre récompense.'),
+                    ]);
+                }
+
+                if ($formationForReward->capacity !== null
+                    && $formationForReward->registrationSeatsTaken() >= $formationForReward->capacity) {
+                    throw ValidationException::withMessages([
+                        'reward' => __('Toutes les places de cette cohorte sont déjà réservées. Choisissez une autre récompense.'),
+                    ]);
+                }
             }
 
             $balance = (int) ($lockedUser->getAttributes()['reward_points_balance'] ?? 0);
@@ -276,7 +340,7 @@ final class RewardService
 
             switch ($lockedItem->reward_type) {
                 case RewardCatalogItem::TYPE_FORMATION_ACCESS:
-                    if ($lockedItem->formation_id !== null) {
+                    if ($formationForReward instanceof Formation) {
                         $registration = FormationRegistration::withTrashed()
                             ->where('formation_id', $lockedItem->formation_id)
                             ->where('user_id', $lockedUser->getKey())
@@ -288,7 +352,7 @@ final class RewardService
                             'status' => FormationRegistration::STATUS_APPROVED,
                             'payment_status' => FormationRegistration::PAYMENT_PAID,
                             'amount' => 0,
-                            'currency' => 'EUR',
+                            'currency' => $formationForReward->currency,
                             'payment_method' => 'points',
                             'payment_provider' => 'rewards',
                             'payment_reference' => $code,
@@ -321,7 +385,7 @@ final class RewardService
                             [
                                 'status' => FormationModulePurchase::STATUS_PAID,
                                 'amount' => 0,
-                                'currency' => 'EUR',
+                                'currency' => 'USD',
                                 'payment_method' => 'points',
                                 'payment_provider' => 'rewards',
                                 'payment_reference' => $code,
@@ -396,6 +460,41 @@ final class RewardService
 
             return RewardRedemption::query()->create($redemptionData);
         });
+    }
+
+    /**
+     * Return fulfilled rewards that still grant an active or permanent benefit.
+     *
+     * @return Builder<RewardRedemption>
+     */
+    private function activeRewardRedemptionsQuery(User $user): Builder
+    {
+        return RewardRedemption::query()
+            ->where('user_id', $user->getKey())
+            ->where('status', RewardRedemption::STATUS_FULFILLED)
+            ->where(function (Builder $query): void {
+                $query->where(function (Builder $coupon): void {
+                    $coupon->whereNotNull('granted_coupon_id')
+                        ->whereHas('grantedCoupon', fn (Builder $couponQuery): Builder => $couponQuery
+                            ->where('is_active', true)
+                            ->where(fn (Builder $uses): Builder => $uses
+                                ->whereNull('max_uses')
+                                ->orWhereColumn('used_count', '<', 'max_uses'))
+                            ->where(fn (Builder $expiry): Builder => $expiry
+                                ->whereNull('expires_at')
+                                ->orWhere('expires_at', '>', now())));
+                })->orWhere(function (Builder $subscription): void {
+                    $subscription->whereNotNull('granted_subscription_id')
+                        ->whereHas('grantedSubscription', fn (Builder $subscriptionQuery): Builder => $subscriptionQuery
+                            ->where('status', UserSubscription::STATUS_ACTIVE)
+                            ->where(fn (Builder $expiry): Builder => $expiry
+                                ->whereNull('ends_at')
+                                ->orWhere('ends_at', '>', now())));
+                })->orWhere(function (Builder $permanent): void {
+                    $permanent->whereNull('granted_coupon_id')
+                        ->whereNull('granted_subscription_id');
+                });
+            });
     }
 
     public function userHasPdfRewardAccess(User $user, Formation $formation, ?int $mediaId = null): bool

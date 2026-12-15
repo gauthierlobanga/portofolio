@@ -10,6 +10,7 @@ use App\Models\CommunityModerationAlert;
 use App\Models\CommunityModerationRule;
 use App\Models\CommunityPost;
 use App\Models\User;
+use App\Services\WebRiskUrlReputation;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -147,6 +148,11 @@ class CommunityManagement extends Component
         $group = filled($validated['editingGroupId'] ?? null)
             ? CampusGroup::query()->findOrFail($validated['editingGroupId'])
             : new CampusGroup(['created_by' => $actor->getKey()]);
+
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe([
+            'groupName' => $validated['groupName'],
+            'groupDescription' => $validated['groupDescription'] ?? null,
+        ]);
 
         $group->fill([
             'name' => trim($validated['groupName']),

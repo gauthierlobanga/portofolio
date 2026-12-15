@@ -95,6 +95,7 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
         'judge0.api_key',
         'slack.bot_user_oauth_token',
         'maxmind.license_key',
+        'security.web_risk_api_key',
         'infrastructure.redis_url',
         'infrastructure.redis_password',
         'infrastructure.memcached_username',
@@ -277,6 +278,14 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
                             $this->secretField('broadcasting.ably.key', __('Clé Ably'), $storedCredentials, __('ABLY_KEY · ex. xxxxxxxx.xxxxxxxx:xxxxxxxx'), __('Clé complète Ably au format `app.key:secret`.')),
                         ]),
                     ]),
+                Section::make('Protection anti-hameçonnage')
+                    ->description(__('Google Web Risk vérifie les liens publiés dans la communauté, les groupes, les réponses et les messages privés. Activez l’API Web Risk et la facturation dans Google Cloud avant d’enregistrer la clé.'))
+                    ->collapsible()
+                    ->schema([
+                        Grid::make(2)->schema([
+                            $this->secretField('security.web_risk_api_key', __('Clé API Google Web Risk'), $storedCredentials, __('GOOGLE_WEB_RISK_API_KEY · clé créée dans Google Cloud'), __('Le contrôle échoue de manière fermée si la clé manque ou si le service est indisponible.')),
+                        ]),
+                    ]),
                 Section::make('OAuth, services tiers & infrastructure')
                     ->collapsible()
                     ->schema([
@@ -449,6 +458,7 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
             str_starts_with($path, 'aws.') => Heroicon::OutlinedCloud,
             str_starts_with($path, 'broadcasting.'), str_starts_with($path, 'reverb.') => Heroicon::OutlinedSignal,
             str_starts_with($path, 'infrastructure.') => Heroicon::OutlinedServerStack,
+            str_starts_with($path, 'security.') => Heroicon::OutlinedShieldCheck,
             default => Heroicon::OutlinedKey,
         };
     }

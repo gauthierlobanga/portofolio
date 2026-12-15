@@ -27,7 +27,7 @@ class AnnouncementRegistrationFactory extends Factory
             'phone' => fake()->phoneNumber(),
             'participant_type' => fake()->randomElement(['student', 'employee', 'freelance', 'job_seeker', 'other']),
             'amount' => 25,
-            'currency' => 'EUR',
+            'currency' => 'USD',
             'payment_status' => AnnouncementRegistration::PAYMENT_PENDING,
             'payment_reference' => fake()->optional()->bothify('PAY-########'),
             'terms_accepted_at' => now(),

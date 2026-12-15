@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Notifications\CommunityMemberMentioned;
 use App\Notifications\ContentReportSubmitted;
 use App\Services\CommunityMentionResolver;
+use App\Services\WebRiskUrlReputation;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -70,6 +71,8 @@ new class extends Component
             'newReply' => __('réponse'),
         ]);
 
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe(['newReply' => $validated['newReply']]);
+
         RateLimiter::hit($rateKey, 3600);
 
         DB::transaction(function () use ($post, $user, $validated): void {
@@ -121,6 +124,8 @@ new class extends Component
         ], [], [
             'nestedReply' => __('réponse'),
         ]);
+
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe(['nestedReply' => $validated['nestedReply']]);
 
         DB::transaction(function () use ($post, $user, $parent, $validated): void {
             $reply = $post->addComment($user, trim($validated['nestedReply']), $parent);

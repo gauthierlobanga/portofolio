@@ -16,11 +16,12 @@ class AssessmentOptionsTable
     {
         return $table
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable(),
                 TextColumn::make('assessment_question_id')
                     ->searchable(),
+                TextColumn::make('sort_order')
+                    ->label('Ordre')
+                    ->numeric()
+                    ->sortable(),
                 IconColumn::make('is_correct')
                     ->boolean(),
                 TextColumn::make('created_at')
@@ -43,6 +44,10 @@ class AssessmentOptionsTable
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->defaultSort('sort_order')
+            ->persistInSession()
+            ->reorderableColumns()
+            ->deferLoading();
     }
 }

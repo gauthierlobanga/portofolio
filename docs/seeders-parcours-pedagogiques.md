@@ -98,3 +98,15 @@ php artisan db:seed --class=FaqSeeder --no-interaction
 ```
 
 Les seeders utilisent `updateOrCreate` sur les slugs de formation et de module, les titres contrôlés des évaluations et les questions de FAQ. Ils ne suppriment pas les formations, questions ou FAQ qui ne sont pas gérées par ces jeux de données.
+
+## Formation complète MySQL 8 — LMD, LCT et LCD
+
+Le seeder `Mysql8CompleteFormationSeeder` crée un parcours de neuf modules. Chaque module reçoit le contenu de cours, un quiz de dix questions et un projet avec consignes; l’examen final comporte vingt questions. Les modules portant sur les transactions et la concurrence LCT, ainsi que le module de gestion des comptes et privilèges LCD, sont marqués payants. Les prix fournis sont en USD.
+
+Le seeder a besoin de la catégorie `bases-de-donnees` et d’au moins un utilisateur auteur. `DatabaseSeeder` crée ces prérequis avant de l’appeler. Pour actualiser uniquement le parcours MySQL sur une base déjà préparée, exécuter :
+
+```powershell
+php artisan db:seed --class=Mysql8CompleteFormationSeeder --no-interaction
+```
+
+Pour une base locale de démonstration fraîche, appliquer les migrations et exécuter `DatabaseSeeder` comme décrit plus haut. Le seeder utilise des identifiants stables pour actualiser les modules et évaluations à chaque relance sans ajouter de doublons. Les détails opérationnels de la livraison sont dans [Améliorations de la plateforme — décembre 2026](ameliorations-plateforme-decembre-2026.md).

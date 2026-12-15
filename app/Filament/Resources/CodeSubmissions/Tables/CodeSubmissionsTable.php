@@ -28,6 +28,20 @@ class CodeSubmissionsTable
                     ->boolean(),
                 TextColumn::make('status')
                     ->badge(),
+                TextColumn::make('run_output')
+                    ->label('Sortie')
+                    ->limit(80)
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('test_results')
+                    ->label('Tests')
+                    ->formatStateUsing(fn ($state): string => is_array($state) ? (string) count($state).' résultat(s)' : '—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                IconColumn::make('judge0_token')
+                    ->label('Envoyé au juge')
+                    ->boolean()
+                    ->getStateUsing(fn ($record): bool => filled($record->judge0_token))
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable(),

@@ -15,9 +15,7 @@ class CampusGroupsTable
     {
         return $table
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable(),
+
                 TextColumn::make('creator.name')
                     ->label('Créé par')
                     ->searchable(),

@@ -27,6 +27,7 @@ it('encrypts integration credentials at rest and applies them to runtime service
             'app_secret' => 'reverb-test-private-secret',
         ],
         'mail' => ['smtp_password' => 'smtp-test-secret'],
+        'security' => ['web_risk_api_key' => 'web-risk-test-secret'],
     ];
     $settings->save();
 
@@ -38,14 +39,16 @@ it('encrypts integration credentials at rest and applies them to runtime service
     expect($storedPayload)
         ->not->toContain('openai-test-secret')
         ->not->toContain('reverb-test-private-secret')
-        ->not->toContain('smtp-test-secret');
+        ->not->toContain('smtp-test-secret')
+        ->not->toContain('web-risk-test-secret');
 
     app(RuntimeIntegrationSettings::class)->apply($settings);
 
     expect(config('ai.providers.openai.key'))->toBe('openai-test-secret')
         ->and(config('broadcasting.connections.reverb.key'))->toBe('reverb-public-test-key')
         ->and(config('broadcasting.connections.reverb.secret'))->toBe('reverb-test-private-secret')
-        ->and(config('mail.mailers.smtp.password'))->toBe('smtp-test-secret');
+        ->and(config('mail.mailers.smtp.password'))->toBe('smtp-test-secret')
+        ->and(config('services.web_risk.runtime_api_key'))->toBe('web-risk-test-secret');
 
     $application = app(DatabaseReverbApplicationProvider::class)->findByKey('reverb-public-test-key');
 
@@ -140,11 +143,15 @@ it('allows an active super administrator to rotate a secret without reading the 
         ->test(ManageIntegrationSecrets::class)
         ->assertSet('data.secrets.ai.providers.openai.key', '')
         ->set('data.secrets.ai.providers.openai.key', 'rotated-api-key')
+        ->set('data.secrets.security.web_risk_api_key', 'rotated-web-risk-key')
         ->call('save')
         ->assertHasNoErrors();
 
     expect(app(IntegrationSecrets::class)->refresh()->credentials['ai']['providers']['openai']['key'])
-        ->toBe('rotated-api-key');
+        ->toBe('rotated-api-key')
+        ->and(app(IntegrationSecrets::class)->refresh()->credentials['security']['web_risk_api_key'])
+        ->toBe('rotated-web-risk-key')
+        ->and(config('services.web_risk.runtime_api_key'))->toBe('rotated-web-risk-key');
 });
 
 it('imports environment credentials into encrypted settings without storing plaintext in the settings payload', function (): void {

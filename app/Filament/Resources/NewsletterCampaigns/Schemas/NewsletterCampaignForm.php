@@ -7,6 +7,7 @@ use App\Models\NewsletterCampaign;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TextColor;
@@ -166,6 +167,20 @@ class NewsletterCampaignForm
                                         Placeholder::make('total_desabonnements_display')
                                             ->label('Désabonnements')
                                             ->content(fn ($record) => ($record?->total_desabonnements ?? 0).' ('.($record?->taux_desabonnement ?? 0).'%)'),
+                                        DateTimePicker::make('sent_at')
+                                            ->label('Envoyé le')
+                                            ->disabled()
+                                            ->dehydrated(false),
+                                        KeyValue::make('statistiques')
+                                            ->label('Statistiques détaillées')
+                                            ->disabled()
+                                            ->dehydrated(false)
+                                            ->columnSpanFull(),
+                                        KeyValue::make('metadata')
+                                            ->label('Métadonnées techniques')
+                                            ->disabled()
+                                            ->dehydrated(false)
+                                            ->columnSpanFull(),
                                     ]),
                             ])
                             ->visible(fn ($record) => $record !== null),

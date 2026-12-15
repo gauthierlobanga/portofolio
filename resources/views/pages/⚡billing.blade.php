@@ -9,7 +9,6 @@ use App\Services\PaymentGatewayService;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
-use Closure;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -166,7 +165,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                     $requiresPaymentReference ? 'required' : 'nullable',
                     'string',
                     'max:255',
-                    function (string $attribute, mixed $value, Closure $fail) use ($registrationIdToIgnore, $requiresPaymentReference): void {
+                    function (string $attribute, mixed $value, \Closure $fail) use ($registrationIdToIgnore, $requiresPaymentReference): void {
                         if (! $requiresPaymentReference || $this->checkoutTargetType !== 'formation' || ! is_string($value)) {
                             return;
                         }
@@ -365,7 +364,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
             $rawStatus = (string) $registration->payment_status;
             $isPaid = $rawStatus === FormationRegistration::PAYMENT_PAID;
             $bucket = $this->resolveStatusBucket($rawStatus, $isPaid);
-            $currency = $registration->currency ?: 'EUR';
+            $currency = $registration->currency ?: 'USD';
             $amount = (float) ($registration->amount ?? 0);
             $provider = strtoupper((string) ($registration->payment_provider ?: $registration->payment_method ?: 'EN ATTENTE'));
             $isPresential = $registration->formation?->delivery_mode === 'presential';
@@ -400,7 +399,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
             $rawStatus = (string) $purchase->status;
             $isPaid = $rawStatus === FormationModulePurchase::STATUS_PAID;
             $bucket = $this->resolveStatusBucket($rawStatus, $isPaid);
-            $currency = $purchase->currency ?: 'EUR';
+            $currency = $purchase->currency ?: 'USD';
             $amount = (float) $purchase->amount;
             $provider = strtoupper((string) ($purchase->payment_provider ?: $purchase->payment_method ?: 'EN ATTENTE'));
 
@@ -480,7 +479,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
         if ($this->checkoutTargetType === 'formation') {
             $reg = $this->formationRegistrations->firstWhere('id', $this->checkoutRecordId);
             if ($reg !== null) {
-                $currency = $reg->currency ?: 'EUR';
+                $currency = $reg->currency ?: 'USD';
                 $amount = (float) ($reg->amount ?: $reg->formation?->price ?? 0);
 
                 return [
@@ -495,7 +494,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
         if ($this->checkoutTargetType === 'module') {
             $purchase = $this->modulePurchases->firstWhere('id', $this->checkoutRecordId);
             if ($purchase !== null) {
-                $currency = $purchase->currency ?: 'EUR';
+                $currency = $purchase->currency ?: 'USD';
                 $amount = (float) ($purchase->amount ?: $purchase->module?->price ?? 0);
 
                 return [

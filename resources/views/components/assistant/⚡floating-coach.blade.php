@@ -533,7 +533,7 @@ new class extends Component {
 
 <div data-no-global-animations>
     @auth
-        <div class="pointer-events-none fixed bottom-4 left-4 z-40 sm:bottom-auto sm:left-auto sm:right-0 sm:top-1/2 sm:-translate-y-1/2 print:hidden">
+        <div data-assistant-floating-trigger class="pointer-events-none fixed bottom-4 left-4 z-40 sm:bottom-auto sm:left-auto sm:right-0 sm:top-1/2 sm:-translate-y-1/2 print:hidden">
             @if (!$isOpen)
                 <button type="button" wire:click="toggleCoach" aria-haspopup="dialog"
                     aria-label="{{ __('Ouvrir Assistant GauDev') }}"

@@ -61,6 +61,12 @@ class NewslettersTable
                     ->placeholder('Non confirmé')
                     ->icon('heroicon-m-check-badge'),
 
+                TextColumn::make('confirmation_expires_at')
+                    ->label('Lien expire le')
+                    ->dateTime('d/m/Y H:i')
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('source')
                     ->label('Source')
                     ->badge()
@@ -86,6 +92,16 @@ class NewslettersTable
                     ->label('IP')
                     ->icon('heroicon-m-signal')
                     ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('user_agent')
+                    ->label('Navigateur')
+                    ->limit(50)
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('preferences')
+                    ->label('Préférences')
+                    ->formatStateUsing(fn ($state): string => is_array($state) ? count($state).' champ(s)' : '—')
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('created_at')

@@ -589,7 +589,7 @@ new #[Layout('layouts::main')] class extends Component
                         <fieldset>
                             <legend class="mb-3 text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Type de demande') }}</legend>
                             <div class="grid gap-2 sm:grid-cols-2">
-                                @foreach ([['Problème technique', 'Support technique', '⌘'], ['Accès à une formation', 'Formation', '▣'], ['Paiement et facturation', 'Demande de devis', '€'], ['Évaluation ou correction', 'Question générale', '✓'], ['Autre demande', 'Autre', '?']] as [$label, $subject, $icon])
+                                @foreach ([['Problème technique', 'Support technique', '⌘'], ['Accès à une formation', 'Formation', '▣'], ['Paiement et facturation', 'Demande de devis', '▤'], ['Évaluation ou correction', 'Question générale', '✓'], ['Autre demande', 'Autre', '?']] as [$label, $subject, $icon])
                                     <button type="button" wire:click="selectSupportSubject('{{ $subject }}')" aria-pressed="{{ $sujet === $subject ? 'true' : 'false' }}" class="flex min-h-16 items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition {{ $sujet === $subject ? 'border-emerald-600 bg-emerald-50 text-zinc-950 dark:border-emerald-500 dark:bg-emerald-950/40 dark:text-white' : 'border-zinc-200 bg-white text-zinc-700 hover:border-emerald-500/60 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300' }}">
                                         <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-emerald-100 font-mono text-lg text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" aria-hidden="true">{{ $icon }}</span>{{ $label }}
                                     </button>

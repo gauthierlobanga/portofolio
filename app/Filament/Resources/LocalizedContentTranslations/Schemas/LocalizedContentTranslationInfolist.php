@@ -17,6 +17,9 @@ class LocalizedContentTranslationInfolist
                     ->label('Contenu associé'),
                 TextEntry::make('locale'),
                 TextEntry::make('status'),
+                TextEntry::make('translator.name')
+                    ->label('Traduit par')
+                    ->placeholder('—'),
                 TextEntry::make('published_at')
                     ->dateTime()
                     ->placeholder('-'),

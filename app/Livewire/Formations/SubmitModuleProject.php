@@ -7,6 +7,7 @@ use App\Models\FormationRegistration;
 use App\Models\ModuleProject;
 use App\Models\User;
 use App\Models\UserProjectSubmission;
+use App\Services\WebRiskUrlReputation;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -98,17 +99,43 @@ class SubmitModuleProject extends Component
         ], true);
     }
 
-    public function submit(SubmitProjectWorkAction $submitProjectWork): void
+    /** @return array<string, array<int, string>> */
+    protected function rules(): array
     {
-        $user = Auth::user();
-        abort_unless($user instanceof User, 403);
-
-        $validated = $this->validate([
+        return [
             'submissionUrl' => ['nullable', 'string', 'url:http,https', 'max:2048'],
             'sourceCode' => ['nullable', 'string', 'max:100000'],
             'evidenceFiles' => ['array', 'max:5'],
             'evidenceFiles.*' => ['file', 'max:10240', 'mimes:jpg,jpeg,png,webp,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,php,py,js,zip'],
             'notes' => ['nullable', 'string', 'max:5000'],
+        ];
+    }
+
+    public function updatedEvidenceFiles(): void
+    {
+        $this->validateOnly('evidenceFiles');
+        $this->validateOnly('evidenceFiles.*');
+    }
+
+    public function removeEvidenceFile(int $index): void
+    {
+        if (array_key_exists($index, $this->evidenceFiles)) {
+            unset($this->evidenceFiles[$index]);
+            $this->evidenceFiles = array_values($this->evidenceFiles);
+        }
+    }
+
+    public function submit(SubmitProjectWorkAction $submitProjectWork): void
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof User, 403);
+        abort_unless($this->canSubmit, 403);
+
+        $validated = $this->validate();
+
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe([
+            'submissionUrl' => $validated['submissionUrl'] ?? null,
+            'notes' => $validated['notes'] ?? null,
         ]);
 
         if (blank($validated['submissionUrl']) && blank($validated['sourceCode']) && $this->evidenceFiles === []) {

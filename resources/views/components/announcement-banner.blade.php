@@ -1,18 +1,13 @@
 @if ($announcement)
     @php
-        $dismissKey = 'gaudev-announcement-' . $announcement->getKey();
+        $dismissKey = 'gaudev-announcement-toast-v2-'.$announcement->getKey();
         $eventLabel = \App\Models\Announcement::eventTypes()[$announcement->event_type] ?? 'Événement spécial';
         $eventFormat = \App\Models\Announcement::eventFormats()[$announcement->event_format] ?? null;
-        $registrationIsConfirmed =
-            $registration !== null &&
-            in_array(
-                $registration->payment_status,
-                [
-                    \App\Models\AnnouncementRegistration::PAYMENT_FREE,
-                    \App\Models\AnnouncementRegistration::PAYMENT_PAID,
-                ],
-                true,
-            );
+        $registrationIsConfirmed = $registration !== null
+            && in_array($registration->payment_status, [
+                \App\Models\AnnouncementRegistration::PAYMENT_FREE,
+                \App\Models\AnnouncementRegistration::PAYMENT_PAID,
+            ], true);
         $eventHasStarted = $announcement->event_starts_at?->isPast() ?? false;
         $eventAccessExpired = $announcement->eventAccessIsExpired();
         $eventAccessUrl = ! $eventAccessExpired
@@ -37,121 +32,153 @@
         }
         $eventStartsAt = $announcement->event_starts_at;
         $eventEndsAt = $announcement->event_ends_at;
+        $eventTrackingEndsAt = $announcement->eventAccessExpiresAt();
     @endphp
 
-    <section aria-label="{{ __('Annonce d’événement') }}" data-banner-key="{{ $dismissKey }}" x-cloak
-        x-data="announcementBanner(@js($dismissKey), @js($eventStartsAt?->toIso8601String()), @js($eventEndsAt?->toIso8601String()))" x-show="visible" x-transition.opacity.duration.200ms @class([
-            'announcement-banner relative isolate mx-auto my-3 w-[calc(100%-1rem)] min-w-0 max-w-[88rem] overflow-hidden rounded-xl border sm:my-4 sm:w-[calc(100%-2rem)]',
+    <section
+        aria-label="{{ __('Suivi de l’événement') }}"
+        data-banner-key="{{ $dismissKey }}"
+        x-cloak
+        x-data="announcementBanner(@js($dismissKey), @js($eventStartsAt?->toIso8601String()), @js($eventTrackingEndsAt?->toIso8601String()))"
+        x-show="visible"
+        x-transition:enter="transition ease-out duration-200"
+        x-transition:enter-start="translate-y-3 opacity-0"
+        x-transition:enter-end="translate-y-0 opacity-100"
+        x-transition:leave="transition ease-in duration-150"
+        x-transition:leave-start="translate-y-0 opacity-100"
+        x-transition:leave-end="translate-y-3 opacity-0"
+        @keydown.escape.window="dismiss()"
+        @class([
+            'announcement-banner fixed z-[70] isolate w-[min(31rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border',
             'announcement-banner--paid' => $announcement->requires_paid_registration,
-        ])>
-        <div aria-hidden="true"
-            class="pointer-events-none absolute -right-16 -top-24 size-64 rounded-full border border-emerald-500/10 dark:border-emerald-300/10">
-        </div>
-        <div aria-hidden="true"
-            class="pointer-events-none absolute -right-4 -top-12 size-40 rounded-full border border-emerald-500/10 dark:border-emerald-300/10">
-        </div>
+        ])
+    >
+        <div aria-hidden="true" class="pointer-events-none absolute -right-20 -top-28 size-64 rounded-full border border-emerald-500/10 dark:border-emerald-300/10"></div>
+        <div aria-hidden="true" class="pointer-events-none absolute -right-8 -top-16 size-44 rounded-full border border-emerald-500/10 dark:border-emerald-300/10"></div>
 
-        <div
-            class="relative z-10 flex min-w-0 flex-col gap-3 p-3 min-[400px]:p-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:px-6 lg:py-4">
+        <div x-show="! expanded" class="relative flex items-center gap-3 p-3 sm:p-3.5">
+            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white dark:bg-emerald-400 dark:text-emerald-950">
+                <flux:icon.megaphone class="size-5" aria-hidden="true" />
+            </span>
             <div class="min-w-0 flex-1">
-                <div class="flex min-w-0 flex-wrap items-center gap-2">
-                    <span
-                        class="announcement-banner__eyebrow inline-flex max-w-full items-center gap-2 rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.1em] sm:tracking-[0.13em]">
-                        <flux:icon.megaphone class="size-3.5 shrink-0" aria-hidden="true" />
-                        {{ $eventLabel }}
-                    </span>
-                    @if ($eventStartsAt)
-                        <span
-                            class="announcement-banner__date inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium">
-                            <flux:icon.calendar-days variant="mini" class="size-3.5" />
-                            {{ $eventStartsAt->translatedFormat('D j M · H:i') }}
-                            @if ($eventEndsAt)
-                                <span aria-hidden="true">–</span>
-                                {{ $eventEndsAt->translatedFormat('H:i') }}
-                            @endif
-                        </span>
-                        <span x-cloak x-show="state !== 'expired' && state !== 'unavailable'"
-                            x-transition.opacity.duration.200ms role="timer" aria-live="off"
-                            class="announcement-banner__countdown inline-flex max-w-full items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/80 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/45 dark:text-emerald-300">
-                            <flux:icon.clock class="size-3.5 shrink-0" aria-hidden="true" />
-                            <span x-text="label"></span>
-                            <span x-show="remaining" aria-hidden="true">·</span>
-                            <span x-show="remaining" class="whitespace-nowrap tabular-nums" x-text="remaining"></span>
-                        </span>
-                    @endif
-                    @if ($announcement->requires_paid_registration)
-                        <span
-                            class="announcement-banner__paid inline-flex max-w-full flex-wrap items-center gap-1.5 break-words rounded-full border px-2.5 py-1 text-xs font-semibold">
-                            <flux:icon.ticket variant="mini" class="size-3.5" />
-                            Inscription ·
-                            {{ (float) $announcement->price > 0 ? \Illuminate\Support\Number::currency((float) $announcement->price, $announcement->currency) : __('Gratuite') }}
-                        </span>
-                    @endif
-                </div>
+                <p class="text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300" x-text="state === 'upcoming' ? label : (state === 'ongoing' ? 'Événement en cours' : (state === 'expired' ? 'Événement terminé' : 'Événement GauDev'))">{{ __('Événement GauDev') }}</p>
+                <p class="truncate text-sm font-semibold text-[#14251c] dark:text-white">{{ $announcement->localized('title') }}</p>
+                <p x-show="remaining" class="truncate text-xs tabular-nums text-[#5e7368] dark:text-zinc-400" x-text="remaining"></p>
+            </div>
+            <button type="button" x-on:click="toggleExpanded()" aria-label="{{ __('Afficher le suivi de l’événement') }}" class="grid size-9 shrink-0 place-items-center rounded-lg border border-emerald-950/10 bg-white/70 text-[#41594d] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:bg-white/[0.08]">
+                <flux:icon.chevron-up class="size-4" aria-hidden="true" />
+            </button>
+            <button type="button" x-on:click="dismiss()" aria-label="{{ __('Masquer cette annonce') }}" class="announcement-banner__dismiss grid size-9 shrink-0 place-items-center rounded-lg border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+                <flux:icon.x-mark class="size-4" aria-hidden="true" />
+            </button>
+        </div>
 
-                <h2 class="announcement-banner__title mt-2 text-base font-semibold leading-snug sm:text-lg">
-                    {{ $announcement->localized('title') }}
-                </h2>
-                <p
-                    class="announcement-banner__message mt-1 max-w-3xl text-sm leading-5 sm:text-[0.9375rem] sm:leading-6">
-                    {{ $announcement->localized('message') }}
-                </p>
-                @if ($announcement->requires_paid_registration)
-                    <p
-                        class="announcement-banner__booking-note mt-2 inline-flex max-w-full flex-wrap items-center gap-2 break-words text-xs font-semibold sm:text-sm">
-                        @if ($registrationIsConfirmed)
-                            <flux:icon.check-circle variant="mini" class="size-4" />
-                            Accès confirmé · le lien reste disponible dans vos notifications
-                        @else
-                            <flux:icon.lock-closed variant="mini" class="size-4" />
-                            {{ $eventHasStarted
-                                ? 'Événement commencé · l’accès est réservé aux participants inscrits'
-                                : ((float) $announcement->price > 0
-                                    ? 'Inscription requise · accès après vérification du paiement'
-                                    : 'Inscription requise · confirmation immédiate par e-mail') }}
-                        @endif
-                    </p>
-                @endif
-                @if ($eventAccessExpired)
-                    <flux:callout class="mt-3 w-full" variant="warning" icon="clock" :heading="__('Accès à l’événement expiré')">
-                        <flux:callout.text>{{ __('La période ou l’échéance est passée. Les inscriptions et liens de session ne sont plus actifs.') }}</flux:callout.text>
-                    </flux:callout>
-                @endif
-
-                @if (
-                    $eventFormat ||
-                        (filled($displayEventLocation) && (!$announcement->isPaidEvent() || $registrationIsConfirmed)))
-                    <div
-                        class="announcement-banner__metadata mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.8125rem] font-medium">
-                        @if ($eventFormat)
-                            <span class="inline-flex items-center gap-2">
-                                <flux:icon.video-camera variant="mini" class="size-4" />
-                                {{ $eventFormat }}
+        <div x-show="expanded" x-transition.opacity.duration.150ms class="relative p-4 sm:p-5">
+            <div class="flex items-start gap-3">
+                <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white dark:bg-emerald-400 dark:text-emerald-950">
+                    <flux:icon.megaphone class="size-5" aria-hidden="true" />
+                </span>
+                <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="announcement-banner__eyebrow inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-[0.1em]">
+                            {{ $eventLabel }}
+                        </span>
+                        @if ($eventStartsAt)
+                            <span class="announcement-banner__date inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-1 text-[0.6875rem] font-medium">
+                                <flux:icon.calendar-days variant="mini" class="size-3.5" aria-hidden="true" />
+                                {{ $eventStartsAt->translatedFormat('D j M · H:i') }}
                             </span>
                         @endif
-                        @if (filled($displayEventLocation) && (!$announcement->isPaidEvent() || $registrationIsConfirmed))
-                            <span class="inline-flex items-center gap-2">
-                                <flux:icon.map-pin variant="mini" class="size-4" />
-                                <span class="wrap-break-word">{{ $displayEventLocation }}</span>
+                        @if ($announcement->requires_paid_registration)
+                            <span class="announcement-banner__paid inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-1 text-[0.6875rem] font-semibold">
+                                <flux:icon.ticket variant="mini" class="size-3.5" aria-hidden="true" />
+                                {{ __('Inscription') }} · {{ (float) $announcement->price > 0 ? \Illuminate\Support\Number::currency((float) $announcement->price, $announcement->currency) : __('Gratuite') }}
                             </span>
                         @endif
                     </div>
-                @endif
+                    <h2 class="announcement-banner__title mt-2 text-base font-bold leading-snug sm:text-lg">{{ $announcement->localized('title') }}</h2>
+                </div>
+                <div class="flex shrink-0 items-center gap-1">
+                    <button type="button" x-on:click="toggleExpanded()" aria-label="{{ __('Réduire le suivi de l’événement') }}" class="announcement-banner__dismiss grid size-9 place-items-center rounded-lg border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+                        <flux:icon.chevron-down class="size-4" aria-hidden="true" />
+                    </button>
+                    <button type="button" x-on:click="dismiss()" aria-label="{{ __('Masquer cette annonce') }}" class="announcement-banner__dismiss grid size-9 place-items-center rounded-lg border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+                        <flux:icon.x-mark class="size-4" aria-hidden="true" />
+                    </button>
+                </div>
             </div>
 
-            <div class="flex w-full min-w-0 shrink-0 items-center justify-end gap-2 sm:w-auto lg:pl-4">
+            <p class="announcement-banner__message mt-3 line-clamp-2 text-sm leading-5 sm:leading-6">{{ $announcement->localized('message') }}</p>
+
+            <div class="mt-4 rounded-xl border border-emerald-950/[0.07] bg-white/55 p-3 dark:border-white/[0.08] dark:bg-black/[0.08]">
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-[#597065] dark:text-zinc-400">{{ __('Suivi de l’événement') }}</span>
+                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300" role="status" aria-live="polite">
+                        <span class="size-1.5 rounded-full bg-emerald-500" :class="state === 'ongoing' ? 'animate-pulse' : ''"></span>
+                        <span x-text="state === 'upcoming' ? 'À venir' : (state === 'ongoing' ? 'En direct' : (state === 'expired' ? 'Terminé' : 'Date à confirmer'))">{{ __('À venir') }}</span>
+                    </span>
+                </div>
+                <div x-show="state !== 'unavailable'" class="mt-2 h-1.5 overflow-hidden rounded-full bg-emerald-950/[0.08] dark:bg-white/[0.08]" role="progressbar" aria-label="{{ __('Étape de l’événement') }}" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="state === 'upcoming' ? 0 : (state === 'ongoing' ? 50 : 100)">
+                    <div class="h-full rounded-full bg-emerald-600 transition-[width] duration-500 dark:bg-emerald-400" :style="'width: ' + (state === 'upcoming' ? 0 : (state === 'ongoing' ? 50 : 100)) + '%' "></div>
+                </div>
+                <div x-show="state !== 'unavailable'" class="mt-2 grid grid-cols-3 text-[0.65rem] font-medium text-[#718178] dark:text-zinc-500">
+                    <span class="text-left" :class="state === 'upcoming' ? 'font-bold text-emerald-800 dark:text-emerald-300' : ''">{{ __('À venir') }}</span>
+                    <span class="text-center" :class="state === 'ongoing' ? 'font-bold text-emerald-800 dark:text-emerald-300' : ''">{{ __('En direct') }}</span>
+                    <span class="text-right" :class="state === 'expired' ? 'font-bold text-emerald-800 dark:text-emerald-300' : ''">{{ __('Terminé') }}</span>
+                </div>
+            </div>
+
+            @if ($eventStartsAt)
+                <div x-show="state !== 'expired' && state !== 'unavailable'" class="announcement-banner__countdown mt-3 flex items-center gap-2 rounded-lg border border-emerald-200/70 bg-emerald-50/75 px-3 py-2 text-xs font-semibold text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/35 dark:text-emerald-300" role="timer" aria-live="off">
+                    <flux:icon.clock class="size-4 shrink-0" aria-hidden="true" />
+                    <span x-text="label">{{ __('Débute dans') }}</span>
+                    <span x-show="remaining" aria-hidden="true">·</span>
+                    <span x-show="remaining" class="ml-auto whitespace-nowrap font-mono tabular-nums" x-text="remaining"></span>
+                </div>
+            @endif
+
+            @if ($announcement->requires_paid_registration)
+                <p class="announcement-banner__booking-note mt-3 flex items-start gap-2 text-xs font-semibold leading-5 sm:text-sm">
+                    @if ($registrationIsConfirmed)
+                        <flux:icon.check-circle variant="mini" class="mt-0.5 size-4 shrink-0" />
+                        {{ __('Accès confirmé · le lien reste disponible dans vos notifications') }}
+                    @else
+                        <flux:icon.lock-closed variant="mini" class="mt-0.5 size-4 shrink-0" />
+                        {{ $eventHasStarted
+                            ? __('Événement commencé · l’accès est réservé aux participants inscrits')
+                            : ((float) $announcement->price > 0
+                                ? __('Inscription requise · accès après vérification du paiement')
+                                : __('Inscription requise · confirmation immédiate par e-mail')) }}
+                    @endif
+                </p>
+            @endif
+
+            @if ($eventAccessExpired)
+                <p class="mt-3 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
+                    <flux:icon.clock class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                    {{ __('L’échéance est passée. Les inscriptions et liens de session ne sont plus actifs.') }}
+                </p>
+            @endif
+
+            @if ($eventFormat || (filled($displayEventLocation) && (! $announcement->isPaidEvent() || $registrationIsConfirmed)))
+                <div class="announcement-banner__metadata mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium">
+                    @if ($eventFormat)
+                        <span class="inline-flex items-center gap-1.5"><flux:icon.video-camera variant="mini" class="size-4" aria-hidden="true" />{{ $eventFormat }}</span>
+                    @endif
+                    @if (filled($displayEventLocation) && (! $announcement->isPaidEvent() || $registrationIsConfirmed))
+                        <span class="inline-flex min-w-0 items-center gap-1.5"><flux:icon.map-pin variant="mini" class="size-4 shrink-0" aria-hidden="true" /><span class="wrap-break-word">{{ $displayEventLocation }}</span></span>
+                    @endif
+                </div>
+            @endif
+
+            <div class="mt-4 flex items-center justify-between gap-2 border-t border-emerald-950/[0.08] pt-3 dark:border-white/[0.08]">
+                <span class="inline-flex items-center gap-1.5 text-[0.6875rem] text-[#6a7e73] dark:text-zinc-500"><flux:icon.bell-alert class="size-4" aria-hidden="true" />{{ __('Suivi actualisé automatiquement') }}</span>
                 @if ($eventUrl)
-                    <a href="{{ $eventUrl }}"
-                        class="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3.5 py-2 text-center text-sm font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 sm:flex-none sm:px-4">
-                        <span
-                            class="min-w-0 whitespace-normal break-words">{{ $announcement->localized('action_text') ?: ($registrationIsConfirmed ? 'Accéder à l’événement' : ($announcement->requires_paid_registration ? 'Réserver ma place' : 'Voir les détails')) }}</span>
-                        <flux:icon.arrow-up-right variant="mini" class="size-4 shrink-0" />
+                    <a href="{{ $eventUrl }}" class="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3.5 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:bg-emerald-400 dark:text-emerald-950 dark:hover:bg-emerald-300">
+                        <span class="max-w-40 truncate">{{ $announcement->localized('action_text') ?: ($registrationIsConfirmed ? __('Accéder à l’événement') : ($announcement->requires_paid_registration ? __('Réserver ma place') : __('Voir les détails'))) }}</span>
+                        <flux:icon.arrow-up-right variant="mini" class="size-4 shrink-0" aria-hidden="true" />
                     </a>
                 @endif
-                <button type="button" aria-label="{{ __('Masquer cette annonce') }}" x-on:click="dismiss()"
-                    class="announcement-banner__dismiss inline-flex size-10 shrink-0 items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
-                    <flux:icon.x-mark class="size-4" />
-                </button>
             </div>
         </div>
     </section>

@@ -10,9 +10,11 @@ use App\Models\User;
 use App\Notifications\CommunityMemberMentioned;
 use App\Notifications\CampusUpdateNotification;
 use App\Services\CommunityMentionResolver;
+use App\Services\WebRiskUrlReputation;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Collection;
@@ -168,11 +170,23 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
         $group = $this->group();
         $user = $this->currentUser();
         abort_unless($group->canManage($user) || $group->hasActiveMember($user), 403);
+        $rateLimitKey = 'campus-group-post:'.$group->getKey().':'.$user->getKey();
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, 6)) {
+            $this->addError('postBody', __('Vous avez atteint la limite de publications. Réessayez dans une heure.'));
+
+            return;
+        }
 
         $validated = $this->validate([
             'postTitle' => ['required', 'string', 'min:3', 'max:180'],
             'postBody' => ['required', 'string', 'min:3', 'max:10000'],
             'postCategory' => ['required', Rule::in(array_keys(CommunityPost::categories()))],
+        ]);
+
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe([
+            'postTitle' => $validated['postTitle'],
+            'postBody' => $validated['postBody'],
         ]);
 
         $post = $group->posts()->create([
@@ -181,6 +195,7 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             'title' => trim($validated['postTitle']),
             'body' => trim($validated['postBody']),
         ]);
+        RateLimiter::hit($rateLimitKey, 3600);
 
         $mentionedUsers = app(CommunityMentionResolver::class)
             ->resolveUsers($post->body, $this->postMentionedUserIds)
@@ -310,6 +325,13 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
         $group = $this->group();
         $user = $this->currentUser();
         abort_unless($group->canManage($user), 403);
+        $rateLimitKey = 'campus-group-update:'.$group->getKey().':'.$user->getKey();
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, 8)) {
+            $this->addError('updateTitle', __('Vous avez atteint la limite de publications pour ce groupe. Réessayez plus tard.'));
+
+            return;
+        }
 
         $isEvent = $type === CampusGroupUpdate::TYPE_EVENT;
         $validated = $this->validate([
@@ -321,6 +343,12 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             'eventLocation' => ['nullable', 'string', 'max:255'],
             'eventCover' => [$isEvent ? 'nullable' : 'prohibited', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'inviteAllMembers' => ['boolean'],
+        ]);
+
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe([
+            'updateTitle' => $validated['updateTitle'],
+            'updateBody' => $validated['updateBody'],
+            'eventLocation' => $validated['eventLocation'] ?? null,
         ]);
 
         $coverPath = $isEvent && $this->eventCover ? $this->eventCover->store('campus/groups/' . $group->getKey() . '/events', 'local') : null;
@@ -337,6 +365,7 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             'event_location' => $isEvent ? (trim((string) ($validated['eventLocation'] ?? '')) ?: null) : null,
             'invite_all_members' => $isEvent && (bool) $validated['inviteAllMembers'],
         ]);
+        RateLimiter::hit($rateLimitKey, 3600);
 
         $updateType = $isEvent ? 'group_event' : 'group_announcement';
         $this->notifyGroupMembers(

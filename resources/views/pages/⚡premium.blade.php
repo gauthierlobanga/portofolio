@@ -370,7 +370,7 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
                         <p class="text-xs text-zinc-600 dark:text-zinc-400">
                             {{ __('Référence : :ref · Montant : :amount :currency', [
                                 'ref' => $this->pendingSubscription->payment_reference ?: '—',
-                                'amount' => \Illuminate\Support\Number::currency((float) $this->pendingSubscription->amount, $this->pendingSubscription->currency ?: 'EUR'),
+                                'amount' => \Illuminate\Support\Number::currency((float) $this->pendingSubscription->amount, $this->pendingSubscription->currency ?: 'USD'),
                                 'currency' => $this->pendingSubscription->currency,
                             ]) }}
                         </p>
@@ -418,7 +418,7 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
 
                         <div class="mt-5 flex items-baseline gap-1.5">
                             <span class="text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">
-                                {{ \Illuminate\Support\Number::currency((float) $plan->price, $plan->currency ?: 'EUR') }}
+                                {{ \Illuminate\Support\Number::currency((float) $plan->price, $plan->currency ?: 'USD') }}
                             </span>
                             <span class="text-sm text-zinc-500 dark:text-zinc-400">/ {{ $plan->cycleLabel() }}</span>
                         </div>
@@ -465,7 +465,7 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
                 <div>
                     <flux:heading size="lg">{{ __('Souscrire à :plan', ['plan' => $this->selectedPlan->localized('name')]) }}</flux:heading>
                     <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                        {{ \Illuminate\Support\Number::currency((float) $this->selectedPlan->price, $this->selectedPlan->currency ?: 'EUR') }} / {{ $this->selectedPlan->cycleLabel() }}
+                        {{ \Illuminate\Support\Number::currency((float) $this->selectedPlan->price, $this->selectedPlan->currency ?: 'USD') }} / {{ $this->selectedPlan->cycleLabel() }}
                     </p>
                 </div>
 
@@ -476,7 +476,7 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
                         <p class="mt-1 text-xs font-medium {{ $this->couponPreview['valid'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
                             {{ $this->couponPreview['message'] }}
                             @if ($this->couponPreview['valid'])
-                                — {{ __('Total à payer :amount', ['amount' => \Illuminate\Support\Number::currency((float) $this->couponPreview['final_amount'], $this->selectedPlan->currency ?: 'EUR')]) }}
+                                — {{ __('Total à payer :amount', ['amount' => \Illuminate\Support\Number::currency((float) $this->couponPreview['final_amount'], $this->selectedPlan->currency ?: 'USD')]) }}
                             @endif
                         </p>
                     @endif

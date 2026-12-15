@@ -12,7 +12,7 @@
 
     {{-- Menu déroulant --}}
     <flux:menu
-        class="mt-2 w-auto min-w-55 max-w-70 overflow-hidden rounded-2xl border border-zinc-200/70 bg-white shadow-xl shadow-zinc-500/10 backdrop-blur-xl dark:border-zinc-700/70 dark:bg-zinc-900/95 dark:shadow-zinc-950/50">
+        class="mt-2 w-auto min-w-55 max-w-70 overflow-hidden rounded border border-zinc-200/70 bg-white shadow-xl shadow-zinc-500/10 backdrop-blur-xl dark:border-zinc-700/70 dark:bg-zinc-900/95 dark:shadow-zinc-950/50">
         {{-- En‑tête utilisateur --}}
         <div class="flex items-center gap-3 px-5 py-4 bg-zinc-50/80 dark:bg-zinc-800/50">
             <flux:avatar
@@ -77,8 +77,8 @@
 
         {{-- Pied de menu discret --}}
         <div class="border-t border-zinc-100 px-4 py-2 dark:border-zinc-800">
-            <p class="text-center text-[10px] text-zinc-400 dark:text-zinc-600">
-                {{ config('app.name') }} · v{{ config('app.version', '1.0') }}
+            <p class="text-center text-2xs text-zinc-400 dark:text-zinc-600">
+                {{ config('app.name') }}
             </p>
         </div>
     </flux:menu>

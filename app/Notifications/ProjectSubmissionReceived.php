@@ -65,9 +65,13 @@ final class ProjectSubmissionReceived extends Notification
 
     private function reviewUrl(object $notifiable): string
     {
-        if ($notifiable instanceof User
-            && $notifiable->hasAnyRole(['trainer', 'formateur'])
-            && ! $notifiable->hasAnyRole(['super_admin', 'admin', 'Manager'])) {
+        if ($notifiable instanceof User && $notifiable->hasAnyRole([
+            'trainer',
+            'formateur',
+            'super_admin',
+            'admin',
+            'Manager',
+        ])) {
             return route('trainer.submissions.review', [
                 'submission' => $this->submission->getKey(),
             ]);

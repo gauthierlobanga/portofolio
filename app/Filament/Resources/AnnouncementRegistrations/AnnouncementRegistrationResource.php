@@ -8,6 +8,7 @@ use App\Filament\Forms\Components\PhoneInput;
 use App\Filament\Resources\AnnouncementRegistrations\Actions\AnnouncementRegistrationAttendanceActions;
 use App\Filament\Resources\AnnouncementRegistrations\Pages\ManageAnnouncementRegistrations;
 use App\Models\AnnouncementRegistration;
+use App\Models\Formation;
 use App\Services\PhoneInputService;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteBulkAction;
@@ -19,6 +20,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -74,10 +76,12 @@ class AnnouncementRegistrationResource extends Resource
                 ->label(__('Montant'))
                 ->numeric()
                 ->required(),
-            TextInput::make('currency')
+            Select::make('currency')
                 ->label(__('Devise'))
+                ->options(fn (Get $get): array => Formation::currencyOptions($get('currency')))
                 ->required()
-                ->maxLength(3),
+                ->default('USD')
+                ->native(false),
             Select::make('payment_status')
                 ->label(__('Paiement'))
                 ->options([

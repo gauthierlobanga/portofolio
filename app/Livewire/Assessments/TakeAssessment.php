@@ -16,6 +16,7 @@ use App\Models\UserModuleProgress;
 use App\Models\UserProjectSubmission;
 use App\Services\CompetitionService;
 use Flux\Flux;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
@@ -76,15 +77,39 @@ class TakeAssessment extends Component
             if ($existingAttempt instanceof UserAssessmentAttempt) {
                 $this->attempt = $existingAttempt;
             } else {
-                abort_unless($this->assessment->isAvailableFor(auth()->user()), 403, __('Cette évaluation est réservée aux apprenants inscrits et n’est pas ouverte.'));
+                $this->attempt = DB::transaction(function () use ($assessment): UserAssessmentAttempt {
+                    $lockedAssessment = Assessment::query()
+                        ->whereKey($assessment->getKey())
+                        ->lockForUpdate()
+                        ->firstOrFail();
+                    $latestAttempt = UserAssessmentAttempt::query()
+                        ->where('user_id', auth()->id())
+                        ->where('assessment_id', $assessment->getKey())
+                        ->whereNull('competition_announcement_id')
+                        ->latest('started_at')
+                        ->first();
 
-                $this->attempt = UserAssessmentAttempt::create([
-                    'user_id' => auth()->id(),
-                    'assessment_id' => $assessment->id,
-                    'status' => 'started',
-                    'started_at' => now(),
-                    'last_activity_at' => now(),
-                ]);
+                    if ($latestAttempt instanceof UserAssessmentAttempt) {
+                        return $latestAttempt;
+                    }
+
+                    abort_unless($lockedAssessment->isAvailableFor(auth()->user()), 403, __('Cette évaluation est réservée aux apprenants inscrits et n’est pas ouverte.'));
+
+                    $attemptCount = UserAssessmentAttempt::query()
+                        ->where('user_id', auth()->id())
+                        ->where('assessment_id', $assessment->getKey())
+                        ->whereNull('competition_announcement_id')
+                        ->count();
+                    abort_unless($attemptCount < min(2, max(1, (int) $lockedAssessment->attempts_limit)), 403, __('Toutes les tentatives autorisées ont été utilisées.'));
+
+                    return UserAssessmentAttempt::query()->create([
+                        'user_id' => auth()->id(),
+                        'assessment_id' => $assessment->getKey(),
+                        'status' => 'started',
+                        'started_at' => now(),
+                        'last_activity_at' => now(),
+                    ]);
+                }, attempts: 3);
             }
         }
 
@@ -739,25 +764,45 @@ class TakeAssessment extends Component
             403,
         );
 
-        $attemptCount = UserAssessmentAttempt::query()
-            ->where('user_id', auth()->id())
-            ->where('assessment_id', $this->assessment->getKey())
-            ->count();
-
-        if (filled($this->competitionId) || $attemptCount >= max(1, (int) $this->assessment->attempts_limit)) {
+        if (filled($this->competitionId)) {
             Flux::toast(heading: 'Tentatives épuisées', text: 'Vous avez utilisé toutes les tentatives autorisées.', variant: 'warning');
 
             return;
         }
 
-        abort_unless($this->assessment->isAvailableFor(auth()->user()), 403, __('Cette évaluation n’est pas ouverte aux nouvelles tentatives.'));
+        $newAttempt = DB::transaction(function (): ?UserAssessmentAttempt {
+            $lockedAssessment = Assessment::query()
+                ->whereKey($this->assessment->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $attemptCount = UserAssessmentAttempt::query()
+                ->where('user_id', auth()->id())
+                ->where('assessment_id', $lockedAssessment->getKey())
+                ->whereNull('competition_announcement_id')
+                ->count();
 
-        $this->attempt = UserAssessmentAttempt::create([
-            'user_id' => auth()->id(),
-            'assessment_id' => $this->assessment->getKey(),
-            'status' => 'started',
-            'started_at' => now(),
-        ]);
+            if ($attemptCount >= min(2, max(1, (int) $lockedAssessment->attempts_limit))) {
+                return null;
+            }
+
+            abort_unless($lockedAssessment->isAvailableFor(auth()->user()), 403, __('Cette évaluation n’est pas ouverte aux nouvelles tentatives.'));
+
+            return UserAssessmentAttempt::query()->create([
+                'user_id' => auth()->id(),
+                'assessment_id' => $lockedAssessment->getKey(),
+                'status' => 'started',
+                'started_at' => now(),
+                'last_activity_at' => now(),
+            ]);
+        }, attempts: 3);
+
+        if (! $newAttempt instanceof UserAssessmentAttempt) {
+            Flux::toast(heading: 'Tentatives épuisées', text: 'Vous avez utilisé toutes les tentatives autorisées.', variant: 'warning');
+
+            return;
+        }
+
+        $this->attempt = $newAttempt;
         $this->competitionId = null;
         $this->answers = [];
         $this->justifications = [];
@@ -1015,7 +1060,7 @@ class TakeAssessment extends Component
         $this->authorizeAssessmentAccess();
 
         $attemptNumber = 1;
-        $attemptsLimit = max(1, (int) $this->assessment->attempts_limit);
+        $attemptsLimit = min(2, max(1, (int) $this->assessment->attempts_limit));
         $totalUserAttempts = UserAssessmentAttempt::query()
             ->where('user_id', $this->attempt->user_id)
             ->where('assessment_id', $this->assessment->getKey())

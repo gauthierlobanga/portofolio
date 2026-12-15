@@ -24,7 +24,8 @@ it('renders rich admission instructions with safe formatting and removes unsafe 
     $formation = Formation::factory()->create([
         'is_active' => true,
         'published_at' => now()->subDay(),
-        'requires_admission_test' => true,
+        'requires_admission_test' => false,
+        'delivery_mode' => 'online',
     ]);
     $assessment = Assessment::query()->create([
         'formation_id' => $formation->getKey(),
@@ -34,7 +35,10 @@ it('renders rich admission instructions with safe formatting and removes unsafe 
         'passing_score' => 50,
         'is_active' => true,
     ]);
-    $formation->update(['admission_assessment_id' => $assessment->getKey()]);
+    $formation->update([
+        'requires_admission_test' => true,
+        'admission_assessment_id' => $assessment->getKey(),
+    ]);
     AssessmentQuestion::query()->create([
         'assessment_id' => $assessment->getKey(),
         'question_text' => 'Question de contrôle',
@@ -69,7 +73,7 @@ it('hides inactive or unpublished assessments', function () {
 });
 
 it('requires an approved and paid or free registration before a learner takes a course assessment', function () {
-    $formation = Formation::factory()->create();
+    $formation = Formation::factory()->create(['delivery_mode' => 'online', 'price' => 0]);
     $assessment = Assessment::query()->create([
         'formation_id' => $formation->getKey(),
         'title' => 'Évaluation réservée',
@@ -92,7 +96,7 @@ it('requires an approved and paid or free registration before a learner takes a 
 });
 
 it('rejects an answer option belonging to a different question', function () {
-    $formation = Formation::factory()->create();
+    $formation = Formation::factory()->create(['delivery_mode' => 'online', 'price' => 0]);
     $assessment = Assessment::query()->create([
         'formation_id' => $formation->getKey(),
         'title' => 'QCM sécurisé',
@@ -188,8 +192,55 @@ it('does not reveal multiple choice correctness until the assessment results are
         ->and($correctOption->is_correct)->toBeTrue();
 });
 
+it('limits a training assessment to two attempts and blocks a third attempt after both fail', function (): void {
+    $assessment = Assessment::query()->create([
+        'title' => 'Évaluation à deux tentatives',
+        'type' => 'quiz',
+        'attempts_limit' => 3,
+        'passing_score' => 50,
+        'is_active' => true,
+    ]);
+    AssessmentQuestion::query()->create([
+        'assessment_id' => $assessment->getKey(),
+        'question_text' => 'Question de contrôle',
+        'type' => AssessmentQuestion::TYPE_TEXT,
+        'points' => 1,
+    ]);
+    $user = User::factory()->create(['is_active' => true]);
+
+    expect($assessment->attempts_limit)->toBe(2);
+
+    $component = Livewire::actingAs($user)
+        ->test(TakeAssessment::class, ['assessment' => $assessment]);
+    $firstAttempt = UserAssessmentAttempt::query()->firstOrFail();
+    $firstAttempt->forceFill([
+        'status' => 'graded',
+        'passed' => false,
+        'score' => 0,
+        'completed_at' => now(),
+    ])->save();
+
+    $component->call('retry')->assertHasNoErrors();
+
+    $secondAttempt = UserAssessmentAttempt::query()->latest('started_at')->firstOrFail();
+    $secondAttempt->forceFill([
+        'status' => 'graded',
+        'passed' => false,
+        'score' => 0,
+        'completed_at' => now(),
+    ])->save();
+
+    $component->call('retry')->assertHasNoErrors();
+
+    expect(UserAssessmentAttempt::query()
+        ->where('user_id', $user->getKey())
+        ->where('assessment_id', $assessment->getKey())
+        ->whereNull('competition_announcement_id')
+        ->count())->toBe(2);
+});
+
 it('does not pass an assessment while free-text answers still need review', function () {
-    $formation = Formation::factory()->create();
+    $formation = Formation::factory()->create(['delivery_mode' => 'online', 'price' => 0]);
     $module = FormationModule::query()->create([
         'formation_id' => $formation->getKey(),
         'title' => 'Module évalué',
@@ -246,7 +297,7 @@ it('does not pass an assessment while free-text answers still need review', func
 });
 
 it('marks a module complete after a learner passes its assessment', function () {
-    $formation = Formation::factory()->create(['price' => 0]);
+    $formation = Formation::factory()->create(['price' => 0, 'delivery_mode' => 'online']);
     $module = FormationModule::query()->create([
         'formation_id' => $formation->getKey(),
         'title' => 'Module validé',
@@ -439,6 +490,7 @@ it('does not mark a learning module complete after passing an admission assessme
         'status' => 'ongoing',
         'price' => null,
         'registration_deadline' => now()->addDay(),
+        'delivery_mode' => 'online',
     ]);
     $module = FormationModule::query()->create([
         'formation_id' => $formation->getKey(),
@@ -466,6 +518,12 @@ it('does not mark a learning module complete after passing an admission assessme
         'is_correct' => true,
     ]);
     $user = User::factory()->create();
+
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $user->getKey(),
+        'payment_status' => FormationRegistration::PAYMENT_FREE,
+    ]);
 
     actingAs($user);
 

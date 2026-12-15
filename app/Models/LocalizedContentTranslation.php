@@ -60,6 +60,11 @@ class LocalizedContentTranslation extends Model
         return $this->morphTo();
     }
 
+    public function translator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'translated_by');
+    }
+
     /**
      * @param  Builder<self>  $query
      * @return Builder<self>

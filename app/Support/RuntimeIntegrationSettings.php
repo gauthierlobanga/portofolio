@@ -204,6 +204,8 @@ final class RuntimeIntegrationSettings
     /** @param array<string, mixed> $credentials */
     private function applyServiceCredentials(array $credentials): void
     {
+        config(['services.web_risk.runtime_api_key' => data_get($credentials, 'security.web_risk_api_key')]);
+
         $runtimeCredentials = [
             'services.judge0.api_key' => data_get($credentials, 'judge0.api_key'),
             'services.postmark.key' => data_get($credentials, 'mail.postmark_api_key'),

@@ -129,7 +129,7 @@ new #[Layout('layouts::main')] class extends Component {
             'category',
             'media',
             'tags',
-            'user',
+            'user.media',
             'modules' => function (Builder|HasMany $query): void {
                 $query->where('is_active', true);
             },
@@ -155,7 +155,7 @@ new #[Layout('layouts::main')] class extends Component {
             },
         ]);
 
-        return $this->formation->modules->flatMap(fn (FormationModule $module): array => is_array($module->localized('objectives')) ? $module->localized('objectives') : [])->filter(fn (mixed $objective): bool => is_string($objective) && filled($objective))->unique()->take(8)->values();
+        return $this->formation->modules->flatMap(fn(FormationModule $module): array => is_array($module->localized('objectives')) ? $module->localized('objectives') : [])->filter(fn(mixed $objective): bool => is_string($objective) && filled($objective))->unique()->take(8)->values();
     }
 
     #[Computed]
@@ -255,7 +255,7 @@ new #[Layout('layouts::main')] class extends Component {
 
         $attemptCount = $assessment->attempts()->whereBelongsTo($user, 'user')->count();
 
-        return max(0, max(1, (int) $assessment->attempts_limit) - $attemptCount);
+        return max(0, min(2, max(1, (int) $assessment->attempts_limit)) - $attemptCount);
     }
 
     #[Computed]
@@ -580,7 +580,7 @@ new #[Layout('layouts::main')] class extends Component {
                 'user_id' => $user->getKey(),
                 'status' => FormationModulePurchase::STATUS_PENDING,
                 'amount' => $lockedModule->price,
-                'currency' => $lockedFormation->currency ?: 'EUR',
+                'currency' => $lockedFormation->currency ?: 'USD',
                 'payment_reference' => trim($validated['modulePaymentReference']),
                 'terms_accepted_at' => now(),
                 'approved_at' => null,
@@ -809,7 +809,7 @@ new #[Layout('layouts::main')] class extends Component {
     public function relatedFormations()
     {
         return Formation::published()
-            ->with(['category', 'media'])
+            ->with(['category', 'media', 'user.media'])
             ->where('id', '!=', $this->formation->id)
             ->where('delivery_mode', $this->formation->delivery_mode)
             ->where('formation_category_id', $this->formation->formation_category_id)
@@ -970,7 +970,6 @@ new #[Layout('layouts::main')] class extends Component {
             return;
         }
     }
-
 };
 ?>
 
@@ -985,7 +984,8 @@ new #[Layout('layouts::main')] class extends Component {
                         <flux:icon.academic-cap class="size-5" />
                     </span>
                     <div class="min-w-0">
-                        <p class="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">
+                        <p
+                            class="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">
                             {{ __('Étape préalable · admission') }}</p>
                         <h2 id="admission-test-heading"
                             class="mt-1 text-base font-semibold tracking-tight text-[#0b1f1a] dark:text-white">
@@ -1062,16 +1062,13 @@ new #[Layout('layouts::main')] class extends Component {
     @if ($formation->delivery_mode === 'in_person')
         <x-formations.in-person-show :formation="$formation" :available-seats="$this->availableSeats" :can-register="$this->canRegister" :can-access-learning-content="$this->canAccessLearningContent"
             :existing-registration="$this->existingRegistration" :objectives="$this->learningObjectives" :registration-success-message="$registrationSuccessMessage" :is-bookmarked="$isBookmarked" :admission-required="$formation->requires_admission_test" :admission-passed="$this->admissionPassed"
-            :admission-assessment="$this->admissionAssessment" :selected-module="$this->selectedModule" :selected-module-summary="$this->selectedModuleSummary"
-            :can-access-selected-module="$this->selectedModule ? $this->canAccessModuleContent($this->selectedModule) : false" />
+            :admission-assessment="$this->admissionAssessment" :selected-module="$this->selectedModule" :selected-module-summary="$this->selectedModuleSummary" :can-access-selected-module="$this->selectedModule ? $this->canAccessModuleContent($this->selectedModule) : false" />
     @else
         <x-formations.online-show :formation="$formation" :objectives="$this->learningObjectives" :skills="$this->learningSkills" :related-formations="$this->relatedFormations"
             :can-register="$this->canRegister" :can-access-learning-content="$this->canAccessLearningContent" :existing-registration="$this->existingRegistration" :approved-review-count="$approvedReviewCount" :rated-review-count="$ratedReviewCount"
             :average-review-rating="$averageReviewRating" :enrolled-learner-count="$enrolledLearnerCount" :is-bookmarked="$isBookmarked" :admission-required="$formation->requires_admission_test" :admission-passed="$this->admissionPassed"
-            :admission-assessment="$this->admissionAssessment" :selected-module="$this->selectedModule" :selected-module-summary="$this->selectedModuleSummary"
-            :selected-module-assessments="$this->selectedModuleAssessments" :selected-project="$this->selectedProject" :selected-project-summary="$this->selectedProjectSummary"
-            :locked-module-ids="$this->lockedModuleIds" :completed-module-ids="$this->completedModuleIds"
-            :can-access-selected-module="$this->selectedModule ? $this->canAccessModuleContent($this->selectedModule) : false" />
+            :admission-assessment="$this->admissionAssessment" :selected-module="$this->selectedModule" :selected-module-summary="$this->selectedModuleSummary" :selected-module-assessments="$this->selectedModuleAssessments" :selected-project="$this->selectedProject"
+            :selected-project-summary="$this->selectedProjectSummary" :locked-module-ids="$this->lockedModuleIds" :completed-module-ids="$this->completedModuleIds" :can-access-selected-module="$this->selectedModule ? $this->canAccessModuleContent($this->selectedModule) : false" />
     @endif
     <flux:modal wire:model="showModulePurchaseModal" variant="floating" class="w-full max-w-xl" scroll="body">
         @php
@@ -1088,14 +1085,15 @@ new #[Layout('layouts::main')] class extends Component {
                     <div class="min-w-0">
                         <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-700 dark:text-amber-300">
                             {{ __('Accès premium') }}</p>
-                        <flux:heading size="lg" class="mt-0.5 text-zinc-950 dark:text-white">{{ $purchaseModule->title }}</flux:heading>
-                        <flux:text class="mt-1 text-zinc-600 dark:text-zinc-400">{{ $formation->localized('title') }}</flux:text>
+                        <flux:heading size="lg" class="mt-0.5 text-zinc-950 dark:text-white">
+                            {{ $purchaseModule->title }}</flux:heading>
+                        <flux:text class="mt-1 text-zinc-600 dark:text-zinc-400">{{ $formation->localized('title') }}
+                        </flux:text>
                     </div>
                 </div>
 
                 @if ($modulePurchase?->status === \App\Models\FormationModulePurchase::STATUS_PENDING)
-                    <div
-                        class="rounded-sm border border-amber-500/25 bg-amber-50/80 p-4 dark:bg-amber-500/10">
+                    <div class="rounded-sm border border-amber-500/25 bg-amber-50/80 p-4 dark:bg-amber-500/10">
                         <p class="font-semibold text-amber-950 dark:text-amber-100">
                             {{ __('Votre référence est en cours de vérification') }}</p>
                         <p class="mt-1.5 text-sm leading-6 text-zinc-700 dark:text-zinc-300">{{ __('Référence :') }}
@@ -1119,7 +1117,8 @@ new #[Layout('layouts::main')] class extends Component {
                     <div
                         class="rounded-sm border border-amber-500/25 bg-amber-50/75 p-4 text-sm text-amber-950 dark:bg-amber-500/10 dark:text-amber-100">
                         <p class="font-semibold">{{ __('Instructions de paiement') }}</p>
-                        <p class="mt-2 whitespace-pre-line leading-6">{{ $formation->localized('payment_instructions') }}</p>
+                        <p class="mt-2 whitespace-pre-line leading-6">
+                            {{ $formation->localized('payment_instructions') }}</p>
                         <p class="mt-3 text-xs leading-5 opacity-90">
                             {{ __('Seule la référence de transaction est demandée ici. N’envoyez jamais vos données de carte, votre code PIN ou un mot de passe.') }}
                         </p>

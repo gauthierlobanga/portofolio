@@ -38,6 +38,12 @@ class ModuleProjectForm
                                             ->preload()
                                             ->helperText('Choisissez le module auquel ce projet appartient.'),
 
+                                        TextInput::make('slug')
+                                            ->label('Identifiant du projet')
+                                            ->maxLength(255)
+                                            ->unique(ignoreRecord: true)
+                                            ->helperText('Généré automatiquement s’il reste vide.'),
+
                                         TextInput::make('title')
                                             ->label('Titre du projet')
                                             ->required()
@@ -69,6 +75,10 @@ class ModuleProjectForm
                                             ->onIcon('heroicon-o-check')
                                             ->offIcon('heroicon-o-x-mark')
                                             ->helperText('Si activé, le projet est requis pour valider le module.'),
+
+                                        Toggle::make('is_final_evidence')
+                                            ->label('Preuve finale de la formation')
+                                            ->helperText('Réservez ce projet pour la présentation ou le travail final de l’apprenant.'),
                                     ]),
                             ]),
 

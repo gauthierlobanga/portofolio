@@ -29,8 +29,10 @@ class RegisterForAnnouncement extends Component
     #[Locked]
     public string $token;
 
+    #[Locked]
     public string $fullName = '';
 
+    #[Locked]
     public string $email = '';
 
     public string $phone = '';
@@ -53,6 +55,7 @@ class RegisterForAnnouncement extends Component
         $this->token = $token;
 
         $user = Auth::user();
+        abort_unless($user instanceof User && $user->is_active && $user->hasVerifiedEmail(), 403);
 
         if ($user instanceof User && ($registration = $announcement->registrationFor($user)) !== null) {
             $this->consumeCurrentLink();
@@ -77,6 +80,9 @@ class RegisterForAnnouncement extends Component
 
     public function submit(): void
     {
+        $user = Auth::user();
+        abort_unless($user instanceof User && $user->is_active && $user->hasVerifiedEmail(), 403);
+
         $announcement = $this->announcement();
         $requiresPayment = (float) $announcement->price > 0;
         $availableReminderChannels = $this->availableReminderChannels();
@@ -129,8 +135,8 @@ class RegisterForAnnouncement extends Component
             'reminderChannel' => 'canal de rappel',
         ]);
 
-        $validated['email'] = mb_strtolower(trim($validated['email']));
-        $validated['fullName'] = trim($validated['fullName']);
+        $validated['email'] = mb_strtolower(trim($user->email));
+        $validated['fullName'] = trim($user->name);
         $validated['paymentReference'] = trim((string) ($validated['paymentReference'] ?? ''));
         $validated['phone'] = app(PhoneInputService::class)->normalize(
             $validated['phone'] ?? null,
@@ -175,7 +181,7 @@ class RegisterForAnnouncement extends Component
                     'phone' => trim((string) ($validated['phone'] ?? '')) ?: null,
                     'participant_type' => $validated['participantType'],
                     'amount' => $lockedAnnouncement->price,
-                    'currency' => $lockedAnnouncement->currency ?: 'EUR',
+                    'currency' => $lockedAnnouncement->currency ?: 'USD',
                     'payment_status' => (float) $lockedAnnouncement->price > 0
                         ? AnnouncementRegistration::PAYMENT_PENDING
                         : AnnouncementRegistration::PAYMENT_FREE,

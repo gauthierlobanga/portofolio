@@ -13,7 +13,7 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extends Component
+new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class extends Component
 {
     use WithPagination;
 
@@ -49,7 +49,12 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
 
     public function setStatusFilter(string $filter): void
     {
-        abort_unless(in_array($filter, ['all', UserProjectSubmission::STATUS_GRADED, UserProjectSubmission::STATUS_REJECTED], true), 404);
+        abort_unless(in_array($filter, [
+            'all',
+            UserProjectSubmission::STATUS_SUBMITTED,
+            UserProjectSubmission::STATUS_GRADED,
+            UserProjectSubmission::STATUS_REJECTED,
+        ], true), 404);
 
         $this->statusFilter = $filter;
         $this->resetPage();
@@ -88,7 +93,18 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
         $trainer->loadMissing('media');
 
         $reviewedSubmissions = $this->reviewedSubmissionsQuery();
-        $submissionCount = (clone $this->submissionScopeQuery())->count();
+        $submissionCount = (clone $this->submissionScopeQuery())
+            ->whereIn('status', [UserProjectSubmission::STATUS_SUBMITTED, UserProjectSubmission::STATUS_GRADED, UserProjectSubmission::STATUS_REJECTED])
+            ->count();
+        $pendingCount = (clone $this->submissionScopeQuery())
+            ->where('status', UserProjectSubmission::STATUS_SUBMITTED)
+            ->count();
+        $pendingSubmissions = (clone $this->submissionScopeQuery())
+            ->where('status', UserProjectSubmission::STATUS_SUBMITTED)
+            ->with(['user.media', 'project.module.formation', 'media'])
+            ->orderByDesc('submitted_at')
+            ->limit(4)
+            ->get();
         $reviewedCounts = (clone $reviewedSubmissions)
             ->toBase()
             ->selectRaw('COUNT(*) as total_count')
@@ -162,9 +178,10 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
                     ->all(),
             ])
             ->all();
-        $submissions = clone $reviewedSubmissions;
+        $submissions = $this->submissionScopeQuery()
+            ->whereIn('status', [UserProjectSubmission::STATUS_SUBMITTED, UserProjectSubmission::STATUS_GRADED, UserProjectSubmission::STATUS_REJECTED]);
 
-        if (in_array($this->statusFilter, [UserProjectSubmission::STATUS_GRADED, UserProjectSubmission::STATUS_REJECTED], true)) {
+        if (in_array($this->statusFilter, [UserProjectSubmission::STATUS_SUBMITTED, UserProjectSubmission::STATUS_GRADED, UserProjectSubmission::STATUS_REJECTED], true)) {
             $submissions->where('status', $this->statusFilter);
         }
 
@@ -188,6 +205,8 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
             'trainer' => $trainer,
             'isTrainerProfile' => $trainer->hasAnyRole(['trainer', 'formateur']) && ! $trainer->hasAnyRole(['super_admin', 'admin', 'Manager']),
             'submissionCount' => $submissionCount,
+            'pendingCount' => $pendingCount,
+            'pendingSubmissions' => $pendingSubmissions,
             'gradedCount' => $gradedCount,
             'reworkCount' => $reworkCount,
             'totalCount' => $totalCount,
@@ -223,6 +242,8 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
             ],
             'reviewedSubmissions' => $submissions
                 ->with(['user.media', 'project.module.formation', 'media'])
+                ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [UserProjectSubmission::STATUS_SUBMITTED])
+                ->orderByDesc('submitted_at')
                 ->orderByDesc('graded_at')
                 ->orderByDesc('updated_at')
                 ->paginate(8),
@@ -260,7 +281,11 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
 
         $modules = FormationModule::query()
             ->without('projects')
-            ->whereHas('projects.submissions', fn (Builder $submissions): Builder => $submissions->whereIn('status', [UserProjectSubmission::STATUS_GRADED, UserProjectSubmission::STATUS_REJECTED]));
+            ->whereHas('projects.submissions', fn (Builder $submissions): Builder => $submissions->whereIn('status', [
+                UserProjectSubmission::STATUS_SUBMITTED,
+                UserProjectSubmission::STATUS_GRADED,
+                UserProjectSubmission::STATUS_REJECTED,
+            ]));
 
         if (! $user->hasAnyRole(['super_admin', 'admin', 'Manager'])) {
             $modules->whereHas('formation', fn (Builder $formations): Builder => $formations->where('user_id', $user->getKey()));
@@ -340,7 +365,7 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
     }
 }; ?>
 
-<flux:main data-no-global-animations class="min-h-dvh bg-[#f4faf8] px-4 py-7 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-10">
+<flux:main data-no-global-animations class="gaudev-shared-design min-h-dvh bg-[#f4faf8] px-4 py-7 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-10">
     <div class="mx-auto w-full max-w-7xl space-y-7">
         <header class="relative isolate overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white p-6 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8">
             <div aria-hidden="true" class="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full border border-emerald-500/15"></div>
@@ -348,10 +373,10 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
 
             <div class="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                 <div class="max-w-2xl">
-                    <flux:badge color="green" icon="clipboard-document-check">{{ __('Suivi pédagogique') }}</flux:badge>
-                    <h1 class="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">{{ __('Projets corrigés') }}</h1>
+                    <flux:badge color="green" icon="clipboard-document-check">{{ __('Espace formateur') }}</flux:badge>
+                    <h1 class="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">{{ __('Remises de projets') }}</h1>
                     <p class="mt-3 text-base leading-7 text-[#587068] dark:text-[#a4b8b0]">
-                        {{ __('Retrouvez vos évaluations publiées, les demandes de reprise et le détail de chaque retour transmis.') }}
+                        {{ __('Corrigez les exercices et travaux pratiques remis par vos apprenants, puis retrouvez chaque note et demande de reprise.') }}
                     </p>
                 </div>
 
@@ -364,6 +389,10 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
                         </span>
                     </div>
 
+                    <a href="#reviewed-filter-panel" class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-emerald-700/20 bg-white px-4 text-sm font-semibold text-emerald-800 transition-colors hover:border-emerald-600/40 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-emerald-400/20 dark:bg-[#0c1815] dark:text-emerald-300 dark:hover:bg-emerald-950/30">
+                        <flux:icon.magnifying-glass class="size-4" aria-hidden="true" />
+                        {{ __('Rechercher une remise') }}
+                    </a>
                     <flux:button :href="route('dashboard')" variant="outline" icon="arrow-left" wire:navigate>
                         {{ __('Retour à l’espace formateur') }}
                     </flux:button>
@@ -397,6 +426,50 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
                 />
             </div>
         </header>
+
+        @if ($pendingCount > 0)
+            <section class="overflow-hidden rounded-3xl border border-emerald-700/20 bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-5 dark:border-emerald-500/20 dark:from-[#0e211b] dark:via-[#0c1815] dark:to-[#0b211b] sm:p-6" aria-labelledby="pending-submissions-heading">
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="flex min-w-0 items-start gap-3">
+                        <span class="grid size-11 shrink-0 place-items-center rounded-2xl border border-emerald-600/20 bg-white text-emerald-700 shadow-sm dark:border-emerald-400/20 dark:bg-[#102019] dark:text-emerald-300">
+                            <flux:icon.clipboard-document-check class="size-5" aria-hidden="true" />
+                        </span>
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 id="pending-submissions-heading" class="text-lg font-semibold tracking-tight">{{ __('À corriger maintenant') }}</h2>
+                                <flux:badge color="amber" icon="clock">{{ number_format($pendingCount, 0, ',', ' ') }} {{ __('en attente') }}</flux:badge>
+                            </div>
+                            <p class="mt-1 text-sm leading-6 text-[#587068] dark:text-[#a4b8b0]">{{ __('Les remises les plus récentes sont prêtes à être évaluées depuis cet espace.') }}</p>
+                        </div>
+                    </div>
+                    <a href="{{ route('trainer.submissions.index', ['status' => \App\Models\UserProjectSubmission::STATUS_SUBMITTED]) }}" wire:navigate class="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#052018] dark:hover:bg-emerald-400">
+                        {{ __('Ouvrir la file complète') }} <flux:icon.arrow-right class="size-4" aria-hidden="true" />
+                    </a>
+                </div>
+
+                <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    @foreach ($pendingSubmissions as $pendingSubmission)
+                        <article wire:key="pending-submission-{{ $pendingSubmission->getKey() }}" class="min-w-0 rounded-2xl border border-[#d5e7df] bg-white/90 p-4 dark:border-[#24483c] dark:bg-[#102019]/90">
+                            <div class="flex items-start gap-3">
+                                <x-user-avatar :user="$pendingSubmission->user" size="size-10" shape="rounded-xl" />
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-sm font-semibold">{{ $pendingSubmission->user->name }}</p>
+                                    <p class="mt-0.5 truncate text-xs text-[#71877f] dark:text-[#8aa39c]">{{ $pendingSubmission->project->module->formation->localized('title') }}</p>
+                                </div>
+                            </div>
+                            <h3 class="mt-3 line-clamp-2 min-h-10 text-sm font-semibold leading-5">{{ $pendingSubmission->project->localized('title') }}</h3>
+                            <div class="mt-3 flex items-center justify-between gap-2 text-xs text-[#71877f] dark:text-[#8aa39c]">
+                                <span class="truncate">{{ $pendingSubmission->project->points }} {{ __('points') }}</span>
+                                <span class="shrink-0">{{ $pendingSubmission->submitted_at?->diffForHumans() ?? __('Date indisponible') }}</span>
+                            </div>
+                            <a href="{{ route('trainer.submissions.review', ['submission' => $pendingSubmission]) }}" wire:navigate class="mt-4 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border border-emerald-700/20 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-emerald-400/25 dark:text-emerald-300 dark:hover:bg-emerald-950/30">
+                                {{ __('Corriger la remise') }} <flux:icon.arrow-up-right class="size-4" aria-hidden="true" />
+                            </a>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+        @endif
 
         <section wire:key="correction-chart-{{ $activityYear }}-{{ $moduleFilter }}" x-data="trainerCorrectionActivityChart(@js($correctionChartData))" class="min-w-0 overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6" aria-labelledby="correction-trend-heading">
             <div class="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
@@ -526,15 +599,15 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
             </div>
         </section>
 
-        <section class="min-w-0 overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-5" aria-label="{{ __('Recherche et filtres') }}">
+        <section id="reviewed-filter-panel" class="min-w-0 scroll-mt-24 overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-5" aria-label="{{ __('Recherche et filtres') }}">
             <div class="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1.25fr)_minmax(14rem,0.9fr)_auto] xl:items-end">
                 <div class="min-w-0 w-full">
                     <flux:input
                         wire:model.live.debounce.300ms="search"
                         type="search"
                         icon="magnifying-glass"
-                        placeholder="{{ __('Rechercher un apprenant, un projet ou une formation…') }}"
-                        aria-label="{{ __('Rechercher dans les projets corrigés') }}"
+                        placeholder="{{ __('Rechercher un apprenant, un exercice, un TP ou une formation…') }}"
+                        aria-label="{{ __('Rechercher dans les remises de projets') }}"
                         class="w-full min-w-0" />
                 </div>
 
@@ -553,9 +626,12 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
                     </select>
                 </label>
 
-                <div class="flex min-w-0 flex-wrap gap-2 md:col-span-2 xl:col-span-1 xl:justify-end" role="group" aria-label="{{ __('Filtrer les corrections') }}">
+                <div class="flex min-w-0 flex-wrap gap-2 md:col-span-2 xl:col-span-1 xl:justify-end" role="group" aria-label="{{ __('Filtrer les remises') }}">
                     <flux:button size="sm" class="whitespace-nowrap" :variant="$statusFilter === 'all' ? 'primary' : 'outline'" wire:click="setStatusFilter('all')" wire:loading.attr="disabled" wire:target="setStatusFilter">
-                        {{ __('Tout') }} <span class="ms-1 opacity-75">{{ $totalCount }}</span>
+                        {{ __('Toutes') }} <span class="ms-1 opacity-75">{{ $submissionCount }}</span>
+                    </flux:button>
+                    <flux:button size="sm" class="whitespace-nowrap" :variant="$statusFilter === \App\Models\UserProjectSubmission::STATUS_SUBMITTED ? 'primary' : 'outline'" wire:click="setStatusFilter('submitted')" wire:loading.attr="disabled" wire:target="setStatusFilter">
+                        {{ __('À corriger') }} <span class="ms-1 opacity-75">{{ $pendingCount }}</span>
                     </flux:button>
                     <flux:button size="sm" class="whitespace-nowrap" :variant="$statusFilter === \App\Models\UserProjectSubmission::STATUS_GRADED ? 'primary' : 'outline'" wire:click="setStatusFilter('graded')" wire:loading.attr="disabled" wire:target="setStatusFilter">
                         {{ __('Notes publiées') }} <span class="ms-1 opacity-75">{{ $gradedCount }}</span>
@@ -568,9 +644,10 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
         </section>
 
         @if ($reviewedSubmissions->isNotEmpty())
-            <section class="grid gap-4 xl:grid-cols-2" aria-label="{{ __('Liste des projets corrigés') }}">
+            <section class="grid gap-4 xl:grid-cols-2" aria-label="{{ __('Liste des remises de projets') }}">
                 @foreach ($reviewedSubmissions as $submission)
                     @php
+                        $isPending = $submission->status === \App\Models\UserProjectSubmission::STATUS_SUBMITTED;
                         $isGraded = $submission->status === \App\Models\UserProjectSubmission::STATUS_GRADED;
                         $formation = $submission->project->module->formation;
                     @endphp
@@ -578,23 +655,16 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
                     <article wire:key="reviewed-submission-{{ $submission->getKey() }}" class="overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]">
                         <div class="p-5 sm:p-6">
                             <div class="flex items-start gap-4">
-                                <x-user-avatar :user="$isTrainerProfile ? $trainer : $submission->user" size="size-12" shape="rounded-2xl" />
+                                <x-user-avatar :user="$submission->user" size="size-12" shape="rounded-2xl" />
 
                                 <div class="min-w-0 flex-1">
                                     <div class="flex flex-wrap items-center gap-2">
                                         <h2 class="truncate text-lg font-semibold">{{ $submission->project->title }}</h2>
-                                        <flux:badge :color="$isGraded ? 'green' : 'amber'" :icon="$isGraded ? 'check-circle' : 'arrow-path'">
-                                            {{ $isGraded ? 'Note publiée' : 'Reprise demandée' }}
+                                        <flux:badge :color="$isPending ? 'amber' : ($isGraded ? 'green' : 'zinc')" :icon="$isPending ? 'clock' : ($isGraded ? 'check-circle' : 'arrow-path')">
+                                            {{ $isPending ? __('À corriger') : ($isGraded ? __('Note publiée') : __('Reprise demandée')) }}
                                         </flux:badge>
                                     </div>
-                                    <p class="mt-1 text-sm font-medium text-[#587068] dark:text-[#a4b8b0]">{{ $isTrainerProfile ? $trainer->name : $submission->user->name }}</p>
-                                    @if ($isTrainerProfile)
-                                        <p class="mt-1 flex min-w-0 items-center gap-2 text-xs text-[#71877f] dark:text-[#8aa39c]">
-                                            <span>{{ __('Apprenant :') }}</span>
-                                            <x-user-avatar :user="$submission->user" size="size-6" />
-                                            <span class="truncate">{{ $submission->user->name }}</span>
-                                        </p>
-                                    @endif
+                                    <p class="mt-1 text-sm font-medium text-[#587068] dark:text-[#a4b8b0]">{{ $submission->user->name }}</p>
                                     <p class="mt-1 truncate text-sm text-[#71877f] dark:text-[#8aa39c]">{{ $formation->localized('title') }} · {{ $submission->project->module->title }}</p>
                                 </div>
                             </div>
@@ -602,11 +672,11 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
                             <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
                                 <div class="rounded-2xl bg-[#f5faf8] p-3 dark:bg-[#102019]">
                                     <p class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">{{ __('Résultat') }}</p>
-                                    <p class="mt-1 font-semibold">{{ $isGraded ? number_format((float) $submission->grade, 1, ',', ' ').' / '.$submission->project->points : 'À reprendre' }}</p>
+                                    <p class="mt-1 font-semibold">{{ $isPending ? __('À évaluer') : ($isGraded ? number_format((float) $submission->grade, 1, ',', ' ').' / '.$submission->project->points : __('À reprendre')) }}</p>
                                 </div>
                                 <div class="rounded-2xl bg-[#f5faf8] p-3 dark:bg-[#102019]">
-                                    <p class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">{{ __('Corrigé le') }}</p>
-                                    <p class="mt-1 font-semibold">{{ $submission->graded_at?->translatedFormat('j M Y') ?? 'Date indisponible' }}</p>
+                                    <p class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">{{ $isPending ? __('Remis le') : __('Traité le') }}</p>
+                                    <p class="mt-1 font-semibold">{{ ($submission->graded_at ?? $submission->submitted_at)?->translatedFormat('j M Y') ?? __('Date indisponible') }}</p>
                                 </div>
                                 <div class="col-span-2 rounded-2xl bg-[#f5faf8] p-3 dark:bg-[#102019] sm:col-span-1">
                                     <p class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">{{ __('Éléments remis') }}</p>
@@ -614,7 +684,7 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
                                 </div>
                             </div>
 
-                            @if (filled($submission->feedback))
+                            @if (filled($submission->feedback) && ! $isPending)
                                 <div class="mt-4 rounded-2xl border border-[#dcebe5] bg-[#fbfdfc] p-4 dark:border-[#1a332c] dark:bg-[#0a1512]">
                                     <p class="text-xs font-semibold uppercase tracking-[0.12em] text-[#71877f] dark:text-[#8aa39c]">{{ __('Votre retour') }}</p>
                                     <p class="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-6 text-[#36524a] dark:text-[#c5d4ce]">{{ $submission->feedback }}</p>
@@ -623,7 +693,7 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
 
                 <div class="mt-5 space-y-2">
                                 <a href="{{ route('trainer.submissions.review', ['submission' => $submission]) }}" wire:navigate class="inline-flex items-center gap-2 rounded-xl border border-[#cfe3dc] px-4 py-2.5 text-sm font-semibold text-[#174f3d] hover:bg-[#f4faf8] dark:border-[#24483c] dark:text-emerald-300 dark:hover:bg-[#102019]">
-                                    {{ __('Ouvrir la correction') }} <flux:icon.arrow-up-right class="size-4" />
+                                    {{ $isPending ? __('Corriger la remise') : __('Consulter le retour') }} <flux:icon.arrow-up-right class="size-4" />
                                 </a>
 
                     <details class="group w-full">
@@ -696,12 +766,14 @@ new #[Title('Projets corrigés')] #[Layout('layouts::app.sidebar')] class extend
                 <span class="mx-auto grid size-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                     <flux:icon.clipboard-document-check class="size-7" />
                 </span>
-                <h2 class="mt-5 text-xl font-semibold">{{ __('Aucun projet corrigé trouvé') }}</h2>
+                <h2 class="mt-5 text-xl font-semibold">{{ $statusFilter === \App\Models\UserProjectSubmission::STATUS_SUBMITTED ? __('Aucune remise à corriger') : __('Aucune remise trouvée') }}</h2>
                 <p class="mx-auto mt-2 max-w-lg text-sm leading-6 text-[#71877f] dark:text-[#8aa39c]">
                     @if (filled($search))
-                        Essayez un autre nom, titre de projet ou formation, ou effacez votre recherche.
+                        {{ __('Essayez un autre nom, exercice, TP ou formation, ou effacez votre recherche.') }}
+                    @elseif ($statusFilter === \App\Models\UserProjectSubmission::STATUS_SUBMITTED)
+                        {{ __('Les nouvelles remises apparaîtront ici dès qu’un apprenant aura transmis son travail.') }}
                     @else
-                        Les projets que vous notez ou renvoyez pour reprise apparaîtront ici avec leurs détails.
+                        {{ __('Les remises, notes publiées et demandes de reprise apparaîtront ici avec leur historique.') }}
                     @endif
                 </p>
                 @if (filled($search) || $statusFilter !== 'all')
