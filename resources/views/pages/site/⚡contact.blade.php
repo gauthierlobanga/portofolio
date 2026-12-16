@@ -366,7 +366,7 @@ new #[Layout('layouts::main')] class extends Component
 
 <div>
     {{-- ==================== HERO CONTACT ==================== --}}
-    <section class="relative isolate overflow-hidden border-b border-zinc-200 bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950">
+    <section class="relative isolate overflow-hidden border-b {{ $supportMode ? 'border-[#cfe3dc] bg-[#f4faf8] dark:border-[#1a332c] dark:bg-[#050d0b]' : 'border-zinc-200 bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950' }}">
         <div aria-hidden="true" class="pointer-events-none absolute inset-0">
             <div class="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:48px_48px]"></div>
             <div class="absolute -right-48 -top-52 size-[42rem] rounded-full border-[5rem] border-emerald-500/[0.06]"></div>
@@ -375,25 +375,39 @@ new #[Layout('layouts::main')] class extends Component
         </div>
 
         <div class="relative z-10 mx-auto max-w-7xl px-5 pb-16 pt-12 sm:px-8 sm:pb-20 sm:pt-16 lg:px-12 lg:pb-24">
-            <nav aria-label="{{ __('Fil d’Ariane') }}" class="mb-14 flex items-center gap-3 text-sm text-zinc-500 dark:text-zinc-400">
+            <nav aria-label="{{ __('Fil d’Ariane') }}" class="flex items-center gap-3 text-sm text-zinc-500 dark:text-zinc-400 {{ $supportMode ? 'mb-8 sm:mb-10' : 'mb-14' }}">
                 <a href="{{ route('home') }}" wire:navigate class="transition hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Accueil') }}</a>
                 <span aria-hidden="true">/</span>
                 <span aria-current="page" class="font-medium text-zinc-900 dark:text-zinc-100">{{ $supportMode ? 'Support' : 'Contact' }}</span>
             </nav>
 
-            <div class="grid items-center gap-10 lg:grid-cols-12 lg:gap-8">
-                <div class="max-w-3xl lg:col-span-8" x-data="{ shown: false }" x-intersect.once="shown = true">
+            <div class="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
+                <div class="max-w-3xl {{ $supportMode ? 'lg:col-span-7' : 'lg:col-span-8' }}" @if (! $supportMode) x-data="{ shown: false }" x-intersect.once="shown = true" @endif>
+                    @if ($supportMode)
+                        <span class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-emerald-900 shadow-sm dark:border-emerald-900/70 dark:bg-[#0c1815] dark:text-emerald-200">
+                            <flux:icon.lifebuoy class="size-4 text-emerald-700 dark:text-emerald-300" />
+                            {{ __('Centre d’assistance GauDev') }}
+                        </span>
+                        <h1 class="mt-5 text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-[#0b1a16] sm:text-5xl lg:text-6xl dark:text-white">
+                            {{ __('Un souci ?') }} <span class="text-emerald-700 dark:text-emerald-400">{{ __('On avance ensemble.') }}</span>
+                        </h1>
+                        <p class="mt-5 max-w-2xl text-base leading-7 text-[#587068] sm:text-lg sm:leading-8 dark:text-[#a6b9b1]">
+                            {{ __('Décrivez votre demande et notre équipe vous guidera. Gardez votre numéro de ticket pour retrouver facilement son avancement.') }}
+                        </p>
+                        <div class="mt-6 flex flex-wrap gap-2" aria-label="{{ __('Sujets pris en charge') }}">
+                            @foreach ([__('Compte'), __('Formations'), __('Paiements'), __('Problème technique')] as $supportTopic)
+                                <span class="inline-flex items-center gap-1.5 rounded-full border border-[#cfe3dc] bg-white/80 px-3 py-1.5 text-xs font-medium text-[#36524a] dark:border-[#24483c] dark:bg-[#0c1815] dark:text-[#c5d4ce]">
+                                    <span class="size-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>{{ $supportTopic }}
+                                </span>
+                            @endforeach
+                        </div>
+                    @else
                     <p class="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-emerald-800 dark:text-emerald-400">
                         <span class="h-px w-8 bg-emerald-600 dark:bg-emerald-400" aria-hidden="true"></span>
-                        {{ $supportMode ? 'Support' : ($settings->contact_hero_badge ?: 'Contact') }}
+                        {{ $settings->contact_hero_badge ?: 'Contact' }}
                     </p>
 
-                    @if ($supportMode)
-                        <h1 class="mt-6 text-balance text-4xl font-bold leading-[1.08] tracking-tight text-zinc-950 transition-all duration-500 dark:text-white sm:text-5xl lg:text-6xl"
-                            :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'">
-                            Une question&nbsp;? <span class="text-emerald-700 dark:text-emerald-400">{{ __('On vous répond.') }}</span>
-                        </h1>
-                    @elseif ($settings->contact_hero_title)
+                    @if ($settings->contact_hero_title)
                         <h1 class="mt-6 text-balance text-4xl font-bold leading-[1.08] tracking-tight text-zinc-950 transition-all duration-500 dark:text-white sm:text-5xl lg:text-6xl"
                             :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'">
                             {{ $settings->contact_hero_title }}
@@ -407,15 +421,40 @@ new #[Layout('layouts::main')] class extends Component
 
                     <p class="mt-6 max-w-3xl text-base leading-8 text-zinc-600 transition-all delay-100 duration-500 dark:text-zinc-300 sm:text-lg"
                         :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'">
-                        {{ $supportMode ? 'Ouvrez une demande, décrivez votre situation et nous vous aiderons à trouver une solution.' : ($settings->contact_hero_subtitle ?: 'Une question, un projet à construire ou une formation à suivre ? Écrivez-moi, je vous réponds dès que possible.') }}
+                        {{ $settings->contact_hero_subtitle ?: 'Une question, un projet à construire ou une formation à suivre ? Écrivez-moi, je vous réponds dès que possible.' }}
                     </p>
+                    @endif
                 </div>
 
-                <x-editorial-hero-art class="lg:col-span-4">
-                    <svg class="size-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h6m-1 8-4-3H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5l-4 3Z" />
-                    </svg>
-                </x-editorial-hero-art>
+                @if ($supportMode)
+                    <aside class="relative overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white/90 p-5 shadow-sm shadow-emerald-950/5 dark:border-[#24483c] dark:bg-[#0c1815]/95 dark:shadow-black/20 sm:p-6 lg:col-span-5">
+                        <div aria-hidden="true" class="pointer-events-none absolute -right-12 -top-16 size-40 rounded-full bg-emerald-300/15 blur-2xl dark:bg-emerald-400/10"></div>
+                        <div class="relative flex items-start gap-4">
+                            <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-800 ring-1 ring-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-200 dark:ring-emerald-900/60"><flux:icon.chat-bubble-left-right class="size-6" /></span>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">{{ __('Un accompagnement simple') }}</p>
+                                <h2 class="mt-1 text-lg font-semibold tracking-tight text-[#0b1a16] dark:text-white">{{ __('Votre demande, suivie de bout en bout') }}</h2>
+                            </div>
+                        </div>
+                        <ol class="relative mt-5 space-y-4">
+                            @foreach ([__('Décrivez le problème et les étapes déjà essayées.'), __('Recevez une référence pour retrouver votre ticket.'), __('Consultez son statut depuis cette page.')] as $stepIndex => $supportStep)
+                                <li class="flex items-start gap-3">
+                                    <span class="grid size-7 shrink-0 place-items-center rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-900 dark:border-emerald-900/70 dark:bg-emerald-950/50 dark:text-emerald-200">{{ str_pad((string) ($stepIndex + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                                    <span class="pt-1 text-sm leading-5 text-[#587068] dark:text-[#a6b9b1]">{{ $supportStep }}</span>
+                                </li>
+                            @endforeach
+                        </ol>
+                        <a href="#support-request-form" class="relative mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-400 dark:text-[#07110d] dark:hover:bg-emerald-300 dark:focus-visible:ring-offset-[#0c1815]">
+                            <flux:icon.ticket class="size-4" /> {{ __('Ouvrir un ticket') }} <flux:icon.arrow-down class="size-4" />
+                        </a>
+                    </aside>
+                @else
+                    <x-editorial-hero-art class="lg:col-span-4">
+                        <svg class="size-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h6m-1 8-4-3H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5l-4 3Z" />
+                        </svg>
+                    </x-editorial-hero-art>
+                @endif
             </div>
         </div>
     </section>
@@ -547,7 +586,7 @@ new #[Layout('layouts::main')] class extends Component
         </div>
 
         {{-- FORMULAIRE --}}
-        <div class="order-1 overflow-hidden rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 lg:col-start-1 lg:row-start-1 dark:border-zinc-800 dark:bg-zinc-900">
+        <div id="support-request-form" class="order-1 overflow-hidden rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 lg:col-start-1 lg:row-start-1 dark:border-zinc-800 dark:bg-zinc-900">
             
             <div class="mb-7 border-b border-zinc-200 pb-5 dark:border-zinc-800">
                 <h2 class="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">

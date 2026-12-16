@@ -285,11 +285,14 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
                         ]),
                     ]),
                 Section::make('Protection anti-hameçonnage')
-                    ->description(__('Google Web Risk vérifie les liens publiés dans la communauté, les groupes, les réponses et les messages privés. Activez l’API Web Risk et la facturation dans Google Cloud avant d’enregistrer la clé.'))
+                    ->description(__('Activez cette protection ici après avoir configuré Google Web Risk. Quand elle est désactivée, les liens ne sont pas contrôlés et ne sont pas envoyés à Google.'))
                     ->collapsible()
                     ->schema([
                         Grid::make(2)->schema([
-                            $this->secretField('security.web_risk_api_key', __('Clé API Google Web Risk'), $storedCredentials, __('GOOGLE_WEB_RISK_API_KEY · clé créée dans Google Cloud'), __('Le contrôle échoue de manière fermée si la clé manque ou si le service est indisponible.')),
+                            Toggle::make('configuration.web_risk.enabled')
+                                ->label(__('Activer la vérification des liens externes'))
+                                ->helperText(__('Quand elle est désactivée, les liens ne sont pas contrôlés. Une fois activée, Web Risk vérifie chaque lien. Si la clé manque ou si le service est indisponible, la publication contenant un lien est refusée.')),
+                            $this->secretField('security.web_risk_api_key', __('Clé API Google Web Risk'), $storedCredentials, __('GOOGLE_WEB_RISK_API_KEY · clé créée dans Google Cloud'), __('Clé conservée dans le coffre chiffré. Enregistrez aussi l’interrupteur pour activer le contrôle.')),
                         ]),
                     ]),
                 Section::make('OAuth, services tiers & infrastructure')
@@ -419,6 +422,9 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
             ],
             'google_analytics' => [
                 'measurement_id' => data_get($runtime, 'google_analytics.measurement_id', config('services.google_analytics.measurement_id')),
+            ],
+            'web_risk' => [
+                'enabled' => data_get($runtime, 'web_risk.enabled', config('services.web_risk.enabled', false)),
             ],
             'ai' => [
                 'default' => data_get($runtime, 'ai.default', config('ai.default', 'openai')),

@@ -20,6 +20,10 @@ class WebRiskUrlReputation
      */
     public function assertContentLinksAreSafe(array $contentFields): void
     {
+        if (! (bool) config('services.web_risk.enabled', false)) {
+            return;
+        }
+
         $urlsByField = [];
         $uniqueUrls = [];
 

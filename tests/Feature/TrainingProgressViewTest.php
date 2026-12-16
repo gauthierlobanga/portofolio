@@ -22,13 +22,15 @@ it('shows approved free-course access and calculates progress from completed act
     $completedModule = FormationModule::query()->create([
         'formation_id' => $formation->getKey(),
         'title' => 'Module terminé',
+        'slug' => 'module-termine',
         'sort_order' => 1,
         'is_active' => true,
     ]);
 
-    FormationModule::query()->create([
+    $nextModule = FormationModule::query()->create([
         'formation_id' => $formation->getKey(),
         'title' => 'Module à commencer',
+        'slug' => 'module-a-commencer',
         'sort_order' => 2,
         'is_active' => true,
     ]);
@@ -71,11 +73,47 @@ it('shows approved free-course access and calculates progress from completed act
         ->get(route('formations.suivi'))
         ->assertOk()
         ->assertSee('Parcours gratuit accessible')
-        ->assertSee('Continuer la formation')
+        ->assertSee('Commencer le module suivant')
+        ->assertSee('Prochaine étape')
+        ->assertSee($nextModule->title)
+        ->assertSee(route('formations.learn', ['formation' => $formation->slug, 'module' => $nextModule->slug]), false)
         ->assertSee('1 sur 3 modules terminés')
         ->assertSee('Rythme d’apprentissage')
         ->assertSee('Progression par formation')
         ->assertSee('33%');
+});
+
+it('suggests another formation after every active module is complete', function (): void {
+    $user = User::factory()->create();
+    $formation = Formation::factory()->create([
+        'title' => 'Parcours entièrement validé',
+        'price' => null,
+    ]);
+    $module = FormationModule::factory()->for($formation)->create([
+        'title' => 'Dernier module validé',
+        'slug' => 'dernier-module-valide',
+        'sort_order' => 1,
+    ]);
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $user->getKey(),
+        'payment_status' => FormationRegistration::PAYMENT_FREE,
+    ]);
+    UserModuleProgress::query()->create([
+        'user_id' => $user->getKey(),
+        'formation_module_id' => $module->getKey(),
+        'status' => 'completed',
+        'completed_at' => now(),
+        'last_accessed_at' => now(),
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('formations.suivi'))
+        ->assertOk()
+        ->assertSee('Formation terminée')
+        ->assertSee('Vous avez validé les 1 modules.')
+        ->assertSee('Explorer les formations')
+        ->assertSee(route('formations.index'), false);
 });
 
 it('keeps paid-course content unavailable while payment is pending', function () {

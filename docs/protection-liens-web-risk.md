@@ -8,9 +8,11 @@ Cette page décrit l’intégration de Google Web Risk Lookup dans GauDev. Le co
 2. Activez **Web Risk API** et la facturation du projet.
 3. Créez une clé API et limitez-la à Web Risk API. Si le serveur possède une adresse IP de sortie fixe, ajoutez aussi cette restriction.
 4. Connectez-vous à GauDev avec un compte `super_admin`, puis ouvrez **Administration → Secrets et intégrations → Protection anti-hameçonnage**.
-5. Saisissez la clé dans **Clé API Google Web Risk** et enregistrez. La clé est stockée dans `IntegrationSecrets`, dont le champ `credentials` est chiffré; sa valeur enregistrée n’est jamais réaffichée dans le formulaire.
+5. Saisissez la clé dans **Clé API Google Web Risk**, activez **Activer la vérification des liens externes**, puis enregistrez. La clé est stockée dans `IntegrationSecrets`, dont le champ `credentials` est chiffré; sa valeur enregistrée n’est jamais réaffichée dans le formulaire.
 
-Le service peut aussi lire `GOOGLE_WEB_RISK_API_KEY` depuis l’environnement. Le coffre d’intégrations est prioritaire. Ne placez jamais la clé dans une vue, un script client, un dépôt Git ou un paramètre d’URL public.
+La protection est désactivée par défaut. Tant que l’interrupteur est désactivé, les contenus suivent le processus normal : les URL ne sont ni vérifiées ni envoyées à Google, même si une clé est enregistrée. Une fois activée, elle s’applique automatiquement aux formulaires listés ci-dessous. Si elle est activée sans clé valide ou si Web Risk ne répond pas, une publication contenant un lien est refusée.
+
+Le service peut aussi lire `GOOGLE_WEB_RISK_API_KEY` depuis l’environnement. Le coffre d’intégrations est prioritaire pour la clé; l’activation reste contrôlée par l’interrupteur de Filament. Ne placez jamais la clé dans une vue, un script client, un dépôt Git ou un paramètre d’URL public.
 
 ## Fonctionnement à la publication
 
@@ -40,7 +42,7 @@ Une soumission peut contenir au maximum cinq URL distinctes à vérifier. Les UR
 | Délai dépassé, erreur réseau, réponse API invalide ou statut HTTP en erreur | La publication contenant un lien est refusée temporairement. Le contenu sans URL reste publiable. |
 | Plus de cinq URL distinctes | La publication est refusée et demande de réduire le nombre de liens. |
 
-Le mode fermé en cas d’indisponibilité évite de présenter un lien comme vérifié alors que le fournisseur n’a pas répondu. Il rend donc nécessaire la configuration de la clé pour publier des liens externes.
+Quand la protection est activée, le mode fermé en cas d’indisponibilité évite de présenter un lien comme vérifié alors que le fournisseur n’a pas répondu. Il rend donc nécessaire une clé valide et un accès à Web Risk pour publier des liens externes.
 
 ## Exploitation et vérification
 

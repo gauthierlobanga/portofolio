@@ -28,6 +28,7 @@ it('encrypts integration credentials at rest and applies them to runtime service
         ],
         'mail' => ['smtp_password' => 'smtp-test-secret'],
         'security' => ['web_risk_api_key' => 'web-risk-test-secret'],
+        'runtime' => ['web_risk' => ['enabled' => true]],
     ];
     $settings->save();
 
@@ -48,7 +49,8 @@ it('encrypts integration credentials at rest and applies them to runtime service
         ->and(config('broadcasting.connections.reverb.key'))->toBe('reverb-public-test-key')
         ->and(config('broadcasting.connections.reverb.secret'))->toBe('reverb-test-private-secret')
         ->and(config('mail.mailers.smtp.password'))->toBe('smtp-test-secret')
-        ->and(config('services.web_risk.runtime_api_key'))->toBe('web-risk-test-secret');
+        ->and(config('services.web_risk.runtime_api_key'))->toBe('web-risk-test-secret')
+        ->and(config('services.web_risk.enabled'))->toBeTrue();
 
     $application = app(DatabaseReverbApplicationProvider::class)->findByKey('reverb-public-test-key');
 
@@ -142,6 +144,7 @@ it('allows an active super administrator to rotate a secret without reading the 
     Livewire::actingAs($admin)
         ->test(ManageIntegrationSecrets::class)
         ->assertSet('data.secrets.ai.providers.openai.key', '')
+        ->set('data.configuration.web_risk.enabled', true)
         ->set('data.secrets.ai.providers.openai.key', 'rotated-api-key')
         ->set('data.secrets.security.web_risk_api_key', 'rotated-web-risk-key')
         ->call('save')
@@ -151,7 +154,22 @@ it('allows an active super administrator to rotate a secret without reading the 
         ->toBe('rotated-api-key')
         ->and(app(IntegrationSecrets::class)->refresh()->credentials['security']['web_risk_api_key'])
         ->toBe('rotated-web-risk-key')
+        ->and(app(IntegrationSecrets::class)->refresh()->credentials['runtime']['web_risk']['enabled'])
+        ->toBeTrue()
+        ->and(config('services.web_risk.enabled'))
+        ->toBeTrue()
         ->and(config('services.web_risk.runtime_api_key'))->toBe('rotated-web-risk-key');
+
+    Livewire::actingAs($admin)
+        ->test(ManageIntegrationSecrets::class)
+        ->set('data.configuration.web_risk.enabled', false)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(app(IntegrationSecrets::class)->refresh()->credentials['runtime']['web_risk']['enabled'])
+        ->toBeFalse()
+        ->and(config('services.web_risk.enabled'))
+        ->toBeFalse();
 });
 
 it('imports environment credentials into encrypted settings without storing plaintext in the settings payload', function (): void {

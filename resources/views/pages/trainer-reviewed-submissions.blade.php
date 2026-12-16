@@ -599,7 +599,7 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
             </div>
         </section>
 
-        <section id="reviewed-filter-panel" class="min-w-0 scroll-mt-24 overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-5" aria-label="{{ __('Recherche et filtres') }}">
+        <section id="reviewed-filter-panel" class="relative z-20 min-w-0 scroll-mt-24 rounded-3xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-5" aria-label="{{ __('Recherche et filtres') }}">
             <div class="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1.25fr)_minmax(14rem,0.9fr)_auto] xl:items-end">
                 <div class="min-w-0 w-full">
                     <flux:input
@@ -611,20 +611,94 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                         class="w-full min-w-0" />
                 </div>
 
-                <label class="flex min-w-0 w-full flex-col gap-1.5">
+                @php
+                    $selectedModuleLabel = $moduleFilter === 'all'
+                        ? __('Toutes les formations et tous les modules')
+                        : data_get(collect($moduleOptions)->firstWhere('id', $moduleFilter), 'label', __('Choisir une formation ou un module'));
+                @endphp
+                <div class="flex min-w-0 w-full flex-col gap-1.5">
                     <span class="text-xs font-semibold text-[#71877f] dark:text-[#8aa39c]">{{ __('Formation et module') }}</span>
-                    <select
-                        aria-label="{{ __('Filtrer par formation et module') }}"
-                        class="w-full rounded-xl border border-[#cfe3dc] bg-white px-3 py-2.5 text-sm text-[#174f3d] outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 dark:border-[#24483c] dark:bg-[#102019] dark:text-[#d5e5df]"
-                        wire:change="setModuleFilter($event.target.value)"
-                        wire:loading.attr="disabled"
-                        wire:target="setModuleFilter">
-                        <option value="all" @selected($moduleFilter === 'all')>{{ __('Toutes les formations et tous les modules') }}</option>
-                        @foreach ($moduleOptions as $moduleOption)
-                            <option value="{{ $moduleOption['id'] }}" @selected($moduleFilter === $moduleOption['id'])>{{ $moduleOption['label'] }}</option>
-                        @endforeach
-                    </select>
-                </label>
+                    <div x-data="{ open: false, search: '' }" @keydown.escape.window="open = false" @click.outside="open = false" class="relative min-w-0">
+                        <button
+                            id="submission-module-filter"
+                            type="button"
+                            aria-label="{{ __('Filtrer par formation et module') }}"
+                            aria-haspopup="listbox"
+                            aria-controls="submission-module-options"
+                            :aria-expanded="open.toString()"
+                            @click="open = ! open; search = ''"
+                            wire:loading.attr="disabled"
+                            wire:target="setModuleFilter"
+                            class="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-[#cfe3dc] bg-white px-3.5 py-2.5 text-left text-sm font-medium text-[#24433a] shadow-sm transition hover:border-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/25 dark:border-[#24483c] dark:bg-[#102019] dark:text-[#d5e5df] dark:hover:border-emerald-700 dark:focus-visible:ring-emerald-400/25">
+                            <span class="flex min-w-0 items-center gap-2.5">
+                                <flux:icon.funnel class="size-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                                <span class="truncate">{{ $selectedModuleLabel }}</span>
+                            </span>
+                            <flux:icon.chevron-down class="size-4 shrink-0 text-[#71877f] transition-transform dark:text-[#8aa39c]" x-bind:class="open ? 'rotate-180' : ''" aria-hidden="true" />
+                        </button>
+
+                        <div
+                            id="submission-module-options"
+                            x-cloak
+                            x-show="open"
+                            x-transition:enter="transition ease-out duration-150"
+                            x-transition:enter-start="opacity-0 translate-y-1"
+                            x-transition:enter-end="opacity-100 translate-y-0"
+                            role="listbox"
+                            aria-labelledby="submission-module-filter"
+                            class="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-[#cfe3dc] bg-white p-2 shadow-xl shadow-[#15372b]/10 dark:border-[#24483c] dark:bg-[#0c1815] dark:shadow-black/30">
+                            <label class="flex min-w-0 items-center gap-2 rounded-xl border border-[#e3eee9] bg-[#f7fbf9] px-3 dark:border-[#1a332c] dark:bg-[#08120f]">
+                                <flux:icon.magnifying-glass class="size-4 shrink-0 text-[#71877f] dark:text-[#8aa39c]" aria-hidden="true" />
+                                <input
+                                    x-model.debounce.100ms="search"
+                                    type="search"
+                                    autocomplete="off"
+                                    placeholder="{{ __('Rechercher une formation ou un module…') }}"
+                                    aria-label="{{ __('Rechercher une formation ou un module') }}"
+                                    class="min-h-10 w-full min-w-0 border-0 bg-transparent p-0 text-sm text-[#24433a] outline-none placeholder:text-[#8aa39c] focus:ring-0 dark:text-[#d5e5df]" />
+                            </label>
+
+                            <div class="mt-2 max-h-72 space-y-1 overflow-y-auto overscroll-contain" role="presentation">
+                                <button
+                                    type="button"
+                                    role="option"
+                                    aria-selected="{{ $moduleFilter === 'all' ? 'true' : 'false' }}"
+                                    wire:click="setModuleFilter('all')"
+                                    @click="open = false"
+                                    class="flex min-h-10 w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm transition {{ $moduleFilter === 'all' ? 'bg-emerald-50 font-semibold text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200' : 'text-[#36524a] hover:bg-[#f4faf8] dark:text-[#c5d4ce] dark:hover:bg-[#102019]' }}">
+                                    <span class="min-w-0 break-words">{{ __('Toutes les formations et tous les modules') }}</span>
+                                    @if ($moduleFilter === 'all')
+                                        <flux:icon.check class="size-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                                    @endif
+                                </button>
+
+                                @foreach ($moduleOptions as $moduleOption)
+                                    <button
+                                        wire:key="submission-module-option-{{ $moduleOption['id'] }}"
+                                        type="button"
+                                        role="option"
+                                        aria-selected="{{ $moduleFilter === $moduleOption['id'] ? 'true' : 'false' }}"
+                                        data-submission-module-option
+                                        x-show="! search.trim() || @js(mb_strtolower($moduleOption['label'])).includes(search.trim().toLowerCase())"
+                                        wire:click="setModuleFilter('{{ $moduleOption['id'] }}')"
+                                        @click="open = false"
+                                        class="flex min-h-10 w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm leading-5 transition {{ $moduleFilter === $moduleOption['id'] ? 'bg-emerald-50 font-semibold text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200' : 'text-[#36524a] hover:bg-[#f4faf8] dark:text-[#c5d4ce] dark:hover:bg-[#102019]' }}">
+                                        <span class="min-w-0 break-words">{{ $moduleOption['label'] }}</span>
+                                        @if ($moduleFilter === $moduleOption['id'])
+                                            <flux:icon.check class="size-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                                        @endif
+                                    </button>
+                                @endforeach
+
+                                @if (collect($moduleOptions)->isEmpty())
+                                    <p class="px-3 py-5 text-center text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Aucun module ne correspond à ces filtres.') }}</p>
+                                @else
+                                    <p x-cloak x-show="search.trim() && ! Array.from($el.parentElement.querySelectorAll('[data-submission-module-option]')).some((option) => option.getClientRects().length)" class="px-3 py-5 text-center text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Aucun module ne correspond à cette recherche.') }}</p>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
                 <div class="flex min-w-0 flex-wrap gap-2 md:col-span-2 xl:col-span-1 xl:justify-end" role="group" aria-label="{{ __('Filtrer les remises') }}">
                     <flux:button size="sm" class="whitespace-nowrap" :variant="$statusFilter === 'all' ? 'primary' : 'outline'" wire:click="setStatusFilter('all')" wire:loading.attr="disabled" wire:target="setStatusFilter">

@@ -31,6 +31,7 @@ return [
     ],
 
     'web_risk' => [
+        'enabled' => false,
         'api_key' => env('GOOGLE_WEB_RISK_API_KEY'),
         'runtime_api_key' => null,
         'endpoint' => 'https://webrisk.googleapis.com/v1/uris:search',

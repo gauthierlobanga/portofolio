@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 
 it('allows content without external links without calling Web Risk', function (): void {
+    config(['services.web_risk.enabled' => true]);
     Http::preventStrayRequests();
 
     app(WebRiskUrlReputation::class)->assertContentLinksAreSafe([
@@ -16,8 +17,24 @@ it('allows content without external links without calling Web Risk', function ()
     Http::assertNothingSent();
 });
 
+it('allows external links without checking them when Web Risk is disabled', function (): void {
+    config([
+        'services.web_risk.enabled' => false,
+        'services.web_risk.api_key' => null,
+        'services.web_risk.runtime_api_key' => null,
+    ]);
+    Http::preventStrayRequests();
+
+    app(WebRiskUrlReputation::class)->assertContentLinksAreSafe([
+        'body' => 'Consultez https://example.test/docs.',
+    ]);
+
+    Http::assertNothingSent();
+});
+
 it('allows links classified as safe and reuses the cached verdict', function (): void {
     config([
+        'services.web_risk.enabled' => true,
         'cache.default' => 'array',
         'services.web_risk.runtime_api_key' => 'test-web-risk-key',
     ]);
@@ -37,6 +54,7 @@ it('allows links classified as safe and reuses the cached verdict', function ():
 
 it('blocks links that Web Risk marks as dangerous', function (): void {
     config([
+        'services.web_risk.enabled' => true,
         'cache.default' => 'array',
         'services.web_risk.runtime_api_key' => 'test-web-risk-key',
     ]);
@@ -63,6 +81,7 @@ it('blocks links that Web Risk marks as dangerous', function (): void {
 
 it('fails closed when Web Risk has no API key configured', function (): void {
     config([
+        'services.web_risk.enabled' => true,
         'services.web_risk.api_key' => null,
         'services.web_risk.runtime_api_key' => null,
     ]);
@@ -83,6 +102,7 @@ it('fails closed when Web Risk has no API key configured', function (): void {
 
 it('fails closed when the reputation provider is unavailable', function (): void {
     config([
+        'services.web_risk.enabled' => true,
         'cache.default' => 'array',
         'services.web_risk.runtime_api_key' => 'test-web-risk-key',
     ]);
@@ -106,6 +126,7 @@ it('fails closed when the reputation provider is unavailable', function (): void
 });
 
 it('limits the number of URLs that can be checked in one submission', function (): void {
+    config(['services.web_risk.enabled' => true]);
     Http::preventStrayRequests();
 
     $content = implode(' ', array_map(

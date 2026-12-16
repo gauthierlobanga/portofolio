@@ -1783,6 +1783,12 @@ body.site-theme :is(
     background: #fff;
 }
 
+.question-rich-editor__field:focus-within,
+.question-rich-editor__field :is(.fi-fo-rich-editor, .fi-input-wrp):focus-within {
+    border-color: #00a87e !important;
+    box-shadow: 0 0 0 2px rgb(0 168 126 / 16%) !important;
+}
+
 .question-rich-editor__field .fi-fo-rich-editor-toolbar {
     display: flex;
     align-items: center;
@@ -2326,6 +2332,12 @@ body.site-theme :is(
 .dark .question-rich-editor__field {
     border-color: #263b34;
     background: #0b1512;
+}
+
+.dark .question-rich-editor__field:focus-within,
+.dark .question-rich-editor__field :is(.fi-fo-rich-editor, .fi-input-wrp):focus-within {
+    border-color: #00c99a !important;
+    box-shadow: 0 0 0 2px rgb(0 201 154 / 20%) !important;
 }
 
 .dark .question-rich-editor__field .fi-fo-rich-editor-toolbar {

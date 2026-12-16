@@ -94,9 +94,9 @@ Google et GitHub apparaissent comme fournisseurs activés dès que les deux iden
 
 ## Clé de vérification Web Risk
 
-La clé **Google Web Risk** n’est ni la clé OAuth Google ni la clé Gemini. Dans Google Cloud, créer un projet, activer Web Risk API, activer la facturation applicable et créer une clé API restreinte à cette API. Dans GauDev → **Administration → Secrets et intégrations → Protection anti-hameçonnage**, renseigner **Clé API Google Web Risk** (`security.web_risk_api_key`).
+La clé **Google Web Risk** n’est ni la clé OAuth Google, ni la clé Gemini, ni l’identifiant Analytics `G-…`. Dans Google Cloud, activer Web Risk API, activer la facturation applicable et créer une clé API restreinte à cette API. Dans GauDev → **Administration → Secrets et intégrations → Protection anti-hameçonnage**, renseigner **Clé API Google Web Risk** (`security.web_risk_api_key`), activer **Activer la vérification des liens externes** (`runtime.web_risk.enabled`), puis enregistrer.
 
-Le contrôle concerne les liens externes des formulaires décrits dans [la documentation Web Risk](protection-liens-web-risk.md). Sans clé ou si l’API est indisponible, les nouvelles publications comportant un lien sont refusées. Vérifier les quotas et la facturation Google Cloud après activation.
+La protection est désactivée par défaut. Interrupteur désactivé : les liens ne sont pas contrôlés. Interrupteur activé : les liens externes des formulaires décrits dans [la documentation Web Risk](protection-liens-web-risk.md) sont vérifiés; sans clé ou si l’API est indisponible, les nouvelles publications comportant un lien sont refusées. Vérifier les quotas et la facturation Google Cloud après activation.
 
 ## Protéger, tester et dépanner les clés
 

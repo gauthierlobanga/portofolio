@@ -300,9 +300,33 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
         $resumeCompletedModules = $resumeModules
             ->filter(fn (FormationModule $module): bool => $module->userProgress->first()?->status === 'completed')
             ->count();
+        $resumeFormationCompleted = $resumeModules->isNotEmpty() && $resumeCompletedModules === $resumeModules->count();
         $resumeModuleIndex = $lastProgress?->module
             ? $resumeModules->search(fn (FormationModule $module): bool => (string) $module->getKey() === (string) $lastProgress->module->getKey())
             : false;
+        $resumeSuggestedModule = null;
+
+        if (! $resumeFormationCompleted && $lastProgress?->module) {
+            $resumeSuggestedModule = $lastProgress->status === 'completed'
+                ? $resumeModules->first(fn (FormationModule $module): bool => $module->userProgress->first()?->status !== 'completed')
+                : $lastProgress->module;
+        }
+
+        $resumeSuggestedModuleIndex = $resumeSuggestedModule
+            ? $resumeModules->search(fn (FormationModule $module): bool => (string) $module->getKey() === (string) $resumeSuggestedModule->getKey())
+            : false;
+
+        $resumeSuggestedModuleAccessible = $resumeSuggestedModule instanceof FormationModule
+            && $resumeSuggestedModule->prerequisitesSatisfiedFor((string) $user->getKey())
+            && $lastProgress->module->formation->canAccessModuleContent($resumeSuggestedModule, $user);
+        $completedFormationRegistration = $resumeFormationCompleted
+            ? $accessibleRegistrations->first(fn (FormationRegistration $registration): bool => (string) $registration->formation_id === (string) $lastProgress->module->formation_id)
+            : null;
+        $resumeCertificate = $completedFormationRegistration?->certificate;
+        $resumeCertificate = $resumeCertificate?->published_at !== null && $resumeCertificate?->revoked_at === null
+            ? $resumeCertificate
+            : null;
+        $nextFormationRecommendation = $recommendations['formations'][0] ?? null;
         $quizAttemptsCount = UserAssessmentAttempt::query()
             ->where('user_id', $user->id)
             ->whereHas('assessment', fn (Builder $assessments): Builder => $assessments->where('type', 'quiz'))
@@ -336,6 +360,12 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
             'resumeCompletedModules' => $resumeCompletedModules,
             'resumeTotalModules' => $resumeModules->count(),
             'resumeModuleNumber' => $resumeModuleIndex === false ? null : $resumeModuleIndex + 1,
+            'resumeSuggestedModuleNumber' => $resumeSuggestedModuleIndex === false ? null : $resumeSuggestedModuleIndex + 1,
+            'resumeFormationCompleted' => $resumeFormationCompleted,
+            'resumeSuggestedModule' => $resumeSuggestedModule,
+            'resumeSuggestedModuleAccessible' => $resumeSuggestedModuleAccessible,
+            'resumeCertificate' => $resumeCertificate,
+            'nextFormationRecommendation' => $nextFormationRecommendation,
             'quizAttemptsCount' => $quizAttemptsCount,
             'moduleStats' => $moduleStats,
             'notifications' => $user->unreadNotifications()->latest()->limit(4)->get(),
@@ -822,6 +852,12 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
             $resumeCompletedModules = $dashboardData['resumeCompletedModules'];
             $resumeTotalModules = $dashboardData['resumeTotalModules'];
             $resumeModuleNumber = $dashboardData['resumeModuleNumber'];
+            $resumeSuggestedModuleNumber = $dashboardData['resumeSuggestedModuleNumber'];
+            $resumeFormationCompleted = $dashboardData['resumeFormationCompleted'];
+            $resumeSuggestedModule = $dashboardData['resumeSuggestedModule'];
+            $resumeSuggestedModuleAccessible = $dashboardData['resumeSuggestedModuleAccessible'];
+            $resumeCertificate = $dashboardData['resumeCertificate'];
+            $nextFormationRecommendation = $dashboardData['nextFormationRecommendation'];
             $quizAttemptsCount = $dashboardData['quizAttemptsCount'];
             $moduleStats = $dashboardData['moduleStats'];
             $notifications = $dashboardData['notifications'];
@@ -934,6 +970,10 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
         @if ($lastProgress?->module?->formation)
             @php
                 $resumeProgress = $lastProgress->module->formation;
+                $resumeActionModule = $resumeSuggestedModule ?? $lastProgress->module;
+                $resumeActionUrl = $resumeSuggestedModuleAccessible && $resumeActionModule
+                    ? route('formations.learn', ['formation' => $resumeProgress->slug, 'module' => $resumeActionModule->slug])
+                    : route('formations.show', $resumeProgress->slug);
             @endphp
             <section
                 class="min-w-0 rounded-2xl border border-emerald-300 bg-gradient-to-r from-[#eaf5f1] to-white p-4 dark:border-emerald-900/70 dark:from-[#0d211a] dark:to-[#0c1815] sm:p-6">
@@ -946,18 +986,47 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                         <span class="text-xl font-bold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef]">{{ $resumeProgressPercentage }}%</span>
                     </div>
                     <div class="min-w-0 flex-1">
-                        <p class="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800 dark:text-emerald-300">{{ __('Reprendre là où vous en étiez') }}</p>
-                        <h2 class="mt-1 break-words text-lg font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ $lastProgress->module->title }}</h2>
-                        <p class="mt-1 break-words text-sm text-[#405e54] dark:text-[#a6b9b1]">{{ $resumeProgress->title }}@if ($resumeModuleNumber && $resumeTotalModules > 0) · Module {{ $resumeModuleNumber }} sur {{ $resumeTotalModules }}@endif</p>
+                        <p class="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800 dark:text-emerald-300">
+                            {{ $resumeFormationCompleted ? __('Formation terminée') : ($lastProgress->status === 'completed' ? __('Module suivant suggéré') : __('Reprendre là où vous en étiez')) }}
+                        </p>
+                        <h2 class="mt-1 break-words text-lg font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">
+                            {{ $resumeFormationCompleted ? $resumeProgress->localized('title') : ($resumeSuggestedModule?->localized('title') ?? $lastProgress->module->localized('title')) }}
+                        </h2>
+                        <p class="mt-1 break-words text-sm text-[#405e54] dark:text-[#a6b9b1]">
+                            @if ($resumeFormationCompleted)
+                                {{ __('Tous les modules de cette formation sont validés.') }}
+                                @if ($nextFormationRecommendation)
+                                    {{ __('Poursuivez avec :title.', ['title' => $nextFormationRecommendation['title']]) }}
+                                @else
+                                    {{ __('Découvrez une autre formation pour continuer votre parcours.') }}
+                                @endif
+                            @else
+                                {{ $resumeProgress->localized('title') }}
+                                @if ($resumeModuleNumber && $resumeTotalModules > 0)
+                                    · {{ __('Module :number sur :total', ['number' => $resumeSuggestedModuleNumber ?? $resumeModuleNumber, 'total' => $resumeTotalModules]) }}
+                                @endif
+                            @endif
+                        </p>
                         <div x-data="progressReveal({{ $resumeProgressPercentage }})" x-intersect.once="reveal()" class="mt-4 h-2 overflow-hidden rounded-full bg-[#dcebe5] dark:bg-[#1a332c]" role="progressbar" aria-label="{{ __('Progression de la formation') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $resumeProgressPercentage }}">
                             <div class="h-full rounded-full bg-emerald-700 transition-[width] duration-1000 ease-out dark:bg-emerald-400 motion-reduce:transition-none" x-bind:style="{ width: animatedWidth }"></div>
                         </div>
                         <p class="mt-2 text-xs text-[#587068] dark:text-[#8aa39c]">{{ $resumeCompletedModules }} module(s) terminé(s) sur {{ $resumeTotalModules }}</p>
                     </div>
-                    <a href="{{ route('formations.learn', ['formation' => $resumeProgress->slug, 'module' => $lastProgress->module->slug]) }}" wire:navigate
+                    <a href="{{ $resumeFormationCompleted ? ($nextFormationRecommendation['url'] ?? route('formations.index')) : $resumeActionUrl }}" wire:navigate
                         class="inline-flex min-h-11 max-w-full items-center justify-center gap-2 self-start rounded-xl bg-emerald-800 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#050d0b] dark:hover:bg-emerald-400 dark:focus-visible:ring-emerald-400 dark:focus-visible:ring-offset-[#0c1815] sm:shrink-0 sm:self-center sm:px-5">
-                        <flux:icon.play class="size-4" /> {{ __('Continuer la leçon') }}
+                        @if ($resumeFormationCompleted)
+                            <flux:icon.academic-cap class="size-4" /> {{ $nextFormationRecommendation ? __('Découvrir la formation suivante') : __('Explorer les formations') }}
+                        @else
+                            <flux:icon.play class="size-4" />
+                            {{ $resumeSuggestedModuleAccessible ? ($lastProgress->status === 'completed' ? __('Commencer le module suivant') : __('Continuer la leçon')) : __('Voir les accès du parcours') }}
+                        @endif
                     </a>
+                    @if ($resumeFormationCompleted && $resumeCertificate)
+                        <a href="{{ route('formations.certificates.show', $resumeCertificate->certificate_number) }}" wire:navigate
+                            class="inline-flex min-h-11 max-w-full items-center justify-center gap-2 self-start rounded-xl border border-emerald-300 px-4 py-2.5 text-center text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/50 sm:self-center">
+                            <flux:icon.document-check class="size-4" /> {{ __('Voir mon certificat') }}
+                        </a>
+                    @endif
                 </div>
             </section>
         @endif

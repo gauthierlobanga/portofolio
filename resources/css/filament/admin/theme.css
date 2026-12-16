@@ -163,6 +163,15 @@
     border-color: #18362b;
 }
 
+.fi-fo-rich-editor {
+    border-color: #cfe3dc;
+}
+
+.fi-fo-rich-editor:focus-within {
+    border-color: #00a87e !important;
+    box-shadow: 0 0 0 2px rgb(0 168 126 / 16%);
+}
+
 .dark .fi-input-wrp,
 .dark .fi-fo-rich-editor,
 .dark .fi-fo-code-editor,
@@ -174,6 +183,11 @@
 .dark .fi-input-wrp:focus-within {
     border-color: #00c99a;
     box-shadow: 0 0 0 1px rgb(0 201 154 / 45%);
+}
+
+.dark .fi-fo-rich-editor:focus-within {
+    border-color: #00c99a !important;
+    box-shadow: 0 0 0 2px rgb(0 201 154 / 20%);
 }
 
 .dark .fi-ta-row:hover {

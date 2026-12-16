@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\FormationRegistration;
+use App\Models\FormationModule;
+use App\Models\User;
 use App\Models\UserAssessmentAttempt;
 use App\Models\UserModuleProgress;
 use Carbon\CarbonImmutable;
@@ -23,7 +25,18 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
         $registrations = $user->formationRegistrations()
             ->with([
                 'certificate',
-                'formation' => fn (BelongsTo $query): BelongsTo => $query->with(['user.media'])->withCount([
+                'formation' => fn (BelongsTo $query): BelongsTo => $query
+                    ->with([
+                        'user.media',
+                        'modules' => fn ($modules) => $modules
+                            ->where('is_active', true)
+                            ->orderBy('sort_order')
+                            ->with([
+                                'userProgress' => fn ($progress) => $progress->where('user_id', $user->id),
+                                'prerequisiteModule.userProgress' => fn ($progress) => $progress->where('user_id', $user->id),
+                            ]),
+                    ])
+                    ->withCount([
                     'modules as active_modules_count' => fn (Builder $modules): Builder => $modules->where('is_active', true),
                     'modules as completed_modules_count' => fn (Builder $modules): Builder => $modules
                         ->where('is_active', true)
@@ -139,6 +152,18 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
             ->whereNotNull('last_accessed_at')
             ->latest('last_accessed_at')
             ->first();
+        $learningSuggestions = [];
+
+        foreach ($registrations as $registration) {
+            $learningSuggestions[(string) $registration->getKey()] = $this->buildLearningSuggestion($registration, $user);
+        }
+
+        $resumeRegistration = $lastProgress?->module?->formation_id !== null
+            ? $accessibleRegistrations->first(fn (FormationRegistration $registration): bool => (string) $registration->formation_id === (string) $lastProgress->module->formation_id)
+            : null;
+        $resumeLearningSuggestion = $resumeRegistration
+            ? ($learningSuggestions[(string) $resumeRegistration->getKey()] ?? null)
+            : null;
         $unreadNotifications = $user->unreadNotifications()->count();
 
         return [
@@ -165,6 +190,8 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
                 'certificateCount' => $completedRegistrations->filter(fn (FormationRegistration $registration): bool => $registration->certificate?->published_at !== null && $registration->certificate?->revoked_at === null)->count(),
             ],
             'lastProgress' => $lastProgress,
+            'learningSuggestions' => $learningSuggestions,
+            'resumeLearningSuggestion' => $resumeLearningSuggestion,
             'moduleScoreAverages' => $moduleScoreAverages,
             'chartData' => [
                 'activity' => [
@@ -183,6 +210,77 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
                     'values' => $courseProgress->pluck('value')->all(),
                 ],
             ],
+        ];
+    }
+
+    /**
+     * @return array{
+     *     state: 'completed'|'next'|'none',
+     *     completed: int,
+     *     total: int,
+     *     module: FormationModule|null,
+     *     module_number: int|null,
+     *     can_open_module: bool,
+     *     action_label: string
+     * }
+     */
+    private function buildLearningSuggestion(FormationRegistration $registration, User $user): array
+    {
+        $formation = $registration->formation;
+        $modules = $formation?->modules ?? collect();
+        $completed = $modules->filter(fn (FormationModule $module): bool => $module->userProgress->first()?->status === 'completed')->count();
+        $total = $modules->count();
+
+        if (! $formation || $total === 0) {
+            return [
+                'state' => 'none',
+                'completed' => $completed,
+                'total' => $total,
+                'module' => null,
+                'module_number' => null,
+                'can_open_module' => false,
+                'action_label' => __('Accéder à la formation'),
+            ];
+        }
+
+        if ($completed >= $total) {
+            return [
+                'state' => 'completed',
+                'completed' => $completed,
+                'total' => $total,
+                'module' => null,
+                'module_number' => null,
+                'can_open_module' => false,
+                'action_label' => __('Explorer les formations'),
+            ];
+        }
+
+        $nextModule = $modules->first(fn (FormationModule $module): bool => $module->userProgress->first()?->status !== 'completed');
+        $prerequisite = $nextModule?->prerequisiteModule;
+        $prerequisiteIsComplete = ! $nextModule?->prerequisite_module_id
+            || ($prerequisite
+                && (string) $prerequisite->formation_id === (string) $nextModule->formation_id
+                && (! $prerequisite->is_active || $prerequisite->userProgress->first()?->status === 'completed'));
+        $canOpenModule = $nextModule instanceof FormationModule
+            && $prerequisiteIsComplete
+            && $formation->canAccessModuleContent($nextModule, $user);
+        $nextModuleIndex = $nextModule
+            ? $modules->search(fn (FormationModule $module): bool => (string) $module->getKey() === (string) $nextModule->getKey())
+            : false;
+        $moduleStatus = $nextModule?->userProgress->first()?->status;
+
+        return [
+            'state' => 'next',
+            'completed' => $completed,
+            'total' => $total,
+            'module' => $nextModule,
+            'module_number' => $nextModuleIndex === false ? null : $nextModuleIndex + 1,
+            'can_open_module' => $canOpenModule,
+            'action_label' => ! $canOpenModule
+                ? __('Consulter les accès')
+                : (in_array($moduleStatus, ['in_progress', 'failed'], true)
+                    ? __('Continuer le module')
+                    : ($completed > 0 ? __('Commencer le module suivant') : __('Commencer la formation'))),
         ];
     }
 };
@@ -250,10 +348,55 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
         </section>
 
         @if ($lastProgress?->module?->formation)
-            <section class="relative overflow-hidden rounded-xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-white to-cyan-50 p-5 dark:border-emerald-900/60 dark:from-emerald-950/40 dark:via-zinc-900 dark:to-cyan-950/20 sm:p-6">
-                <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-                    <div class="flex items-start gap-4"><span class="flex size-11 shrink-0 items-center justify-center rounded-lg bg-white text-emerald-700 dark:bg-zinc-800 dark:text-emerald-300"><flux:icon.play class="size-5" /></span><div><p class="text-xs font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">{{ __('Reprendre votre apprentissage') }}</p><h2 class="mt-1 text-lg font-semibold text-zinc-950 dark:text-white">{{ $lastProgress->module->localized('title') }}</h2><p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ $lastProgress->module->formation->localized('title') }}<span class="mx-2 text-zinc-300">·</span>{{ __('Consulté :date', ['date' => $lastProgress->last_accessed_at?->diffForHumans()]) }}</p></div></div>
-                    <a href="{{ route('formations.show', $lastProgress->module->formation) }}" wire:navigate class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white  hover:bg-emerald-800 dark:bg-emerald-300 dark:text-emerald-950 dark:hover:bg-emerald-200">{{ __('Continuer') }} <flux:icon.arrow-right class="size-4" /></a>
+            @php
+                $resumeFormation = $lastProgress->module->formation;
+                $resumeSuggestion = $resumeLearningSuggestion;
+                $resumeIsComplete = $resumeSuggestion['state'] === 'completed';
+                $resumeModule = $resumeSuggestion['module'] ?? $lastProgress->module;
+                $resumePercent = $resumeSuggestion['total'] > 0
+                    ? (int) round(($resumeSuggestion['completed'] / $resumeSuggestion['total']) * 100)
+                    : 0;
+                $resumeUrl = $resumeIsComplete
+                    ? route('formations.index')
+                    : ($resumeSuggestion['can_open_module']
+                        ? route('formations.learn', ['formation' => $resumeFormation->slug, 'module' => $resumeModule->slug])
+                        : route('formations.show', $resumeFormation->slug));
+            @endphp
+            <section class="relative isolate overflow-hidden rounded-2xl border border-[#cfe3dc] bg-gradient-to-br from-white via-[#f4faf8] to-[#eaf5f1] p-5 shadow-sm dark:border-[#24483c] dark:from-[#0c1815] dark:via-[#102019] dark:to-[#0d211a] sm:p-6">
+                <div class="pointer-events-none absolute -right-12 -top-20 -z-10 size-56 rounded-full bg-emerald-400/15 blur-3xl" aria-hidden="true"></div>
+                <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
+                    <div class="grid size-16 shrink-0 place-items-center rounded-2xl bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100 dark:bg-[#0b1511] dark:text-emerald-300 dark:ring-[#24483c]">
+                        @if ($resumeIsComplete)
+                            <flux:icon.check-badge class="size-8" />
+                        @else
+                            <flux:icon.play class="size-7" />
+                        @endif
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ $resumeIsComplete ? __('Formation terminée') : __('Prochaine étape de votre parcours') }}</p>
+                        <h2 class="mt-1 break-words text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $resumeIsComplete ? $resumeFormation->localized('title') : $resumeModule->localized('title') }}</h2>
+                        <p class="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-400">
+                            @if ($resumeIsComplete)
+                                {{ __('Vous avez validé les :total modules de cette formation. Continuez avec un autre parcours.', ['total' => $resumeSuggestion['total']]) }}
+                            @else
+                                {{ $resumeFormation->localized('title') }} · {{ __('Module :number sur :total', ['number' => $resumeSuggestion['module_number'] ?? 1, 'total' => $resumeSuggestion['total']]) }}
+                            @endif
+                        </p>
+                        <div class="mt-3 flex items-center gap-3">
+                            <div class="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-emerald-100 dark:bg-[#1a332c]" role="progressbar" aria-label="{{ __('Progression de la formation') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $resumePercent }}">
+                                <div class="h-full rounded-full bg-gradient-to-r from-emerald-600 to-teal-400 dark:from-emerald-400 dark:to-teal-300" style="width: {{ $resumePercent }}%"></div>
+                            </div>
+                            <span class="shrink-0 text-xs font-semibold tabular-nums text-emerald-900 dark:text-emerald-200">{{ $resumePercent }} %</span>
+                        </div>
+                    </div>
+                    <a href="{{ $resumeUrl }}" wire:navigate class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:bg-emerald-400 dark:text-[#07110d] dark:hover:bg-emerald-300 dark:focus-visible:ring-offset-[#0c1815]">
+                        @if ($resumeIsComplete)
+                            <flux:icon.academic-cap class="size-4" /> {{ __('Explorer les formations') }}
+                        @else
+                            <flux:icon.play class="size-4" /> {{ $resumeSuggestion['action_label'] }}
+                        @endif
+                        <flux:icon.arrow-right class="size-4" />
+                    </a>
                 </div>
             </section>
         @endif
@@ -324,6 +467,7 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
                     @forelse ($registrations as $registration)
                         @php
                             $formation = $registration->formation;
+                            $learningSuggestion = $learningSuggestions[(string) $registration->getKey()] ?? null;
                             $canAccess = $registration->hasActiveAccess();
                             $onlineUrl = $canAccess && $formation?->hasOnlineAccess()
                                 ? $formation?->safeOnlineUrl()
@@ -378,7 +522,26 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
                                         <p class="mt-4 rounded-xl bg-amber-50 px-3.5 py-3 text-sm leading-5 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">@if ($registration->status === \App\Models\FormationRegistration::STATUS_REJECTED)Votre demande d’inscription n’a pas été retenue. Consultez vos notifications pour les détails.@elseif ($registration->status === \App\Models\FormationRegistration::STATUS_CANCELLED)Cette inscription a été annulée.@elseif ($registration->access_expires_at && $registration->access_expires_at->isPast())Votre accès à cette formation a expiré. Contactez l’équipe si vous souhaitez le renouveler.@elseif ($registration->status === \App\Models\FormationRegistration::STATUS_APPROVED && $registration->payment_status === \App\Models\FormationRegistration::PAYMENT_PENDING)Votre accès sera activé dès confirmation du paiement.@elseVotre inscription doit être approuvée avant l’accès au cours.@endif</p>
                                     @endif
                                     <div class="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
-                                        @if ($canAccess && $formation)<a href="{{ route('formations.learn', $formation) }}" wire:navigate class="inline-flex min-h-10 items-center gap-2 rounded-lg bg-zinc-950 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 dark:bg-white dark:text-zinc-950 dark:hover:bg-emerald-200">{{ $progress > 0 || $inProgressModuleCount > 0 ? 'Continuer la formation' : 'Commencer la formation' }} <flux:icon.arrow-right class="size-4" /></a>@else<span class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-zinc-200 px-3.5 py-2 text-sm font-medium text-zinc-500 dark:border-zinc-800 dark:text-zinc-400"><flux:icon.lock-closed class="size-4" /> {{ __('Accès en attente') }}</span>@endif
+                                        @if ($formation && ($canAccess || $learningSuggestion['state'] === 'completed'))
+                                            @php
+                                                $learningActionUrl = $learningSuggestion['state'] === 'completed'
+                                                    ? route('formations.index')
+                                                    : ($learningSuggestion['can_open_module'] && $learningSuggestion['module'] instanceof FormationModule
+                                                        ? route('formations.learn', ['formation' => $formation->slug, 'module' => $learningSuggestion['module']->slug])
+                                                        : route('formations.show', $formation->slug));
+                                            @endphp
+                                            <a href="{{ $learningActionUrl }}" wire:navigate class="inline-flex min-h-10 items-center gap-2 rounded-lg bg-zinc-950 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 dark:bg-white dark:text-zinc-950 dark:hover:bg-emerald-200">
+                                                @if ($learningSuggestion['state'] === 'completed')
+                                                    <flux:icon.academic-cap class="size-4" /> {{ __('Explorer les formations') }}
+                                                @elseif ($learningSuggestion['can_open_module'])
+                                                    <flux:icon.play class="size-4" /> {{ $learningSuggestion['action_label'] }}
+                                                @else
+                                                    <flux:icon.lock-open class="size-4" /> {{ __('Consulter les accès') }}
+                                                @endif
+                                            </a>
+                                        @else
+                                            <span class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-zinc-200 px-3.5 py-2 text-sm font-medium text-zinc-500 dark:border-zinc-800 dark:text-zinc-400"><flux:icon.lock-closed class="size-4" /> {{ __('Accès en attente') }}</span>
+                                        @endif
                                         @if ($onlineUrl)
                                             <a href="{{ $onlineUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-2 text-sm font-semibold text-sky-800  hover:border-sky-300 hover:bg-sky-100 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200 dark:hover:bg-sky-950/70">
                                                 <flux:icon.arrow-top-right-on-square class="size-4" /> {{ __('Rejoindre la session') }}
@@ -386,6 +549,17 @@ new #[Title('Suivi de mes formations')] #[Layout('layouts::app.sidebar')] class 
                                         @endif
                                         @if ($registration->certificate?->published_at !== null && $registration->certificate?->revoked_at === null)<a href="{{ route('formations.certificates.show', $registration->certificate->certificate_number) }}" wire:navigate class="inline-flex items-center gap-1.5 text-sm font-semibold text-violet-800 hover:text-violet-600 dark:text-violet-300"><flux:icon.document-check class="size-4" /> {{ __('Consulter mon certificat') }}</a>@endif
                                     </div>
+                                    @if ($learningSuggestion['state'] === 'completed')
+                                        <div role="status" class="mt-4 flex min-w-0 items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 dark:border-emerald-900/70 dark:bg-emerald-950/30">
+                                            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-white text-emerald-700 dark:bg-[#102019] dark:text-emerald-300"><flux:icon.check-badge class="size-5" /></span>
+                                            <div class="min-w-0"><p class="text-sm font-semibold text-emerald-950 dark:text-emerald-200">{{ __('Formation terminée') }}</p><p class="mt-0.5 text-sm leading-5 text-emerald-900/75 dark:text-emerald-200/75">{{ __('Vous avez validé les :total modules. Découvrez un autre parcours pour continuer.', ['total' => $learningSuggestion['total']]) }}</p></div>
+                                        </div>
+                                    @elseif ($canAccess && $learningSuggestion['state'] === 'next' && $learningSuggestion['can_open_module'] && $learningSuggestion['module'] instanceof FormationModule)
+                                        <div role="status" class="mt-4 flex min-w-0 items-start gap-3 rounded-xl border border-[#cfe3dc] bg-[#f4faf8] px-4 py-3 dark:border-[#24483c] dark:bg-[#102019]">
+                                            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-white text-emerald-700 dark:bg-[#0c1815] dark:text-emerald-300"><flux:icon.play class="size-4" /></span>
+                                            <div class="min-w-0"><p class="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">{{ __('Prochaine étape') }}</p><p class="mt-0.5 break-words text-sm font-semibold text-zinc-900 dark:text-white">{{ $learningSuggestion['module']->localized('title') }}</p><p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{{ __('Module :number sur :total · :completed module(s) validé(s)', ['number' => $learningSuggestion['module_number'], 'total' => $learningSuggestion['total'], 'completed' => $learningSuggestion['completed']]) }}</p></div>
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
                         </article>
