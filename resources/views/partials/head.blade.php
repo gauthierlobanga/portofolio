@@ -144,10 +144,12 @@
 
 @include('feed::links')
 
-@if (app()->environment('production'))
-    <script defer data-domain="{{ parse_url(config('app.url'), PHP_URL_HOST) }}" src="https://plausible.io/js/script.js">
-    </script>
-@endif
+@php
+    $cookieConsent = json_decode((string) request()->cookie('cookie_consent'), true);
+    $analyticsConsent = is_array($cookieConsent) && ($cookieConsent['analytics'] ?? false) === true;
+@endphp
+<meta name="google-analytics-measurement-id" content="{{ config('services.google_analytics.measurement_id') }}">
+<meta name="google-analytics-consent" content="{{ $analyticsConsent ? 'granted' : 'denied' }}">
 
 {{-- Favicon --}}
 <link id="favicon-svg" rel="icon" type="image/svg+xml" href="{{ $faviconUrl }}"

@@ -227,6 +227,12 @@ final class RuntimeIntegrationSettings
                 config([$path => $value]);
             }
         }
+
+        $runtimeMeasurementId = data_get($credentials, 'runtime.google_analytics.measurement_id');
+
+        if (is_string($runtimeMeasurementId)) {
+            config(['services.google_analytics.measurement_id' => trim($runtimeMeasurementId) ?: null]);
+        }
     }
 
     /** @param array<string, mixed> $credentials */

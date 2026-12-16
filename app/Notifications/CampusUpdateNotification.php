@@ -7,7 +7,7 @@ use Illuminate\Notifications\Notification;
 class CampusUpdateNotification extends Notification
 {
     /**
-     * @param  array{meeting_id?: string, reminder_type?: string, meeting_starts_at?: string}  $context
+     * @param  array<string, string>  $context
      */
     public function __construct(
         public string $title,

@@ -26,6 +26,10 @@ return [
         'redirect' => null,
     ],
 
+    'google_analytics' => [
+        'measurement_id' => env('GOOGLE_ANALYTICS_MEASUREMENT_ID'),
+    ],
+
     'web_risk' => [
         'api_key' => env('GOOGLE_WEB_RISK_API_KEY'),
         'runtime_api_key' => null,

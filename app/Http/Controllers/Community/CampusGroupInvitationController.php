@@ -14,7 +14,7 @@ use Illuminate\View\View;
 
 class CampusGroupInvitationController extends Controller
 {
-    public function show(Request $request, string $token): View
+    public function show(Request $request, string $token): View|RedirectResponse
     {
         $invitation = CampusGroupInvitation::query()
             ->with(['group.creator'])
@@ -22,6 +22,16 @@ class CampusGroupInvitationController extends Controller
             ->firstOrFail();
 
         abort_unless($invitation->isUsable() && $invitation->group?->is_active, 410, __('Ce lien d’invitation a expiré ou a été désactivé.'));
+
+        if ($invitation->invited_user_id !== null) {
+            if (! $request->user()) {
+                $request->session()->put('url.intended', $request->fullUrl());
+
+                return redirect()->route('login');
+            }
+
+            abort_unless((string) $invitation->invited_user_id === (string) $request->user()->getKey(), 403);
+        }
 
         if (! $request->user()) {
             $request->session()->put('url.intended', $request->fullUrl());
@@ -53,9 +63,16 @@ class CampusGroupInvitationController extends Controller
                 ->firstOrFail();
 
             abort_unless($invitation->isUsable(), 410, __('Ce lien d’invitation a expiré ou a été utilisé.'));
+            abort_unless(
+                $invitation->invited_user_id === null
+                    || (string) $invitation->invited_user_id === (string) $user->getKey(),
+                403,
+                __('Cette invitation est destinée à un autre compte.'),
+            );
 
             $group = CampusGroup::query()->lockForUpdate()->findOrFail($invitation->campus_group_id);
             abort_unless($group->is_active, 410, __('Les nouvelles adhésions à ce groupe sont suspendues.'));
+            $invitation->increment('uses_count');
 
             $existingMembership = $group->members()->whereKey($user->getKey())->first();
             if ($existingMembership && $existingMembership->pivot->status === 'active') {
@@ -73,8 +90,6 @@ class CampusGroupInvitationController extends Controller
                     'joined_at' => now(),
                 ]);
             }
-
-            $invitation->increment('uses_count');
 
             return (string) $group->getKey();
         });

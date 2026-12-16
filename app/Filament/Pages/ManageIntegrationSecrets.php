@@ -196,6 +196,12 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
                                 ])
                                 ->native(false)
                                 ->helperText(__('Fournisseur d’IA utilisé par défaut pour les résumés, la traduction, les embeddings, etc.')),
+                            TextInput::make('configuration.google_analytics.measurement_id')
+                                ->label(__('Identifiant Google Analytics 4'))
+                                ->maxLength(30)
+                                ->placeholder('G-XXXXXXXXXX')
+                                ->rules(['nullable', 'regex:/^G-[A-Z0-9]+$/i'])
+                                ->helperText(__('Identifiant de mesure public G-… de votre flux Web GA4. Chargement après consentement, pages privées exclues et navigation Livewire suivie sans paramètres d’URL. Dans GA4, désactivez « Changements de page basés sur les événements d’historique du navigateur » dans la mesure améliorée pour éviter les pages vues en double.')),
                             TextInput::make('configuration.broadcasting.connections.reverb.options.host')
                                 ->label(__('Hôte Reverb'))
                                 ->maxLength(255)
@@ -410,6 +416,9 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
             ],
             'services' => [
                 'broadcast_connection' => data_get($runtime, 'services.broadcast_connection', config('services.broadcast_connection', 'log')),
+            ],
+            'google_analytics' => [
+                'measurement_id' => data_get($runtime, 'google_analytics.measurement_id', config('services.google_analytics.measurement_id')),
             ],
             'ai' => [
                 'default' => data_get($runtime, 'ai.default', config('ai.default', 'openai')),

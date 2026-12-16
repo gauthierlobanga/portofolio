@@ -130,6 +130,7 @@ new #[Title('Notifications')] #[Layout('layouts::app.sidebar')] class extends Co
 
         return match (true) {
             in_array($type, ['assessment_attempt_reviewed', 'assessment_attempt_submitted', 'project_submission_reviewed', 'project_deadline_reminder', 'learning_activity_available'], true) => 'evaluations',
+            $type === 'campus_update' && ($data['update_type'] ?? null) === 'group_invitation' => 'exchanges',
             str_contains($type, 'question') || $type === 'community_member_mentioned' => 'exchanges',
             str_starts_with($type, 'formation_registration_'), str_starts_with($type, 'formation_module_purchase_'), str_starts_with($type, 'certificate_'), in_array($type, ['announcement_published', 'announcement_access_available', 'announcement_registration_paid'], true) => 'formations',
             default => 'system',

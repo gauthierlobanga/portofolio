@@ -24,6 +24,10 @@ class NotificationBadge
             return ['label' => 'Rappel de rendez-vous', 'color' => 'emerald', 'icon' => 'calendar-days'];
         }
 
+        if ($type === 'campus_update' && ($data['update_type'] ?? null) === 'group_invitation') {
+            return ['label' => 'Invitation à un groupe', 'color' => 'emerald', 'icon' => 'user-plus'];
+        }
+
         return match ($type) {
             'account_created' => ['label' => 'Compte créé', 'color' => 'zinc', 'icon' => 'user-plus'],
             'announcement_published' => ['label' => 'Nouvelle annonce', 'color' => 'indigo', 'icon' => 'megaphone'],

@@ -12,6 +12,7 @@ import "./trainer-reviewed-submissions-charts";
 import "./trainer-corrections-heatmap";
 import "./submission-code-viewer";
 import "./rich-code-blocks";
+import "./google-analytics";
 
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";

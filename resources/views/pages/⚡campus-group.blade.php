@@ -13,6 +13,7 @@ use App\Services\CommunityMentionResolver;
 use App\Services\WebRiskUrlReputation;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
@@ -64,6 +65,13 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
     public ?TemporaryUploadedFile $eventCover = null;
 
     public ?string $invitationUrl = null;
+
+    public bool $showInviteMembersModal = false;
+
+    public string $inviteSearch = '';
+
+    /** @var array<int, string> */
+    public array $selectedInviteeIds = [];
 
     public function mount(CampusGroup $group): void
     {
@@ -148,7 +156,7 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
     {
         $group = $this->group();
         $user = $this->currentUser();
-        abort_unless($group->canManage($user) || ($group->is_active && $group->visibility === CampusGroup::VISIBILITY_PUBLIC && $group->hasActiveMember($user)), 403);
+        abort_unless($group->is_active && ($group->canManage($user) || ($group->visibility === CampusGroup::VISIBILITY_PUBLIC && $group->hasActiveMember($user))), 403);
 
         $token = Str::random(64);
         $expiresAt = now()->addDays(7);
@@ -161,8 +169,139 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
         ]);
 
         $this->invitationUrl = URL::temporarySignedRoute('campus.group-invitations.show', $expiresAt, ['token' => $token]);
+        $this->showInviteMembersModal = false;
 
         Flux::toast(heading: __('Lien prêt à partager'), text: __('Ce lien expire dans sept jours et accepte jusqu’à 25 adhésions.'), variant: 'success');
+    }
+
+    public function openInviteModal(): void
+    {
+        $group = $this->group();
+        $user = $this->currentUser();
+        abort_unless($group->is_active && ($group->canManage($user) || ($group->visibility === CampusGroup::VISIBILITY_PUBLIC && $group->hasActiveMember($user))), 403);
+
+        $this->resetValidation();
+        $this->inviteSearch = '';
+        $this->selectedInviteeIds = [];
+        $this->showInviteMembersModal = true;
+    }
+
+    public function toggleInvitee(string $inviteeId): void
+    {
+        $group = $this->group();
+        $user = $this->currentUser();
+        abort_unless($group->is_active && ($group->canManage($user) || ($group->visibility === CampusGroup::VISIBILITY_PUBLIC && $group->hasActiveMember($user))), 403);
+        abort_unless($this->eligibleInviteesQuery($group, $user)->whereKey($inviteeId)->exists(), 404);
+
+        $inviteeId = (string) $inviteeId;
+        $selectedIds = array_values(array_unique(array_map('strval', $this->selectedInviteeIds)));
+
+        if (in_array($inviteeId, $selectedIds, true)) {
+            $this->selectedInviteeIds = array_values(array_diff($selectedIds, [$inviteeId]));
+
+            return;
+        }
+
+        if (count($selectedIds) >= 10) {
+            $this->addError('selectedInviteeIds', __('Vous pouvez inviter jusqu’à dix personnes à la fois.'));
+
+            return;
+        }
+
+        $this->resetValidation('selectedInviteeIds');
+        $this->selectedInviteeIds = [...$selectedIds, $inviteeId];
+    }
+
+    public function sendGroupInvitations(): void
+    {
+        $group = $this->group();
+        $user = $this->currentUser();
+        abort_unless($group->is_active && ($group->canManage($user) || ($group->visibility === CampusGroup::VISIBILITY_PUBLIC && $group->hasActiveMember($user))), 403);
+
+        $validated = $this->validate([
+            'selectedInviteeIds' => ['required', 'array', 'min:1', 'max:10'],
+            'selectedInviteeIds.*' => ['required', 'uuid', 'distinct'],
+        ]);
+
+        $rateLimitKey = 'campus-group-invitations:'.$group->getKey().':'.$user->getKey();
+        if (RateLimiter::tooManyAttempts($rateLimitKey, 5)) {
+            $this->addError('selectedInviteeIds', __('Vous avez atteint la limite d’invitations. Réessayez dans une heure.'));
+
+            return;
+        }
+
+        $expiresAt = now()->addDays(7);
+        $selectedIds = array_map('strval', $validated['selectedInviteeIds']);
+        $createdInvitations = DB::transaction(function () use ($group, $user, $selectedIds, $expiresAt): ?array {
+            $lockedGroup = CampusGroup::query()->lockForUpdate()->findOrFail($group->getKey());
+            abort_unless(
+                $lockedGroup->is_active && ($lockedGroup->canManage($user) || ($lockedGroup->visibility === CampusGroup::VISIBILITY_PUBLIC && $lockedGroup->hasActiveMember($user))),
+                403,
+            );
+
+            $invitees = $this->eligibleInviteesQuery($lockedGroup, $user)
+                ->whereKey($selectedIds)
+                ->orderBy('users.id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($invitees->count() !== count($selectedIds)) {
+                return null;
+            }
+
+            $invitations = [];
+
+            foreach ($invitees as $invitee) {
+                $token = Str::random(64);
+                $invitation = $lockedGroup->invitations()->create([
+                    'created_by' => $user->getKey(),
+                    'invited_user_id' => $invitee->getKey(),
+                    'token_hash' => hash('sha256', $token),
+                    'expires_at' => $expiresAt,
+                    'max_uses' => 1,
+                ]);
+
+                $invitations[] = [
+                    'invitee' => $invitee,
+                    'invitation' => $invitation,
+                    'url' => URL::temporarySignedRoute('campus.group-invitations.show', $expiresAt, ['token' => $token]),
+                ];
+            }
+
+            return $invitations;
+        });
+
+        if ($createdInvitations === null) {
+            $this->addError('selectedInviteeIds', __('La sélection a changé. Actualisez-la avant d’envoyer les invitations.'));
+
+            return;
+        }
+
+        foreach ($createdInvitations as $createdInvitation) {
+            /** @var User $invitee */
+            $invitee = $createdInvitation['invitee'];
+            /** @var CampusGroupInvitation $invitation */
+            $invitation = $createdInvitation['invitation'];
+
+            $invitee->notify(new CampusUpdateNotification(
+                __('Invitation au groupe :group', ['group' => $group->name]),
+                __(':name vous invite à rejoindre le groupe :group.', ['name' => $user->name, 'group' => $group->name]),
+                $createdInvitation['url'],
+                'group_invitation',
+                ['group_id' => (string) $group->getKey(), 'invitation_id' => (string) $invitation->getKey()],
+            ));
+        }
+
+        RateLimiter::hit($rateLimitKey, 3600);
+        $invitedCount = count($createdInvitations);
+        $this->selectedInviteeIds = [];
+        $this->showInviteMembersModal = false;
+
+        Flux::toast(
+            heading: __('Invitations envoyées'),
+            text: __(':count membre(s) recevra/recevront une invitation personnelle valable sept jours.', ['count' => $invitedCount]),
+            variant: 'success',
+        );
     }
 
     public function publishPost(): void
@@ -306,6 +445,30 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             ->paginate(8, ['*'], 'groupUpdates');
 
         $members = $group->activeMembers()->with('media')->orderBy('users.name')->limit(24)->get();
+        $canInvite = $group->is_active && ($isManager || ($group->visibility === CampusGroup::VISIBILITY_PUBLIC && $isMember));
+        $inviteCandidates = collect();
+
+        if ($canInvite && $this->showInviteMembersModal) {
+            $search = mb_substr(Str::squish(strip_tags($this->inviteSearch)), 0, 80);
+            $selectedIds = array_values(array_unique(array_map('strval', $this->selectedInviteeIds)));
+            $inviteCandidates = $this->eligibleInviteesQuery($group, $user)
+                ->when($search !== '', function (Builder $query) use ($search): Builder {
+                    return $query->where(function (Builder $query) use ($search): void {
+                        $query->where('users.name', 'like', '%'.$search.'%')
+                            ->orWhere('professional_title', 'like', '%'.$search.'%')
+                            ->orWhere('campus_university', 'like', '%'.$search.'%');
+                    });
+                })
+                ->when($selectedIds !== [], fn (Builder $query): Builder => $query->whereNotIn('users.id', $selectedIds))
+                ->orderBy('users.name')
+                ->limit(12)
+                ->get();
+            $selectedInvitees = $selectedIds === []
+                ? collect()
+                : $this->eligibleInviteesQuery($group, $user)->whereKey($selectedIds)->orderBy('users.name')->get();
+        } else {
+            $selectedInvitees = collect();
+        }
 
         return [
             'group' => $group,
@@ -314,7 +477,9 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             'members' => $members,
             'isManager' => $isManager,
             'isMember' => $isMember,
-            'canInvite' => $isManager || ($group->is_active && $group->visibility === CampusGroup::VISIBILITY_PUBLIC && $isMember),
+            'canInvite' => $canInvite,
+            'inviteCandidates' => $inviteCandidates,
+            'selectedInvitees' => $selectedInvitees,
             'postCategories' => CommunityPost::categories(),
             'eventFormats' => ['online' => __('En ligne'), 'in_person' => __('En présentiel'), 'hybrid' => __('Hybride')],
         ];
@@ -384,6 +549,27 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
         $this->eventFormat = 'online';
         $this->tab = $isEvent ? 'events' : 'announcements';
         Flux::toast(heading: $isEvent ? __('Événement publié') : __('Annonce publiée'), text: __('Les membres actifs ont reçu une notification et le contenu est visible dans le groupe.'), variant: 'success');
+    }
+
+    private function eligibleInviteesQuery(CampusGroup $group, User $currentUser): Builder
+    {
+        $activeInvitations = $group->invitations()
+            ->select('invited_user_id')
+            ->whereNotNull('invited_user_id')
+            ->whereNull('revoked_at')
+            ->where('expires_at', '>', now())
+            ->whereColumn('uses_count', '<', 'max_uses');
+
+        return User::query()
+            ->with('media')
+            ->where('users.is_active', true)
+            ->whereNotNull('users.email_verified_at')
+            ->where('users.campus_status', 'verified')
+            ->whereNotNull('users.campus_verified_at')
+            ->where('users.campus_show_in_directory', true)
+            ->where('users.id', '!=', $currentUser->getKey())
+            ->whereNotIn('users.id', $group->members()->select('users.id'))
+            ->whereNotIn('users.id', $activeInvitations);
     }
 
     private function group(): CampusGroup
@@ -505,71 +691,92 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
     class="min-h-dvh min-w-0 bg-[#f4faf8] px-3 py-5 text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-10">
     <div class="mx-auto w-full max-w-7xl space-y-5">
         <section class="overflow-hidden border border-[#d7e4dd] bg-white dark:border-white/10 dark:bg-[#0c1815]">
-            <div class="relative">
+            <div @class([
+                'relative isolate min-h-[18rem] overflow-hidden sm:min-h-[20rem] lg:min-h-[22rem]',
+                'bg-linear-to-br from-[#e8f7ef] via-[#d8f2e8] to-[#d7f1ee] dark:from-[#06382d] dark:via-[#07584f] dark:to-[#0a3045]' => blank($group->cover_path),
+            ])>
                 @if ($group->coverUrl())
                     <img src="{{ $group->coverUrl() }}"
                         alt="{{ __('Couverture du groupe :name', ['name' => $group->name]) }}"
-                        class="h-44 w-full object-cover sm:h-64 lg:h-72" />
+                        class="absolute inset-0 size-full object-cover object-center" />
+                    <div aria-hidden="true"
+                        class="absolute inset-0 bg-linear-to-t from-black/75 via-black/25 to-black/10 dark:from-[#020806]/90 dark:via-[#020806]/45 dark:to-[#020806]/20"></div>
                 @else
-                    <div class="h-44 bg-linear-to-br from-emerald-700 via-teal-600 to-cyan-800 sm:h-64 lg:h-72"></div>
+                    <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+                        <span class="absolute -right-12 -top-32 size-80 rounded-full border border-emerald-950/10 bg-white/25 blur-3xl dark:border-white/10 dark:bg-emerald-200/10"></span>
+                        <span class="absolute -bottom-40 left-[28%] size-96 rounded-full border border-emerald-950/10 bg-teal-300/20 blur-3xl dark:border-white/10 dark:bg-cyan-200/10"></span>
+                    </div>
                 @endif
-                <div class="absolute inset-0 bg-linear-to-t from-black/60 via-black/10 to-transparent"></div>
-                @if ($isManager)
-                    <a href="{{ route('dashboard.community.manage', ['groupe' => $group->id, 'onglet' => 'groups']) }}"
-                        wire:navigate
-                        class="absolute right-4 top-4 inline-flex min-h-10 items-center gap-2 border border-white/25 bg-black/50 px-3 text-sm font-semibold text-white backdrop-blur-sm">
-                        <flux:icon.adjustments-horizontal class="size-4" />{{ __('Gérer le groupe') }}
-                    </a>
-                @endif
-                <div class="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 p-4 sm:p-7">
-                    <div class="flex min-w-0 items-end gap-3 sm:gap-4">
+
+                <div class="relative z-10 flex min-h-[18rem] flex-col justify-between gap-7 p-4 sm:min-h-[20rem] sm:p-7 lg:min-h-[22rem]">
+                    <div class="flex min-h-10 justify-end">
+                        @if ($isManager)
+                            <a href="{{ route('dashboard.community.manage', ['groupe' => $group->id, 'onglet' => 'groups']) }}"
+                                wire:navigate
+                                class="inline-flex min-h-10 items-center gap-2 border border-emerald-900/10 bg-white/85 px-3 text-sm font-semibold text-[#173b2e] shadow-sm backdrop-blur-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-emerald-600 dark:border-white/15 dark:bg-[#04110e]/65 dark:text-white dark:hover:bg-[#04110e]/85">
+                                <flux:icon.adjustments-horizontal class="size-4" />{{ __('Gérer le groupe') }}
+                            </a>
+                        @endif
+                    </div>
+
+                    <div class="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                        <div class="flex min-w-0 items-end gap-3 sm:gap-4">
                         @if ($group->avatarUrl())
                             <img src="{{ $group->avatarUrl() }}"
                                 alt="{{ __('Avatar du groupe :name', ['name' => $group->name]) }}"
-                                class="size-16 shrink-0 border-2 border-white object-cover sm:size-20" />
+                                class="size-16 shrink-0 border-2 border-white object-cover shadow-lg sm:size-20" />
                         @else
                             <span
-                                class="grid size-16 shrink-0 place-items-center border-2 border-white bg-emerald-100 text-2xl font-bold text-emerald-800 sm:size-20 sm:text-3xl">{{ mb_strtoupper(mb_substr($group->name, 0, 1)) }}</span>
+                                class="grid size-16 shrink-0 place-items-center border-2 border-white bg-emerald-100 text-2xl font-bold text-emerald-900 shadow-lg dark:bg-emerald-950 dark:text-emerald-100 sm:size-20 sm:text-3xl">{{ mb_strtoupper(mb_substr($group->name, 0, 1)) }}</span>
                         @endif
-                        <div class="min-w-0 text-white">
-                            <div class="flex flex-wrap gap-2">
-                                <flux:badge
-                                    :color="$group->visibility === \App\Models\CampusGroup::VISIBILITY_PUBLIC ? 'emerald' : 'zinc'"
-                                    icon="{{ $group->visibility === \App\Models\CampusGroup::VISIBILITY_PUBLIC ? 'globe-alt' : 'lock-closed' }}">
-                                    {{ $group->visibility === \App\Models\CampusGroup::VISIBILITY_PUBLIC ? __('Groupe public') : __('Groupe privé') }}
-                                </flux:badge>
-                                @if ($group->join_policy === \App\Models\CampusGroup::JOIN_POLICY_APPROVAL)
-                                    <flux:badge color="amber" icon="shield-check">{{ __('Sur demande') }}</flux:badge>
-                                @endif
+                            <div @class([
+                                'min-w-0',
+                                'text-white' => filled($group->cover_path),
+                                'text-[#173b2e] dark:text-[#f0faf5]' => blank($group->cover_path),
+                            ])>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="inline-flex min-h-8 items-center gap-1.5 border border-white/20 bg-white/90 px-2.5 text-xs font-semibold text-emerald-950 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-[#04110e]/70 dark:text-emerald-100">
+                                        <flux:icon :name="$group->visibility === CampusGroup::VISIBILITY_PUBLIC ? 'globe-alt' : 'lock-closed'" class="size-3.5" />
+                                        {{ $group->visibility === CampusGroup::VISIBILITY_PUBLIC ? __('Groupe public') : __('Groupe privé') }}
+                                    </span>
+                                    @if ($group->join_policy === CampusGroup::JOIN_POLICY_APPROVAL)
+                                        <span class="inline-flex min-h-8 items-center gap-1.5 border border-amber-200 bg-amber-50/95 px-2.5 text-xs font-semibold text-amber-950 shadow-sm backdrop-blur-md dark:border-amber-300/20 dark:bg-amber-300/15 dark:text-amber-100">
+                                            <flux:icon.shield-check class="size-3.5" />{{ __('Sur demande') }}
+                                        </span>
+                                    @endif
+                                </div>
+                                <h1 class="mt-3 wrap-break-word text-balance text-xl font-bold tracking-tight drop-shadow-sm sm:text-3xl lg:text-4xl">{{ $group->name }}</h1>
+                                <p @class([
+                                    'mt-1.5 text-sm font-medium',
+                                    'text-white/85' => filled($group->cover_path),
+                                    'text-[#4f6b5f] dark:text-[#b4d0c4]' => blank($group->cover_path),
+                                ])>{{ number_format($group->active_members_count) }} {{ __('membres') }}</p>
                             </div>
-                            <h1 class="mt-2 wrap-break-word text-xl font-bold sm:text-3xl">{{ $group->name }}</h1>
-                            <p class="mt-1 text-sm text-white/80">{{ number_format($group->active_members_count) }}
-                                {{ __('membres') }}</p>
                         </div>
-                    </div>
-                    <div class="flex w-full flex-wrap gap-2 sm:w-auto">
+                        <div class="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
                         @if ($canInvite)
-                            <flux:button type="button" wire:click="createInvitationLink" variant="primary"
-                                icon="user-plus" wire:loading.attr="disabled" wire:target="createInvitationLink">
+                            <flux:button type="button" wire:click="openInviteModal" variant="primary"
+                                icon="user-plus" wire:loading.attr="disabled" wire:target="openInviteModal">
                                 {{ __('Inviter') }}</flux:button>
                         @endif
                         @if (!$isMember && !$isManager && $group->visibility === \App\Models\CampusGroup::VISIBILITY_PUBLIC && $group->is_active)
                             @if (auth()->user()->isCampusVerified())
                                 <flux:button type="button" wire:click="joinGroup" variant="outline"
-                                    class="border-white/60 bg-black/30 text-white hover:bg-black/50">
+                                    class="border-emerald-900/15 bg-white/90 text-[#173b2e] shadow-sm hover:bg-white dark:border-white/20 dark:bg-[#04110e]/70 dark:text-white dark:hover:bg-[#04110e]/90">
                                     {{ $group->join_policy === \App\Models\CampusGroup::JOIN_POLICY_APPROVAL ? __('Demander à rejoindre') : __('Rejoindre') }}
                                 </flux:button>
                             @else
                                 <flux:button :href="route('dashboard.campus', ['tab' => 'groups'])" variant="outline"
-                                    class="border-white/60 bg-black/30 text-white hover:bg-black/50">
+                                    class="border-emerald-900/15 bg-white/90 text-[#173b2e] shadow-sm hover:bg-white dark:border-white/20 dark:bg-[#04110e]/70 dark:text-white dark:hover:bg-[#04110e]/90">
                                     {{ __('Vérifier mon profil Campus') }}</flux:button>
                             @endif
                         @elseif ($isMember && (string) $group->created_by !== (string) auth()->id())
                             <flux:button type="button" wire:click="leaveGroup"
                                 wire:confirm="{{ __('Quitter ce groupe ?') }}" variant="outline"
-                                class="border-white/60 bg-black/30 text-white hover:bg-black/50">{{ __('Quitter') }}
+                                class="border-emerald-900/15 bg-white/90 text-[#173b2e] shadow-sm hover:bg-white dark:border-white/20 dark:bg-[#04110e]/70 dark:text-white dark:hover:bg-[#04110e]/90">{{ __('Quitter') }}
                             </flux:button>
                         @endif
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1003,4 +1210,90 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             </section>
         @endif
     </div>
+
+    <flux:modal wire:model="showInviteMembersModal" variant="floating" class="w-full max-w-2xl">
+        <div class="space-y-5">
+            <header class="flex items-start gap-3 border-b border-[#e5eee9] pb-4 dark:border-white/10">
+                <span class="grid size-10 shrink-0 place-items-center border border-emerald-600/20 bg-emerald-50 text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
+                    <flux:icon.user-plus class="size-5" />
+                </span>
+                <div class="min-w-0">
+                    <flux:heading size="lg">{{ __('Inviter des membres') }}</flux:heading>
+                    <p class="mt-1 text-sm leading-5 text-[#64776f] dark:text-[#a4b9b1]">
+                        {{ __('Recherchez des membres Campus vérifiés qui ont choisi d’apparaître dans l’annuaire. Chaque invitation est personnelle, valable sept jours et utilisable une seule fois.') }}
+                    </p>
+                </div>
+            </header>
+
+            <flux:input wire:model.live.debounce.250ms="inviteSearch" icon="magnifying-glass"
+                :placeholder="__('Rechercher un membre, une spécialité ou une université…')"
+                :label="__('Rechercher')" autocomplete="off" />
+
+            @if ($selectedInvitees->isNotEmpty())
+                <section class="space-y-2" aria-label="{{ __('Personnes sélectionnées') }}">
+                    <div class="flex items-center justify-between gap-3">
+                        <h3 class="text-sm font-semibold text-[#10231c] dark:text-white">{{ __('Sélection') }}</h3>
+                        <flux:badge color="emerald">{{ count($selectedInviteeIds) }} / 10</flux:badge>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach ($selectedInvitees as $invitee)
+                            <button type="button" wire:click="toggleInvitee('{{ $invitee->getKey() }}')"
+                                class="inline-flex max-w-full items-center gap-2 border border-emerald-600/20 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-900 transition hover:border-emerald-600/40 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-200"
+                                aria-label="{{ __('Retirer :name de la sélection', ['name' => $invitee->name]) }}">
+                                <x-user-avatar :user="$invitee" size="size-6" shape="rounded-full" :alt="$invitee->name" />
+                                <span class="max-w-48 truncate">{{ $invitee->name }}</span>
+                                <flux:icon.x-mark class="size-3.5" />
+                            </button>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
+            <div class="max-h-[min(48dvh,26rem)] space-y-2 overflow-y-auto overscroll-contain pr-1">
+                @forelse ($inviteCandidates as $invitee)
+                    <button type="button" wire:click="toggleInvitee('{{ $invitee->getKey() }}')"
+                        class="flex w-full min-w-0 items-center gap-3 border border-[#d7e4dd] bg-white p-3 text-left transition hover:border-emerald-600/40 hover:bg-[#f4faf8] focus-visible:outline-2 focus-visible:outline-emerald-600 dark:border-white/10 dark:bg-[#08120f] dark:hover:border-emerald-400/40 dark:hover:bg-emerald-400/5"
+                        aria-pressed="false">
+                        <x-user-avatar :user="$invitee" size="size-11" shape="rounded-full" :alt="$invitee->name" />
+                        <span class="min-w-0 flex-1">
+                            <span class="block truncate text-sm font-semibold text-[#10231c] dark:text-white">{{ $invitee->name }}</span>
+                            <span class="mt-0.5 block truncate text-xs text-[#64776f] dark:text-[#91a89f]">
+                                {{ $invitee->professional_title ?: __('Membre Campus vérifié') }}
+                                @if ($invitee->campus_university)
+                                    · {{ $invitee->campus_university }}
+                                @endif
+                            </span>
+                        </span>
+                        <span class="grid size-6 shrink-0 place-items-center border border-[#cbdad3] text-[#64776f] dark:border-white/15 dark:text-[#a4b9b1]">
+                            <flux:icon.plus class="size-4" />
+                        </span>
+                    </button>
+                @empty
+                    <flux:callout variant="secondary" icon="user-group" :heading="__('Aucun membre trouvé')">
+                        <flux:callout.text>{{ __('Essayez un autre nom, une spécialité ou une université. Les profils non visibles dans l’annuaire ne sont pas affichés.') }}</flux:callout.text>
+                    </flux:callout>
+                @endforelse
+            </div>
+
+            @error('selectedInviteeIds')
+                <flux:callout variant="danger" icon="exclamation-triangle" :heading="$message" />
+            @enderror
+
+            <footer class="flex flex-col-reverse gap-2 border-t border-[#e5eee9] pt-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
+                <flux:button type="button" wire:click="createInvitationLink" variant="ghost" icon="link"
+                    wire:loading.attr="disabled" wire:target="createInvitationLink">
+                    {{ __('Créer un lien partageable') }}
+                </flux:button>
+                <div class="flex flex-col-reverse gap-2 sm:flex-row">
+                    <flux:button type="button" wire:click="$set('showInviteMembersModal', false)" variant="outline">
+                        {{ __('Annuler') }}
+                    </flux:button>
+                    <flux:button type="button" wire:click="sendGroupInvitations" variant="primary" icon="paper-airplane"
+                        :disabled="count($selectedInviteeIds) === 0" wire:loading.attr="disabled" wire:target="sendGroupInvitations">
+                        {{ __('Envoyer les invitations') }}
+                    </flux:button>
+                </div>
+            </footer>
+        </div>
+    </flux:modal>
 </flux:main>

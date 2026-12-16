@@ -14,6 +14,7 @@ class CampusGroupInvitation extends Model
     protected $fillable = [
         'campus_group_id',
         'created_by',
+        'invited_user_id',
         'token_hash',
         'expires_at',
         'max_uses',
@@ -39,6 +40,11 @@ class CampusGroupInvitation extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function invitedUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'invited_user_id');
     }
 
     public function isUsable(): bool

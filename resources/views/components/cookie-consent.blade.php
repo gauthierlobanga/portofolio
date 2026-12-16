@@ -132,6 +132,11 @@ new class extends Component
         ];
 
         Cookie::queue('cookie_consent', json_encode($payload, JSON_THROW_ON_ERROR), 60 * 24 * 180);
+
+        if (($this->consents['analytics'] ?? false) !== true) {
+            Cookie::expire('portfolio_analytics_id');
+        }
+
         $this->showBanner = false;
         $this->showPreferences = false;
         $this->dispatch('cookie-consent-updated', consents: $this->consents);
@@ -255,13 +260,13 @@ new class extends Component
                 </article>
 
                 <article class="rounded-2xl border border-zinc-200/90 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/50 sm:p-5">
-                    <flux:radio.group wire:model.live="analyticsChoice" :label="__('Mesure d’audience')" :description="__('Statistiques anonymisées sur les pages, recherches et formations les plus utiles (sans revente ni profil publicitaire).')" variant="cards" class="grid grid-cols-1 sm:grid-cols-2">
+                    <flux:radio.group wire:model.live="analyticsChoice" :label="__('Mesure d’audience')" :description="__('Mesure des pages publiques pour améliorer la plateforme. Google Analytics est limité aux pages publiques et n’envoie ni identité de compte, ni recherche, ni saisie de formulaire.')" variant="cards" class="grid grid-cols-1 sm:grid-cols-2">
                         <flux:radio value="deny" :label="__('Désactivée')" :description="__('Aucune mesure d’audience facultative.')" icon="x-circle" />
-                        <flux:radio value="allow" :label="__('Activée')" :description="__('Autoriser les statistiques anonymisées.')" icon="chart-bar" />
+                        <flux:radio value="allow" :label="__('Activée')" :description="__('Autoriser la mesure des pages publiques.')" icon="chart-bar" />
                     </flux:radio.group>
                     <details class="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
                         <summary class="cursor-pointer font-medium text-emerald-700 dark:text-emerald-300">{{ __('Détails de rétention') }}</summary>
-                        <p class="mt-1.5 leading-5">{{ __('Identifiant pseudonymisé conservé 30 jours, journaux d’événements purgés automatiquement après 90 jours.') }}</p>
+                        <p class="mt-1.5 leading-5">{{ __('Les cookies Google Analytics et l’identifiant d’audience interne sont limités à 30 jours et supprimés si vous retirez votre consentement. Les événements internes GauDev sont purgés après 90 jours; la conservation des données Google dépend du réglage de la propriété Analytics.') }}</p>
                     </details>
                 </article>
 

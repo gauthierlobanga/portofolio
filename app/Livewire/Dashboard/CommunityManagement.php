@@ -31,6 +31,8 @@ class CommunityManagement extends Component
 
     public string $search = '';
 
+    public string $postsFilter = 'all';
+
     public string $selectedGroupId = '';
 
     public ?string $editingGroupId = null;
@@ -77,6 +79,15 @@ class CommunityManagement extends Component
     {
         $this->search = mb_substr(trim(strip_tags($this->search)), 0, 120);
         $this->resetPage('groupsPage');
+        $this->resetPage('postsPage');
+    }
+
+    public function updatedPostsFilter(): void
+    {
+        if (! in_array($this->postsFilter, ['all', 'pinned', 'locked', 'reported'], true)) {
+            $this->postsFilter = 'all';
+        }
+
         $this->resetPage('postsPage');
     }
 
@@ -456,6 +467,9 @@ class CommunityManagement extends Component
         $posts = CommunityPost::query()
             ->with(['user.media', 'formation:id,title,slug', 'campusGroup:id,name,visibility'])
             ->withCount(['reports as pending_reports_count' => fn (Builder $query): Builder => $query->where('status', CommentReport::STATUS_PENDING)])
+            ->when($this->postsFilter === 'pinned', fn (Builder $query): Builder => $query->where('is_pinned', true))
+            ->when($this->postsFilter === 'locked', fn (Builder $query): Builder => $query->where('is_locked', true))
+            ->when($this->postsFilter === 'reported', fn (Builder $query): Builder => $query->whereHas('reports', fn (Builder $report): Builder => $report->where('status', CommentReport::STATUS_PENDING)))
             ->when(trim($this->search) !== '', function (Builder $query): void {
                 $term = '%'.addcslashes(trim($this->search), '%_\\').'%';
                 $query->where(fn (Builder $nested): Builder => $nested
