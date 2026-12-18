@@ -4,8 +4,11 @@ use App\Models\Formation;
 use App\Models\Post;
 use App\Models\Project;
 use App\Models\Service;
+use App\Models\User;
+use App\Actions\Recommendations\BuildLearningRecommendations;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -17,13 +20,37 @@ new #[Layout('layouts::main')] class extends Component
     #[Url(as: 'q', except: '')]
     public string $search = '';
 
-    #[Url(as: 'sort', except: 'recent')]
-    public string $sort = 'recent';
+    #[Url(as: 'sort', except: 'recommended')]
+    public string $sort = 'recommended';
+
+    #[Locked]
+    public int $visibleCount = 9;
+
+    public function updatedActiveType(): void
+    {
+        $this->visibleCount = 9;
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->visibleCount = 9;
+    }
+
+    public function updatedSort(): void
+    {
+        $this->visibleCount = 9;
+    }
+
+    public function showMore(): void
+    {
+        $this->visibleCount += 9;
+    }
 
     public function with(): array
     {
+        $catalogLimit = max(24, $this->visibleCount + 12);
         $items = collect([
-            ...Project::query()->active()->with('media')->latest('start_date')->limit(24)->get()
+            ...Project::query()->active()->with('media')->latest('start_date')->limit($catalogLimit)->get()
                 ->map(fn (Project $project): array => [
                     'key' => 'project-'.$project->getKey(),
                     'type' => 'project',
@@ -32,9 +59,9 @@ new #[Layout('layouts::main')] class extends Component
                     'excerpt' => $project->localizedPlainText('excerpt', 180) ?: $project->localizedPlainText('content', 180),
                     'date' => $project->start_date,
                     'url' => route('projects.show', $project),
-                    'image' => $project->getFirstMediaUrl('cover', 'thumb') ?: $project->getFirstMediaUrl('gallery', 'thumb'),
+                    'image' => $project->getFirstMediaUrl('cover') ?: $project->getFirstMediaUrl('gallery'),
                 ]),
-            ...Post::query()->published()->with('media')->latest('published_at')->limit(24)->get()
+            ...Post::query()->published()->with('media')->latest('published_at')->limit($catalogLimit)->get()
                 ->map(fn (Post $post): array => [
                     'key' => 'post-'.$post->getKey(),
                     'type' => 'article',
@@ -43,9 +70,9 @@ new #[Layout('layouts::main')] class extends Component
                     'excerpt' => $post->localizedPlainText('excerpt', 180) ?: $post->localizedPlainText('content', 180),
                     'date' => $post->published_at,
                     'url' => route('posts.show', $post->slug),
-                    'image' => $post->getFirstMediaUrl('featured', 'card') ?: $post->getFirstMediaUrl('featured'),
+                    'image' => $post->getFeaturedImageUrl('medium'),
                 ]),
-            ...Service::query()->active()->with('media')->ordered()->limit(24)->get()
+            ...Service::query()->active()->with('media')->ordered()->limit($catalogLimit)->get()
                 ->map(fn (Service $service): array => [
                     'key' => 'service-'.$service->getKey(),
                     'type' => 'service',
@@ -54,9 +81,9 @@ new #[Layout('layouts::main')] class extends Component
                     'excerpt' => $service->localizedPlainText('excerpt', 180) ?: $service->localizedPlainText('content', 180),
                     'date' => $service->updated_at,
                     'url' => route('services.show', $service),
-                    'image' => $service->image_thumb_url,
+                    'image' => $service->image_url,
                 ]),
-            ...Formation::query()->published()->with('media')->latest('published_at')->limit(24)->get()
+            ...Formation::query()->published()->with('media')->latest('published_at')->limit($catalogLimit)->get()
                 ->map(fn (Formation $formation): array => [
                     'key' => 'formation-'.$formation->getKey(),
                     'type' => 'formation',
@@ -65,9 +92,45 @@ new #[Layout('layouts::main')] class extends Component
                     'excerpt' => $formation->localizedPlainText('excerpt', 180) ?: $formation->localizedPlainText('content', 180) ?: (string) $formation->localized('subtitle'),
                     'date' => $formation->published_at,
                     'url' => route('formations.show', $formation->slug),
-                    'image' => $formation->getFirstMediaUrl('cover', 'card') ?: $formation->getFirstMediaUrl('gallery', 'card'),
+                    'image' => $formation->large_url ?: $formation->getFirstMediaUrl('gallery', 'large'),
                 ]),
         ])->values();
+
+        $user = auth()->user();
+        $learningRecommendations = $user instanceof User
+            ? app(BuildLearningRecommendations::class)->execute($user)
+            : [];
+        $recommendationGroups = collect($learningRecommendations)
+            ->map(fn (array $recommendations): array => array_values($recommendations));
+        $rankedRecommendations = collect();
+
+        for ($index = 0; $index < ($recommendationGroups->max(fn (array $recommendations): int => count($recommendations)) ?? 0); $index++) {
+            foreach ($recommendationGroups as $recommendations) {
+                if (isset($recommendations[$index])) {
+                    $rankedRecommendations->push($recommendations[$index]);
+                }
+            }
+        }
+
+        $recommendationByUrl = $rankedRecommendations
+            ->reject(fn (array $recommendation): bool => $recommendation['reason'] === __('Recently featured on GauDev.'))
+            ->values()
+            ->mapWithKeys(fn (array $recommendation, int $rank): array => [
+                $recommendation['url'] => [
+                    'rank' => $rank,
+                    'reason' => $recommendation['reason'],
+                ],
+            ]);
+
+        $items = $items->map(function (array $item) use ($recommendationByUrl): array {
+            $recommendation = $recommendationByUrl->get($item['url']);
+
+            return [
+                ...$item,
+                'recommendation_rank' => $recommendation['rank'] ?? null,
+                'recommendation_reason' => $recommendation['reason'] ?? null,
+            ];
+        });
 
         $type = in_array($this->activeType, ['all', 'project', 'article', 'service', 'formation'], true)
             ? $this->activeType
@@ -82,17 +145,58 @@ new #[Layout('layouts::main')] class extends Component
                 fn (array $item): bool => str_contains(mb_strtolower($item['title'].' '.$item['excerpt']), $search),
             ));
 
+        $personalizedCount = $filteredItems->whereNotNull('recommendation_rank')->count();
+
         $filteredItems = match ($this->sort) {
             'oldest' => $filteredItems->sortBy(fn (array $item): int => $item['date']?->getTimestamp() ?? 0),
             'title' => $filteredItems->sortBy(fn (array $item): string => mb_strtolower($item['title'])),
+            'recommended' => $personalizedCount > 0
+                ? $filteredItems->sort(function (array $first, array $second): int {
+                    $firstRank = $first['recommendation_rank'] ?? PHP_INT_MAX;
+                    $secondRank = $second['recommendation_rank'] ?? PHP_INT_MAX;
+
+                    return ($firstRank <=> $secondRank)
+                        ?: (($second['date']?->getTimestamp() ?? 0) <=> ($first['date']?->getTimestamp() ?? 0));
+                })
+                : $this->diversifyRecentItems($filteredItems),
             default => $filteredItems->sortByDesc(fn (array $item): int => $item['date']?->getTimestamp() ?? 0),
         };
 
         return [
-            'items' => $filteredItems->values(),
+            'items' => $filteredItems->take(max(9, $this->visibleCount))->values(),
             'counts' => $counts,
             'totalCount' => $items->count(),
+            'filteredCount' => $filteredItems->count(),
+            'hasMore' => $filteredItems->count() > $this->visibleCount,
+            'personalizedCount' => $personalizedCount,
         ];
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $items
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function diversifyRecentItems(Collection $items): Collection
+    {
+        $itemsByType = $items
+            ->sortByDesc(fn (array $item): int => $item['date']?->getTimestamp() ?? 0)
+            ->groupBy('type')
+            ->map(fn (Collection $typeItems): Collection => $typeItems->values());
+        $typeOrder = ['project', 'formation', 'article', 'service'];
+        $maximumByType = $itemsByType->max(fn (Collection $typeItems): int => $typeItems->count()) ?? 0;
+        $diversifiedItems = collect();
+
+        for ($index = 0; $index < $maximumByType; $index++) {
+            foreach ($typeOrder as $type) {
+                $item = $itemsByType->get($type)?->get($index);
+
+                if ($item !== null) {
+                    $diversifiedItems->push($item);
+                }
+            }
+        }
+
+        return $diversifiedItems;
     }
 };
 ?>
@@ -143,6 +247,7 @@ new #[Layout('layouts::main')] class extends Component
                 <input id="gallery-search" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('Rechercher dans la galerie') }}" class="min-h-12 w-full rounded-xl border border-[#d2e1d8] bg-white px-4 text-[#14251d] outline-none placeholder:text-[#73877c] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 dark:border-[#183027] dark:bg-[#09120e] dark:text-white dark:placeholder:text-[#748a7e]">
                 <label class="sr-only" for="gallery-sort">{{ __('Trier la galerie') }}</label>
                 <select id="gallery-sort" wire:model.live="sort" class="min-h-12 rounded-xl border border-[#d2e1d8] bg-white px-4 text-[#14251d] outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 dark:border-[#183027] dark:bg-[#09120e] dark:text-white">
+                    <option value="recommended">{{ __('Recommandé pour vous') }}</option>
                     <option value="recent">{{ __('Plus récents') }}</option>
                     <option value="oldest">{{ __('Plus anciens') }}</option>
                     <option value="title">{{ __('A à Z') }}</option>
@@ -150,14 +255,29 @@ new #[Layout('layouts::main')] class extends Component
             </div>
         </div>
 
+        @if ($sort === 'recommended')
+            <aside class="mt-6 flex flex-col gap-4 rounded-sm border border-emerald-600/20 bg-white p-4 dark:border-emerald-500/20 dark:bg-[#0b1711] sm:flex-row sm:items-center sm:justify-between sm:p-5" aria-label="{{ __('Comment les contenus sont recommandés') }}">
+                <div class="flex items-start gap-3">
+                    <span class="grid size-10 shrink-0 place-items-center rounded-xs bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"><flux:icon.sparkles class="size-5" /></span>
+                    <div>
+                        <p class="text-sm font-semibold">{{ $personalizedCount > 0 ? __('Des idées liées à votre parcours') : __('Une sélection variée à découvrir') }}</p>
+                        <p class="mt-1 text-xs leading-5 text-[#5b7065] dark:text-[#9aafa4]">{{ $personalizedCount > 0 ? __('Les suggestions tiennent compte de vos compétences, de votre progression et de vos projets favoris.') : __('Les contenus récents sont répartis entre projets, formations, articles et services. Vos activités affineront les prochaines suggestions.') }}</p>
+                    </div>
+                </div>
+                @if ($personalizedCount > 0)
+                    <span class="w-fit shrink-0 rounded-xs border border-emerald-600/20 bg-emerald-500/5 px-3 py-1.5 font-mono text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">{{ __('Suggestions personnalisées : :count', ['count' => $personalizedCount]) }}</span>
+                @endif
+            </aside>
+        @endif
+
         @if ($items->isNotEmpty())
             @php($featuredItem = $items->firstWhere('type', 'project') ?? $items->first())
             @php($remainingItems = $items->reject(fn (array $item): bool => $item['key'] === $featuredItem['key']))
             <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                <article class="group overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white transition hover:border-emerald-500/40 dark:border-[#1a332c] dark:bg-[#0b1711] sm:col-span-2 sm:grid sm:grid-cols-2">
+                <article wire:key="gallery-featured-{{ $featuredItem['key'] }}" class="gallery-card-reveal group overflow-hidden rounded-sm border border-[#cfe3dc] bg-white transition duration-300 ease-out hover:-translate-y-1 hover:border-emerald-500/60 hover:shadow-xl hover:shadow-emerald-950/10 motion-reduce:transition-none motion-reduce:hover:transform-none dark:border-[#1a332c] dark:bg-[#0b1711] dark:hover:shadow-black/25 sm:col-span-2 sm:grid sm:grid-cols-2">
                     <a href="{{ $featuredItem['url'] }}" wire:navigate aria-label="Découvrir {{ $featuredItem['title'] }}" class="relative flex min-h-64 items-center justify-center overflow-hidden bg-[#edf5f0] dark:bg-[#0d2018] sm:min-h-[24rem]">
                         @if ($featuredItem['image'])
-                            <img src="{{ $featuredItem['image'] }}" alt="" loading="lazy" decoding="async" class="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-105">
+                            <img src="{{ $featuredItem['image'] }}" alt="" loading="lazy" decoding="async" class="absolute inset-0 size-full object-contain">
                         @else
                             <div class="absolute inset-0 opacity-60 dark:opacity-40" aria-hidden="true" style="background-image: linear-gradient(rgba(16, 120, 83, .08) 1px, transparent 1px), linear-gradient(90deg, rgba(16, 120, 83, .08) 1px, transparent 1px); background-size: 32px 32px;"></div>
                             <span class="relative flex size-20 items-center justify-center rounded-2xl border border-emerald-600 bg-white text-emerald-700 dark:border-emerald-500 dark:bg-[#0a1510] dark:text-emerald-400" aria-hidden="true"><svg class="size-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="m4 7 8-4 8 4-8 4-8-4Zm0 5 8 4 8-4M4 17l8 4 8-4" /></svg></span>
@@ -168,6 +288,9 @@ new #[Layout('layouts::main')] class extends Component
                         <h2 class="mt-5 text-2xl font-bold leading-tight sm:text-3xl">{{ $featuredItem['title'] }}</h2>
                         @if ($featuredItem['excerpt'] !== '')
                             <p class="mt-4 leading-7 text-[#5b7065] dark:text-[#9aafa4]">{{ $featuredItem['excerpt'] }}</p>
+                        @endif
+                        @if (filled($featuredItem['recommendation_reason']))
+                            <p class="mt-4 flex items-start gap-2 text-xs leading-5 text-emerald-800 dark:text-emerald-300"><flux:icon.sparkles class="mt-0.5 size-4 shrink-0" /><span><span class="font-semibold">{{ __('Recommandé pour vous') }}</span> · {{ $featuredItem['recommendation_reason'] }}</span></p>
                         @endif
                         <div class="mt-auto flex items-end justify-between gap-4 border-t border-[#e0ebe5] pt-5 dark:border-[#183027]">
                             <span class="font-mono text-xs text-[#64796e] dark:text-[#8ca296]">{{ $featuredItem['date']?->translatedFormat('d/m/Y') ?? 'GauDev' }}</span>
@@ -183,10 +306,10 @@ new #[Layout('layouts::main')] class extends Component
                         'formation' => ['icon' => 'border-rose-600 text-rose-700 dark:border-rose-500 dark:text-rose-400', 'badge' => 'border-rose-600 text-rose-700 dark:border-rose-500 dark:text-rose-400', 'link' => 'text-rose-700 dark:text-rose-400'],
                         default => ['icon' => 'border-emerald-600 text-emerald-700 dark:border-emerald-500 dark:text-emerald-400', 'badge' => 'border-emerald-600 text-emerald-700 dark:border-emerald-500 dark:text-emerald-400', 'link' => 'text-emerald-700 dark:text-emerald-400'],
                     })
-                    <article wire:key="gallery-{{ $item['key'] }}" class="group flex min-h-[25rem] flex-col overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white transition hover:border-emerald-500/40 dark:border-[#1a332c] dark:bg-[#0b1711]">
-                        <a href="{{ $item['url'] }}" wire:navigate aria-label="Voir {{ $item['title'] }}" class="relative flex h-44 items-center justify-center overflow-hidden bg-[#edf5f0] dark:bg-[#0d2018]">
+                    <article wire:key="gallery-{{ $item['key'] }}" class="gallery-card-reveal group flex min-h-[25rem] flex-col overflow-hidden rounded-sm border border-[#cfe3dc] bg-white transition duration-300 ease-out hover:-translate-y-1 hover:border-emerald-500/60 hover:shadow-lg hover:shadow-emerald-950/10 motion-reduce:transition-none motion-reduce:hover:transform-none dark:border-[#1a332c] dark:bg-[#0b1711] dark:hover:shadow-black/25">
+                        <a href="{{ $item['url'] }}" wire:navigate aria-label="Voir {{ $item['title'] }}" class="relative flex aspect-[3/2] w-full items-center justify-center overflow-hidden bg-[#edf5f0] dark:bg-[#0d2018]">
                             @if ($item['image'])
-                                <img src="{{ $item['image'] }}" alt="" loading="lazy" decoding="async" class="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-105">
+                                <img src="{{ $item['image'] }}" alt="" loading="lazy" decoding="async" class="absolute inset-0 size-full object-contain">
                             @else
                                 <div class="absolute inset-0 opacity-60 dark:opacity-40" aria-hidden="true" style="background-image: linear-gradient(rgba(16, 120, 83, .08) 1px, transparent 1px), linear-gradient(90deg, rgba(16, 120, 83, .08) 1px, transparent 1px); background-size: 32px 32px;"></div>
                                 <span class="relative flex size-16 items-center justify-center rounded-2xl border bg-white dark:bg-[#0a1510] {{ $typeStyles['icon'] }}" aria-hidden="true">
@@ -206,6 +329,9 @@ new #[Layout('layouts::main')] class extends Component
                             @if ($item['excerpt'] !== '')
                                 <p class="mt-3 line-clamp-3 leading-6 text-[#5b7065] dark:text-[#9aafa4]">{{ $item['excerpt'] }}</p>
                             @endif
+                            @if (filled($item['recommendation_reason']))
+                                <p class="mt-3 flex items-start gap-2 text-xs leading-5 text-emerald-800 dark:text-emerald-300"><flux:icon.sparkles class="mt-0.5 size-4 shrink-0" /><span><span class="font-semibold">{{ __('Pour vous') }}</span> · {{ $item['recommendation_reason'] }}</span></p>
+                            @endif
                             <div class="mt-auto flex items-center justify-between gap-3 border-t border-[#e0ebe5] pt-4 dark:border-[#183027]">
                                 <span class="font-mono text-xs text-[#64796e] dark:text-[#8ca296]">{{ $item['date']?->translatedFormat('d/m/Y') ?? 'À découvrir' }}</span>
                                 <a href="{{ $item['url'] }}" wire:navigate class="inline-flex items-center gap-2 font-semibold hover:underline {{ $typeStyles['link'] }}">{{ $item['type'] === 'article' ? 'Lire' : 'Découvrir' }} <span aria-hidden="true">→</span></a>
@@ -214,8 +340,18 @@ new #[Layout('layouts::main')] class extends Component
                     </article>
                 @endforeach
             </div>
+
+            @if ($hasMore)
+                <div class="mt-8 flex flex-col items-center gap-3 border-t border-[#dce9e2] pt-7 text-center dark:border-[#183027]" aria-live="polite">
+                    <p class="text-sm text-[#5b7065] dark:text-[#9aafa4]">{{ __(':count contenus affichés. La suite est chargée à la demande.', ['count' => $items->count()]) }}</p>
+                    <button type="button" wire:click="showMore" wire:loading.attr="disabled" wire:target="showMore" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-sm border border-emerald-700 bg-emerald-700 px-6 font-semibold text-white transition hover:border-emerald-800 hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30 disabled:cursor-wait disabled:opacity-70 dark:border-emerald-500 dark:bg-emerald-500 dark:text-[#03130d] dark:hover:bg-emerald-400">
+                        <span wire:loading.remove wire:target="showMore">{{ __('Voir plus') }} <span aria-hidden="true">↓</span></span>
+                        <span wire:loading wire:target="showMore">{{ __('Chargement des contenus…') }}</span>
+                    </button>
+                </div>
+            @endif
         @else
-            <div class="mt-8 rounded-3xl border border-dashed border-[#cbdcd2] bg-white px-6 py-16 text-center dark:border-[#183027] dark:bg-[#0b1711]">
+            <div class="mt-8 rounded-sm border border-dashed border-[#cbdcd2] bg-white px-6 py-16 text-center dark:border-[#183027] dark:bg-[#0b1711]">
                 <span class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" aria-hidden="true">⌕</span>
                 <h2 class="mt-5 text-xl font-semibold">{{ __('Aucun contenu trouvé') }}</h2>
                 <p class="mt-2 text-[#5b7065] dark:text-[#9aafa4]">{{ __('Essaie un autre terme ou sélectionne une autre catégorie.') }}</p>
@@ -223,7 +359,7 @@ new #[Layout('layouts::main')] class extends Component
             </div>
         @endif
 
-        <section class="mt-16 rounded-3xl border border-emerald-600/40 bg-white p-6 dark:border-emerald-800 dark:bg-[#0b1711] sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-10">
+        <section class="mt-16 rounded-sm border border-emerald-600/40 bg-white p-6 dark:border-emerald-800 dark:bg-[#0b1711] sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-10">
             <div>
                 <p class="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400">{{ __('Un projet en tête ?') }}</p>
                 <h2 class="mt-3 text-2xl font-bold sm:text-3xl">{{ __('Parlons de ce que nous pouvons construire ensemble.') }}</h2>

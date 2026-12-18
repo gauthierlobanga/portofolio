@@ -146,6 +146,12 @@ new #[Title('Notifications')] #[Layout('layouts::app.sidebar')] class extends Co
             return (string) $data['message'];
         }
 
+        if ($type === 'assessment_attempt_reviewed'
+            && is_array($data['automated_feedback'] ?? null)
+            && filled($data['automated_feedback']['message'] ?? null)) {
+            return (string) $data['automated_feedback']['message'];
+        }
+
         return match ($type) {
             'assessment_attempt_reviewed' => 'Résultat : '.number_format((float) ($data['score'] ?? 0), 0, ',', ' ').' %. '.(($data['passed'] ?? false) ? 'Seuil de réussite atteint.' : 'Consultez le retour pour progresser.'),
             'project_submission_reviewed' => ($data['status'] ?? '') === 'graded'

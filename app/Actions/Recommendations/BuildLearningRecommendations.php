@@ -7,6 +7,7 @@ use App\Models\FormationModule;
 use App\Models\FormationRegistration;
 use App\Models\Post;
 use App\Models\Project;
+use App\Models\Service;
 use App\Models\Skill;
 use App\Models\User;
 use App\Models\UserAssessmentAttempt;
@@ -31,7 +32,8 @@ class BuildLearningRecommendations
      * @return array{
      *     formations: list<array{title: string, url: string, reason: string}>,
      *     projects: list<array{title: string, url: string, reason: string}>,
-     *     articles: list<array{title: string, url: string, reason: string}>
+     *     articles: list<array{title: string, url: string, reason: string}>,
+     *     services: list<array{title: string, url: string, reason: string}>
      * }
      */
     public function execute(User $user): array
@@ -78,6 +80,12 @@ class BuildLearningRecommendations
             ->limit(40)
             ->get(['id', 'title', 'slug', 'excerpt', 'content', 'meta_keywords', 'views_count']);
 
+        $services = Service::query()
+            ->active()
+            ->ordered()
+            ->limit(40)
+            ->get(['id', 'title', 'slug', 'expertises', 'excerpt', 'content']);
+
         return [
             'formations' => $this->rankSkillContent(
                 $formations,
@@ -94,6 +102,7 @@ class BuildLearningRecommendations
                 $interestSkills,
             ),
             'articles' => $this->rankArticles($articles, $interestSkills, $skillWeights),
+            'services' => $this->rankServices($services, $interestSkills, $skillWeights),
         ];
     }
 
@@ -283,6 +292,50 @@ class BuildLearningRecommendations
                 'title' => $article['title'],
                 'url' => $article['url'],
                 'reason' => $article['reason'],
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  Collection<int, Service>  $services
+     * @param  Collection<int, Skill>  $interestSkills
+     * @param  array<string, int>  $weights
+     * @return list<array{title: string, url: string, reason: string}>
+     */
+    private function rankServices(Collection $services, Collection $interestSkills, array $weights): array
+    {
+        return $services
+            ->map(function (Service $service) use ($interestSkills, $weights): array {
+                $expertises = is_array($service->expertises)
+                    ? collect($service->expertises)->flatten()->filter(fn (mixed $expertise): bool => is_string($expertise) || is_numeric($expertise))->implode(' ')
+                    : '';
+                $content = Str::lower(implode(' ', [
+                    (string) $service->localized('title'),
+                    $expertises,
+                    $service->localizedPlainText('excerpt', 500),
+                    $service->localizedPlainText('content', 500),
+                ]));
+                $matchingSkills = $interestSkills
+                    ->filter(fn (Skill $skill): bool => mb_strlen($skill->name) >= 3 && mb_stripos($content, $skill->name) !== false)
+                    ->values();
+
+                return [
+                    'title' => (string) $service->localized('title'),
+                    'url' => route('services.show', $service),
+                    'reason' => $this->reasonFor($matchingSkills, $interestSkills),
+                    'score' => $matchingSkills->sum(fn (Skill $skill): int => $weights[(string) $skill->getKey()] ?? 0),
+                ];
+            })
+            ->sort(function (array $first, array $second): int {
+                return ($second['score'] <=> $first['score'])
+                    ?: strcasecmp($first['title'], $second['title']);
+            })
+            ->take(3)
+            ->map(fn (array $service): array => [
+                'title' => $service['title'],
+                'url' => $service['url'],
+                'reason' => $service['reason'],
             ])
             ->values()
             ->all();

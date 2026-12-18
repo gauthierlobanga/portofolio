@@ -37,6 +37,7 @@ class UserAssessmentAttempt extends Model
             'score' => 'decimal:2',
             'passed' => 'boolean',
             'question_order' => 'array',
+            'automated_feedback' => 'array',
         ];
     }
 

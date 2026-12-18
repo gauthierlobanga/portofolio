@@ -245,12 +245,63 @@
                     </section>
                 @endif
 
+                @if ($this->automatedFeedback)
+                    @php
+                        $pedagogicalFeedback = $this->automatedFeedback;
+                    @endphp
+                    <section class="rounded-sm border {{ $attempt->passed ? 'border-emerald-600/25 bg-emerald-50/70 dark:border-emerald-400/20 dark:bg-emerald-950/20' : 'border-amber-500/30 bg-amber-50/70 dark:border-amber-400/20 dark:bg-amber-950/15' }} p-5 sm:p-6" aria-labelledby="assessment-automated-feedback-title">
+                        <div class="flex items-start gap-3">
+                            <span class="grid size-10 shrink-0 place-items-center rounded-xs {{ $attempt->passed ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-[#05120d]' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300' }}">
+                                <flux:icon :name="$attempt->passed ? 'sparkles' : 'light-bulb'" class="size-5" />
+                            </span>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] {{ $attempt->passed ? 'text-emerald-800 dark:text-emerald-300' : 'text-amber-800 dark:text-amber-300' }}">{{ __('Bilan pédagogique automatique') }}</p>
+                                    <span class="rounded-xs border px-2 py-0.5 font-mono text-[10px] font-semibold {{ $attempt->passed ? 'border-emerald-600/25 text-emerald-800 dark:border-emerald-400/25 dark:text-emerald-300' : 'border-amber-600/25 text-amber-800 dark:border-amber-400/25 dark:text-amber-300' }}">{{ $attempt->passed ? __('Réussite') : __('À consolider') }}</span>
+                                </div>
+                                <h2 id="assessment-automated-feedback-title" class="mt-1 text-lg font-semibold text-[#0b1f1a] dark:text-white">{{ $pedagogicalFeedback['headline'] }}</h2>
+                                <p class="mt-2 text-sm leading-6 text-[#345448] dark:text-[#b8cdc4]">{{ $pedagogicalFeedback['message'] }}</p>
+                            </div>
+                        </div>
+
+                        <dl class="mt-5 grid gap-3 border-t border-emerald-950/10 pt-4 text-xs sm:grid-cols-2 xl:grid-cols-4 dark:border-white/10">
+                            @if ($pedagogicalFeedback['formation_title'])
+                                <div><dt class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Formation') }}</dt><dd class="mt-1 font-semibold text-[#18372c] dark:text-[#e3eee9]">{{ $pedagogicalFeedback['formation_title'] }}</dd></div>
+                            @endif
+                            @if ($pedagogicalFeedback['module_title'])
+                                <div><dt class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Module') }}</dt><dd class="mt-1 font-semibold text-[#18372c] dark:text-[#e3eee9]">{{ $pedagogicalFeedback['module_title'] }}</dd></div>
+                            @endif
+                            <div><dt class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Votre score') }}</dt><dd class="mt-1 font-semibold text-[#18372c] dark:text-[#e3eee9]">{{ number_format($pedagogicalFeedback['score'], 2, ',', ' ') }} %</dd></div>
+                            <div><dt class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Seuil de réussite') }}</dt><dd class="mt-1 font-semibold text-[#18372c] dark:text-[#e3eee9]">{{ number_format($pedagogicalFeedback['passing_score'], 2, ',', ' ') }} %</dd></div>
+                            @if ($pedagogicalFeedback['correct_answers'] !== null)
+                                <div><dt class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Réponses correctes') }}</dt><dd class="mt-1 font-semibold text-[#18372c] dark:text-[#e3eee9]">{{ $pedagogicalFeedback['correct_answers'] }} / {{ $pedagogicalFeedback['total_questions'] }}</dd></div>
+                            @endif
+                        </dl>
+
+                        @if (! $attempt->passed && $pedagogicalFeedback['focus_areas'] !== [])
+                            <div class="mt-4 rounded-sm border border-amber-600/15 bg-white/70 p-4 dark:border-amber-400/15 dark:bg-black/10">
+                                <p class="text-xs font-semibold uppercase tracking-wide text-amber-900 dark:text-amber-200">{{ __('À retravailler en priorité') }}</p>
+                                <ul class="mt-2 space-y-2 text-sm leading-5 text-[#345448] dark:text-[#b8cdc4]">
+                                    @foreach ($pedagogicalFeedback['focus_areas'] as $focusArea)
+                                        <li wire:key="assessment-focus-{{ $loop->index }}" class="flex items-start gap-2"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-amber-600 dark:bg-amber-400" aria-hidden="true"></span>{{ $focusArea }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
+                        <p class="mt-4 border-t border-emerald-950/10 pt-4 text-sm leading-6 text-[#345448] dark:border-white/10 dark:text-[#b8cdc4]"><span class="font-semibold text-[#18372c] dark:text-[#e3eee9]">{{ __('Prochaine étape') }} :</span> {{ $pedagogicalFeedback['next_step'] }}</p>
+                    </section>
+                @endif
+
                 <section class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6" aria-labelledby="assessment-feedback-title">
                     <div class="flex items-center gap-3">
                         <span class="grid size-9 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
                             <flux:icon.chat-bubble-left-right class="size-4" />
                         </span>
-                        <h2 id="assessment-feedback-title" class="text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ __('Retour du formateur') }}</h2>
+                        <div>
+                            <h2 id="assessment-feedback-title" class="text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ __('Message du formateur') }}</h2>
+                            <p class="mt-0.5 text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Un accompagnement humain, distinct du bilan automatique.') }}</p>
+                        </div>
                     </div>
                     @if (filled($attempt->feedback))
                         <p class="mt-4 whitespace-pre-line text-sm leading-relaxed text-[#345448] dark:text-[#b8cdc4]">{{ $attempt->feedback }}</p>

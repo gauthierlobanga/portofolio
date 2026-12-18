@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Assessments;
 
+use App\Actions\Assessments\BuildAssessmentFeedback;
 use App\Actions\Assessments\FinalizeAssessmentAttempt;
 use App\Jobs\RunCodeSubmissionJob;
 use App\Models\Announcement;
@@ -44,6 +45,39 @@ class TakeAssessment extends Component
     public array $justifications = [];
 
     public array $flaggedQuestions = [];
+
+    /**
+     * @return array{
+     *     headline: string,
+     *     message: string,
+     *     next_step: string,
+     *     formation_title: ?string,
+     *     module_title: ?string,
+     *     assessment_title: string,
+     *     score: float,
+     *     passing_score: float,
+     *     correct_answers: ?int,
+     *     total_questions: int,
+     *     focus_areas: list<string>
+     * }|null
+     */
+    #[Computed]
+    public function automatedFeedback(): ?array
+    {
+        if ($this->attempt->status !== 'graded' || $this->attempt->competition_announcement_id !== null) {
+            return null;
+        }
+
+        $this->attempt->loadMissing('assessment.module');
+        $assessment = $this->attempt->assessment;
+
+        if ($assessment->type === 'admission' || ($assessment->module === null && $assessment->type !== 'exam')) {
+            return null;
+        }
+
+        return $this->attempt->automated_feedback
+            ?? app(BuildAssessmentFeedback::class)->execute($this->attempt);
+    }
 
     #[Locked]
     public int $currentQuestionIndex = 0;

@@ -24,6 +24,7 @@ final class AssessmentAttemptReviewed extends Notification
         $this->attempt->loadMissing(['assessment.module.formation', 'assessment.formation']);
         $assessment = $this->attempt->assessment;
         $feedback = trim(html_entity_decode(strip_tags((string) $this->attempt->feedback)));
+        $automatedFeedback = $this->attempt->automated_feedback;
         $mail = (new MailMessage)
             ->subject('Votre évaluation a été corrigée')
             ->greeting('Bonjour '.$notifiable->name.' !')
@@ -31,8 +32,13 @@ final class AssessmentAttemptReviewed extends Notification
             ->line('Résultat : '.number_format((float) $this->attempt->score, 2, ',', ' ').' %.')
             ->line($this->attempt->passed ? 'Évaluation réussie.' : 'Le seuil de réussite n’est pas encore atteint.');
 
+        if (filled($automatedFeedback['message'] ?? null)) {
+            $mail->line('Conseil pédagogique : '.Str::limit((string) $automatedFeedback['message'], 500));
+            $mail->line('Prochaine étape : '.Str::limit((string) ($automatedFeedback['next_step'] ?? ''), 350));
+        }
+
         if (filled($feedback)) {
-            $mail->line('Retour : '.Str::limit($feedback, 500));
+            $mail->line('Commentaire du formateur : '.Str::limit($feedback, 500));
         }
 
         return $mail->action('Voir le résultat et le retour', route('assessments.take', $assessment));
@@ -54,6 +60,7 @@ final class AssessmentAttemptReviewed extends Notification
             'score' => $this->attempt->score,
             'passed' => $this->attempt->passed,
             'feedback' => $this->attempt->feedback,
+            'automated_feedback' => $this->attempt->automated_feedback,
             'url' => route('assessments.take', $assessment),
         ];
     }

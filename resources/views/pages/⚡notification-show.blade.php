@@ -557,6 +557,41 @@ new #[Title('Détail de la notification')] #[Layout('layouts::app.sidebar')] cla
                             </div>
                         @endif
 
+                        @if (is_array($assessmentAttempt->automated_feedback) && filled($assessmentAttempt->automated_feedback['message'] ?? null))
+                            @php($automatedFeedback = $assessmentAttempt->automated_feedback)
+                            <section class="rounded-sm border {{ $assessmentAttempt->passed ? 'border-emerald-600/25 bg-emerald-50/70 dark:border-emerald-400/20 dark:bg-emerald-950/20' : 'border-amber-500/30 bg-amber-50/70 dark:border-amber-400/20 dark:bg-amber-950/15' }} p-5" aria-labelledby="notification-automated-feedback-title">
+                                <div class="flex items-start gap-3">
+                                    <span class="grid size-9 shrink-0 place-items-center rounded-xs {{ $assessmentAttempt->passed ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-[#05120d]' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300' }}"><flux:icon.sparkles class="size-4" /></span>
+                                    <div class="min-w-0">
+                                        <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] {{ $assessmentAttempt->passed ? 'text-emerald-800 dark:text-emerald-300' : 'text-amber-800 dark:text-amber-300' }}">{{ __('Bilan pédagogique automatique') }}</p>
+                                        <h3 id="notification-automated-feedback-title" class="mt-1 font-semibold text-[#0b1f1a] dark:text-white">{{ $automatedFeedback['headline'] ?? __('Votre analyse de résultat') }}</h3>
+                                        <p class="mt-2 text-sm leading-6 text-[#345448] dark:text-[#b8cdc4]">{{ $automatedFeedback['message'] }}</p>
+                                    </div>
+                                </div>
+                                @if (filled($automatedFeedback['next_step'] ?? null))
+                                    <p class="mt-4 border-t border-emerald-950/10 pt-3 text-sm leading-6 text-[#345448] dark:border-white/10 dark:text-[#b8cdc4]"><span class="font-semibold text-[#18372c] dark:text-[#e3eee9]">{{ __('Prochaine étape') }} :</span> {{ $automatedFeedback['next_step'] }}</p>
+                                @endif
+                                @if (! $assessmentAttempt->passed && filled($automatedFeedback['focus_areas'] ?? []))
+                                    <div class="mt-4 border-t border-amber-950/10 pt-3 dark:border-white/10">
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-amber-900 dark:text-amber-200">{{ __('À retravailler') }}</p>
+                                        <ul class="mt-2 space-y-1.5 text-sm leading-5 text-[#345448] dark:text-[#b8cdc4]">
+                                            @foreach ($automatedFeedback['focus_areas'] as $focusArea)
+                                                <li wire:key="notification-focus-{{ $loop->index }}">{{ $focusArea }}</li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                @endif
+                            </section>
+                        @endif
+
+                        @if (filled($assessmentAttempt->feedback))
+                            <section class="rounded-sm border border-sky-600/20 bg-sky-50/60 p-5 dark:border-sky-400/20 dark:bg-sky-950/15" aria-labelledby="notification-trainer-feedback-title">
+                                <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-sky-800 dark:text-sky-300">{{ __('Retour humain') }}</p>
+                                <h3 id="notification-trainer-feedback-title" class="mt-1 font-semibold text-[#0b1f1a] dark:text-white">{{ __('Message du formateur') }}</h3>
+                                <p class="mt-2 whitespace-pre-line text-sm leading-6 text-[#345448] dark:text-[#b8cdc4]">{{ $assessmentAttempt->feedback }}</p>
+                            </section>
+                        @endif
+
                         <div class="flex min-w-0 flex-wrap gap-2.5 border-t border-emerald-950/[0.08] pt-5 dark:border-white/[0.08]">
                             <flux:button :href="$this->destination()" variant="primary" size="sm" icon="arrow-up-right" class="rounded-xs!">{{ __('Voir la correction détaillée') }}</flux:button>
                             <flux:button :href="route('assessments.index')" variant="outline" size="sm" wire:navigate class="rounded-xs!">{{ __('Retour aux évaluations') }}</flux:button>

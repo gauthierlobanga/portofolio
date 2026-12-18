@@ -2,6 +2,7 @@
 
 namespace App\Observers;
 
+use App\Actions\Assessments\BuildAssessmentFeedback;
 use App\Actions\Formations\CompleteFormationModule;
 use App\Actions\Formations\IssueFormationCertificate;
 use App\Actions\Formations\NotifyFormationTeamOfAssessmentSubmission;
@@ -26,18 +27,33 @@ class UserAssessmentAttemptObserver
     {
         $this->invalidateLearnerAnalytics($attempt);
 
+        $resultWasUpdated = $attempt->status === 'graded'
+            && $attempt->wasChanged(['status', 'score', 'passed', 'feedback']);
+
         if (in_array($attempt->status, ['completed', 'graded'], true)
             && $attempt->wasChanged('status')
             && $attempt->getOriginal('status') === 'started') {
             DB::afterCommit(fn () => app(NotifyFormationTeamOfAssessmentSubmission::class)($attempt));
         }
 
-        if ($attempt->status !== 'graded'
-            || ! $attempt->wasChanged(['status', 'score', 'passed', 'feedback'])) {
+        if ($attempt->status !== 'graded') {
             return;
         }
 
         $attempt->loadMissing('user', 'assessment.module.formation', 'assessment.formation');
+
+        if ($attempt->competition_announcement_id === null
+            && $attempt->assessment?->type !== 'admission'
+            && ($attempt->assessment?->module !== null || $attempt->assessment?->type === 'exam')
+            && blank($attempt->automated_feedback)) {
+            $attempt->forceFill([
+                'automated_feedback' => app(BuildAssessmentFeedback::class)->execute($attempt),
+            ])->saveQuietly();
+        }
+
+        if (! $resultWasUpdated) {
+            return;
+        }
 
         if ($attempt->user) {
             DB::afterCommit(function () use ($attempt): void {
