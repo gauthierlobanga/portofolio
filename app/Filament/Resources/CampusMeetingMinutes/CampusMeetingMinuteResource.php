@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CampusMeetingMinutes;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\CampusMeetingMinutes\Pages\CreateCampusMeetingMinute;
 use App\Filament\Resources\CampusMeetingMinutes\Pages\EditCampusMeetingMinute;
 use App\Filament\Resources\CampusMeetingMinutes\Pages\ListCampusMeetingMinutes;
@@ -16,9 +17,21 @@ use Filament\Tables\Table;
 
 class CampusMeetingMinuteResource extends Resource
 {
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Campus;
+
+    public static function getNavigationBadge(): ?string
+    {
+        return static::getModel()::count();
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return static::getModel()::count() > 10 ? 'success' : 'warning';
+    }
+
     protected static ?string $model = CampusMeetingMinute::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
     public static function form(Schema $schema): Schema
     {

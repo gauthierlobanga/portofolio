@@ -14,7 +14,10 @@ class CareerOpportunityApplicationForm
     {
         return $schema
             ->components([
-                TextInput::make('career_opportunity_id')
+                Select::make('career_opportunity_id')
+                    ->relationship('opportunity', 'title')
+                    ->searchable()
+                    ->preload()
                     ->required(),
                 Select::make('user_id')
                     ->relationship('user', 'name')

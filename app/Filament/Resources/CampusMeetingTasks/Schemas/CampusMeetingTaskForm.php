@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\CampusMeetingTasks\Schemas;
 
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -13,9 +14,15 @@ class CampusMeetingTaskForm
     {
         return $schema
             ->components([
-                TextInput::make('campus_meeting_id')
+                Select::make('campus_meeting_id')
+                    ->relationship('meeting', 'title')
+                    ->searchable()
+                    ->preload()
                     ->required(),
-                TextInput::make('assigned_to'),
+                Select::make('assigned_to')
+                    ->relationship('assignee', 'name')
+                    ->searchable()
+                    ->preload(),
                 TextInput::make('title')
                     ->required(),
                 Textarea::make('description')

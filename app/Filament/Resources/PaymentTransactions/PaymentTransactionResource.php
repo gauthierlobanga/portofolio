@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\PaymentTransactions;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\PaymentTransactions\Pages\CreatePaymentTransaction;
 use App\Filament\Resources\PaymentTransactions\Pages\EditPaymentTransaction;
 use App\Filament\Resources\PaymentTransactions\Pages\ListPaymentTransactions;
@@ -16,9 +17,21 @@ use Filament\Tables\Table;
 
 class PaymentTransactionResource extends Resource
 {
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Campus;
+
+    public static function getNavigationBadge(): ?string
+    {
+        return static::getModel()::count();
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return static::getModel()::count() > 10 ? 'success' : 'warning';
+    }
+
     protected static ?string $model = PaymentTransaction::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
 
     public static function form(Schema $schema): Schema
     {

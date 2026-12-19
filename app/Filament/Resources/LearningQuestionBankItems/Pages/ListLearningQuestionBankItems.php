@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\LearningQuestionBankItems\Pages;
 
+use App\Filament\Resources\CampusLearning\Pages\ListCampusResourceRecords;
 use App\Filament\Resources\LearningQuestionBankItems\LearningQuestionBankItemResource;
 use Filament\Actions\CreateAction;
-use Filament\Resources\Pages\ListRecords;
 
-class ListLearningQuestionBankItems extends ListRecords
+class ListLearningQuestionBankItems extends ListCampusResourceRecords
 {
     protected static string $resource = LearningQuestionBankItemResource::class;
 

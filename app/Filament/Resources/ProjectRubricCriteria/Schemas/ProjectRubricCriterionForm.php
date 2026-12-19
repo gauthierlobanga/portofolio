@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ProjectRubricCriteria\Schemas;
 
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -12,7 +13,10 @@ class ProjectRubricCriterionForm
     {
         return $schema
             ->components([
-                TextInput::make('project_rubric_id')
+                Select::make('project_rubric_id')
+                    ->relationship('rubric', 'title')
+                    ->searchable()
+                    ->preload()
                     ->required(),
                 TextInput::make('title')
                     ->required(),

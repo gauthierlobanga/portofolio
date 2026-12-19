@@ -7,6 +7,8 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 
 class FormationLessonsTable
@@ -14,11 +16,18 @@ class FormationLessonsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->striped()
+            ->filtersLayout(FiltersLayout::AboveContentCollapsible)
+            ->persistInSession()
+            ->paginationPageOptions([10, 25, 50, 100])
+            ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('id')
                     ->label('ID')
-                    ->searchable(),
-                TextColumn::make('formation_chapter_id')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('chapter.title')
+                    ->label('Chapitre')
                     ->searchable(),
                 TextColumn::make('formation_module_id')
                     ->searchable(),
@@ -52,8 +61,14 @@ class FormationLessonsTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                //
+                TernaryFilter::make('is_published')
+                    ->label('Publication'),
+                TernaryFilter::make('is_preview')
+                    ->label('Aperçu gratuit'),
             ])
+            ->emptyStateHeading('Aucune leçon disponible')
+            ->emptyStateDescription('Ajoutez des leçons pour construire un parcours pédagogique structuré.')
+            ->emptyStateIcon('heroicon-o-play-circle')
             ->recordActions([
                 EditAction::make(),
             ])

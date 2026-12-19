@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\LearnerRepositoryConnections;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\LearnerRepositoryConnections\Pages\CreateLearnerRepositoryConnection;
 use App\Filament\Resources\LearnerRepositoryConnections\Pages\EditLearnerRepositoryConnection;
 use App\Filament\Resources\LearnerRepositoryConnections\Pages\ListLearnerRepositoryConnections;
@@ -16,9 +17,21 @@ use Filament\Tables\Table;
 
 class LearnerRepositoryConnectionResource extends Resource
 {
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Campus;
+
+    public static function getNavigationBadge(): ?string
+    {
+        return static::getModel()::count();
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return static::getModel()::count() > 10 ? 'success' : 'warning';
+    }
+
     protected static ?string $model = LearnerRepositoryConnection::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCodeBracketSquare;
 
     public static function form(Schema $schema): Schema
     {

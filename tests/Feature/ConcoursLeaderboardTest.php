@@ -17,7 +17,7 @@ it('aggregates public season scores, enforces consent, and supports filters and 
         'description' => 'Ligue algorithmique et Laravel.',
         'starts_at' => now()->subDays(15),
         'ends_at' => now()->addDays(15),
-        'status' => 'active',
+        'status' => 'completed',
     ]);
 
     $challengeOne = Announcement::query()->create([
@@ -26,6 +26,7 @@ it('aggregates public season scores, enforces consent, and supports filters and 
         'event_type' => 'competition',
         'competition_format' => 'code_challenge',
         'competition_season_id' => $season->getKey(),
+        'competition_show_leaderboard' => true,
         'title' => 'Défi SQL Rapide',
         'message' => 'Optimisez vos requêtes.',
         'is_active' => true,
@@ -38,15 +39,30 @@ it('aggregates public season scores, enforces consent, and supports filters and 
         'event_type' => 'competition',
         'competition_format' => 'hackathon',
         'competition_season_id' => $season->getKey(),
+        'competition_show_leaderboard' => true,
         'title' => 'Hackathon API',
         'message' => 'Construisez une API REST.',
         'is_active' => true,
         'competition_results_published_at' => now()->subDay(),
     ]);
 
+    $hiddenChallenge = Announcement::query()->create([
+        'target_audience' => 'all',
+        'type' => 'info',
+        'event_type' => 'competition',
+        'competition_format' => 'project',
+        'competition_season_id' => $season->getKey(),
+        'title' => 'Défi confidentiel',
+        'message' => 'Résultats privés.',
+        'is_active' => true,
+        'competition_results_published_at' => now(),
+        'competition_show_leaderboard' => false,
+    ]);
+
     $leader = User::factory()->create();
     $runnerUp = User::factory()->create();
     $privateUser = User::factory()->create();
+    $hiddenBoardUser = User::factory()->create();
 
     foreach ([$challengeOne, $challengeTwo] as $idx => $challenge) {
         AnnouncementRegistration::factory()->paid()->create([
@@ -86,14 +102,32 @@ it('aggregates public season scores, enforces consent, and supports filters and 
         'competition_submission_submitted_at' => now()->subDay(),
     ]);
 
+    AnnouncementRegistration::factory()->paid()->create([
+        'announcement_id' => $hiddenChallenge->getKey(),
+        'user_id' => $hiddenBoardUser->getKey(),
+        'full_name' => $hiddenBoardUser->name,
+        'email' => $hiddenBoardUser->email,
+        'competition_pseudonym' => 'HiddenBoardUser',
+        'competition_score' => 100,
+        'competition_rank' => 1,
+        'competition_public_consent' => true,
+        'competition_submission_submitted_at' => now(),
+    ]);
+
     // Public view shows consented participants ranked accurately and excludes privateUser
     get(route('concours.leaderboard', ['season' => $season->getKey()]))
         ->assertOk()
         ->assertSee('Saison Printemps 2027')
         ->assertSeeInOrder(['AdaLovelace', '185', 'LinusTorvalds', '88'])
         ->assertDontSee('SecretGhost')
+        ->assertDontSee('HiddenBoardUser')
+        ->assertDontSee('Défi confidentiel')
         ->assertSee('Défi SQL Rapide')
         ->assertSee('Hackathon API');
+
+    get(route('concours.results', $hiddenChallenge))
+        ->assertOk()
+        ->assertDontSee('HiddenBoardUser');
 
     // Search & format filter & reset
     Livewire::test('pages::concours.leaderboard', ['seasonId' => $season->getKey()])

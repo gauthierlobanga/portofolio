@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\PlatformAuditLogs\Pages;
 
+use App\Filament\Resources\CampusLearning\Pages\ListCampusResourceRecords;
 use App\Filament\Resources\PlatformAuditLogs\PlatformAuditLogResource;
 use Filament\Actions\CreateAction;
-use Filament\Resources\Pages\ListRecords;
 
-class ListPlatformAuditLogs extends ListRecords
+class ListPlatformAuditLogs extends ListCampusResourceRecords
 {
     protected static string $resource = PlatformAuditLogResource::class;
 

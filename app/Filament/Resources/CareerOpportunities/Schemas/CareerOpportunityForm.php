@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\CareerOpportunities\Schemas;
 
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -13,7 +15,10 @@ class CareerOpportunityForm
     {
         return $schema
             ->components([
-                TextInput::make('created_by'),
+                Select::make('created_by')
+                    ->relationship('creator', 'name')
+                    ->searchable()
+                    ->preload(),
                 TextInput::make('title')
                     ->required(),
                 TextInput::make('company')
@@ -25,7 +30,8 @@ class CareerOpportunityForm
                 TextInput::make('location'),
                 TextInput::make('apply_url')
                     ->url(),
-                TextInput::make('required_skills'),
+                TagsInput::make('required_skills')
+                    ->separator(','),
                 DateTimePicker::make('published_at'),
                 DateTimePicker::make('expires_at'),
             ]);

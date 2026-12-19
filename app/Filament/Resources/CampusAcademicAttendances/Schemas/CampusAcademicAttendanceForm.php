@@ -14,12 +14,22 @@ class CampusAcademicAttendanceForm
     {
         return $schema
             ->components([
-                TextInput::make('campus_academic_session_id')
+                Select::make('campus_academic_session_id')
+                    ->relationship('session', 'title')
+                    ->searchable()
+                    ->preload()
                     ->required(),
                 Select::make('user_id')
                     ->relationship('user', 'name')
                     ->required(),
-                TextInput::make('status')
+                Select::make('status')
+                    ->options([
+                        'registered' => 'Inscrit',
+                        'present' => 'Présent',
+                        'absent' => 'Absent',
+                        'late' => 'En retard',
+                        'excused' => 'Justifié',
+                    ])
                     ->required()
                     ->default('registered'),
                 DateTimePicker::make('checked_in_at'),

@@ -16,6 +16,8 @@ class FormationChapterForm
             ->components([
                 Select::make('formation_id')
                     ->relationship('formation', 'title')
+                    ->searchable()
+                    ->preload()
                     ->required(),
                 TextInput::make('formation_module_id'),
                 TextInput::make('title')

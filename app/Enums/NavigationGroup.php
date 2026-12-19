@@ -2,11 +2,16 @@
 
 namespace App\Enums;
 
+use BackedEnum;
+use Filament\Support\Contracts\HasIcon;
 use Filament\Support\Contracts\HasLabel;
+use Illuminate\Contracts\Support\Htmlable;
 
-enum NavigationGroup implements HasLabel
+enum NavigationGroup implements HasIcon, HasLabel
 {
     case Pilotage;
+
+    case Campus;
 
     case Announcements;
 
@@ -34,6 +39,7 @@ enum NavigationGroup implements HasLabel
     {
         return match ($this) {
             self::Pilotage => __('Pilotage'),
+            self::Campus => __('Campus & apprentissage'),
             self::Announcements => __('Annonces'),
             self::Shop => __('Boutique'),
             self::Blog => __('Blog'),
@@ -45,6 +51,14 @@ enum NavigationGroup implements HasLabel
             self::Content => __('Contenu'),
             self::Security => __('Sécurité'),
             self::Portfolio => __('Portfolio'),
+        };
+    }
+
+    public function getIcon(): string|BackedEnum|Htmlable|null
+    {
+        return match ($this) {
+            self::Campus => null,
+            default => null,
         };
     }
 }

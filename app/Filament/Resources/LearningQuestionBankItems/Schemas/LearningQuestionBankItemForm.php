@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\LearningQuestionBankItems\Schemas;
 
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 
@@ -11,9 +12,15 @@ class LearningQuestionBankItemForm
     {
         return $schema
             ->components([
-                TextInput::make('learning_question_bank_id')
+                Select::make('learning_question_bank_id')
+                    ->relationship('bank', 'title')
+                    ->searchable()
+                    ->preload()
                     ->required(),
-                TextInput::make('assessment_question_id'),
+                Select::make('assessment_question_id')
+                    ->relationship('question', 'id')
+                    ->searchable()
+                    ->preload(),
                 TextInput::make('skill'),
                 TextInput::make('difficulty')
                     ->required()

@@ -114,15 +114,17 @@ new #[Title('Résultats du concours | GauDev')] #[Layout('layouts::main')] class
     public function with(): array
     {
         $announcement = $this->announcement();
-        $podium = $announcement->registrations()
-            ->whereNotNull('competition_rank')
-            ->whereNotNull('competition_submission_submitted_at')
-            ->where('competition_public_consent', true)
-            ->whereNotNull('competition_pseudonym')
-            ->orderBy('competition_rank')
-            ->orderByDesc('competition_score')
-            ->limit(3)
-            ->get();
+        $podium = $announcement->competition_show_leaderboard
+            ? $announcement->registrations()
+                ->whereNotNull('competition_rank')
+                ->whereNotNull('competition_submission_submitted_at')
+                ->where('competition_public_consent', true)
+                ->whereNotNull('competition_pseudonym')
+                ->orderBy('competition_rank')
+                ->orderByDesc('competition_score')
+                ->limit(3)
+                ->get()
+            : collect();
         $user = Auth::user();
         $registration = $user instanceof User ? $this->registrationFor($user, $announcement) : null;
         $registration?->loadMissing('competitionRewardCoupon');

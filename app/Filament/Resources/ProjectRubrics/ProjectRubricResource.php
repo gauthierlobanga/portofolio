@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ProjectRubrics;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\ProjectRubrics\Pages\CreateProjectRubric;
 use App\Filament\Resources\ProjectRubrics\Pages\EditProjectRubric;
 use App\Filament\Resources\ProjectRubrics\Pages\ListProjectRubrics;
@@ -16,9 +17,21 @@ use Filament\Tables\Table;
 
 class ProjectRubricResource extends Resource
 {
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Campus;
+
+    public static function getNavigationBadge(): ?string
+    {
+        return static::getModel()::count();
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return static::getModel()::count() > 10 ? 'success' : 'warning';
+    }
+
     protected static ?string $model = ProjectRubric::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedScale;
 
     public static function form(Schema $schema): Schema
     {

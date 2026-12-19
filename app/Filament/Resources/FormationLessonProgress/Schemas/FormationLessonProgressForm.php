@@ -16,7 +16,10 @@ class FormationLessonProgressForm
                 Select::make('user_id')
                     ->relationship('user', 'name')
                     ->required(),
-                TextInput::make('formation_lesson_id')
+                Select::make('formation_lesson_id')
+                    ->relationship('lesson', 'title')
+                    ->searchable()
+                    ->preload()
                     ->required(),
                 TextInput::make('position_seconds')
                     ->required()

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\PlatformAiRequests\Schemas;
 
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -25,11 +26,15 @@ class PlatformAiRequestForm
                     ->columnSpanFull(),
                 Textarea::make('response')
                     ->columnSpanFull(),
-                TextInput::make('citations'),
+                TagsInput::make('citations')
+                    ->separator(','),
                 TextInput::make('status')
                     ->required()
                     ->default('pending'),
-                TextInput::make('reviewed_by'),
+                Select::make('reviewed_by')
+                    ->relationship('reviewer', 'name')
+                    ->searchable()
+                    ->preload(),
                 DateTimePicker::make('reviewed_at'),
             ]);
     }

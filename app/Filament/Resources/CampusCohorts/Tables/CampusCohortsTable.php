@@ -6,6 +6,8 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 class CampusCohortsTable
@@ -13,11 +15,18 @@ class CampusCohortsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->striped()
+            ->filtersLayout(FiltersLayout::AboveContentCollapsible)
+            ->persistInSession()
+            ->paginationPageOptions([10, 25, 50, 100])
+            ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('id')
                     ->label('ID')
-                    ->searchable(),
-                TextColumn::make('campus_group_id')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('group.name')
+                    ->label('Groupe')
                     ->searchable(),
                 TextColumn::make('name')
                     ->searchable(),
@@ -32,7 +41,13 @@ class CampusCohortsTable
                     ->dateTime()
                     ->sortable(),
                 TextColumn::make('status')
-                    ->searchable(),
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'active' => 'success',
+                        'completed' => 'info',
+                        'archived' => 'gray',
+                        default => 'warning',
+                    }),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -43,8 +58,17 @@ class CampusCohortsTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                //
+                SelectFilter::make('status')
+                    ->options([
+                        'draft' => 'Brouillon',
+                        'active' => 'En cours',
+                        'completed' => 'Terminée',
+                        'archived' => 'Archivée',
+                    ]),
             ])
+            ->emptyStateHeading('Aucune cohorte')
+            ->emptyStateDescription('Créez une cohorte pour organiser une promotion et son calendrier académique.')
+            ->emptyStateIcon('heroicon-o-user-group')
             ->recordActions([
                 EditAction::make(),
             ])

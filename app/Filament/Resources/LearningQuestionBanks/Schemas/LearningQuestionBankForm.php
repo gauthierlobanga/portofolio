@@ -15,7 +15,9 @@ class LearningQuestionBankForm
         return $schema
             ->components([
                 Select::make('formation_id')
-                    ->relationship('formation', 'title'),
+                    ->relationship('formation', 'title')
+                    ->searchable()
+                    ->preload(),
                 TextInput::make('formation_module_id'),
                 TextInput::make('title')
                     ->required(),

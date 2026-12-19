@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\FormationLessonProgress;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\FormationLessonProgress\Pages\CreateFormationLessonProgress;
 use App\Filament\Resources\FormationLessonProgress\Pages\EditFormationLessonProgress;
 use App\Filament\Resources\FormationLessonProgress\Pages\ListFormationLessonProgress;
@@ -16,9 +17,21 @@ use Filament\Tables\Table;
 
 class FormationLessonProgressResource extends Resource
 {
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Campus;
+
+    public static function getNavigationBadge(): ?string
+    {
+        return static::getModel()::count();
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return static::getModel()::count() > 10 ? 'success' : 'warning';
+    }
+
     protected static ?string $model = FormationLessonProgress::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
 
     public static function form(Schema $schema): Schema
     {

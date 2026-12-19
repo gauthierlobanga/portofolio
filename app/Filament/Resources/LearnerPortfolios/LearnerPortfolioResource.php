@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\LearnerPortfolios;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\LearnerPortfolios\Pages\CreateLearnerPortfolio;
 use App\Filament\Resources\LearnerPortfolios\Pages\EditLearnerPortfolio;
 use App\Filament\Resources\LearnerPortfolios\Pages\ListLearnerPortfolios;
@@ -16,9 +17,21 @@ use Filament\Tables\Table;
 
 class LearnerPortfolioResource extends Resource
 {
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Campus;
+
+    public static function getNavigationBadge(): ?string
+    {
+        return static::getModel()::count();
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return static::getModel()::count() > 10 ? 'success' : 'warning';
+    }
+
     protected static ?string $model = LearnerPortfolio::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleGroup;
 
     public static function form(Schema $schema): Schema
     {

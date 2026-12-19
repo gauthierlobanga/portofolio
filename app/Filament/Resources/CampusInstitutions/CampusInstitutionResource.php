@@ -38,6 +38,11 @@ class CampusInstitutionResource extends Resource
         return (string) static::getModel()::query()->count();
     }
 
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return static::getModel()::count() > 10 ? 'success' : 'warning';
+    }
+
     public static function form(Schema $schema): Schema
     {
         return CampusInstitutionForm::configure($schema);

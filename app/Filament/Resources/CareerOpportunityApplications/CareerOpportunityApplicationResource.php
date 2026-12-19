@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CareerOpportunityApplications;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\CareerOpportunityApplications\Pages\CreateCareerOpportunityApplication;
 use App\Filament\Resources\CareerOpportunityApplications\Pages\EditCareerOpportunityApplication;
 use App\Filament\Resources\CareerOpportunityApplications\Pages\ListCareerOpportunityApplications;
@@ -16,9 +17,21 @@ use Filament\Tables\Table;
 
 class CareerOpportunityApplicationResource extends Resource
 {
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Campus;
+
+    public static function getNavigationBadge(): ?string
+    {
+        return static::getModel()::count();
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return static::getModel()::count() > 10 ? 'success' : 'warning';
+    }
+
     protected static ?string $model = CareerOpportunityApplication::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentCheck;
 
     public static function form(Schema $schema): Schema
     {

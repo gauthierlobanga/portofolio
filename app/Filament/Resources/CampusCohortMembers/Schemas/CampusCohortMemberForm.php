@@ -13,10 +13,15 @@ class CampusCohortMemberForm
     {
         return $schema
             ->components([
-                TextInput::make('campus_cohort_id')
+                Select::make('campus_cohort_id')
+                    ->relationship('cohort', 'name')
+                    ->searchable()
+                    ->preload()
                     ->required(),
                 Select::make('user_id')
                     ->relationship('user', 'name')
+                    ->searchable()
+                    ->preload()
                     ->required(),
                 TextInput::make('role')
                     ->required()

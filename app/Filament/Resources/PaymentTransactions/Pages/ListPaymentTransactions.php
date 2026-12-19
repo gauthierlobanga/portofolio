@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\PaymentTransactions\Pages;
 
+use App\Filament\Resources\CampusLearning\Pages\ListCampusResourceRecords;
 use App\Filament\Resources\PaymentTransactions\PaymentTransactionResource;
 use Filament\Actions\CreateAction;
-use Filament\Resources\Pages\ListRecords;
 
-class ListPaymentTransactions extends ListRecords
+class ListPaymentTransactions extends ListCampusResourceRecords
 {
     protected static string $resource = PaymentTransactionResource::class;
 

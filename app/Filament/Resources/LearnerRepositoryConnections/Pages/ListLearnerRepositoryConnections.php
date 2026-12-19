@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\LearnerRepositoryConnections\Pages;
 
+use App\Filament\Resources\CampusLearning\Pages\ListCampusResourceRecords;
 use App\Filament\Resources\LearnerRepositoryConnections\LearnerRepositoryConnectionResource;
 use Filament\Actions\CreateAction;
-use Filament\Resources\Pages\ListRecords;
 
-class ListLearnerRepositoryConnections extends ListRecords
+class ListLearnerRepositoryConnections extends ListCampusResourceRecords
 {
     protected static string $resource = LearnerRepositoryConnectionResource::class;
 

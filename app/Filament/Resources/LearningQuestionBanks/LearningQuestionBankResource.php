@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\LearningQuestionBanks;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\LearningQuestionBanks\Pages\CreateLearningQuestionBank;
 use App\Filament\Resources\LearningQuestionBanks\Pages\EditLearningQuestionBank;
 use App\Filament\Resources\LearningQuestionBanks\Pages\ListLearningQuestionBanks;
@@ -16,9 +17,21 @@ use Filament\Tables\Table;
 
 class LearningQuestionBankResource extends Resource
 {
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Campus;
+
+    public static function getNavigationBadge(): ?string
+    {
+        return static::getModel()::count();
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return static::getModel()::count() > 10 ? 'success' : 'warning';
+    }
+
     protected static ?string $model = LearningQuestionBank::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;
 
     public static function form(Schema $schema): Schema
     {

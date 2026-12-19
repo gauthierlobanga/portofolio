@@ -14,7 +14,9 @@ class ProjectRubricForm
         return $schema
             ->components([
                 Select::make('formation_id')
-                    ->relationship('formation', 'title'),
+                    ->relationship('formation', 'title')
+                    ->searchable()
+                    ->preload(),
                 TextInput::make('title')
                     ->required(),
                 Textarea::make('description')

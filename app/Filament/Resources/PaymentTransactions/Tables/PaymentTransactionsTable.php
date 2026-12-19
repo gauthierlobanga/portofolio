@@ -6,6 +6,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Table;
 
 class PaymentTransactionsTable
@@ -13,10 +14,16 @@ class PaymentTransactionsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->striped()
+            ->filtersLayout(FiltersLayout::AboveContentCollapsible)
+            ->persistInSession()
+            ->paginationPageOptions([10, 25, 50, 100])
+            ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('id')
                     ->label('ID')
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('user.name')
                     ->searchable(),
                 TextColumn::make('provider')
@@ -36,6 +43,14 @@ class PaymentTransactionsTable
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('status')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'paid', 'completed', 'succeeded' => 'success',
+                        'pending', 'processing' => 'warning',
+                        'failed', 'cancelled' => 'danger',
+                        'refunded' => 'info',
+                        default => 'gray',
+                    })
                     ->searchable(),
                 TextColumn::make('paid_at')
                     ->dateTime()
@@ -55,6 +70,9 @@ class PaymentTransactionsTable
             ->filters([
                 //
             ])
+            ->emptyStateHeading('Aucune transaction enregistrée')
+            ->emptyStateDescription('Les règlements et remboursements suivis par la plateforme apparaîtront ici.')
+            ->emptyStateIcon('heroicon-o-credit-card')
             ->recordActions([
                 EditAction::make(),
             ])

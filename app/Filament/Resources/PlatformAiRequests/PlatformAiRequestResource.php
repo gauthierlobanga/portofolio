@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\PlatformAiRequests;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\PlatformAiRequests\Pages\CreatePlatformAiRequest;
 use App\Filament\Resources\PlatformAiRequests\Pages\EditPlatformAiRequest;
 use App\Filament\Resources\PlatformAiRequests\Pages\ListPlatformAiRequests;
@@ -16,9 +17,21 @@ use Filament\Tables\Table;
 
 class PlatformAiRequestResource extends Resource
 {
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Campus;
+
+    public static function getNavigationBadge(): ?string
+    {
+        return static::getModel()::count();
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return static::getModel()::count() > 10 ? 'success' : 'warning';
+    }
+
     protected static ?string $model = PlatformAiRequest::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSparkles;
 
     public static function form(Schema $schema): Schema
     {

@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\LearnerPortfolioEntries\Schemas;
 
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\KeyValue;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -13,7 +15,10 @@ class LearnerPortfolioEntryForm
     {
         return $schema
             ->components([
-                TextInput::make('learner_portfolio_id')
+                Select::make('learner_portfolio_id')
+                    ->relationship('portfolio', 'slug')
+                    ->searchable()
+                    ->preload()
                     ->required(),
                 TextInput::make('entry_type')
                     ->required(),
@@ -23,7 +28,9 @@ class LearnerPortfolioEntryForm
                     ->columnSpanFull(),
                 TextInput::make('url')
                     ->url(),
-                TextInput::make('metadata'),
+                KeyValue::make('metadata')
+                    ->keyLabel('Propriété')
+                    ->valueLabel('Valeur'),
                 DateTimePicker::make('verified_at'),
             ]);
     }

@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\LearnerPortfolioEntries\Pages;
 
+use App\Filament\Resources\CampusLearning\Pages\ListCampusResourceRecords;
 use App\Filament\Resources\LearnerPortfolioEntries\LearnerPortfolioEntryResource;
 use Filament\Actions\CreateAction;
-use Filament\Resources\Pages\ListRecords;
 
-class ListLearnerPortfolioEntries extends ListRecords
+class ListLearnerPortfolioEntries extends ListCampusResourceRecords
 {
     protected static string $resource = LearnerPortfolioEntryResource::class;
 

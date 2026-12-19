@@ -14,10 +14,15 @@ class CampusMeetingMinuteForm
     {
         return $schema
             ->components([
-                TextInput::make('campus_meeting_id')
+                Select::make('campus_meeting_id')
+                    ->relationship('meeting', 'title')
+                    ->searchable()
+                    ->preload()
                     ->required(),
                 Select::make('author_id')
                     ->relationship('author', 'name')
+                    ->searchable()
+                    ->preload()
                     ->required(),
                 Textarea::make('summary')
                     ->required()

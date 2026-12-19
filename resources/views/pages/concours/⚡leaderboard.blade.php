@@ -74,7 +74,7 @@ new #[Title('Classement de la saison | Concours GauDev')] #[Layout('layouts::mai
         }
 
         $seasons = CompetitionSeason::query()
-            ->whereIn('status', ['active', 'finished'])
+            ->whereIn('status', ['active', 'completed'])
             ->orderByDesc('starts_at')
             ->get();
 
@@ -104,13 +104,17 @@ new #[Title('Classement de la saison | Concours GauDev')] #[Layout('layouts::mai
                 ->where('is_active', true)
                 ->withCount(['registrations as public_entries_count' => fn ($query) => $query
                     ->whereNotNull('competition_submission_submitted_at')
+                    ->where('competition_public_consent', true)
                     ->whereNotNull('competition_score')])
                 ->orderByRaw('CASE WHEN competition_results_published_at IS NOT NULL THEN 0 ELSE 1 END')
                 ->orderByDesc('competition_results_published_at')
                 ->orderBy('event_starts_at')
                 ->get();
 
-            $publishedChallenges = $seasonChallenges->whereNotNull('competition_results_published_at')->values();
+            $publishedChallenges = $seasonChallenges
+                ->whereNotNull('competition_results_published_at')
+                ->where('competition_show_leaderboard', true)
+                ->values();
             $openChallenges = $seasonChallenges->whereNull('competition_results_published_at')->values();
 
             if ($this->announcementId !== 'all' && ! $publishedChallenges->contains('id', $this->announcementId)) {
@@ -122,6 +126,7 @@ new #[Title('Classement de la saison | Concours GauDev')] #[Layout('layouts::mai
                 ->where('announcements.competition_season_id', $season->getKey())
                 ->where('announcements.event_type', 'competition')
                 ->whereNotNull('announcements.competition_results_published_at')
+                ->where('announcements.competition_show_leaderboard', true)
                 ->whereNotNull('registrations.competition_submission_submitted_at')
                 ->where('registrations.competition_public_consent', true)
                 ->whereNotNull('registrations.user_id')
