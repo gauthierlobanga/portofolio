@@ -156,7 +156,7 @@ new #[Layout('layouts::main')] class extends Component {
 
                     @if ($aboutSocialLinks->isNotEmpty() || $aboutTechnologies->isNotEmpty())
                         <div
-                            class="mt-7 flex w-full flex-wrap items-center gap-x-5 gap-y-3 rounded-md border border-slate-200/70 bg-white/45 p-3 shadow-none sm:p-4 dark:border-white/10 dark:bg-white/[0.025]">
+                            class="mt-7 flex w-full flex-wrap items-center gap-x-5 gap-y-3 rounded-md border border-slate-200/70 bg-white/45 p-3 sm:p-4 dark:border-white/10 dark:bg-white/[0.025]">
                             @if ($aboutSocialLinks->isNotEmpty())
                                 <div class="flex min-w-0 flex-col gap-2">
                                     <span class="font-mono text-[10px] font-semibold uppercase tracking-[.16em] text-slate-500 dark:text-slate-400">{{ __('Réseaux') }}</span>
@@ -198,7 +198,7 @@ new #[Layout('layouts::main')] class extends Component {
                 </div>
 
                 <aside
-                    class="relative z-10 mx-auto w-full max-w-[22rem] overflow-hidden rounded-2xl border border-slate-200/60 bg-white shadow-[0_20px_50px_-42px_rgba(15,23,42,.3)] lg:col-span-4 lg:mx-0 lg:justify-self-end dark:border-white/10 dark:bg-[#0b1713] dark:shadow-black/30"
+                    class="relative z-10 mx-auto w-full max-w-[22rem] overflow-hidden rounded-2xl border border-slate-200/60 bg-white lg:col-span-4 lg:mx-0 lg:justify-self-end dark:border-white/10 dark:bg-[#0b1713]"
                     aria-label="Profil professionnel de {{ $aboutName }}">
                     <figure class="overflow-hidden bg-[#e2eee8] dark:bg-[#10251c]">
                         @if (filled($aboutPhoto))
@@ -241,7 +241,7 @@ new #[Layout('layouts::main')] class extends Component {
                             {{ __('Un parcours construit dans la pratique, entre développement et transmission.') }}
                         </p>
                     </div>
-                    <div class="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-[#d7e4dd] bg-white/85 px-3.5 py-2 text-xs font-semibold text-[#36574a] shadow-sm shadow-emerald-950/[0.03] dark:border-white/10 dark:bg-white/[0.04] dark:text-[#c1d3ca]">
+                    <div class="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-[#d7e4dd] bg-white/85 px-3.5 py-2 text-xs font-semibold text-[#36574a] dark:border-white/10 dark:bg-white/[0.04] dark:text-[#c1d3ca]">
                         <span class="grid size-6 place-items-center rounded-full bg-emerald-700/10 text-emerald-800 dark:bg-emerald-300/10 dark:text-emerald-300" aria-hidden="true">
                             <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
@@ -257,12 +257,12 @@ new #[Layout('layouts::main')] class extends Component {
                         <article
                             class="relative grid grid-cols-[2.75rem_minmax(0,1fr)] items-start gap-x-3 sm:grid-cols-[3.25rem_minmax(0,1fr)] sm:gap-x-4">
                             <div aria-hidden="true" class="relative z-10 flex justify-center pt-5">
-                                <span class="grid size-7 place-items-center rounded-full border border-emerald-700/20 bg-[#f4f8f6] shadow-[0_0_0_5px_rgba(244,248,246,.85)] dark:border-emerald-300/25 dark:bg-[#07110d] dark:shadow-[0_0_0_5px_rgba(7,17,13,.85)]">
+                                <span class="grid size-7 place-items-center rounded-full border border-emerald-700/20 bg-[#f4f8f6] dark:border-emerald-300/25 dark:bg-[#07110d]">
                                     <span class="size-2.5 rounded-full bg-emerald-600 ring-4 ring-emerald-600/10 dark:bg-emerald-400 dark:ring-emerald-300/10"></span>
                                 </span>
                             </div>
                             <div
-                                class="group relative min-w-0 overflow-hidden rounded-2xl border border-[#d7e4dd] bg-white/90 p-5 shadow-[0_14px_40px_-34px_rgba(16,55,39,.55)] transition duration-200 hover:-translate-y-0.5 hover:border-emerald-700/30 hover:shadow-[0_20px_50px_-36px_rgba(16,55,39,.48)] sm:p-6 dark:border-white/[0.08] dark:bg-[#0c1913]/95 dark:hover:border-emerald-300/25 dark:hover:bg-[#0e1d16]">
+                                class="group relative min-w-0 overflow-hidden rounded-2xl border border-[#d7e4dd] bg-white/90 p-5 transition duration-200 hover:-translate-y-0.5 hover:border-emerald-700/30 sm:p-6 dark:border-white/[0.08] dark:bg-[#0c1913]/95 dark:hover:border-emerald-300/25 dark:hover:bg-[#0e1d16]">
                                 <span aria-hidden="true" class="absolute inset-y-5 left-0 w-[3px] rounded-full bg-gradient-to-b from-emerald-500 to-teal-400 opacity-75 transition group-hover:opacity-100"></span>
                                 <div class="flex flex-wrap items-center justify-between gap-3 pl-2">
                                     <span class="inline-flex min-w-0 items-center gap-2 rounded-full border border-emerald-800/10 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-[#36574a] dark:border-emerald-300/10 dark:bg-emerald-400/[0.08] dark:text-[#c1d3ca]">
@@ -443,7 +443,7 @@ new #[Layout('layouts::main')] class extends Component {
                 class="relative hidden w-full items-center justify-center px-8 py-10 lg:order-2 lg:flex lg:w-[46%] lg:justify-end lg:px-14">
                 <div class="absolute inset-x-10 bottom-10 top-10 rounded-[2rem] bg-emerald-400/10 blur-3xl"></div>
                 <img loading="eager" decoding="async" src="{{ $heroImage }}" alt="{{ __('Portrait de Gauthier Lobanga') }}"
-                    class="relative z-10 max-h-[54vh] w-auto rounded-3xl border border-white/10 object-contain shadow-2xl shadow-black/30" />
+                    class="relative z-10 max-h-[54vh] w-auto rounded-3xl border border-white/10 object-contain" />
             </div>
         </div>
     </section>
@@ -472,7 +472,7 @@ new #[Layout('layouts::main')] class extends Component {
 
             <div class="grid items-stretch gap-6 lg:grid-cols-12 lg:gap-8">
                 <div x-cloak x-data="cspState" x-intersect="shown = true"
-                    class="rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_24px_70px_-48px_rgba(15,23,42,.45)] transition duration-700 sm:p-9 lg:col-span-7 lg:p-10 dark:border-slate-700 dark:bg-[#0b1713]"
+                    class="rounded-3xl border border-slate-200 bg-white p-6 transition duration-700 sm:p-9 lg:col-span-7 lg:p-10 dark:border-slate-700 dark:bg-[#0b1713]"
                     :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'">
                     <div class="mb-7 flex items-center gap-3.5">
                         <span class="grid size-12 shrink-0 place-items-center rounded-xl border border-emerald-800/15 bg-emerald-800/10 text-emerald-800 dark:border-emerald-300/20 dark:bg-emerald-300/10 dark:text-emerald-300">
@@ -512,7 +512,7 @@ new #[Layout('layouts::main')] class extends Component {
                 <div x-cloak x-data="{ shown: false }" x-intersect="shown = true"
                     class="relative lg:col-span-5" :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'">
                     <div class="absolute -inset-3 rounded-[2rem] border border-emerald-700/15 dark:border-emerald-300/15"></div>
-                    <figure class="relative flex h-full min-h-80 items-center justify-center overflow-hidden rounded-3xl border border-slate-200 bg-white p-3 shadow-[0_24px_70px_-48px_rgba(15,23,42,.45)] sm:p-4 dark:border-slate-700 dark:bg-[#0b1713]">
+                    <figure class="relative flex h-full min-h-80 items-center justify-center overflow-hidden rounded-3xl border border-slate-200 bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-[#0b1713]">
                         @if ($aboutSectionImage)
                             <img loading="lazy" decoding="async"
                                 src="{{ $this->imageUrl($aboutSectionImage) }}"
