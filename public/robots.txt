@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /livewire/
+Disallow: /api/
+
+Sitemap: https://gaudev.cadersaasbl.com/sitemap.xml
