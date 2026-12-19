@@ -1,44 +1,74 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Policies;
 
 use App\Models\FormationRegistration;
-use App\Models\User;
+use Illuminate\Auth\Access\HandlesAuthorization;
+use Illuminate\Foundation\Auth\User as AuthUser;
 
 class FormationRegistrationPolicy
 {
-    public function viewAny(User $user): bool
+    use HandlesAuthorization;
+
+    public function viewAny(AuthUser $authUser): bool
     {
-        return $user->hasAnyRole(['super_admin', 'admin', 'Manager']);
+        return $authUser->can('ViewAny:FormationRegistration');
     }
 
-    public function view(User $user, FormationRegistration $formationRegistration): bool
+    public function view(AuthUser $authUser, FormationRegistration $formationRegistration): bool
     {
-        return $user->hasAnyRole(['super_admin', 'admin', 'Manager']);
+        return $authUser->can('View:FormationRegistration');
     }
 
-    public function create(User $user): bool
+    public function create(AuthUser $authUser): bool
     {
-        return $user->hasAnyRole(['super_admin', 'admin', 'Manager']);
+        return $authUser->can('Create:FormationRegistration');
     }
 
-    public function update(User $user, FormationRegistration $formationRegistration): bool
+    public function update(AuthUser $authUser, FormationRegistration $formationRegistration): bool
     {
-        return $user->hasAnyRole(['super_admin', 'admin', 'Manager']);
+        return $authUser->can('Update:FormationRegistration');
     }
 
-    public function delete(User $user, FormationRegistration $formationRegistration): bool
+    public function delete(AuthUser $authUser, FormationRegistration $formationRegistration): bool
     {
-        return $user->hasAnyRole(['super_admin', 'admin', 'Manager']);
+        return $authUser->can('Delete:FormationRegistration');
     }
 
-    public function restore(User $user, FormationRegistration $formationRegistration): bool
+    public function deleteAny(AuthUser $authUser): bool
     {
-        return $user->hasAnyRole(['super_admin', 'admin', 'Manager']);
+        return $authUser->can('DeleteAny:FormationRegistration');
     }
 
-    public function forceDelete(User $user, FormationRegistration $formationRegistration): bool
+    public function restore(AuthUser $authUser, FormationRegistration $formationRegistration): bool
     {
-        return $user->hasAnyRole(['super_admin', 'admin', 'Manager']);
+        return $authUser->can('Restore:FormationRegistration');
+    }
+
+    public function forceDelete(AuthUser $authUser, FormationRegistration $formationRegistration): bool
+    {
+        return $authUser->can('ForceDelete:FormationRegistration');
+    }
+
+    public function forceDeleteAny(AuthUser $authUser): bool
+    {
+        return $authUser->can('ForceDeleteAny:FormationRegistration');
+    }
+
+    public function restoreAny(AuthUser $authUser): bool
+    {
+        return $authUser->can('RestoreAny:FormationRegistration');
+    }
+
+    public function replicate(AuthUser $authUser, FormationRegistration $formationRegistration): bool
+    {
+        return $authUser->can('Replicate:FormationRegistration');
+    }
+
+    public function reorder(AuthUser $authUser): bool
+    {
+        return $authUser->can('Reorder:FormationRegistration');
     }
 }

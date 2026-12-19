@@ -292,6 +292,8 @@
         <x-confirm-modal />
     @endpersist
 
+    <x-pwa-status />
+
     @fluxScripts
     @livewireScriptConfig
 

@@ -88,6 +88,90 @@ document.addEventListener("alpine:init", () => {
     Alpine.plugin(intersect);
     registerAssistantRobotMotion(Alpine, gsap);
 
+    Alpine.data("pwaStatus", () => ({
+        offline: !navigator.onLine,
+        installAvailable: false,
+        iosInstallAvailable: false,
+        updateAvailable: false,
+        installPrompt: null,
+        waitingWorker: null,
+        init() {
+            this.updateIosInstallState();
+            window.addEventListener("online", () => {
+                this.offline = false;
+            });
+            window.addEventListener("offline", () => {
+                this.offline = true;
+            });
+            window.addEventListener("beforeinstallprompt", (event) => {
+                event.preventDefault();
+                if (window.localStorage.getItem("gaudev-pwa-install-dismissed") === "true") return;
+                this.installPrompt = event;
+                this.installAvailable = true;
+            });
+            window.addEventListener("appinstalled", () => {
+                this.installAvailable = false;
+                this.iosInstallAvailable = false;
+                this.installPrompt = null;
+                window.localStorage.setItem("gaudev-pwa-installed", "true");
+            });
+
+            if ("serviceWorker" in navigator) {
+                navigator.serviceWorker.register("/sw.js")
+                    .then((registration) => {
+                        if (registration.waiting) {
+                            this.waitingWorker = registration.waiting;
+                            this.updateAvailable = true;
+                        }
+                        registration.addEventListener("updatefound", () => {
+                            const worker = registration.installing;
+                            if (!worker) return;
+                            worker.addEventListener("statechange", () => {
+                                if (worker.state === "installed" && navigator.serviceWorker.controller) {
+                                    this.waitingWorker = worker;
+                                    this.updateAvailable = true;
+                                }
+                            });
+                        });
+                    })
+                    .catch(() => {});
+
+                navigator.serviceWorker.addEventListener("controllerchange", () => {
+                    window.location.reload();
+                });
+            }
+        },
+        updateIosInstallState() {
+            const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+            const isStandalone =
+                window.matchMedia("(display-mode: standalone)").matches
+                || window.navigator.standalone === true;
+            this.iosInstallAvailable =
+                isIos
+                && !isStandalone
+                && window.localStorage.getItem("gaudev-pwa-install-dismissed") !== "true";
+        },
+        async installApplication() {
+            if (!this.installPrompt) return;
+            await this.installPrompt.prompt();
+            await this.installPrompt.userChoice;
+            this.installAvailable = false;
+            this.installPrompt = null;
+        },
+        dismissInstall() {
+            this.installAvailable = false;
+            this.iosInstallAvailable = false;
+            window.localStorage.setItem("gaudev-pwa-install-dismissed", "true");
+        },
+        applyUpdate() {
+            if (!this.waitingWorker) {
+                window.location.reload();
+                return;
+            }
+            this.waitingWorker.postMessage({ type: "SKIP_WAITING" });
+        },
+    }));
+
     Alpine.data("campusPrivateConversation", (config) => ({
         channel: null,
         typing: false,
@@ -2787,11 +2871,5 @@ if (
  */
 
 import './echo';
-
-if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
-    window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
-    });
-}
 
 Livewire.start();

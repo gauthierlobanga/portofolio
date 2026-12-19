@@ -158,12 +158,27 @@ class TakeAssessment extends Component
                         ->count();
                     abort_unless($attemptCount < min(2, max(1, (int) $lockedAssessment->attempts_limit)), 403, __('Toutes les tentatives autorisées ont été utilisées.'));
 
+                    $questionIds = $lockedAssessment->questions()
+                        ->orderBy('sort_order')
+                        ->pluck('id')
+                        ->map(static fn (mixed $id): string => (string) $id)
+                        ->all();
+
+                    if ($lockedAssessment->randomize_questions) {
+                        shuffle($questionIds);
+                    }
+
+                    if ($lockedAssessment->question_pool_count !== null) {
+                        $questionIds = array_slice($questionIds, 0, max(1, (int) $lockedAssessment->question_pool_count));
+                    }
+
                     return UserAssessmentAttempt::query()->create([
                         'user_id' => auth()->id(),
                         'assessment_id' => $assessment->getKey(),
                         'status' => 'started',
                         'started_at' => now(),
                         'last_activity_at' => now(),
+                        'question_order' => $questionIds === [] ? null : $questionIds,
                     ]);
                 }, attempts: 3);
             }
@@ -981,7 +996,7 @@ class TakeAssessment extends Component
 
         $this->assessment->questions->loadMissing('options');
 
-        if (filled($this->competitionId) && $this->attempt instanceof UserAssessmentAttempt && is_array($this->attempt->question_order)) {
+        if ($this->attempt instanceof UserAssessmentAttempt && is_array($this->attempt->question_order)) {
             $questions = $this->assessment->questions->keyBy(fn (AssessmentQuestion $question): string => (string) $question->getKey());
             $orderedQuestions = collect($this->attempt->question_order)
                 ->map(fn (string $questionId): ?AssessmentQuestion => $questions->get($questionId))

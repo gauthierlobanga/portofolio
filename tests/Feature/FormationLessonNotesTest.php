@@ -1,11 +1,66 @@
 <?php
 
 use App\Models\Formation;
+use App\Models\FormationChapter;
+use App\Models\FormationLesson;
+use App\Models\FormationLessonBookmark;
+use App\Models\FormationLessonProgress;
 use App\Models\FormationModule;
 use App\Models\FormationRegistration;
 use App\Models\User;
 use App\Models\UserModuleNote;
 use Livewire\Livewire;
+
+it('tracks lesson position, completion and bookmarks across chapters', function (): void {
+    $formation = Formation::factory()->create(['price' => null]);
+    $learner = User::factory()->create();
+    $module = FormationModule::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Module avec chapitres',
+        'sort_order' => 1,
+        'is_active' => true,
+    ]);
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $learner->getKey(),
+        'payment_status' => FormationRegistration::PAYMENT_FREE,
+    ]);
+    $chapter = FormationChapter::query()->create([
+        'formation_id' => $formation->getKey(),
+        'formation_module_id' => $module->getKey(),
+        'title' => 'Premiers concepts',
+        'sort_order' => 1,
+        'is_published' => true,
+    ]);
+    $lesson = FormationLesson::query()->create([
+        'formation_chapter_id' => $chapter->getKey(),
+        'formation_module_id' => $module->getKey(),
+        'title' => 'Comprendre les fondamentaux',
+        'slug' => 'comprendre-les-fondamentaux',
+        'summary' => 'Résumé de la leçon.',
+        'duration_seconds' => 300,
+        'is_published' => true,
+        'sort_order' => 1,
+    ]);
+
+    Livewire::actingAs($learner)
+        ->test('pages::formations.learn', ['formation' => $formation])
+        ->call('selectLesson', (string) $lesson->getKey())
+        ->assertSet('activeLessonId', (string) $lesson->getKey())
+        ->call('updateLessonPosition', 270, 300)
+        ->call('toggleLessonBookmark', 270)
+        ->assertSet('lessonPositionSeconds', 270);
+
+    expect((float) FormationLessonProgress::query()
+        ->where('user_id', $learner->getKey())
+        ->where('formation_lesson_id', $lesson->getKey())
+        ->value('completion_percent'))->toBe(90.0)
+        ->and(FormationLessonBookmark::query()
+            ->where('user_id', $learner->getKey())
+            ->where('formation_lesson_id', $lesson->getKey())
+            ->where('position_seconds', 270)
+            ->exists())->toBeTrue();
+});
 
 it('saves a personal note for each module and restores it when returning', function (): void {
     $formation = Formation::factory()->create(['price' => null]);

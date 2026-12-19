@@ -6,6 +6,8 @@ use Database\Factories\CampusMeetingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class CampusMeeting extends Model
 {
@@ -51,6 +53,16 @@ class CampusMeeting extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(CampusProject::class, 'campus_project_id');
+    }
+
+    public function minutes(): HasOne
+    {
+        return $this->hasOne(CampusMeetingMinute::class);
+    }
+
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(CampusMeetingTask::class);
     }
 
     /**

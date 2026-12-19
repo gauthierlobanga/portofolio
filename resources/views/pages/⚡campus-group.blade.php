@@ -780,83 +780,13 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                 @if ($group->coverUrl())
                     <img src="{{ $group->coverUrl() }}"
                         alt="{{ __('Couverture du groupe :name', ['name' => $group->name]) }}"
-                        class="absolute inset-0 size-full object-contain p-2 sm:p-4" />
+                        class="absolute inset-0 size-full object-cover object-center" />
                 @else
                     <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
                         <span class="absolute -right-12 -top-32 size-80 rounded-full border border-emerald-950/10 bg-white/25 blur-3xl dark:border-white/10 dark:bg-emerald-200/10"></span>
                         <span class="absolute -bottom-40 left-[28%] size-96 rounded-full border border-emerald-950/10 bg-teal-300/20 blur-3xl dark:border-white/10 dark:bg-cyan-200/10"></span>
                     </div>
                 @endif
-                <section class="border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815]">
-                    <div class="flex items-center justify-between gap-3">
-                        <h2 class="font-semibold">{{ __('Ressources épinglées') }}</h2>
-                        @if ($isManager)
-                            <flux:badge size="sm" color="emerald">{{ __('Responsable') }}</flux:badge>
-                        @endif
-                    </div>
-                    @if ($isManager)
-                        <form wire:submit="createGroupResource" class="mt-3 space-y-2">
-                            <flux:input wire:model="resourceTitle" :label="__('Titre')" maxlength="180" />
-                            <flux:input wire:model="resourceUrl" type="url" :label="__('Lien')" maxlength="255" />
-                            <flux:textarea wire:model="resourceDescription" :label="__('Description')" rows="2" maxlength="2000" />
-                            <flux:button type="submit" variant="outline" icon="bookmark" class="w-full">
-                                {{ __('Ajouter une ressource') }}
-                            </flux:button>
-                        </form>
-                    @endif
-                    <div class="mt-3 space-y-2">
-                        @forelse ($groupResources as $resource)
-                            <article wire:key="group-resource-{{ $resource->id }}"
-                                class="rounded-xl border border-[#dfe8e3] p-3 dark:border-white/[0.08]">
-                                <div class="flex items-start gap-2">
-                                    @if ($resource->is_pinned)
-                                        <flux:icon.bookmark class="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
-                                    @else
-                                        <flux:icon.document class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
-                                    @endif
-                                    <div class="min-w-0 flex-1">
-                                        @if ($resource->resource_url)
-                                            <a href="{{ $resource->resource_url }}" target="_blank" rel="noopener noreferrer"
-                                                class="break-words text-sm font-semibold underline decoration-emerald-700/30 underline-offset-2 hover:text-emerald-800 dark:hover:text-emerald-300">
-                                                {{ $resource->title }}
-                                            </a>
-                                        @else
-                                            <p class="break-words text-sm font-semibold">{{ $resource->title }}</p>
-                                        @endif
-                                        @if ($resource->description)
-                                            <p class="mt-1 line-clamp-3 text-xs leading-5 text-[#64776f] dark:text-[#91a89f]">{{ $resource->description }}</p>
-                                        @endif
-                                    </div>
-                                    @if ($isManager)
-                                        <button type="button" wire:click="toggleGroupResourcePin('{{ $resource->id }}')"
-                                            class="grid size-8 shrink-0 place-items-center rounded-lg text-[#64776f] hover:bg-emerald-50 hover:text-emerald-800 dark:text-[#91a89f] dark:hover:bg-white/[0.07]"
-                                            aria-label="{{ $resource->is_pinned ? __('Désépingler la ressource') : __('Épingler la ressource') }}">
-                                            <flux:icon.bookmark class="size-4" aria-hidden="true" />
-                                        </button>
-                                    @endif
-                                </div>
-                            </article>
-                        @empty
-                            <p class="text-xs leading-5 text-[#64776f] dark:text-[#91a89f]">{{ __('Aucune ressource partagée.') }}</p>
-                        @endforelse
-                    </div>
-                </section>
-                <section class="border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815]">
-                    <h2 class="font-semibold">{{ __('Activité récente') }}</h2>
-                    <div class="mt-3 space-y-2">
-                        @forelse ($groupActivityLogs as $activity)
-                            <div wire:key="group-activity-{{ $activity->id }}" class="border-l-2 border-emerald-600/30 pl-3">
-                                <p class="text-xs font-medium text-[#345448] dark:text-[#b8cdc4]">
-                                    {{ $activity->actor?->name ?? __('Responsable') }} · {{ __(str_replace('_', ' ', $activity->action)) }}
-                                </p>
-                                <p class="mt-0.5 text-[10px] text-[#64776f] dark:text-[#91a89f]">{{ $activity->created_at?->diffForHumans() }}</p>
-                            </div>
-                        @empty
-                            <p class="text-xs leading-5 text-[#64776f] dark:text-[#91a89f]">{{ __('Les prochaines actions du groupe apparaîtront ici.') }}</p>
-                        @endforelse
-                    </div>
-                </section>
-
                 @if ($isManager)
                     <a href="{{ route('dashboard.community.manage', ['groupe' => $group->id, 'onglet' => 'groups']) }}"
                         wire:navigate

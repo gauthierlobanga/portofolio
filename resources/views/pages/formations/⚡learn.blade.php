@@ -3,6 +3,10 @@
 use App\Models\Assessment;
 use App\Models\Formation;
 use App\Models\FormationModule;
+use App\Models\FormationChapter;
+use App\Models\FormationLesson;
+use App\Models\FormationLessonProgress;
+use App\Models\FormationLessonBookmark;
 use App\Models\FormationRegistration;
 use App\Models\User;
 use App\Models\UserModuleNote;
@@ -35,6 +39,11 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
     public string $lessonNote = '';
 
     public bool $lessonNoteSaved = false;
+
+    #[Locked]
+    public ?string $activeLessonId = null;
+
+    public int $lessonPositionSeconds = 0;
 
     public function mount(Formation $formation): void
     {
@@ -114,6 +123,14 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                         },
                     ]);
             },
+            'chapters' => function (Builder|HasMany $query): void {
+                $query
+                    ->where('is_published', true)
+                    ->orderBy('sort_order')
+                    ->with(['lessons' => function (Builder|HasMany $lessonQuery): void {
+                        $lessonQuery->where('is_published', true)->orderBy('sort_order');
+                    }]);
+            },
             'assessments' => function (Builder|HasMany $query): void {
                 $query
                     ->where('is_active', true)
@@ -135,6 +152,32 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
         }
 
         return $this->formation->modules->firstWhere('id', $this->activeModuleId);
+    }
+
+    public function selectedLesson(): ?FormationLesson
+    {
+        if (blank($this->activeLessonId)) {
+            return null;
+        }
+
+        return $this->formation->chapters
+            ->flatMap(fn (FormationChapter $chapter): Collection => $chapter->lessons)
+            ->firstWhere('id', $this->activeLessonId);
+    }
+
+    public function lessonBookmarks(): Collection
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User || blank($this->activeLessonId)) {
+            return collect();
+        }
+
+        return FormationLessonBookmark::query()
+            ->where('user_id', $user->getKey())
+            ->where('formation_lesson_id', $this->activeLessonId)
+            ->orderBy('position_seconds')
+            ->get();
     }
 
     public function completedModuleIds(): array
@@ -185,6 +228,102 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
         $this->activeModuleId = (string) $module->getKey();
         $this->loadLessonNote($module);
         $this->rememberModuleVisit($module);
+    }
+
+    public function selectLesson(string $lessonId): void
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof User, 403);
+
+        $lesson = FormationLesson::query()
+            ->with(['chapter.module', 'chapter.formation'])
+            ->whereKey($lessonId)
+            ->where('is_published', true)
+            ->firstOrFail();
+
+        abort_unless((string) $lesson->chapter?->formation_id === (string) $this->formation->getKey(), 404);
+        abort_unless($this->formation->canAccessLearningContent($user), 403);
+
+        if ($lesson->formation_module_id !== null) {
+            $module = $this->formation->modules->firstWhere('id', $lesson->formation_module_id);
+
+            if (! $module instanceof FormationModule || $this->isModuleLocked($module) || ! $this->canAccessModule($module)) {
+                abort(403);
+            }
+
+            $this->activeModuleId = (string) $module->getKey();
+        }
+
+        $progress = FormationLessonProgress::query()->firstOrNew([
+            'user_id' => $user->getKey(),
+            'formation_lesson_id' => $lesson->getKey(),
+        ]);
+        $progress->started_at ??= now();
+        $progress->last_accessed_at = now();
+        $progress->save();
+
+        $this->activeLessonId = (string) $lesson->getKey();
+        $this->lessonPositionSeconds = (int) $progress->position_seconds;
+    }
+
+    public function updateLessonPosition(int $positionSeconds, ?int $durationSeconds = null): void
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof User && filled($this->activeLessonId), 403);
+
+        $lesson = FormationLesson::query()
+            ->whereKey($this->activeLessonId)
+            ->where('is_published', true)
+            ->firstOrFail();
+
+        $duration = max(0, (int) ($durationSeconds ?? $lesson->duration_seconds ?? 0));
+        $position = max(0, min($positionSeconds, $duration > 0 ? $duration : $positionSeconds));
+        $completion = $duration > 0
+            ? min(100, round(($position / $duration) * 100, 2))
+            : 0;
+
+        FormationLessonProgress::query()->updateOrCreate(
+            [
+                'user_id' => $user->getKey(),
+                'formation_lesson_id' => $lesson->getKey(),
+            ],
+            [
+                'position_seconds' => $position,
+                'duration_seconds' => $duration > 0 ? $duration : null,
+                'completion_percent' => $completion,
+                'started_at' => now(),
+                'completed_at' => $completion >= 90 ? now() : null,
+                'last_accessed_at' => now(),
+            ],
+        );
+
+        $this->lessonPositionSeconds = $position;
+    }
+
+    public function toggleLessonBookmark(?int $positionSeconds = null): void
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof User && filled($this->activeLessonId), 403);
+
+        $lesson = FormationLesson::query()->whereKey($this->activeLessonId)->firstOrFail();
+        $position = $positionSeconds !== null ? max(0, $positionSeconds) : $this->lessonPositionSeconds;
+
+        $bookmark = FormationLessonBookmark::query()
+            ->where('user_id', $user->getKey())
+            ->where('formation_lesson_id', $lesson->getKey())
+            ->where('position_seconds', $position)
+            ->first();
+
+        if ($bookmark) {
+            $bookmark->delete();
+        } else {
+            FormationLessonBookmark::query()->create([
+                'user_id' => $user->getKey(),
+                'formation_lesson_id' => $lesson->getKey(),
+                'position_seconds' => $position,
+                'label' => __('Repère à :time', ['time' => gmdate('i:s', $position)]),
+            ]);
+        }
     }
 
     public function saveLessonNote(): void
@@ -539,11 +678,103 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                     @else
                         @php
                             $moduleDescription = $this->sanitizedModuleDescription($selectedModule->localized('description'));
+                            $selectedLesson = $this->selectedLesson();
+                            $lessonBookmarks = $this->lessonBookmarks();
                         @endphp
+
+                        @if ($formation->chapters->isNotEmpty())
+                            <section class="mt-5 rounded-sm border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-5"
+                                aria-label="{{ __('Chapitres et leçons') }}">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div>
+                                        <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Structure du cours') }}</p>
+                                        <h3 class="mt-1 text-sm font-bold">{{ __('Chapitres et leçons') }}</h3>
+                                    </div>
+                                    <span class="rounded-xs border border-emerald-600/20 bg-emerald-500/[0.07] px-2 py-1 font-mono text-[10px] text-emerald-800 dark:text-emerald-300">
+                                        {{ $formation->chapters->sum(fn (FormationChapter $chapter): int => $chapter->lessons->count()) }} {{ __('leçons') }}
+                                    </span>
+                                </div>
+                                <div class="mt-4 space-y-3">
+                                    @foreach ($formation->chapters as $chapter)
+                                        @if ($chapter->formation_module_id === null || $chapter->formation_module_id === $selectedModule->getKey())
+                                            <article wire:key="learning-chapter-{{ $chapter->getKey() }}" class="rounded-xs border border-emerald-950/[0.07] bg-[#f8fbf9] p-3 dark:border-white/[0.07] dark:bg-[#08120e]">
+                                                <p class="text-xs font-bold">{{ $chapter->title }}</p>
+                                                @if (filled($chapter->description))
+                                                    <p class="mt-1 text-xs leading-5 text-[#64776f] dark:text-[#91a89f]">{{ $chapter->description }}</p>
+                                                @endif
+                                                <div class="mt-2 space-y-1.5">
+                                                    @foreach ($chapter->lessons as $lesson)
+                                                        @if ($lesson->formation_module_id === null || $lesson->formation_module_id === $selectedModule->getKey())
+                                                            <button type="button" wire:click="selectLesson('{{ $lesson->getKey() }}')"
+                                                                @class([
+                                                                    'flex min-h-10 w-full items-center gap-2 rounded-xs border px-3 text-left text-xs font-semibold transition',
+                                                                    'border-emerald-600/35 bg-emerald-50 text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-400/[0.08] dark:text-emerald-200' => $selectedLesson?->is($lesson),
+                                                                    'border-transparent text-[#345448] hover:border-emerald-600/20 hover:bg-white dark:text-[#b8cdc4] dark:hover:border-emerald-400/20 dark:hover:bg-white/[0.04]' => ! $selectedLesson?->is($lesson),
+                                                                ])>
+                                                                <flux:icon.play-circle class="size-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                                                                <span class="min-w-0 flex-1 truncate">{{ $lesson->title }}</span>
+                                                                @if ($lesson->duration_seconds)
+                                                                    <span class="shrink-0 font-mono text-[10px] opacity-70">{{ gmdate('i:s', $lesson->duration_seconds) }}</span>
+                                                                @endif
+                                                            </button>
+                                                        @endif
+                                                    @endforeach
+                                                </div>
+                                            </article>
+                                        @endif
+                                    @endforeach
+                                </div>
+
+                                @if ($selectedLesson)
+                                    <div class="mt-4 rounded-xs border border-emerald-600/20 bg-emerald-500/[0.06] p-3">
+                                        <div class="flex items-start justify-between gap-3">
+                                            <div class="min-w-0">
+                                                <p class="text-xs font-bold">{{ $selectedLesson->title }}</p>
+                                                @if (filled($selectedLesson->summary))
+                                                    <p class="mt-1 text-xs leading-5 text-[#64776f] dark:text-[#91a89f]">{{ $selectedLesson->summary }}</p>
+                                                @endif
+                                            </div>
+                                            <button type="button" wire:click="toggleLessonBookmark({{ $lessonPositionSeconds }})"
+                                                class="grid size-9 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-white text-emerald-700 dark:border-emerald-400/20 dark:bg-[#08120e] dark:text-emerald-300"
+                                                aria-label="{{ __('Ajouter un signet') }}" title="{{ __('Ajouter un signet') }}">
+                                                <flux:icon.bookmark class="size-4" aria-hidden="true" />
+                                            </button>
+                                        </div>
+                                        @if ($selectedLesson->transcript_path)
+                                            <a href="{{ \Illuminate\Support\Facades\Storage::url($selectedLesson->transcript_path) }}" target="_blank" rel="noopener"
+                                                class="mt-2 inline-flex h-8 items-center gap-1.5 rounded-xs border border-emerald-600/20 bg-white px-2.5 text-[11px] font-semibold text-emerald-800 dark:border-emerald-400/20 dark:bg-[#08120e] dark:text-emerald-300">
+                                                <flux:icon.document-text class="size-3.5" />{{ __('Voir la transcription') }}
+                                            </a>
+                                        @endif
+                                        @if (filled($selectedLesson->video_url))
+                                            <video controls playsinline preload="metadata"
+                                                wire:key="formation-lesson-video-{{ $selectedLesson->getKey() }}"
+                                                x-on:loadedmetadata="$wire.lessonPositionSeconds > 0 && ($el.currentTime = $wire.lessonPositionSeconds)"
+                                                x-on:timeupdate.throttle.5s="$wire.updateLessonPosition(Math.floor($el.currentTime), Number.isFinite($el.duration) ? Math.floor($el.duration) : null)"
+                                                class="mt-3 aspect-video w-full rounded-xs bg-black">
+                                                <source src="{{ $selectedLesson->video_url }}">
+                                            </video>
+                                        @endif
+                                        @if ($lessonBookmarks->isNotEmpty())
+                                            <div class="mt-3 flex flex-wrap gap-1.5">
+                                                @foreach ($lessonBookmarks as $bookmark)
+                                                    <button type="button" wire:click="updateLessonPosition({{ $bookmark->position_seconds }}, {{ $selectedLesson->duration_seconds ?? 'null' }})"
+                                                        class="rounded-full border border-emerald-600/20 bg-white px-2 py-1 font-mono text-[10px] text-emerald-800 dark:border-emerald-400/20 dark:bg-[#08120e] dark:text-emerald-300">
+                                                        {{ gmdate('i:s', $bookmark->position_seconds) }}
+                                                    </button>
+                                                @endforeach
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endif
+                            </section>
+                        @endif
 
                         @if ($moduleVideo && $selectedModule->slug)
                             <figure class="mt-5 w-full overflow-hidden rounded-sm border border-emerald-950/[0.1] bg-[#06140f] dark:border-white/[0.1]">
-                                <video wire:key="module-video-{{ $selectedModule->getKey() }}-{{ $moduleVideo->getKey() }}" controls playsinline preload="metadata" @if ($moduleVideo->getCustomProperty('poster')) poster="{{ $moduleVideo->getCustomProperty('poster') }}" @endif class="block aspect-video w-full bg-[#06140f]">
+                                <video wire:key="module-video-{{ $selectedModule->getKey() }}-{{ $moduleVideo->getKey() }}" controls playsinline preload="metadata"
+                                    x-on:timeupdate.throttle.5s="$wire.updateLessonPosition(Math.floor($el.currentTime), Number.isFinite($el.duration) ? Math.floor($el.duration) : null)"
+                                    @if ($moduleVideo->getCustomProperty('poster')) poster="{{ $moduleVideo->getCustomProperty('poster') }}" @endif class="block aspect-video w-full bg-[#06140f]">
                                     <source src="{{ route('formations.modules.media', [$formation->slug, $selectedModule->slug, $moduleVideo->getKey()]) }}" type="{{ $moduleVideo->mime_type }}">
                                     {{ __('Votre navigateur ne prend pas pas en charge la lecture vidéo.') }}
                                 </video>

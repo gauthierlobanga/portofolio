@@ -5,10 +5,21 @@ use App\Models\CampusJournalEntry;
 use App\Models\CampusMeeting;
 use App\Models\CampusPrivacyRequest;
 use App\Models\CampusProject;
+use App\Models\CampusCohort;
+use App\Models\CampusCohortMember;
+use App\Models\CampusAcademicSession;
+use App\Models\CampusAcademicAttendance;
+use App\Models\LearnerPortfolio;
+use App\Models\LearnerPortfolioEntry;
+use App\Models\LearningCredential;
+use App\Models\CareerOpportunity;
+use App\Models\CareerOpportunityApplication;
+use App\Models\PlatformAiRequest;
 use App\Models\User;
 use App\Support\SearchTerm;
 use App\Notifications\CampusUpdateNotification;
 use App\Services\CampusService;
+use App\Jobs\ProcessCampusAiRequest;
 use App\Support\CampusInstitutionCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Storage;
@@ -93,13 +104,38 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
 
     public bool $privacyRequestSaved = false;
 
+    public string $cohortName = '';
+
+    public string $cohortAcademicYear = '';
+
+    public string $cohortSemester = '';
+
+    public string $sessionTitle = '';
+
+    public string $sessionStartsAt = '';
+
+    public string $sessionEndsAt = '';
+
+    public string $sessionLocation = '';
+
+    public string $sessionMeetingUrl = '';
+
+    public string $aiQuestion = '';
+
+    public bool $cohortSaved = false;
+
+    public bool $sessionSaved = false;
+
+    public bool $aiRequestSaved = false;
+
     public function mount(): void
     {
         $user = $this->authorizedUser();
-        $storedUniversity = (string) ($user->campus_university ?? '');
-        $storedFaculty = (string) ($user->campus_faculty ?? '');
-        $storedProgram = (string) ($user->campus_program ?? '');
-        $storedPromotion = (string) ($user->campus_promotion ?? '');
+        $userAttributes = $user->getAttributes();
+        $storedUniversity = (string) ($userAttributes['campus_university'] ?? '');
+        $storedFaculty = (string) ($userAttributes['campus_faculty'] ?? '');
+        $storedProgram = (string) ($userAttributes['campus_program'] ?? '');
+        $storedPromotion = (string) ($userAttributes['campus_promotion'] ?? '');
 
         $this->university = $this->selectionOrOther($storedUniversity, $this->institutionOptions());
         $this->customUniversity = $this->university === self::OTHER_OPTION ? $storedUniversity : '';
@@ -109,11 +145,11 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
         $this->customProgram = $this->program === self::OTHER_OPTION ? $storedProgram : '';
         $this->promotion = $this->selectionOrOther($storedPromotion, $this->promotionOptions());
         $this->customPromotion = $this->promotion === self::OTHER_OPTION ? $storedPromotion : '';
-        $this->campusEmail = (string) ($user->campus_email ?? '');
-        $this->semesterGoal = (string) ($user->campus_semester_goal ?? '');
-        $this->consent = $user->campus_consent_at !== null;
-        $this->showInDirectory = (bool) $user->campus_show_in_directory;
-        $this->shareProgress = (bool) $user->campus_share_progress;
+        $this->campusEmail = (string) ($userAttributes['campus_email'] ?? '');
+        $this->semesterGoal = (string) ($userAttributes['campus_semester_goal'] ?? '');
+        $this->consent = ($userAttributes['campus_consent_at'] ?? null) !== null;
+        $this->showInDirectory = (bool) ($userAttributes['campus_show_in_directory'] ?? false);
+        $this->shareProgress = (bool) ($userAttributes['campus_share_progress'] ?? false);
 
         $project = $user->campusProject;
         if ($project instanceof CampusProject) {
@@ -126,7 +162,7 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
 
     public function setTab(string $tab): void
     {
-        abort_unless(in_array($tab, ['home', 'project', 'meetings', 'groups', 'directory', 'privacy'], true), 404);
+        abort_unless(in_array($tab, ['home', 'project', 'meetings', 'groups', 'directory', 'privacy', 'cohorts', 'sessions', 'wallet', 'career', 'ai'], true), 404);
         $this->tab = $tab;
     }
 
@@ -154,7 +190,8 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
     {
         $this->verificationSaved = false;
         $user = $this->authorizedUser();
-        $requiresProof = blank($user->campus_verification_proof_path);
+        $userAttributes = $user->getAttributes();
+        $requiresProof = blank($userAttributes['campus_verification_proof_path'] ?? null);
         $validated = $this->validate([
             'university' => ['required', 'string', Rule::in(array_keys($this->institutionOptions()))],
             'customUniversity' => ['nullable', 'required_if:university,'.self::OTHER_OPTION, 'string', 'max:180'],
@@ -193,7 +230,7 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
         ];
         $identityChanged = collect($identity)->contains(fn (mixed $value, string $key): bool => (string) ($user->{$key} ?? '') !== (string) ($value ?? ''));
         $proofChanged = $this->verificationProof instanceof TemporaryUploadedFile;
-        $proofPath = $user->campus_verification_proof_path;
+        $proofPath = $userAttributes['campus_verification_proof_path'] ?? null;
 
         if ($proofChanged) {
             $proofPath = $this->verificationProof->storeAs(
@@ -203,11 +240,11 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             );
         }
 
-        if ($proofChanged && filled($user->campus_verification_proof_path)) {
-            Storage::disk('local')->delete($user->campus_verification_proof_path);
+        if ($proofChanged && filled($userAttributes['campus_verification_proof_path'] ?? null)) {
+            Storage::disk('local')->delete((string) $userAttributes['campus_verification_proof_path']);
         }
 
-        $status = $user->campus_status;
+        $status = $userAttributes['campus_status'] ?? 'not_requested';
         if ($identityChanged || $proofChanged || ! in_array($status, ['pending', 'verified'], true)) {
             $status = 'pending';
         }
@@ -218,8 +255,8 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             'campus_verification_proof_path' => $proofPath,
             'campus_status' => $status,
             'campus_consent_at' => now(),
-            'campus_verified_at' => $status === 'verified' ? $user->campus_verified_at : null,
-            'campus_verified_by' => $status === 'verified' ? $user->campus_verified_by : null,
+            'campus_verified_at' => $status === 'verified' ? ($userAttributes['campus_verified_at'] ?? null) : null,
+            'campus_verified_by' => $status === 'verified' ? ($userAttributes['campus_verified_by'] ?? null) : null,
             'campus_rejection_reason' => null,
         ])->save();
 
@@ -492,6 +529,17 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
         ]);
         $trainer = $this->trainerById($validated['meetingTrainerId']);
         abort_unless($trainer instanceof User, 422);
+        $requestedStart = now()->parse($validated['meetingStartsAt']);
+        $requestedEnd = $requestedStart->copy()->addHour();
+        $overlapping = $trainer->campusMeetingsAsTrainer()
+            ->whereIn('status', ['requested', 'confirmed'])
+            ->whereNotNull('starts_at')
+            ->get(['starts_at'])
+            ->contains(fn (CampusMeeting $meeting): bool =>
+                $meeting->starts_at !== null
+                && $meeting->starts_at->copy()->addHour()->isAfter($requestedStart)
+                && $meeting->starts_at->copy()->subHour()->isBefore($requestedEnd));
+        abort_if($overlapping, 422, __('Ce formateur a déjà une demande ou une séance prévue sur ce créneau.'));
 
         CampusMeeting::query()->create([
             'student_id' => $user->getKey(),
@@ -557,6 +605,135 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
         $user->campusGroups()->detach($groupId);
     }
 
+    public function createCohort(): void
+    {
+        $user = $this->authorizedUser();
+        abort_unless($user->canAccessTrainerDashboard(), 403);
+
+        $validated = $this->validate([
+            'cohortName' => ['required', 'string', 'min:3', 'max:180'],
+            'cohortAcademicYear' => ['required', 'string', 'min:4', 'max:40'],
+            'cohortSemester' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        $cohort = CampusCohort::query()->create([
+            'name' => Str::squish($validated['cohortName']),
+            'academic_year' => Str::squish($validated['cohortAcademicYear']),
+            'semester' => filled($validated['cohortSemester'] ?? null) ? Str::squish($validated['cohortSemester']) : null,
+            'status' => 'active',
+            'starts_at' => now(),
+        ]);
+        CampusCohortMember::query()->create([
+            'campus_cohort_id' => $cohort->getKey(),
+            'user_id' => $user->getKey(),
+            'role' => 'responsible',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+
+        $this->reset('cohortName', 'cohortAcademicYear', 'cohortSemester');
+        $this->cohortSaved = true;
+    }
+
+    public function joinCohort(string $cohortId): void
+    {
+        $user = $this->verifiedCampusUser();
+        $cohort = CampusCohort::query()->where('status', 'active')->findOrFail($cohortId);
+
+        CampusCohortMember::query()->updateOrCreate(
+            ['campus_cohort_id' => $cohort->getKey(), 'user_id' => $user->getKey()],
+            ['role' => 'learner', 'status' => 'active', 'joined_at' => now()],
+        );
+    }
+
+    public function createAcademicSession(string $cohortId): void
+    {
+        $user = $this->authorizedUser();
+        abort_unless($user->canAccessTrainerDashboard(), 403);
+        $cohort = CampusCohort::query()->findOrFail($cohortId);
+
+        $validated = $this->validate([
+            'sessionTitle' => ['required', 'string', 'min:3', 'max:180'],
+            'sessionStartsAt' => ['required', 'date', 'after:now'],
+            'sessionEndsAt' => ['nullable', 'date', 'after:sessionStartsAt'],
+            'sessionLocation' => ['nullable', 'string', 'max:255'],
+            'sessionMeetingUrl' => ['nullable', 'url', 'max:255'],
+        ]);
+
+        $session = CampusAcademicSession::query()->create([
+            'campus_cohort_id' => $cohort->getKey(),
+            'trainer_id' => $user->getKey(),
+            'title' => Str::squish($validated['sessionTitle']),
+            'modality' => filled($validated['sessionMeetingUrl'] ?? null) ? 'hybrid' : 'in_person',
+            'location' => filled($validated['sessionLocation'] ?? null) ? Str::squish($validated['sessionLocation']) : null,
+            'meeting_url' => $validated['sessionMeetingUrl'] ?: null,
+            'starts_at' => $validated['sessionStartsAt'],
+            'ends_at' => $validated['sessionEndsAt'] ?: null,
+        ]);
+
+        foreach ($cohort->members()->where('status', 'active')->get(['user_id']) as $member) {
+            CampusAcademicAttendance::query()->updateOrCreate(
+                ['campus_academic_session_id' => $session->getKey(), 'user_id' => $member->user_id],
+                ['status' => 'registered'],
+            );
+        }
+
+        $this->reset('sessionTitle', 'sessionStartsAt', 'sessionEndsAt', 'sessionLocation', 'sessionMeetingUrl');
+        $this->sessionSaved = true;
+    }
+
+    public function updateSessionAttendance(string $sessionId, string $status): void
+    {
+        $user = $this->verifiedCampusUser();
+        abort_unless(in_array($status, ['registered', 'present', 'absent', 'late', 'excused'], true), 422);
+
+        $session = CampusAcademicSession::query()->findOrFail($sessionId);
+        $attendance = CampusAcademicAttendance::query()
+            ->where('campus_academic_session_id', $session->getKey())
+            ->where('user_id', $user->getKey())
+            ->firstOrFail();
+
+        $attendance->forceFill([
+            'status' => $status,
+            'checked_in_at' => in_array($status, ['present', 'late'], true) ? now() : null,
+            'checkin_method' => in_array($status, ['present', 'late'], true) ? 'manual' : null,
+        ])->save();
+    }
+
+    public function requestAiHelp(): void
+    {
+        $user = $this->verifiedCampusUser();
+        $validated = $this->validate([
+            'aiQuestion' => ['required', 'string', 'min:8', 'max:5000'],
+        ]);
+
+        $aiRequest = PlatformAiRequest::query()->create([
+            'user_id' => $user->getKey(),
+            'feature' => 'campus_tutor',
+            'prompt' => trim($validated['aiQuestion']),
+            'status' => 'pending',
+        ]);
+        ProcessCampusAiRequest::dispatch((string) $aiRequest->getKey());
+        $this->reset('aiQuestion');
+        $this->aiRequestSaved = true;
+    }
+
+    public function applyCareerOpportunity(string $opportunityId): void
+    {
+        $user = $this->verifiedCampusUser();
+        $opportunity = CareerOpportunity::query()
+            ->whereNotNull('published_at')
+            ->where(function ($query): void {
+                $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            })
+            ->findOrFail($opportunityId);
+
+        CareerOpportunityApplication::query()->updateOrCreate(
+            ['career_opportunity_id' => $opportunity->getKey(), 'user_id' => $user->getKey()],
+            ['status' => 'applied', 'message' => __('Candidature envoyée depuis le portefeuille Campus.')],
+        );
+    }
+
     public function savePrivacyOptions(): void
     {
         $this->privacyRequestSaved = false;
@@ -597,6 +774,7 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
     public function downloadCampusData(): mixed
     {
         $user = $this->authorizedUser();
+        $userAttributes = $user->getAttributes();
         $project = $user->campusProject()->first();
         $journal = $user->campusJournalEntries()->latest()->get(['content', 'visibility', 'created_at']);
         $meetings = $user->campusMeetings()->latest()->get(['topic', 'modality', 'starts_at', 'status', 'created_at']);
@@ -611,14 +789,16 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
         return response()->streamDownload(function () use ($user, $project, $journal, $meetings): void {
             echo json_encode([
                 'profile' => [
-                    'university' => $user->campus_university,
-                    'faculty' => $user->campus_faculty,
-                    'program' => $user->campus_program,
-                    'promotion' => $user->campus_promotion,
-                    'campus_email' => $user->campus_email,
-                    'semester_goal' => $user->campus_semester_goal,
-                    'status' => $user->campus_status,
-                    'consent_at' => $user->campus_consent_at?->toIso8601String(),
+                    'university' => $userAttributes['campus_university'] ?? null,
+                    'faculty' => $userAttributes['campus_faculty'] ?? null,
+                    'program' => $userAttributes['campus_program'] ?? null,
+                    'promotion' => $userAttributes['campus_promotion'] ?? null,
+                    'campus_email' => $userAttributes['campus_email'] ?? null,
+                    'semester_goal' => $userAttributes['campus_semester_goal'] ?? null,
+                    'status' => $userAttributes['campus_status'] ?? 'not_requested',
+                    'consent_at' => filled($userAttributes['campus_consent_at'] ?? null)
+                        ? now()->parse($userAttributes['campus_consent_at'])->toIso8601String()
+                        : null,
                 ],
                 'project' => $project,
                 'journal' => $journal,
@@ -685,6 +865,58 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                 ->paginate(12, pageName: 'campusDirectoryPage');
         }
 
+        $campusCohorts = CampusCohort::query()
+            ->withCount(['members as active_members_count' => fn (Builder $members): Builder => $members
+                ->where('status', 'active')])
+            ->whereHas('members', fn (Builder $members): Builder => $members
+                ->where('user_id', $user->getKey()))
+            ->latest('starts_at')
+            ->limit(12)
+            ->get();
+        $campusSessions = CampusAcademicSession::query()
+            ->with(['cohort', 'trainer'])
+            ->where(function (Builder $query) use ($campusCohorts, $user): void {
+                $query
+                    ->whereIn('campus_cohort_id', $campusCohorts->modelKeys())
+                    ->orWhereHas('attendance', fn (Builder $attendance): Builder => $attendance
+                        ->where('user_id', $user->getKey()));
+            })
+            ->orderBy('starts_at')
+            ->limit(30)
+            ->get();
+        $learnerPortfolio = LearnerPortfolio::query()
+            ->with('entries')
+            ->firstOrCreate(
+                ['user_id' => $user->getKey()],
+                [
+                    'slug' => 'portfolio-'.Str::lower(Str::random(12)),
+                    'headline' => $user->professional_title,
+                    'is_public' => false,
+                ],
+            );
+        $learningCredentials = LearningCredential::query()
+            ->where('user_id', $user->getKey())
+            ->latest('issued_at')
+            ->limit(12)
+            ->get();
+        $careerOpportunities = CareerOpportunity::query()
+            ->whereNotNull('published_at')
+            ->where(function (Builder $query): void {
+                $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            })
+            ->latest('published_at')
+            ->limit(20)
+            ->get();
+        $careerApplications = CareerOpportunityApplication::query()
+            ->where('user_id', $user->getKey())
+            ->pluck('career_opportunity_id')
+            ->all();
+        $aiRequests = PlatformAiRequest::query()
+            ->where('user_id', $user->getKey())
+            ->latest()
+            ->limit(10)
+            ->get();
+
         return [
             'user' => $user,
             'campusInstitutionOptions' => $this->institutionOptions(),
@@ -692,7 +924,7 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             'campusProgramOptions' => $this->programOptions(),
             'campusPromotionOptions' => $this->promotionOptions(),
             'campusProject' => $project,
-            'campusStatusLabel' => User::campusStatuses()[$user->campus_status ?? 'not_requested'] ?? __('Aucune demande'),
+            'campusStatusLabel' => User::campusStatuses()[($user->getAttributes()['campus_status'] ?? 'not_requested')] ?? __('Aucune demande'),
             'campusIsVerified' => $user->isCampusVerified(),
             'trainers' => $trainers,
             'meetings' => $meetings,
@@ -705,6 +937,13 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             'accessHistory' => $accessHistory,
             'pendingMeetingCount' => $meetings->where('status', 'requested')->count(),
             'activeMeetingCount' => $meetings->where('status', 'confirmed')->count(),
+            'campusCohorts' => $campusCohorts,
+            'campusSessions' => $campusSessions,
+            'learnerPortfolio' => $learnerPortfolio,
+            'learningCredentials' => $learningCredentials,
+            'careerOpportunities' => $careerOpportunities,
+            'careerApplications' => $careerApplications,
+            'aiRequests' => $aiRequests,
         ];
     }
 
@@ -761,6 +1000,7 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
 
 <flux:main data-no-global-animations class="competition-interface min-h-dvh w-full min-w-0 overflow-x-clip bg-[#f4faf8] px-3 py-5 text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-7 sm:py-6 lg:px-10">
     @php
+        $campusUserAttributes = $user->getAttributes();
         $trainerOption = static fn (User $trainer): array => [
             'value' => (string) $trainer->getKey(),
             'label' => $trainer->name,
@@ -816,7 +1056,7 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                 </div>
                 <div class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-3.5 py-3 dark:border-white/[0.08] dark:bg-[#08120f]">
                     <p class="text-[11px] font-medium text-[#64776f] dark:text-[#91a89f]">{{ __('Établissement') }}</p>
-                    <p class="mt-1 truncate text-sm font-semibold text-[#10231c] dark:text-white">{{ $user->campus_university ?: __('À renseigner') }}</p>
+                    <p class="mt-1 truncate text-sm font-semibold text-[#10231c] dark:text-white">{{ $campusUserAttributes['campus_university'] ?? __('À renseigner') }}</p>
                 </div>
             </div>
         </header>
@@ -827,6 +1067,11 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                 'project' => ['label' => __('Suivi TFC'), 'icon' => 'clipboard-document-check'],
                 'meetings' => ['label' => __('Soutien et rendez-vous'), 'icon' => 'calendar-days'],
                 'groups' => ['label' => __('Groupes'), 'icon' => 'user-group'],
+                'cohorts' => ['label' => __('Cohortes'), 'icon' => 'academic-cap'],
+                'sessions' => ['label' => __('Sessions'), 'icon' => 'calendar-days'],
+                'wallet' => ['label' => __('Portefeuille'), 'icon' => 'briefcase'],
+                'career' => ['label' => __('Carrière'), 'icon' => 'trophy'],
+                'ai' => ['label' => __('Assistant Campus'), 'icon' => 'sparkles'],
                 'directory' => ['label' => __('Annuaire'), 'icon' => 'users'],
                 'privacy' => ['label' => __('Confidentialité'), 'icon' => 'shield-check'],
             ] as $key => $tabMeta)
@@ -899,9 +1144,9 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                 <aside class="space-y-5">
                     <article class="rounded-sm border border-emerald-950/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#0c1815] p-5 sm:p-6">
                         <p class="font-mono text-xs uppercase tracking-[0.16em] text-[#64776f] dark:text-[#91a89f]">{{ __('Mon profil Campus') }}</p>
-                        <h2 class="mt-2.5 text-lg font-bold sm:text-xl">{{ $user->campus_university ?: __('Profil à compléter') }}</h2>
-                        <p class="mt-1.5 text-sm text-[#566b62] dark:text-[#a4b9b1]">{{ collect([$user->campus_faculty, $user->campus_program, $user->campus_promotion])->filter()->join(' · ') }}</p>
-                        <p class="mt-4 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] p-3.5 text-sm leading-6 text-[#566b62] dark:border-white/[0.08] dark:bg-[#08120f] dark:text-[#a4b9b1]">{{ $user->campus_semester_goal ?: __('Ajoutez votre objectif de semestre pour le retrouver ici.') }}</p>
+                        <h2 class="mt-2.5 text-lg font-bold sm:text-xl">{{ $campusUserAttributes['campus_university'] ?? __('Profil à compléter') }}</h2>
+                        <p class="mt-1.5 text-sm text-[#566b62] dark:text-[#a4b9b1]">{{ collect([$campusUserAttributes['campus_faculty'] ?? null, $campusUserAttributes['campus_program'] ?? null, $campusUserAttributes['campus_promotion'] ?? null])->filter()->join(' · ') }}</p>
+                        <p class="mt-4 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] p-3.5 text-sm leading-6 text-[#566b62] dark:border-white/[0.08] dark:bg-[#08120f] dark:text-[#a4b9b1]">{{ $campusUserAttributes['campus_semester_goal'] ?? __('Ajoutez votre objectif de semestre pour le retrouver ici.') }}</p>
                         <flux:button type="button" wire:click="setTab('privacy')" variant="outline" size="sm" icon="cog-6-tooth" class="mt-4">{{ __('Gérer mes informations') }}</flux:button>
                     </article>
                     <article class="rounded-sm border border-emerald-600/20 dark:border-emerald-300/15 bg-white dark:bg-[#0c1815] p-5 sm:p-6">
@@ -1223,6 +1468,187 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             </section>
         @endif
 
+        @if ($tab === 'cohorts')
+            <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-7">
+                <header class="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <p class="font-mono text-xs uppercase tracking-[0.16em] text-[#64776f] dark:text-[#91a89f]">{{ __('Académique') }}</p>
+                        <h2 class="mt-2 text-2xl font-bold">{{ __('Cohortes et promotions') }}</h2>
+                    </div>
+                    @if ($cohortSaved)
+                        <flux:badge color="emerald" icon="check">{{ __('Cohorte créée') }}</flux:badge>
+                    @endif
+                </header>
+
+                @if ($user->canAccessTrainerDashboard())
+                    <form wire:submit="createCohort" class="mt-5 grid gap-3 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120f] sm:grid-cols-[1fr_10rem_10rem_auto]">
+                        <flux:input wire:model="cohortName" :label="__('Nom de la cohorte')" maxlength="180" />
+                        <flux:input wire:model="cohortAcademicYear" :label="__('Année académique')" :placeholder="__('2026-2027')" maxlength="40" />
+                        <flux:input wire:model="cohortSemester" :label="__('Semestre')" :placeholder="__('S1')" maxlength="40" />
+                        <flux:button type="submit" variant="primary" icon="plus" class="sm:self-end">{{ __('Créer') }}</flux:button>
+                    </form>
+                @endif
+
+                <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    @forelse ($campusCohorts as $cohort)
+                        <article wire:key="campus-cohort-{{ $cohort->id }}" class="rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-5 dark:border-white/[0.08] dark:bg-[#08120f]">
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <flux:badge color="emerald" size="sm">{{ __('Cohorte') }}</flux:badge>
+                                    <h3 class="mt-3 font-bold">{{ $cohort->name }}</h3>
+                                </div>
+                                <span class="font-mono text-xs text-emerald-700 dark:text-emerald-300">{{ $cohort->active_members_count }}</span>
+                            </div>
+                            <p class="mt-2 text-sm text-[#64776f] dark:text-[#91a89f]">{{ $cohort->academic_year }} · {{ $cohort->semester ?: __('Semestre à définir') }}</p>
+                            @if ($cohort->description)
+                                <p class="mt-3 text-sm leading-6 text-[#566b62] dark:text-[#a4b9b1]">{{ $cohort->description }}</p>
+                            @endif
+                        </article>
+                    @empty
+                        <flux:callout variant="secondary" icon="academic-cap" :heading="__('Aucune cohorte disponible')" />
+                    @endforelse
+                </div>
+            </section>
+        @endif
+
+        @if ($tab === 'sessions')
+            <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-7">
+                <header class="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <p class="font-mono text-xs uppercase tracking-[0.16em] text-[#64776f] dark:text-[#91a89f]">{{ __('Planning académique') }}</p>
+                        <h2 class="mt-2 text-2xl font-bold">{{ __('Cours, examens et soutenances') }}</h2>
+                    </div>
+                    @if ($sessionSaved)
+                        <flux:badge color="emerald" icon="check">{{ __('Session planifiée') }}</flux:badge>
+                    @endif
+                </header>
+
+                @if ($user->canAccessTrainerDashboard() && $campusCohorts->isNotEmpty())
+                    <form wire:submit="createAcademicSession('{{ $campusCohorts->first()->getKey() }}')" class="mt-5 grid gap-3 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120f] sm:grid-cols-2">
+                        <flux:input wire:model="sessionTitle" :label="__('Titre')" maxlength="180" />
+                        <flux:input wire:model="sessionLocation" :label="__('Lieu')" maxlength="255" />
+                        <flux:input wire:model="sessionStartsAt" type="datetime-local" :label="__('Début')" />
+                        <flux:input wire:model="sessionEndsAt" type="datetime-local" :label="__('Fin')" />
+                        <flux:input wire:model="sessionMeetingUrl" type="url" :label="__('Lien de visioconférence')" maxlength="255" />
+                        <flux:button type="submit" variant="primary" icon="calendar-days" class="sm:self-end">{{ __('Planifier') }}</flux:button>
+                    </form>
+                @endif
+
+                <div class="mt-6 space-y-3">
+                    @forelse ($campusSessions as $session)
+                        <article wire:key="campus-session-{{ $session->id }}" class="flex flex-col gap-4 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120f] sm:flex-row sm:items-center sm:justify-between">
+                            <div class="min-w-0">
+                                <p class="font-mono text-[10px] uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300">{{ $session->starts_at->translatedFormat('l d F Y · H:i') }}</p>
+                                <h3 class="mt-1 font-bold">{{ $session->title }}</h3>
+                                <p class="mt-1 text-xs text-[#64776f] dark:text-[#91a89f]">{{ $session->location ?: __('Lieu à définir') }} · {{ $session->cohort?->name ?? __('Cohorte') }}</p>
+                            </div>
+                            @if ($session->meeting_url)
+                                <flux:button :href="$session->meeting_url" target="_blank" rel="noopener noreferrer" variant="outline" size="sm" icon="video-camera">{{ __('Rejoindre') }}</flux:button>
+                            @endif
+                        </article>
+                    @empty
+                        <flux:callout variant="secondary" icon="calendar-days" :heading="__('Aucune session planifiée')" />
+                    @endforelse
+                </div>
+            </section>
+        @endif
+
+        @if ($tab === 'wallet')
+            <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-7">
+                <header>
+                    <p class="font-mono text-xs uppercase tracking-[0.16em] text-[#64776f] dark:text-[#91a89f]">{{ __('Proof of Learning') }}</p>
+                    <h2 class="mt-2 text-2xl font-bold">{{ __('Mon portefeuille de preuves') }}</h2>
+                </header>
+
+                <article class="mt-5 rounded-sm border border-emerald-600/20 bg-emerald-500/[0.05] p-5">
+                    <p class="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">{{ __('Portefeuille public') }}</p>
+                    <h3 class="mt-2 text-lg font-bold">{{ $learnerPortfolio->headline ?: $user->name }}</h3>
+                    <p class="mt-2 text-sm leading-6 text-[#566b62] dark:text-[#a4b9b1]">{{ $learnerPortfolio->bio ?: __('Ajoutez vos objectifs, preuves de projets et compétences vérifiées.') }}</p>
+                    @if ($learnerPortfolio->career_ready)
+                        <flux:badge class="mt-4" color="emerald" icon="check">{{ __('Career Ready') }}</flux:badge>
+                    @endif
+                </article>
+
+                <div class="mt-5 grid gap-3 md:grid-cols-2">
+                    @forelse ($learningCredentials as $credential)
+                        <article wire:key="learning-credential-{{ $credential->id }}" class="rounded-sm border border-emerald-950/[0.08] p-4 dark:border-white/[0.08]">
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <p class="text-xs text-[#64776f] dark:text-[#91a89f]">{{ $credential->issued_at->translatedFormat('d F Y') }}</p>
+                                    <h3 class="mt-1 font-bold">{{ $credential->title }}</h3>
+                                </div>
+                                @if ($credential->isValid())
+                                    <flux:badge color="emerald" size="sm">{{ __('Valide') }}</flux:badge>
+                                @else
+                                    <flux:badge color="rose" size="sm">{{ __('Révoqué') }}</flux:badge>
+                                @endif
+                            </div>
+                            <p class="mt-3 break-all font-mono text-[10px] text-[#64776f] dark:text-[#91a89f]">{{ $credential->credential_number }}</p>
+                        </article>
+                    @empty
+                        <flux:callout variant="secondary" icon="shield-check" :heading="__('Aucun certificat vérifiable pour le moment')" />
+                    @endforelse
+                </div>
+            </section>
+        @endif
+
+        @if ($tab === 'career')
+            <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-7">
+                <header>
+                    <p class="font-mono text-xs uppercase tracking-[0.16em] text-[#64776f] dark:text-[#91a89f]">{{ __('Employabilité') }}</p>
+                    <h2 class="mt-2 text-2xl font-bold">{{ __('Stages, emplois et missions') }}</h2>
+                </header>
+                <div class="mt-5 grid gap-4 lg:grid-cols-2">
+                    @forelse ($careerOpportunities as $opportunity)
+                        @php $hasApplied = in_array($opportunity->id, $careerApplications, true); @endphp
+                        <article wire:key="career-opportunity-{{ $opportunity->id }}" class="rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-5 dark:border-white/[0.08] dark:bg-[#08120f]">
+                            <flux:badge size="sm" color="emerald">{{ __('career.opportunity_type.'.$opportunity->type) }}</flux:badge>
+                            <h3 class="mt-3 font-bold">{{ $opportunity->title }}</h3>
+                            <p class="mt-1 text-sm text-[#64776f] dark:text-[#91a89f]">{{ $opportunity->company }} · {{ $opportunity->location ?: __('Télétravail') }}</p>
+                            @if ($opportunity->description)
+                                <p class="mt-3 line-clamp-3 text-sm leading-6 text-[#566b62] dark:text-[#a4b9b1]">{{ $opportunity->description }}</p>
+                            @endif
+                            <flux:button type="button" wire:click="applyCareerOpportunity('{{ $opportunity->id }}')" variant="{{ $hasApplied ? 'ghost' : 'primary' }}" size="sm" class="mt-4 w-full" :disabled="$hasApplied">
+                                {{ $hasApplied ? __('Candidature envoyée') : __('Postuler') }}
+                            </flux:button>
+                        </article>
+                    @empty
+                        <flux:callout variant="secondary" icon="briefcase" :heading="__('Aucune opportunité publiée')" />
+                    @endforelse
+                </div>
+            </section>
+        @endif
+
+        @if ($tab === 'ai')
+            <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-7">
+                <header>
+                    <p class="font-mono text-xs uppercase tracking-[0.16em] text-[#64776f] dark:text-[#91a89f]">{{ __('Intelligence pédagogique') }}</p>
+                    <h2 class="mt-2 text-2xl font-bold">{{ __('Assistant Campus vérifié') }}</h2>
+                </header>
+                @if ($aiRequestSaved)
+                    <flux:callout class="mt-5" variant="success" icon="check-circle" :heading="__('Demande envoyée pour traitement')" />
+                @endif
+                <form wire:submit="requestAiHelp" class="mt-5 space-y-3">
+                    <flux:textarea wire:model="aiQuestion" :label="__('Votre question')" :description="__('Les réponses devront être vérifiées et limitées aux contenus pédagogiques disponibles.')" rows="5" maxlength="5000" />
+                    <flux:error name="aiQuestion" />
+                    <flux:button type="submit" variant="primary" icon="sparkles">{{ __('Demander une aide') }}</flux:button>
+                </form>
+                <div class="mt-6 space-y-2">
+                    @forelse ($aiRequests as $aiRequest)
+                        <article wire:key="campus-ai-request-{{ $aiRequest->id }}" class="rounded-sm border border-emerald-950/[0.08] p-4 dark:border-white/[0.08]">
+                            <p class="text-xs text-[#64776f] dark:text-[#91a89f]">{{ $aiRequest->created_at->diffForHumans() }} · {{ __($aiRequest->status) }}</p>
+                            <p class="mt-2 whitespace-pre-line text-sm">{{ $aiRequest->prompt }}</p>
+                            @if ($aiRequest->response)
+                                <p class="mt-3 border-l-2 border-emerald-600 pl-3 text-sm leading-6">{{ $aiRequest->response }}</p>
+                            @endif
+                        </article>
+                    @empty
+                        <flux:callout variant="secondary" icon="sparkles" :heading="__('Aucune demande assistée')" />
+                    @endforelse
+                </div>
+            </section>
+        @endif
+
         @if ($tab === 'directory')
             <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-7">
                 <header class="flex flex-col gap-4 border-b border-[#d7e4dd] pb-5 dark:border-white/10 sm:flex-row sm:items-end sm:justify-between">
@@ -1403,9 +1829,9 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                                 <flux:callout.text>{{ __('Votre demande Campus a été enregistrée. Le statut sera actualisé après vérification.') }}</flux:callout.text>
                             </flux:callout>
                         @endif
-                        @if ($user->campus_rejection_reason)
+                        @if ($campusUserAttributes['campus_rejection_reason'] ?? null)
                             <flux:callout class="mt-4" variant="danger" icon="x-circle" :heading="__('À corriger')">
-                                <flux:callout.text>{{ $user->campus_rejection_reason }}</flux:callout.text>
+                                <flux:callout.text>{{ $campusUserAttributes['campus_rejection_reason'] }}</flux:callout.text>
                             </flux:callout>
                         @endif
                         @if ($errors->hasAny(['university', 'customUniversity', 'faculty', 'customFaculty', 'program', 'customProgram', 'promotion', 'customPromotion', 'campusEmail', 'semesterGoal', 'verificationProof', 'consent']))
@@ -1514,7 +1940,7 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                             <flux:field>
                                 <flux:label>{{ __('Justificatif de scolarité (PDF, JPG ou PNG · 5 Mo maximum)') }}</flux:label>
                                 <input type="file" wire:model="verificationProof" accept=".pdf,.jpg,.jpeg,.png" class="mt-1 block w-full rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] p-3 text-sm dark:border-white/[0.08] dark:bg-[#08120f]" />
-                                @if ($user->campus_verification_proof_path)
+                                @if ($campusUserAttributes['campus_verification_proof_path'] ?? null)
                                     <flux:description>{{ __('Un justificatif est déjà enregistré. Vous pouvez le remplacer.') }}</flux:description>
                                 @endif
                                 <flux:error name="verificationProof" />

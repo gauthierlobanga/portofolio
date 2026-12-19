@@ -1,6 +1,9 @@
 <?php
 
 use App\Models\Announcement;
+use App\Models\CampusAcademicSession;
+use App\Models\CampusCohort;
+use App\Models\CampusCohortMember;
 use App\Models\CampusGroup;
 use App\Models\CampusGroupConversation;
 use App\Models\CampusGroupMessage;
@@ -8,10 +11,15 @@ use App\Models\CampusGroupUpdate;
 use App\Models\CampusJournalEntry;
 use App\Models\CampusMeeting;
 use App\Models\CampusProject;
+use App\Models\CareerOpportunity;
+use App\Models\LearnerPortfolio;
+use App\Models\LearningCredential;
+use App\Models\PlatformAiRequest;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 function verifiedCampusLearner(): User
@@ -216,6 +224,21 @@ it('creates and updates Campus group details with avatar and cover images', func
         ->and(Storage::disk('public')->exists((string) $group->cover_path))->toBeTrue();
 });
 
+it('renders a full-width Campus group cover without overlaying resources', function (): void {
+    $owner = verifiedCampusLearner();
+    $group = CampusGroup::factory()->create([
+        'created_by' => $owner->getKey(),
+        'name' => 'Communauté Filament',
+        'cover_path' => 'campus/groups/cover.jpg',
+    ]);
+    $group->members()->attach($owner, ['status' => 'active', 'joined_at' => now()]);
+
+    Livewire::actingAs($owner)
+        ->test('pages::campus-group', ['group' => $group])
+        ->assertSeeHtml('object-cover object-center')
+        ->assertDontSee('Ressources épinglées');
+});
+
 it('shows real content counts on every Campus group tab', function (): void {
     $sender = verifiedCampusLearner();
     $recipient = verifiedCampusLearner();
@@ -263,6 +286,75 @@ it('shows real content counts on every Campus group tab', function (): void {
         ->assertSeeHtml('data-tab-count="messages"')
         ->assertSeeHtml('>1</span>')
         ->assertSeeHtml('>2</span>');
+});
+
+it('creates cohorts, academic sessions, credentials, career opportunities and AI requests', function (): void {
+    $trainer = campusTrainer();
+    $learner = verifiedCampusLearner();
+
+    Livewire::actingAs($trainer)
+        ->test('pages::campus')
+        ->set('cohortName', 'Promotion Dev 2026')
+        ->set('cohortAcademicYear', '2026-2027')
+        ->set('cohortSemester', 'S1')
+        ->call('createCohort')
+        ->assertSet('cohortSaved', true)
+        ->assertHasNoErrors();
+
+    $cohort = CampusCohort::query()->where('name', 'Promotion Dev 2026')->firstOrFail();
+    expect(CampusCohortMember::query()
+        ->where('campus_cohort_id', $cohort->getKey())
+        ->where('user_id', $trainer->getKey())
+        ->where('role', 'responsible')
+        ->exists())->toBeTrue();
+
+    Livewire::actingAs($trainer)
+        ->test('pages::campus')
+        ->set('sessionTitle', 'Atelier Laravel avancé')
+        ->set('sessionStartsAt', now()->addDays(2)->format('Y-m-d\TH:i'))
+        ->set('sessionEndsAt', now()->addDays(2)->addHours(2)->format('Y-m-d\TH:i'))
+        ->set('sessionLocation', 'Campus Kinshasa')
+        ->set('sessionMeetingUrl', 'https://meet.example.com/campus')
+        ->call('createAcademicSession', (string) $cohort->getKey())
+        ->assertSet('sessionSaved', true)
+        ->assertHasNoErrors();
+
+    $session = CampusAcademicSession::query()->where('title', 'Atelier Laravel avancé')->firstOrFail();
+    expect($session->meeting_url)->toBe('https://meet.example.com/campus');
+
+    $portfolio = LearnerPortfolio::query()->firstOrCreate(
+        ['user_id' => $learner->getKey()],
+        ['slug' => 'learner-'.Str::lower(Str::random(12)), 'headline' => 'Apprenant Campus'],
+    );
+    expect($portfolio->slug)->not->toBeEmpty();
+
+    LearningCredential::query()->create([
+        'user_id' => $learner->getKey(),
+        'credential_number' => 'GAUDEV-TEST-'.Str::upper(Str::random(8)),
+        'title' => 'Laravel professionnel',
+        'issued_at' => now(),
+    ]);
+
+    $opportunity = CareerOpportunity::query()->create([
+        'created_by' => $trainer->getKey(),
+        'title' => 'Développeur Laravel junior',
+        'company' => 'GauDev Partner',
+        'type' => 'internship',
+        'published_at' => now(),
+    ]);
+
+    Livewire::actingAs($learner)
+        ->test('pages::campus')
+        ->call('applyCareerOpportunity', (string) $opportunity->getKey())
+        ->set('aiQuestion', 'Comment améliorer mon projet de fin d’études ?')
+        ->call('requestAiHelp')
+        ->assertSet('aiRequestSaved', true)
+        ->assertHasNoErrors();
+
+    expect(PlatformAiRequest::query()
+        ->where('user_id', $learner->getKey())
+        ->where('feature', 'campus_tutor')
+        ->exists())->toBeTrue();
 });
 
 it('displays clear Livewire validation messages and modern Campus perks on verification form', function (): void {

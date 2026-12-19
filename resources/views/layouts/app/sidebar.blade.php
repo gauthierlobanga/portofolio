@@ -323,6 +323,8 @@
         <x-confirm-modal />
     @endpersist
 
+    <x-pwa-status />
+
     @if (request()->routeIs('questions.index'))
         @filamentScripts
     @endif

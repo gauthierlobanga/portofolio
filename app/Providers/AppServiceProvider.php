@@ -77,6 +77,14 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
+        Gate::before(function (?User $user, string $ability): ?bool {
+            if ($user instanceof User && $user->hasRole('super_admin')) {
+                return true;
+            }
+
+            return null;
+        });
+
         $this->app->bind(PulseStorage::class, MySqlCompatiblePulseDatabaseStorage::class);
 
         if (class_exists(ApplicationManager::class)) {

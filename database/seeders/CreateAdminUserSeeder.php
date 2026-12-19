@@ -13,26 +13,21 @@ class CreateAdminUserSeeder extends Seeder
     {
         $name = 'Gauthier Lobanga';
         $email = 'gauthierlobanga914@gmail.com';
+        $user = User::query()->firstOrNew(['email' => $email]);
+        $wasExisting = $user->exists;
 
-        if (User::where('email', $email)->exists()) {
-            $this->command->warn("Un utilisateur avec l'email {$email} existe déjà. Aucune création?");
-
-            return;
-        }
-
-        $user = User::create([
+        $user->forceFill([
             'name' => $name,
             'email' => $email,
-            'password' => Hash::make('@GAUDEV-2026-0823336411'),
+            'password' => $wasExisting ? $user->password : Hash::make('@GAUDEV-2026-0823336411'),
             'email_verified_at' => now(),
             'is_active' => true,
-            'created_at' => now(),
-            'updated_at' => now(),
         ]);
+        $user->save();
 
         Artisan::call('shield:generate', [
             '--all' => true,
-            '--option' => 'permissions',
+            '--option' => 'policies_and_permissions',
             '--panel' => 'admin',
             '--no-interaction' => true,
         ]);

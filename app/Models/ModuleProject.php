@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 /**
@@ -32,6 +33,10 @@ class ModuleProject extends Model
         'points',
         'is_mandatory',
         'is_final_evidence',
+        'deliverables',
+        'rubric_id',
+        'repository_required',
+        'sandbox_enabled',
     ];
 
     protected $casts = [
@@ -39,6 +44,9 @@ class ModuleProject extends Model
         'points' => 'integer',
         'is_mandatory' => 'boolean',
         'is_final_evidence' => 'boolean',
+        'deliverables' => 'array',
+        'repository_required' => 'boolean',
+        'sandbox_enabled' => 'boolean',
     ];
 
     protected static function booted(): void
@@ -58,5 +66,10 @@ class ModuleProject extends Model
     public function submissions()
     {
         return $this->hasMany(UserProjectSubmission::class);
+    }
+
+    public function rubric(): BelongsTo
+    {
+        return $this->belongsTo(ProjectRubric::class, 'rubric_id');
     }
 }

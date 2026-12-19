@@ -287,6 +287,11 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
         return $this->hasMany(FormationModule::class)->orderBy('sort_order');
     }
 
+    public function chapters(): HasMany
+    {
+        return $this->hasMany(FormationChapter::class)->orderBy('sort_order');
+    }
+
     public function projects(): HasManyThrough
     {
         return $this->hasManyThrough(ModuleProject::class, FormationModule::class);

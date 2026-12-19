@@ -132,7 +132,10 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
 
     public function isCampusVerified(): bool
     {
-        return $this->campus_status === 'verified' && $this->campus_verified_at !== null;
+        $attributes = $this->getAttributes();
+
+        return ($attributes['campus_status'] ?? null) === 'verified'
+            && ($attributes['campus_verified_at'] ?? null) !== null;
     }
 
     public function campusProject(): HasOne
@@ -143,6 +146,11 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
     public function campusMeetings(): HasMany
     {
         return $this->hasMany(CampusMeeting::class, 'student_id');
+    }
+
+    public function campusMeetingsAsTrainer(): HasMany
+    {
+        return $this->hasMany(CampusMeeting::class, 'trainer_id');
     }
 
     public function campusJournalEntries(): HasMany
@@ -160,6 +168,31 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
     public function campusPrivacyRequests(): HasMany
     {
         return $this->hasMany(CampusPrivacyRequest::class);
+    }
+
+    public function learnerPortfolio(): HasOne
+    {
+        return $this->hasOne(LearnerPortfolio::class);
+    }
+
+    public function learningCredentials(): HasMany
+    {
+        return $this->hasMany(LearningCredential::class);
+    }
+
+    public function lessonProgress(): HasMany
+    {
+        return $this->hasMany(FormationLessonProgress::class);
+    }
+
+    public function lessonBookmarks(): HasMany
+    {
+        return $this->hasMany(FormationLessonBookmark::class);
+    }
+
+    public function platformAiRequests(): HasMany
+    {
+        return $this->hasMany(PlatformAiRequest::class);
     }
 
     public function campusAccessLogs(): HasMany

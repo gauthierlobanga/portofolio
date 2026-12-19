@@ -206,4 +206,9 @@ class FormationModule extends Model implements HasMedia
     {
         return $this->belongsToMany(Skill::class, 'formation_module_skill')->withTimestamps();
     }
+
+    public function chapters(): HasMany
+    {
+        return $this->hasMany(FormationChapter::class)->orderBy('sort_order');
+    }
 }

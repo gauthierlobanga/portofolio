@@ -1,95 +1,74 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Policies;
 
 use App\Models\CampusInstitution;
-use App\Models\User;
+use Illuminate\Auth\Access\HandlesAuthorization;
+use Illuminate\Foundation\Auth\User as AuthUser;
 
 class CampusInstitutionPolicy
 {
-    /**
-     * Determine whether the user can view any models.
-     */
-    public function viewAny(User $user): bool
+    use HandlesAuthorization;
+
+    public function viewAny(AuthUser $authUser): bool
     {
-        return $this->canManageCampus($user);
+        return $authUser->can('ViewAny:CampusInstitution');
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
-    public function view(User $user, CampusInstitution $campusInstitution): bool
+    public function view(AuthUser $authUser, CampusInstitution $campusInstitution): bool
     {
-        return $this->canManageCampus($user);
+        return $authUser->can('View:CampusInstitution');
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
-    public function create(User $user): bool
+    public function create(AuthUser $authUser): bool
     {
-        return $this->canManageCampus($user);
+        return $authUser->can('Create:CampusInstitution');
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
-    public function update(User $user, CampusInstitution $campusInstitution): bool
+    public function update(AuthUser $authUser, CampusInstitution $campusInstitution): bool
     {
-        return $this->canManageCampus($user);
+        return $authUser->can('Update:CampusInstitution');
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
-    public function delete(User $user, CampusInstitution $campusInstitution): bool
+    public function delete(AuthUser $authUser, CampusInstitution $campusInstitution): bool
     {
-        return false;
+        return $authUser->can('Delete:CampusInstitution');
     }
 
-    public function deleteAny(User $user): bool
+    public function deleteAny(AuthUser $authUser): bool
     {
-        return false;
+        return $authUser->can('DeleteAny:CampusInstitution');
     }
 
-    /**
-     * Determine whether the user can restore the model.
-     */
-    public function restore(User $user, CampusInstitution $campusInstitution): bool
+    public function restore(AuthUser $authUser, CampusInstitution $campusInstitution): bool
     {
-        return false;
+        return $authUser->can('Restore:CampusInstitution');
     }
 
-    public function restoreAny(User $user): bool
+    public function forceDelete(AuthUser $authUser, CampusInstitution $campusInstitution): bool
     {
-        return false;
+        return $authUser->can('ForceDelete:CampusInstitution');
     }
 
-    /**
-     * Determine whether the user can permanently delete the model.
-     */
-    public function forceDelete(User $user, CampusInstitution $campusInstitution): bool
+    public function forceDeleteAny(AuthUser $authUser): bool
     {
-        return false;
+        return $authUser->can('ForceDeleteAny:CampusInstitution');
     }
 
-    public function forceDeleteAny(User $user): bool
+    public function restoreAny(AuthUser $authUser): bool
     {
-        return false;
+        return $authUser->can('RestoreAny:CampusInstitution');
     }
 
-    public function replicate(User $user, CampusInstitution $campusInstitution): bool
+    public function replicate(AuthUser $authUser, CampusInstitution $campusInstitution): bool
     {
-        return false;
+        return $authUser->can('Replicate:CampusInstitution');
     }
 
-    public function reorder(User $user): bool
+    public function reorder(AuthUser $authUser): bool
     {
-        return false;
-    }
-
-    private function canManageCampus(User $user): bool
-    {
-        return $user->hasAnyRole(['super_admin', 'admin', 'Manager']);
+        return $authUser->can('Reorder:CampusInstitution');
     }
 }

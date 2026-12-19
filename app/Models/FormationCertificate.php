@@ -21,6 +21,11 @@ class FormationCertificate extends Model
         'issued_at',
         'published_at',
         'revoked_at',
+        'qr_payload',
+        'badge_payload',
+        'skills',
+        'criteria',
+        'expires_at',
     ];
 
     protected function casts(): array
@@ -29,6 +34,10 @@ class FormationCertificate extends Model
             'issued_at' => 'datetime',
             'published_at' => 'datetime',
             'revoked_at' => 'datetime',
+            'badge_payload' => 'array',
+            'skills' => 'array',
+            'criteria' => 'array',
+            'expires_at' => 'datetime',
         ];
     }
 
@@ -53,6 +62,7 @@ class FormationCertificate extends Model
 
         return $this->published_at !== null
             && $this->revoked_at === null
+            && ($this->expires_at === null || $this->expires_at->isFuture())
             && $registration?->status === FormationRegistration::STATUS_APPROVED
             && $registration->hasEligiblePayment();
     }

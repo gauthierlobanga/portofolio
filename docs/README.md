@@ -196,6 +196,7 @@ Avant déploiement en production:
   - Communauté, groupes Campus, invitations, modération et notifications: [communaute-groupes-et-recherche.md](communaute-groupes-et-recherche.md)
   - Secrets e-mail, fournisseurs IA, Google, GitHub et Web Risk: [configurer-secrets-integrations.md](configurer-secrets-integrations.md)
   - Récapitulatif des changements, migrations, tentatives, coupons, devises et seeder MySQL 8: [ameliorations-plateforme-decembre-2026.md](ameliorations-plateforme-decembre-2026.md)
+  - Fonctionnalités Campus, LMS, PWA, groupes, IA, carrière et gouvernance: [nouvelles-fonctionnalites-campus-lms.md](nouvelles-fonctionnalites-campus-lms.md)
   - Sécurité des liens externes et limites du contrôle Web Risk: [protection-liens-web-risk.md](protection-liens-web-risk.md)
   - Laravel: <https://laravel.com/docs>
   - Livewire: <https://laravel-livewire.com/docs>

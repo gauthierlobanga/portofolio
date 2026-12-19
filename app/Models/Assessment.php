@@ -88,6 +88,13 @@ class Assessment extends Model
         'attempts_limit',
         'passing_score',
         'is_active',
+        'randomize_questions',
+        'secure_mode',
+        'adaptive_enabled',
+        'allow_backtracking',
+        'time_limit_per_question',
+        'question_pool_count',
+        'feedback_mode',
     ];
 
     protected function casts(): array
@@ -97,6 +104,12 @@ class Assessment extends Model
             'closes_at' => 'datetime',
             'availability_notified_at' => 'datetime',
             'is_active' => 'boolean',
+            'randomize_questions' => 'boolean',
+            'secure_mode' => 'boolean',
+            'adaptive_enabled' => 'boolean',
+            'allow_backtracking' => 'boolean',
+            'time_limit_per_question' => 'integer',
+            'question_pool_count' => 'integer',
         ];
     }
 

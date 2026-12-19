@@ -36,6 +36,10 @@ class AssessmentQuestion extends Model
         'accepted_answers',
         'code_test_input',
         'expected_output',
+        'skill',
+        'difficulty',
+        'objective',
+        'weight',
     ];
 
     protected function casts(): array
@@ -44,6 +48,7 @@ class AssessmentQuestion extends Model
             'allows_multiple_answers' => 'boolean',
             'allows_justification' => 'boolean',
             'requires_justification' => 'boolean',
+            'weight' => 'integer',
         ];
     }
 
