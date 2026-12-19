@@ -29,11 +29,14 @@ document.addEventListener("alpine:init", () => {
         chart: null,
         chartData,
         renderToken: 0,
-        chartObserver: null,
         themeObserver: null,
         resizeObserver: null,
         scrollHandler: null,
         tooltipElement: null,
+        tooltipFrame: null,
+        activeTooltipKey: null,
+        pointerX: null,
+        pointerY: null,
         lastHeight: null,
 
         init() {
@@ -48,33 +51,29 @@ document.addEventListener("alpine:init", () => {
             this.resizeObserver = new ResizeObserver(() => this.resizeChart());
             this.resizeObserver.observe(this.$el);
 
-            this.scrollHandler = () => this.hideTooltip();
+            this.scrollHandler = () => {
+                const bounds = this.$el.getBoundingClientRect();
+                const pointerIsOverChart = this.pointerX !== null
+                    && this.pointerY !== null
+                    && this.pointerX >= bounds.left
+                    && this.pointerX <= bounds.right
+                    && this.pointerY >= bounds.top
+                    && this.pointerY <= bounds.bottom;
+
+                if (pointerIsOverChart) {
+                    this.scheduleTooltipPosition();
+                } else {
+                    this.hideTooltip();
+                }
+            };
             window.addEventListener("scroll", this.scrollHandler, { passive: true, capture: true });
         },
 
-        async render(retry = 0, isVisible = false) {
+        async render(retry = 0) {
             const token = ++this.renderToken;
             const element = this.$refs.chart;
 
             if (!this.$el.isConnected || !element) {
-                return;
-            }
-
-            this.chartObserver?.disconnect();
-
-            if (!isVisible && "IntersectionObserver" in window) {
-                this.chartObserver = new IntersectionObserver((entries, observer) => {
-                    if (!entries.some((entry) => entry.isIntersecting)) {
-                        return;
-                    }
-
-                    observer.disconnect();
-                    this.chartObserver = null;
-                    this.render(retry, true);
-                }, { rootMargin: "180px 0px", threshold: 0.01 });
-
-                this.chartObserver.observe(element);
-
                 return;
             }
 
@@ -84,7 +83,7 @@ document.addEventListener("alpine:init", () => {
                 ApexCharts = await loadApexCharts();
             } catch {
                 if (retry < 2 && this.$el.isConnected) {
-                    window.setTimeout(() => this.render(retry + 1, true), 350 * (retry + 1));
+                    window.setTimeout(() => this.render(retry + 1), 350 * (retry + 1));
                 }
 
                 return;
@@ -123,11 +122,22 @@ document.addEventListener("alpine:init", () => {
                     redrawOnParentResize: true,
                     redrawOnWindowResize: true,
                     events: {
+                        mouseMove(event, _chartContext, config) {
+                            const seriesIndex = Number(config?.seriesIndex);
+                            const dataPointIndex = Number(config?.dataPointIndex);
+
+                            if (!Number.isInteger(seriesIndex) || !Number.isInteger(dataPointIndex) || seriesIndex < 0 || dataPointIndex < 0) {
+                                if (!event?.target?.closest?.(".apexcharts-heatmap-rect")) {
+                                    component.hideTooltip();
+                                }
+
+                                return;
+                            }
+
+                            component.showTooltip(event, seriesIndex, dataPointIndex);
+                        },
                         dataPointMouseEnter(event, _chartContext, config) {
                             component.showTooltip(event, config.seriesIndex, config.dataPointIndex);
-                        },
-                        dataPointMouseLeave() {
-                            component.hideTooltip();
                         },
                         mouseLeave() {
                             component.hideTooltip();
@@ -197,6 +207,7 @@ document.addEventListener("alpine:init", () => {
 
             const el = document.createElement("div");
             el.setAttribute("role", "tooltip");
+            el.setAttribute("aria-hidden", "true");
             el.style.cssText = "position:fixed;top:0;left:0;z-index:9999;pointer-events:none;opacity:0;visibility:hidden;transition:opacity 90ms ease-out;transform:translate3d(0,0,0);will-change:transform,opacity;";
             document.body.appendChild(el);
             this.tooltipElement = el;
@@ -254,31 +265,52 @@ document.addEventListener("alpine:init", () => {
             }
 
             const tooltip = this.ensureTooltipElement();
-            tooltip.innerHTML = this.buildTooltipMarkup(activity);
-            tooltip.style.visibility = "hidden";
-            tooltip.style.opacity = "0";
 
-            const targetRect = event?.target?.getBoundingClientRect
-                ? event.target.getBoundingClientRect()
-                : { left: event?.clientX ?? 0, right: event?.clientX ?? 0, top: event?.clientY ?? 0, bottom: event?.clientY ?? 0, width: 12, height: 12 };
-            const tipRect = tooltip.getBoundingClientRect();
-
-            const margin = 12;
-            const gap = 10;
-            const centerX = targetRect.left + (targetRect.width / 2);
-            const clampedLeft = Math.max(
-                margin,
-                Math.min(window.innerWidth - tipRect.width - margin, centerX - (tipRect.width / 2)),
-            );
-
-            let top = targetRect.top - tipRect.height - gap;
-            if (top < margin) {
-                top = Math.min(window.innerHeight - tipRect.height - margin, targetRect.bottom + gap);
+            if (this.activeTooltipKey !== activity.dateLabel) {
+                tooltip.innerHTML = this.buildTooltipMarkup(activity);
+                this.activeTooltipKey = activity.dateLabel;
             }
 
-            tooltip.style.transform = `translate3d(${Math.round(clampedLeft)}px, ${Math.round(top)}px, 0)`;
+            const targetRect = event?.target?.getBoundingClientRect?.();
+            this.pointerX = Number.isFinite(event?.clientX)
+                ? event.clientX
+                : targetRect ? targetRect.left + (targetRect.width / 2) : 0;
+            this.pointerY = Number.isFinite(event?.clientY)
+                ? event.clientY
+                : targetRect ? targetRect.top + (targetRect.height / 2) : 0;
+            tooltip.setAttribute("aria-hidden", "false");
             tooltip.style.visibility = "visible";
             tooltip.style.opacity = "1";
+            this.scheduleTooltipPosition();
+        },
+
+        scheduleTooltipPosition() {
+            if (this.tooltipFrame !== null || !this.tooltipElement) return;
+
+            this.tooltipFrame = window.requestAnimationFrame(() => {
+                this.tooltipFrame = null;
+
+                if (!this.tooltipElement || this.pointerX === null || this.pointerY === null) return;
+
+                const bounds = this.tooltipElement.getBoundingClientRect();
+                const margin = 12;
+                const gap = 14;
+                let left = this.pointerX + gap;
+                let top = this.pointerY + gap;
+
+                if (left + bounds.width > window.innerWidth - margin) {
+                    left = this.pointerX - bounds.width - gap;
+                }
+
+                if (top + bounds.height > window.innerHeight - margin) {
+                    top = this.pointerY - bounds.height - gap;
+                }
+
+                left = Math.max(margin, Math.min(window.innerWidth - bounds.width - margin, left));
+                top = Math.max(margin, Math.min(window.innerHeight - bounds.height - margin, top));
+
+                this.tooltipElement.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+            });
         },
 
         hideTooltip() {
@@ -286,6 +318,8 @@ document.addEventListener("alpine:init", () => {
 
             this.tooltipElement.style.opacity = "0";
             this.tooltipElement.style.visibility = "hidden";
+            this.tooltipElement.setAttribute("aria-hidden", "true");
+            this.activeTooltipKey = null;
         },
 
         theme() {
@@ -345,9 +379,12 @@ document.addEventListener("alpine:init", () => {
 
         destroy() {
             this.renderToken++;
-            this.chartObserver?.disconnect();
             this.themeObserver?.disconnect();
             this.resizeObserver?.disconnect();
+            if (this.tooltipFrame !== null) {
+                window.cancelAnimationFrame(this.tooltipFrame);
+                this.tooltipFrame = null;
+            }
             if (this.scrollHandler) {
                 window.removeEventListener("scroll", this.scrollHandler, { capture: true });
                 this.scrollHandler = null;

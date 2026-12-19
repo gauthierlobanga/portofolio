@@ -462,7 +462,7 @@ new #[Title('Gestion des concours | Formateur')] #[Layout('layouts::app.sidebar'
             'completed' => __('Récompense terminée'),
         ]);
     @endphp
-    <div class="mx-auto w-full min-w-0 max-w-[1600px] space-y-6">
+    <div class="mx-auto w-full min-w-0 max-w-7xl space-y-6">
         <header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div class="min-w-0">
                 <p class="font-mono text-xs uppercase tracking-[.18em] text-emerald-700 dark:text-emerald-400">{{ __('Espace formateur / Concours') }}</p>

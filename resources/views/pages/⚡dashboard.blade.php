@@ -443,39 +443,33 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
 };
 ?>
 
-<flux:main data-no-global-animations class="min-h-dvh w-full min-w-0 overflow-x-clip bg-[#f4faf8] px-3 py-5 dark:bg-[#050d0b] sm:px-6 sm:py-8 lg:px-8">
-    <div class="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6 sm:gap-8">
+<flux:main data-no-global-animations class="min-h-dvh w-full min-w-0 overflow-x-clip bg-[#f4faf8] px-3 py-5 text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-7 sm:py-7 lg:px-10">
+    <div class="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6">
         @island(name: 'trainer-dashboard', lazy: true, skip: $this->dashboardAudience !== 'trainer')
         @placeholder
             @if ($this->dashboardAudience === 'trainer')
                 <section class="space-y-5" role="status" aria-live="polite" aria-busy="true" aria-label="{{ __('Chargement du tableau de bord formateur') }}">
                     <span class="sr-only">{{ __('Chargement des formations, inscriptions et retours récents…') }}</span>
-                    <div class="animate-pulse rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8">
+                    <div class="animate-pulse rounded-sm border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8">
                         <div class="h-6 w-48 max-w-full rounded bg-[#eaf5f1] dark:bg-[#12251f]"></div>
                         <div class="mt-4 h-4 w-2/3 max-w-full rounded bg-[#eaf5f1] dark:bg-[#12251f]"></div>
                     </div>
                     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         @foreach (range(1, 4) as $skeletonCard)
-                            <div wire:key="trainer-dashboard-placeholder-{{ $skeletonCard }}" class="h-28 animate-pulse rounded-xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
+                            <div wire:key="trainer-dashboard-placeholder-{{ $skeletonCard }}" class="h-28 animate-pulse rounded-sm border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
                         @endforeach
                     </div>
                     <div class="grid gap-5 xl:grid-cols-2">
-                        <div class="h-64 animate-pulse rounded-2xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
-                        <div class="h-64 animate-pulse rounded-2xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
+                        <div class="h-64 animate-pulse rounded-sm border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
+                        <div class="h-64 animate-pulse rounded-sm border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
                     </div>
                 </section>
             @endif
         @endplaceholder
-        @if ($this->dashboardAudience === 'trainer')
             @php
-                $dashboardData = $this->dashboardData;
-                $trainerFormations = $dashboardData['trainerFormations'];
-                $trainerCharts = $dashboardData['trainerCharts'];
-                $recentExamAttempts = $dashboardData['recentExamAttempts'];
-                $trainerStats = $dashboardData['trainerStats'];
-                $notifications = $dashboardData['notifications'];
+                $trainerStats = $this->dashboardData['trainerStats'];
             @endphp
-            <header class="relative isolate flex flex-wrap items-start justify-between gap-6 overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white p-5 shadow-sm dark:border-[#1a332c] dark:bg-[#0c1815] sm:items-end sm:p-10">
+            <header class="relative isolate flex flex-wrap items-start justify-between gap-6 overflow-hidden rounded-sm border border-[#cfe3dc] bg-white p-5 shadow-sm dark:border-[#1a332c] dark:bg-[#0c1815] sm:items-end sm:p-10">
                 <div class="min-w-0 flex-1">
                 <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
                     <flux:icon.academic-cap class="size-4" /> {{ __('Espace formateur') }}
@@ -537,8 +531,11 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                 @endforeach
             </section>
 
+            @php
+                $trainerCharts = $this->dashboardData['trainerCharts'];
+            @endphp
             <section class="grid min-w-0 gap-5 lg:grid-cols-2" data-trainer-dashboard-charts data-chart-data="{{ json_encode($trainerCharts, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) }}" aria-label="{{ __('Graphiques de suivi formateur') }}">
-                <article class="min-w-0 rounded-2xl border border-[#cfe3dc]/70 bg-white p-5 dark:border-[#1a332c]/80 dark:bg-[#0c1815] sm:p-6">
+                <article class="min-w-0 rounded-sm border border-[#cfe3dc]/70 bg-white p-5 dark:border-[#1a332c]/80 dark:bg-[#0c1815] sm:p-6">
                     <div class="flex items-start justify-between gap-3">
                         <div>
                             <h2 class="text-base font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Inscriptions par formation') }}</h2>
@@ -550,7 +547,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                         <canvas wire:ignore data-trainer-chart="registrationsByFormation" class="block h-full w-full" role="img" aria-label="{{ __('Inscriptions par formation') }}"></canvas>
                     </div>
                 </article>
-                <article class="min-w-0 rounded-2xl border border-[#cfe3dc]/70 bg-white p-5 dark:border-[#1a332c]/80 dark:bg-[#0c1815] sm:p-6">
+                <article class="min-w-0 rounded-sm border border-[#cfe3dc]/70 bg-white p-5 dark:border-[#1a332c]/80 dark:bg-[#0c1815] sm:p-6">
                     <div class="flex items-start justify-between gap-3">
                         <div>
                             <h2 class="text-base font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Activité des 7 derniers jours') }}</h2>
@@ -564,7 +561,10 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                 </article>
             </section>
 
-            <section class="rounded-3xl border border-[#cfe3dc]/70 bg-white p-6 dark:border-[#1a332c]/80 dark:bg-[#0c1815] sm:p-8">
+            @php
+                $trainerFormations = $this->dashboardData['trainerFormations'];
+            @endphp
+            <section class="rounded-sm border border-[#cfe3dc]/70 bg-white p-6 dark:border-[#1a332c]/80 dark:bg-[#0c1815] sm:p-8">
                 <div class="flex flex-wrap items-end justify-between gap-4">
                     <div class="min-w-0">
                         <p class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">
@@ -587,7 +587,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                                 default => 'sparkles',
                             };
                         @endphp
-                        <article class="min-w-0 rounded-2xl border border-[#dce9e4]/80 bg-[#f7fbf9] p-4 transition-colors hover:border-emerald-300 dark:border-[#203a32] dark:bg-[#091410] dark:hover:border-emerald-800 sm:p-5">
+                        <article class="min-w-0 rounded-sm border border-[#dce9e4]/80 bg-[#f7fbf9] p-4 transition-colors hover:border-emerald-300 dark:border-[#203a32] dark:bg-[#091410] dark:hover:border-emerald-800 sm:p-5">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-[#587068] dark:text-[#a6b9b1]">
                                     <flux:icon :name="$modeIcon" class="size-3.5 text-emerald-700 dark:text-emerald-400" />
@@ -607,12 +607,15 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                             </p>
                         </article>
                     @empty
-                        <p class="rounded-2xl bg-[#f7fbf9] p-5 text-sm text-[#587068] dark:bg-[#091410] dark:text-[#a6b9b1]">{{ __('Aucune formation ne vous est encore affectée. L’administrateur peut vous attribuer une formation depuis Filament.') }}</p>
+                        <p class="rounded-sm bg-[#f7fbf9] p-5 text-sm text-[#587068] dark:bg-[#091410] dark:text-[#a6b9b1]">{{ __('Aucune formation ne vous est encore affectée. L’administrateur peut vous attribuer une formation depuis Filament.') }}</p>
                     @endforelse
                 </div>
             </section>
 
-            <section class="rounded-3xl border border-[#cfe3dc]/70 bg-white p-6 dark:border-[#1a332c]/80 dark:bg-[#0c1815] sm:p-8" aria-labelledby="trainer-notifications-title">
+            @php
+                $notifications = $this->dashboardData['notifications'];
+            @endphp
+            <section class="rounded-sm border border-[#cfe3dc]/70 bg-white p-6 dark:border-[#1a332c]/80 dark:bg-[#0c1815] sm:p-8" aria-labelledby="trainer-notifications-title">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="min-w-0">
                         <p class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">
@@ -661,7 +664,10 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                 </div>
             </section>
 
-            <section class="rounded-3xl border border-[#cfe3dc]/70 bg-white p-6 dark:border-[#1a332c]/80 dark:bg-[#0c1815] sm:p-8" aria-labelledby="trainer-exams-title">
+            @php
+                $recentExamAttempts = $this->dashboardData['recentExamAttempts'];
+            @endphp
+            <section class="rounded-sm border border-[#cfe3dc]/70 bg-white p-6 dark:border-[#1a332c]/80 dark:bg-[#0c1815] sm:p-8" aria-labelledby="trainer-exams-title">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="min-w-0">
                         <p class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">
@@ -703,16 +709,29 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                     @endforelse
                 </div>
             </section>
-        @endif
         @endisland
 
+        @island(name: 'restricted-dashboard', lazy: true, skip: $this->dashboardAudience !== 'restricted')
+        @placeholder
+            @if ($this->dashboardAudience === 'restricted')
+                <section class="space-y-5" role="status" aria-live="polite" aria-busy="true" aria-label="{{ __('Chargement du catalogue de formations') }}">
+                    <span class="sr-only">{{ __('Chargement des formations disponibles…') }}</span>
+                    <div class="h-64 animate-pulse rounded-sm border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
+                    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        @foreach (range(1, 6) as $skeletonCard)
+                            <div wire:key="restricted-dashboard-placeholder-{{ $skeletonCard }}" class="h-72 animate-pulse rounded-sm border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+        @endplaceholder
         @if ($this->dashboardAudience === 'restricted')
             @php
                 $featuredFormations = $this->dashboardData['featuredFormations'];
             @endphp
 
             <div class="space-y-8">
-                <section class="relative isolate min-w-0 overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]" aria-labelledby="learning-access-title">
+                <section class="relative isolate min-w-0 overflow-hidden rounded-sm border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]" aria-labelledby="learning-access-title">
                     <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_55%_90%_at_100%_0%,rgba(16,185,129,0.14),transparent_70%)] dark:bg-[radial-gradient(ellipse_55%_90%_at_100%_0%,rgba(16,185,129,0.12),transparent_70%)]" aria-hidden="true"></div>
                     <div class="grid gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-center lg:p-10">
                         <div class="min-w-0">
@@ -740,7 +759,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                             </div>
                         </div>
 
-                        <aside class="rounded-2xl border border-[#cfe3dc] bg-[#f7fbf9]/90 p-5 dark:border-[#1a332c] dark:bg-[#091410]/85" aria-label="{{ __('Les étapes pour démarrer') }}">
+                        <aside class="rounded-sm border border-[#cfe3dc] bg-[#f7fbf9]/90 p-5 dark:border-[#1a332c] dark:bg-[#091410]/85" aria-label="{{ __('Les étapes pour démarrer') }}">
                             <div class="flex items-center gap-3">
                                 <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"><flux:icon.sparkles class="size-5" /></span>
                                 <div>
@@ -773,15 +792,15 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                         <div class="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                             @foreach ($featuredFormations as $formation)
                                 @php
-                                    $formationCover = $formation->getFirstMediaUrl('cover', 'card');
+                                    $formationCover = $formation->large_url;
                                     $formationTitle = $formation->localized('title');
                                     $formationSubtitle = $formation->localized('subtitle');
                                     $formationExcerpt = $formation->localizedPlainText('excerpt', 120);
                                 @endphp
-                                <a wire:key="dashboard-discovery-formation-{{ $formation->getKey() }}" href="{{ route('formations.show', $formation->slug) }}" wire:navigate class="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#cfe3dc] bg-white transition duration-200 hover:-translate-y-0.5 hover:border-emerald-500/50 hover:shadow-lg hover:shadow-emerald-950/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#1a332c] dark:bg-[#0c1815] dark:hover:border-emerald-500/40 dark:hover:shadow-emerald-950/20">
+                                <a wire:key="dashboard-discovery-formation-{{ $formation->getKey() }}" href="{{ route('formations.show', $formation->slug) }}" wire:navigate class="group flex min-w-0 flex-col overflow-hidden rounded-sm border border-[#cfe3dc] bg-white transition duration-200 hover:-translate-y-0.5 hover:border-emerald-500/50 hover:shadow-lg hover:shadow-emerald-950/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#1a332c] dark:bg-[#0c1815] dark:hover:border-emerald-500/40 dark:hover:shadow-emerald-950/20">
                                     <div class="relative aspect-[16/9] overflow-hidden bg-[#eaf5f1] dark:bg-[#12251f]">
                                         @if (filled($formationCover))
-                                            <img src="{{ $formationCover }}" alt="{{ $formationTitle }}" loading="lazy" decoding="async" class="size-full object-cover transition duration-300 group-hover:scale-[1.02] motion-reduce:transition-none" />
+                                            <img src="{{ $formationCover }}" alt="{{ $formationTitle }}" loading="lazy" decoding="async" class="size-full object-contain transition-opacity duration-300 group-hover:opacity-95 motion-reduce:transition-none" />
                                         @else
                                             <div class="grid size-full place-items-center bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,.18),transparent_60%)] text-emerald-800 dark:text-emerald-300"><flux:icon.book-open-text class="size-10" /></div>
                                         @endif
@@ -810,7 +829,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                             @endforeach
                         </div>
                     @else
-                        <div class="rounded-2xl border border-dashed border-[#b7d1c7] bg-white p-6 text-sm text-[#587068] dark:border-[#1a332c] dark:bg-[#0c1815] dark:text-[#a6b9b1]">
+                        <div class="rounded-sm border border-dashed border-[#b7d1c7] bg-white p-6 text-sm text-[#587068] dark:border-[#1a332c] dark:bg-[#0c1815] dark:text-[#a6b9b1]">
                             {{ __('Le catalogue se met à jour. Consultez-le pour voir les prochains parcours publiés.') }}
                             <a href="{{ route('formations.index') }}" wire:navigate class="ml-1 font-semibold text-emerald-800 underline-offset-4 hover:underline dark:text-emerald-300">{{ __('Ouvrir le catalogue') }}</a>
                         </div>
@@ -818,85 +837,84 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                 </section>
             </div>
         @endif
+        @endisland
 
         @island(name: 'learner-dashboard', lazy: true, skip: $this->dashboardAudience !== 'learner')
         @placeholder
             @if ($this->dashboardAudience === 'learner')
                 <section class="space-y-5" role="status" aria-live="polite" aria-busy="true" aria-label="{{ __('Chargement du tableau de bord apprenant') }}">
                     <span class="sr-only">{{ __('Chargement de vos formations, de votre progression et de vos notifications…') }}</span>
-                    <div class="animate-pulse rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8">
-                        <div class="h-6 w-48 max-w-full rounded bg-[#eaf5f1] dark:bg-[#12251f]"></div>
-                        <div class="mt-4 h-4 w-2/3 max-w-full rounded bg-[#eaf5f1] dark:bg-[#12251f]"></div>
+                    <div class="animate-pulse rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-8">
+                        <div class="h-6 w-48 max-w-full rounded-xs bg-[#eaf5f1] dark:bg-[#12251f]"></div>
+                        <div class="mt-4 h-4 w-2/3 max-w-full rounded-xs bg-[#eaf5f1] dark:bg-[#12251f]"></div>
                     </div>
                     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                         @foreach (range(1, 6) as $skeletonCard)
-                            <div wire:key="learner-dashboard-placeholder-{{ $skeletonCard }}" class="h-28 animate-pulse rounded-xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
+                            <div wire:key="learner-dashboard-placeholder-{{ $skeletonCard }}" class="h-28 animate-pulse rounded-sm border border-emerald-950/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#0c1815]"></div>
                         @endforeach
                     </div>
                     <div class="grid gap-5 xl:grid-cols-2">
-                        <div class="h-64 animate-pulse rounded-2xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
-                        <div class="h-64 animate-pulse rounded-2xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
+                        <div class="h-64 animate-pulse rounded-sm border border-emerald-950/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#0c1815]"></div>
+                        <div class="h-64 animate-pulse rounded-sm border border-emerald-950/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#0c1815]"></div>
                     </div>
                 </section>
             @endif
         @endplaceholder
-        @if ($this->dashboardAudience === 'learner')
         @php
-            $dashboardData = $this->dashboardData;
-            $accessibleRegistrations = $dashboardData['accessibleRegistrations'];
-            $publishedCertificates = $dashboardData['publishedCertificates'];
-            $certificateDownloadQrCodes = $dashboardData['certificateDownloadQrCodes'];
-            $stats = $dashboardData['stats'];
-            $lastProgress = $dashboardData['lastProgress'];
-            $resumeProgressPercentage = $dashboardData['resumeProgressPercentage'];
-            $resumeCompletedModules = $dashboardData['resumeCompletedModules'];
-            $resumeTotalModules = $dashboardData['resumeTotalModules'];
-            $resumeModuleNumber = $dashboardData['resumeModuleNumber'];
-            $resumeSuggestedModuleNumber = $dashboardData['resumeSuggestedModuleNumber'];
-            $resumeFormationCompleted = $dashboardData['resumeFormationCompleted'];
-            $resumeSuggestedModule = $dashboardData['resumeSuggestedModule'];
-            $resumeSuggestedModuleAccessible = $dashboardData['resumeSuggestedModuleAccessible'];
-            $resumeCertificate = $dashboardData['resumeCertificate'];
-            $nextFormationRecommendation = $dashboardData['nextFormationRecommendation'];
-            $quizAttemptsCount = $dashboardData['quizAttemptsCount'];
-            $moduleStats = $dashboardData['moduleStats'];
-            $notifications = $dashboardData['notifications'];
-            $chartData = $dashboardData['chartData'];
-            $careerGoalOptions = $dashboardData['careerGoalOptions'];
-            $careerPlanSteps = $dashboardData['careerPlanSteps'];
-            $recommendations = $dashboardData['recommendations'];
+            $stats = $this->dashboardData['stats'];
         @endphp
         <header
-            class="relative isolate min-w-0 overflow-hidden rounded-2xl border border-[#cfe3dc] bg-white px-4 py-6 dark:border-[#1a332c] dark:bg-[#0c1815] sm:px-9 sm:py-10">
-            <div class="pointer-events-none absolute -right-20 -top-28 -z-10 size-80 rounded-full bg-emerald-400/15 blur-3xl"
+            class="relative isolate min-w-0 overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white px-5 py-6 dark:border-white/[0.08] dark:bg-[#0c1815] sm:px-8 sm:py-8">
+            <div class="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgba(16,185,129,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.035)_1px,transparent_1px)] bg-[size:28px_28px]"
                 aria-hidden="true"></div>
-            <div class="flex flex-col gap-7">
-                <div class="max-w-2xl min-w-0">
-                    <span
-                        class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.15em] text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
-                        <flux:icon.sparkles class="size-4" /> {{ __('Espace apprenant') }}
-                    </span>
-                    <h1 class="mt-4 break-words text-2xl font-semibold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef] sm:text-3xl">
-                        Bonjour {{ auth()->user()->name }}</h1>
-                    <p class="mt-3 max-w-xl text-sm leading-6 text-[#587068] dark:text-[#8aa39c]">{{ __('Retrouvez votre
-                        progression, vos prochaines étapes et les retours de vos formations au même endroit.') }}</p>
+            <div class="flex flex-col gap-6">
+                <div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+                    <div class="max-w-2xl min-w-0">
+                        <span
+                            class="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">
+                            <flux:icon.sparkles class="size-4" /> {{ __('Espace apprenant') }}
+                        </span>
+                        <h1 class="mt-2.5 break-words text-2xl font-bold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef] sm:text-4xl">
+                            Bonjour {{ auth()->user()->name }}</h1>
+                        <p class="mt-2 max-w-xl text-sm leading-6 text-[#587068] dark:text-[#91a89f]">{{ __('Retrouvez votre progression, vos prochaines étapes et les retours de vos formations au même endroit.') }}</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <flux:button :href="route('formations.index')" wire:navigate variant="outline" icon="magnifying-glass">{{ __('Catalogue') }}</flux:button>
+                        <flux:button :href="route('formations.suivi')" wire:navigate variant="primary" color="emerald" icon="academic-cap">{{ __('Mes formations') }}</flux:button>
+                    </div>
                 </div>
-                <nav aria-label="{{ __('Raccourcis apprenant') }}" class="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+                <nav aria-label="{{ __('Raccourcis apprenant') }}" class="grid w-full min-w-0 grid-cols-1 gap-2.5 border-t border-emerald-950/[0.08] pt-5 dark:border-white/[0.08] sm:grid-cols-2 2xl:grid-cols-4">
                     <a href="{{ route('formations.index') }}" wire:navigate
-                        class="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl bg-white px-3 py-3 text-center text-sm font-semibold whitespace-normal text-[#20362f] hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-[#0c1815] dark:text-[#d5e1dc] dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400 dark:focus-visible:ring-offset-[#0c1815] sm:px-4">
-                        <flux:icon.magnifying-glass class="size-4" /> {{ __('Explorer les formations') }}
+                        class="group flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-3.5 py-2.5 text-sm font-semibold text-[#20362f] transition-colors hover:border-emerald-500/35 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-white/[0.08] dark:bg-[#08120f] dark:text-[#d5e1dc] dark:hover:border-emerald-400/35 dark:hover:text-emerald-300">
+                        <span class="inline-flex min-w-0 items-center gap-2.5">
+                            <span class="grid size-8 shrink-0 place-items-center rounded-xs bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"><flux:icon.magnifying-glass class="size-4" /></span>
+                            <span class="truncate">{{ __('Explorer les formations') }}</span>
+                        </span>
+                        <flux:icon.arrow-right class="size-4 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
                     </a>
                     <a href="{{ route('assessments.index') }}" wire:navigate
-                        class="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl bg-white px-3 py-3 text-center text-sm font-semibold whitespace-normal text-[#20362f] hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-[#0c1815] dark:text-[#d5e1dc] dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400 dark:focus-visible:ring-offset-[#0c1815] sm:px-4">
-                        <flux:icon.clipboard-document-check class="size-4" /> {{ __('Mes évaluations') }}
+                        class="group flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-3.5 py-2.5 text-sm font-semibold text-[#20362f] transition-colors hover:border-emerald-500/35 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-white/[0.08] dark:bg-[#08120f] dark:text-[#d5e1dc] dark:hover:border-emerald-400/35 dark:hover:text-emerald-300">
+                        <span class="inline-flex min-w-0 items-center gap-2.5">
+                            <span class="grid size-8 shrink-0 place-items-center rounded-xs bg-sky-500/10 text-sky-700 dark:text-sky-300"><flux:icon.clipboard-document-check class="size-4" /></span>
+                            <span class="truncate">{{ __('Mes évaluations') }}</span>
+                        </span>
+                        <flux:icon.arrow-right class="size-4 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
                     </a>
                     <a href="{{ route('formations.suivi') }}" wire:navigate
-                        class="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl bg-emerald-800 px-3 py-3 text-center text-sm font-semibold whitespace-normal text-white hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#050d0b] dark:hover:bg-emerald-400 dark:focus-visible:ring-emerald-400 dark:focus-visible:ring-offset-[#0c1815] sm:px-4">
-                        <flux:icon.academic-cap class="size-4" /> {{ __('Mes formations') }}
+                        class="group flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-xs border border-emerald-600/25 bg-emerald-500/10 px-3.5 py-2.5 text-sm font-semibold text-emerald-900 transition-colors hover:bg-emerald-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-200 dark:hover:bg-emerald-400/15">
+                        <span class="inline-flex min-w-0 items-center gap-2.5">
+                            <span class="grid size-8 shrink-0 place-items-center rounded-xs bg-emerald-600 text-white dark:bg-emerald-400 dark:text-[#04120c]"><flux:icon.academic-cap class="size-4" /></span>
+                            <span class="truncate">{{ __('Mes formations') }}</span>
+                        </span>
+                        <flux:icon.arrow-right class="size-4 shrink-0 opacity-75 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
                     </a>
                     <a href="{{ route('dashboard', ['section' => 'certificates']) }}#mes-certificats" wire:navigate
-                        class="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl border border-[#b7d1c7] bg-white px-3 py-3 text-center text-sm font-semibold whitespace-normal text-[#20362f] hover:border-emerald-700 hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:border-[#1a332c] dark:bg-[#0c1815] dark:text-[#d5e1dc] dark:hover:border-emerald-700 dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400 dark:focus-visible:ring-offset-[#0c1815] sm:px-4">
-                        <flux:icon.trophy class="size-4" /> {{ __('Mes certificats') }}
+                        class="group flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-3.5 py-2.5 text-sm font-semibold text-[#20362f] transition-colors hover:border-emerald-500/35 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-white/[0.08] dark:bg-[#08120f] dark:text-[#d5e1dc] dark:hover:border-emerald-400/35 dark:hover:text-emerald-300">
+                        <span class="inline-flex min-w-0 items-center gap-2.5">
+                            <span class="grid size-8 shrink-0 place-items-center rounded-xs bg-amber-500/10 text-amber-700 dark:text-amber-300"><flux:icon.trophy class="size-4" /></span>
+                            <span class="truncate">{{ __('Mes certificats') }}</span>
+                        </span>
+                        <flux:icon.arrow-right class="size-4 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
                     </a>
                 </nav>
             </div>
@@ -967,6 +985,20 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
             @endforeach
         </section>
 
+        @php
+            $dashboardData = $this->dashboardData;
+            $lastProgress = $dashboardData['lastProgress'];
+            $resumeProgressPercentage = $dashboardData['resumeProgressPercentage'];
+            $resumeCompletedModules = $dashboardData['resumeCompletedModules'];
+            $resumeTotalModules = $dashboardData['resumeTotalModules'];
+            $resumeModuleNumber = $dashboardData['resumeModuleNumber'];
+            $resumeSuggestedModuleNumber = $dashboardData['resumeSuggestedModuleNumber'];
+            $resumeFormationCompleted = $dashboardData['resumeFormationCompleted'];
+            $resumeSuggestedModule = $dashboardData['resumeSuggestedModule'];
+            $resumeSuggestedModuleAccessible = $dashboardData['resumeSuggestedModuleAccessible'];
+            $resumeCertificate = $dashboardData['resumeCertificate'];
+            $nextFormationRecommendation = $dashboardData['nextFormationRecommendation'];
+        @endphp
         @if ($lastProgress?->module?->formation)
             @php
                 $resumeProgress = $lastProgress->module->formation;
@@ -976,20 +1008,14 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                     : route('formations.show', $resumeProgress->slug);
             @endphp
             <section
-                class="min-w-0 rounded-2xl border border-emerald-300 bg-gradient-to-r from-[#eaf5f1] to-white p-4 dark:border-emerald-900/70 dark:from-[#0d211a] dark:to-[#0c1815] sm:p-6">
+                class="min-w-0 rounded-sm border border-emerald-600/20 bg-white p-5 dark:border-emerald-400/20 dark:bg-[#0c1815] sm:p-6">
                 <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
-                    <div class="relative grid size-24 shrink-0 place-items-center rounded-full bg-[#d3e9e1] dark:bg-[#17382d]" role="img" aria-label="{{ $resumeProgressPercentage }} % de la formation terminée">
-                        <svg class="absolute inset-0 size-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
-                            <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="8" class="text-[#c5ded5] dark:text-[#214237]" />
-                            <circle cx="50" cy="50" r="42" pathLength="100" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="{{ 100 - $resumeProgressPercentage }}" class="text-emerald-700 dark:text-emerald-400" />
-                        </svg>
-                        <span class="text-xl font-bold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef]">{{ $resumeProgressPercentage }}%</span>
-                    </div>
+                    <x-progress-ring :value="$resumeProgressPercentage" :label="__('Progression de la formation')" size="size-24" text-size="text-xl" background-class="bg-[#e4f1ec] dark:bg-[#143027]" class="text-[#0b1a16] dark:text-[#e8f2ef]" />
                     <div class="min-w-0 flex-1">
-                        <p class="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800 dark:text-emerald-300">
+                        <p class="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">
                             {{ $resumeFormationCompleted ? __('Formation terminée') : ($lastProgress->status === 'completed' ? __('Module suivant suggéré') : __('Reprendre là où vous en étiez')) }}
                         </p>
-                        <h2 class="mt-1 break-words text-lg font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">
+                        <h2 class="mt-1.5 break-words text-lg font-bold text-[#0b1a16] dark:text-[#e8f2ef] sm:text-xl">
                             {{ $resumeFormationCompleted ? $resumeProgress->localized('title') : ($resumeSuggestedModule?->localized('title') ?? $lastProgress->module->localized('title')) }}
                         </h2>
                         <p class="mt-1 break-words text-sm text-[#405e54] dark:text-[#a6b9b1]">
@@ -1007,30 +1033,33 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                                 @endif
                             @endif
                         </p>
-                        <div x-data="progressReveal({{ $resumeProgressPercentage }})" x-intersect.once="reveal()" class="mt-4 h-2 overflow-hidden rounded-full bg-[#dcebe5] dark:bg-[#1a332c]" role="progressbar" aria-label="{{ __('Progression de la formation') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $resumeProgressPercentage }}">
-                            <div class="h-full rounded-full bg-emerald-700 transition-[width] duration-1000 ease-out dark:bg-emerald-400 motion-reduce:transition-none" x-bind:style="{ width: animatedWidth }"></div>
-                        </div>
+                        <x-progress-bar :value="$resumeProgressPercentage" :label="__('Progression de la formation')" height="h-2" animated class="mt-4" />
                         <p class="mt-2 text-xs text-[#587068] dark:text-[#8aa39c]">{{ $resumeCompletedModules }} module(s) terminé(s) sur {{ $resumeTotalModules }}</p>
                     </div>
-                    <a href="{{ $resumeFormationCompleted ? ($nextFormationRecommendation['url'] ?? route('formations.index')) : $resumeActionUrl }}" wire:navigate
-                        class="inline-flex min-h-11 max-w-full items-center justify-center gap-2 self-start rounded-xl bg-emerald-800 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#050d0b] dark:hover:bg-emerald-400 dark:focus-visible:ring-emerald-400 dark:focus-visible:ring-offset-[#0c1815] sm:shrink-0 sm:self-center sm:px-5">
-                        @if ($resumeFormationCompleted)
-                            <flux:icon.academic-cap class="size-4" /> {{ $nextFormationRecommendation ? __('Découvrir la formation suivante') : __('Explorer les formations') }}
-                        @else
-                            <flux:icon.play class="size-4" />
-                            {{ $resumeSuggestedModuleAccessible ? ($lastProgress->status === 'completed' ? __('Commencer le module suivant') : __('Continuer la leçon')) : __('Voir les accès du parcours') }}
-                        @endif
-                    </a>
-                    @if ($resumeFormationCompleted && $resumeCertificate)
-                        <a href="{{ route('formations.certificates.show', $resumeCertificate->certificate_number) }}" wire:navigate
-                            class="inline-flex min-h-11 max-w-full items-center justify-center gap-2 self-start rounded-xl border border-emerald-300 px-4 py-2.5 text-center text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/50 sm:self-center">
-                            <flux:icon.document-check class="size-4" /> {{ __('Voir mon certificat') }}
+                    <div class="flex shrink-0 flex-wrap items-center gap-2.5">
+                        <a href="{{ $resumeFormationCompleted ? ($nextFormationRecommendation['url'] ?? route('formations.index')) : $resumeActionUrl }}" wire:navigate
+                            class="inline-flex min-h-10 max-w-full items-center justify-center gap-2 rounded-xs bg-emerald-700 px-4 py-2 text-center text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#050d0b] dark:hover:bg-emerald-400">
+                            @if ($resumeFormationCompleted)
+                                <flux:icon.academic-cap class="size-4" /> {{ $nextFormationRecommendation ? __('Découvrir la formation suivante') : __('Explorer les formations') }}
+                            @else
+                                <flux:icon.play class="size-4" />
+                                {{ $resumeSuggestedModuleAccessible ? ($lastProgress->status === 'completed' ? __('Commencer le module suivant') : __('Continuer la leçon')) : __('Voir les accès du parcours') }}
+                            @endif
                         </a>
-                    @endif
+                        @if ($resumeFormationCompleted && $resumeCertificate)
+                            <a href="{{ route('formations.certificates.show', $resumeCertificate->certificate_number) }}" wire:navigate
+                                class="inline-flex min-h-10 max-w-full items-center justify-center gap-2 rounded-xs border border-emerald-600/25 px-4 py-2 text-center text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 dark:border-emerald-400/25 dark:text-emerald-300 dark:hover:bg-emerald-950/50">
+                                <flux:icon.document-check class="size-4" /> {{ __('Voir mon certificat') }}
+                            </a>
+                        @endif
+                    </div>
                 </div>
             </section>
         @endif
 
+        @php
+            $recommendations = $this->dashboardData['recommendations'];
+        @endphp
         <section class="min-w-0 space-y-4" aria-labelledby="learning-recommendations-title">
             <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                 <div class="min-w-0">
@@ -1046,19 +1075,19 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                     ['key' => 'projects', 'title' => __('Projets'), 'icon' => 'code-bracket-square'],
                     ['key' => 'articles', 'title' => __('Articles'), 'icon' => 'document-text'],
                 ] as $recommendationGroup)
-                    <article class="min-w-0 rounded-2xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-5">
+                    <article class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-5">
                         <h3 class="flex items-center gap-2 text-base font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">
                             <flux:icon :name="$recommendationGroup['icon']" class="size-5 text-emerald-700 dark:text-emerald-300" />
                             {{ $recommendationGroup['title'] }}
                         </h3>
                         <div class="mt-3 space-y-2">
                             @forelse ($recommendations[$recommendationGroup['key']] ?? [] as $recommendation)
-                                <a href="{{ $recommendation['url'] }}" wire:navigate class="group block min-w-0 rounded-xl bg-[#f7fbf9] p-3 transition-colors hover:bg-emerald-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:bg-[#091410] dark:hover:bg-[#10221b] dark:focus-visible:ring-emerald-400">
+                                <a href="{{ $recommendation['url'] }}" wire:navigate class="group block min-w-0 rounded-xs border border-emerald-950/[0.06] bg-[#f8fbf9] p-3 transition-colors hover:border-emerald-500/30 hover:bg-emerald-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-white/[0.06] dark:bg-[#08120e] dark:hover:border-emerald-400/25 dark:hover:bg-[#10221b] dark:focus-visible:ring-emerald-400">
                                     <span class="block break-words text-sm font-semibold text-[#20362f] group-hover:text-emerald-800 dark:text-[#d5e1dc] dark:group-hover:text-emerald-300">{{ $recommendation['title'] }}</span>
                                     <span class="mt-1 block break-words text-xs leading-5 text-[#587068] dark:text-[#8aa39c]">{{ $recommendation['reason'] }}</span>
                                 </a>
                             @empty
-                                <p class="rounded-xl border border-dashed border-[#cfe3dc] px-3 py-4 text-sm leading-5 text-[#587068] dark:border-[#203a32] dark:text-[#8aa39c]">{{ __('Aucune suggestion disponible pour le moment.') }}</p>
+                                <p class="rounded-xs border border-dashed border-emerald-950/[0.12] px-3 py-4 text-sm leading-5 text-[#587068] dark:border-white/[0.1] dark:text-[#8aa39c]">{{ __('Aucune suggestion disponible pour le moment.') }}</p>
                             @endforelse
                         </div>
                     </article>
@@ -1066,11 +1095,17 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
             </div>
         </section>
 
-        <section class="min-w-0 rounded-2xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6" aria-labelledby="career-path-title">
+        @php
+            $dashboardData = $this->dashboardData;
+            $careerGoalOptions = $dashboardData['careerGoalOptions'];
+            $careerPlanSteps = $dashboardData['careerPlanSteps'];
+            $stats = $dashboardData['stats'];
+        @endphp
+        <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6" aria-labelledby="career-path-title">
             <div class="grid min-w-0 gap-6 xl:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.2fr)] xl:gap-8">
                 <div class="min-w-0">
-                    <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ __('Assistant de parcours') }}</p>
-                    <h2 id="career-path-title" class="mt-2 text-xl font-semibold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef] sm:text-2xl">{{ __('Un objectif clair, un parcours utile, un projet concret.') }}</h2>
+                    <p class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">{{ __('Assistant de parcours') }}</p>
+                    <h2 id="career-path-title" class="mt-2 text-xl font-bold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef] sm:text-2xl">{{ __('Un objectif clair, un parcours utile, un projet concret.') }}</h2>
                     <p class="mt-3 text-sm leading-6 text-[#587068] dark:text-[#a6b9b1]">{{ __('Le parcours s’appuie sur vos compétences consultées, vos inscriptions et vos évaluations. Ajustez votre objectif pour orienter les prochaines suggestions.') }}</p>
 
                     <form wire:submit="saveCareerGoal" class="mt-5 space-y-4">
@@ -1082,14 +1117,14 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                         />
                         <div>
                             <label for="career-goal-context" class="mb-1.5 block text-sm font-semibold text-[#20362f] dark:text-[#d5e1dc]">{{ __('Précisez votre objectif (facultatif)') }}</label>
-                            <textarea id="career-goal-context" wire:model="careerGoalContext" rows="3" maxlength="180" aria-describedby="career-goal-context-help career-goal-context-error" placeholder="{{ __('Ex. : créer des applications métier avec Laravel et décrocher mes premiers contrats.') }}" class="w-full min-w-0 resize-y rounded-xl border border-[#b7d1c7] bg-white px-3 py-2.5 text-sm leading-6 text-[#20362f] placeholder:text-[#71877f] focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-[#29463d] dark:bg-[#091410] dark:text-[#e8f2ef] dark:placeholder:text-[#71877f] dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20"></textarea>
+                            <textarea id="career-goal-context" wire:model="careerGoalContext" rows="3" maxlength="180" aria-describedby="career-goal-context-help career-goal-context-error" placeholder="{{ __('Ex. : créer des applications métier avec Laravel et décrocher mes premiers contrats.') }}" class="w-full min-w-0 resize-y rounded-xs border border-emerald-950/[0.12] bg-[#f8fbf9] px-3 py-2.5 text-sm leading-6 text-[#20362f] placeholder:text-[#71877f] focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#e8f2ef] dark:placeholder:text-[#71877f] dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20"></textarea>
                             <p id="career-goal-context-help" class="mt-1.5 text-xs leading-5 text-[#71877f] dark:text-[#8aa39c]">{{ __('Quelques mots-clés techniques aident à cibler les ressources. 180 caractères maximum.') }}</p>
                             @error('careerGoalContext')
                                 <p id="career-goal-context-error" class="mt-1.5 text-sm text-red-700 dark:text-red-300">{{ $message }}</p>
                             @enderror
                         </div>
                         <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-                            <button type="submit" wire:loading.attr="disabled" wire:target="saveCareerGoal" class="inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 dark:bg-emerald-500 dark:text-[#050d0b] dark:hover:bg-emerald-400 dark:focus-visible:ring-emerald-400 dark:focus-visible:ring-offset-[#0c1815]">
+                            <button type="submit" wire:loading.attr="disabled" wire:target="saveCareerGoal" class="inline-flex min-h-10 max-w-full items-center justify-center gap-2 rounded-xs bg-emerald-700 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 dark:bg-emerald-500 dark:text-[#050d0b] dark:hover:bg-emerald-400">
                                 <span>{{ __('Actualiser mon parcours') }}</span>
                                 <span wire:loading wire:target="saveCareerGoal" role="status" class="sr-only">{{ __('Actualisation…') }}</span>
                                 <flux:icon.arrow-path wire:loading wire:target="saveCareerGoal" class="size-4 animate-spin" />
@@ -1107,7 +1142,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-end justify-between gap-3">
                         <div>
-                            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ __('Votre plan personnalisé') }}</p>
+                            <p class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">{{ __('Votre plan personnalisé') }}</p>
                             <p class="mt-1 break-words text-sm font-medium text-[#405e54] dark:text-[#b8c9c2]">{{ $careerGoalOptions[$this->careerGoal] ?? __('Développement Full-Stack') }}@if (filled($this->careerGoalContext)) <span class="font-normal">· {{ $this->careerGoalContext }}</span>@endif</p>
                         </div>
                         <p class="text-xs text-[#71877f] dark:text-[#8aa39c]">{{ __('Mis à jour selon votre activité') }}</p>
@@ -1115,12 +1150,12 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
 
                     <ol class="mt-4 grid min-w-0 gap-3 sm:grid-cols-3">
                         @foreach ($careerPlanSteps as $index => $step)
-                            <li class="min-w-0 rounded-xl border border-[#dce9e4] bg-[#f7fbf9] p-4 dark:border-[#203a32] dark:bg-[#091410]">
-                                <span class="inline-flex size-8 items-center justify-center rounded-lg bg-emerald-100 text-xs font-bold text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200">0{{ $index + 1 }}</span>
+                            <li class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120e]">
+                                <span class="inline-flex size-7 items-center justify-center rounded-xs bg-emerald-500/12 font-mono text-xs font-bold text-emerald-800 dark:text-emerald-300">0{{ $index + 1 }}</span>
                                 <p class="mt-3 text-xs font-semibold uppercase tracking-[0.1em] text-[#71877f] dark:text-[#8aa39c]">{{ $step['label'] }}</p>
                                 <h3 class="mt-1 break-words text-sm font-semibold leading-5 text-[#20362f] dark:text-[#d5e1dc]">{{ $step['title'] }}</h3>
                                 <p class="mt-2 text-xs leading-5 text-[#587068] dark:text-[#8aa39c]">{{ $step['detail'] }}</p>
-                                <a href="{{ $step['url'] }}" wire:navigate class="mt-4 inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-emerald-300 dark:focus-visible:ring-emerald-400">
+                                <a href="{{ $step['url'] }}" wire:navigate class="mt-4 inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-emerald-300 dark:focus-visible:ring-emerald-400">
                                     {{ __('Explorer') }} <flux:icon.arrow-up-right class="size-4" />
                                 </a>
                             </li>
@@ -1128,11 +1163,11 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                     </ol>
 
                     <div class="mt-4 grid grid-cols-2 gap-3">
-                        <div class="rounded-xl bg-[#f1f7f4] px-3 py-3 dark:bg-[#10221b]">
+                        <div class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-3.5 py-3 dark:border-white/[0.08] dark:bg-[#08120e]">
                             <p class="text-xs text-[#587068] dark:text-[#8aa39c]">{{ __('Modules terminés') }}</p>
                             <p class="mt-1 text-lg font-semibold text-[#20362f] dark:text-[#e8f2ef]">{{ $stats['completedModules'] }} / {{ $stats['totalModules'] }}</p>
                         </div>
-                        <div class="rounded-xl bg-[#f1f7f4] px-3 py-3 dark:bg-[#10221b]">
+                        <div class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-3.5 py-3 dark:border-white/[0.08] dark:bg-[#08120e]">
                             <p class="text-xs text-[#587068] dark:text-[#8aa39c]">{{ __('Moyenne des évaluations') }}</p>
                             <p class="mt-1 text-lg font-semibold text-[#20362f] dark:text-[#e8f2ef]">{{ $stats['assessmentAverage'] }} % <span class="text-xs font-normal text-[#71877f] dark:text-[#8aa39c]">· {{ __(':count résultat(s)', ['count' => $stats['gradedAssessments']]) }}</span></p>
                         </div>
@@ -1141,44 +1176,55 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
             </div>
         </section>
 
+        @php
+            $dashboardData = $this->dashboardData;
+            $publishedCertificates = $dashboardData['publishedCertificates'];
+            $quizAttemptsCount = $dashboardData['quizAttemptsCount'];
+            $stats = $dashboardData['stats'];
+        @endphp
         <section class="grid min-w-0 gap-4 2xl:grid-cols-[1.2fr_1fr]" aria-labelledby="learner-achievements-title">
-            <article class="min-w-0 rounded-2xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6">
+            <article class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ __('Réussite') }}</p>
+                        <p class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">{{ __('Réussite') }}</p>
                         <h2 id="learner-achievements-title" class="mt-1 text-lg font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Certificats et badges') }}</h2>
                     </div>
-                    <span class="rounded-full bg-[#eaf5f1] px-3 py-1 text-xs font-semibold text-[#24483b] dark:bg-[#12251f] dark:text-[#b8d6ca]">{{ $publishedCertificates->count() }} certificat(s)</span>
+                    <span class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2.5 py-1 text-xs font-semibold text-[#24483b] dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#b8d6ca]">{{ $publishedCertificates->count() }} certificat(s)</span>
                 </div>
                 @if ($publishedCertificates->isNotEmpty())
-                    <a href="{{ route('formations.certificates.show', $publishedCertificates->first()->certificate->certificate_number) }}" wire:navigate class="mt-5 flex min-w-0 items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-[#0b1a16] hover:border-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:border-emerald-900/70 dark:bg-emerald-950/25 dark:text-[#e8f2ef] dark:focus-visible:ring-emerald-400 dark:focus-visible:ring-offset-[#0c1815] sm:items-center sm:gap-4 sm:p-4">
-                        <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-white text-emerald-800 dark:bg-[#10251d] dark:text-emerald-300"><flux:icon.trophy class="size-6" /></span>
+                    <a href="{{ route('formations.certificates.show', $publishedCertificates->first()->certificate->certificate_number) }}" wire:navigate class="mt-5 flex min-w-0 items-start gap-3 rounded-xs border border-emerald-600/20 bg-emerald-50/60 p-3.5 text-[#0b1a16] hover:border-emerald-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-950/25 dark:text-[#e8f2ef] sm:items-center sm:gap-4 sm:p-4">
+                        <span class="grid size-11 shrink-0 place-items-center rounded-xs bg-white text-emerald-800 dark:bg-[#10251d] dark:text-emerald-300"><flux:icon.trophy class="size-5" /></span>
                         <span class="min-w-0 flex-1"><span class="block break-words text-sm font-semibold">Badge Certifié · {{ $publishedCertificates->first()->formation?->title }}</span><span class="mt-1 block break-words text-xs text-[#587068] dark:text-[#a6b9b1]">{{ __('Votre réussite a été validée et votre certificat est disponible.') }}</span></span>
                         <flux:icon.arrow-up-right class="size-4 shrink-0 text-emerald-800 dark:text-emerald-300" />
                     </a>
                 @else
-                    <div class="mt-5 flex min-w-0 items-start gap-3 rounded-xl border border-dashed border-[#b7d1c7] bg-[#f7fbf9] p-3 dark:border-[#1a332c] dark:bg-[#091410] sm:items-center sm:gap-4 sm:p-4">
-                        <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-[#eaf5f1] text-[#648278] dark:bg-[#12251f] dark:text-[#8aa39c]"><flux:icon.trophy class="size-6" /></span>
+                    <div class="mt-5 flex min-w-0 items-start gap-3 rounded-xs border border-dashed border-emerald-950/[0.12] bg-[#f8fbf9] p-3.5 dark:border-white/[0.12] dark:bg-[#08120e] sm:items-center sm:gap-4 sm:p-4">
+                        <span class="grid size-11 shrink-0 place-items-center rounded-xs bg-white text-[#648278] dark:bg-[#12251f] dark:text-[#8aa39c]"><flux:icon.trophy class="size-5" /></span>
                         <div class="min-w-0"><p class="break-words text-sm font-semibold text-[#20362f] dark:text-[#d5e1dc]">{{ __('Badge Certifié à débloquer') }}</p><p class="mt-1 text-xs leading-5 text-[#587068] dark:text-[#8aa39c]">{{ __('Terminez les modules actifs, réussissez l’examen final et faites évaluer les preuves finales demandées.') }}</p></div>
                     </div>
                 @endif
             </article>
-            <article class="grid min-w-0 grid-cols-2 gap-3 rounded-2xl border border-[#cfe3dc] bg-white p-3 dark:border-[#1a332c] dark:bg-[#0c1815] sm:grid-cols-3 sm:p-5" aria-label="{{ __('Badges de progression') }}">
-                <div class="flex flex-col items-center justify-center gap-2 rounded-xl bg-[#f7fbf9] px-3 py-4 text-center dark:bg-[#091410]">
-                    <span class="grid size-11 place-items-center rounded-full {{ $quizAttemptsCount > 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-[#eef5f2] text-[#8aa39c] dark:bg-[#12201b] dark:text-[#71877f]' }}"><flux:icon.bolt class="size-5" /></span>
+            <article class="grid min-w-0 grid-cols-2 gap-3 rounded-sm border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:grid-cols-3 sm:p-5" aria-label="{{ __('Badges de progression') }}">
+                <div class="flex flex-col items-center justify-center gap-2 rounded-xs border border-emerald-950/[0.06] bg-[#f8fbf9] px-3 py-4 text-center dark:border-white/[0.06] dark:bg-[#08120e]">
+                    <span class="grid size-10 place-items-center rounded-xs {{ $quizAttemptsCount > 0 ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' : 'bg-[#eef5f2] text-[#8aa39c] dark:bg-[#12201b] dark:text-[#71877f]' }}"><flux:icon.bolt class="size-5" /></span>
                     <span class="text-xs font-medium {{ $quizAttemptsCount > 0 ? 'text-[#405e54] dark:text-[#b8c9c2]' : 'text-[#71877f] dark:text-[#71877f]' }}">{{ __('Premier quiz') }}</span>
                 </div>
-                <div class="flex flex-col items-center justify-center gap-2 rounded-xl bg-[#f7fbf9] px-3 py-4 text-center dark:bg-[#091410]">
-                    <span class="grid size-11 place-items-center rounded-full {{ $stats['completedModules'] > 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-[#eef5f2] text-[#8aa39c] dark:bg-[#12201b] dark:text-[#71877f]' }}"><flux:icon.check-badge class="size-5" /></span>
+                <div class="flex flex-col items-center justify-center gap-2 rounded-xs border border-emerald-950/[0.06] bg-[#f8fbf9] px-3 py-4 text-center dark:border-white/[0.06] dark:bg-[#08120e]">
+                    <span class="grid size-10 place-items-center rounded-xs {{ $stats['completedModules'] > 0 ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' : 'bg-[#eef5f2] text-[#8aa39c] dark:bg-[#12201b] dark:text-[#71877f]' }}"><flux:icon.check-badge class="size-5" /></span>
                     <span class="text-xs font-medium {{ $stats['completedModules'] > 0 ? 'text-[#405e54] dark:text-[#b8c9c2]' : 'text-[#71877f] dark:text-[#71877f]' }}">{{ __('Module validé') }}</span>
                 </div>
-                <div class="col-span-2 flex flex-col items-center justify-center gap-2 rounded-xl bg-[#f7fbf9] px-3 py-4 text-center dark:bg-[#091410] sm:col-span-1">
-                    <span class="grid size-11 place-items-center rounded-full {{ $publishedCertificates->isNotEmpty() ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-[#eef5f2] text-[#8aa39c] dark:bg-[#12201b] dark:text-[#71877f]' }}"><flux:icon.trophy class="size-5" /></span>
+                <div class="col-span-2 flex flex-col items-center justify-center gap-2 rounded-xs border border-emerald-950/[0.06] bg-[#f8fbf9] px-3 py-4 text-center dark:border-white/[0.06] dark:bg-[#08120e] sm:col-span-1">
+                    <span class="grid size-10 place-items-center rounded-xs {{ $publishedCertificates->isNotEmpty() ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' : 'bg-[#eef5f2] text-[#8aa39c] dark:bg-[#12201b] dark:text-[#71877f]' }}"><flux:icon.trophy class="size-5" /></span>
                     <span class="text-xs font-medium {{ $publishedCertificates->isNotEmpty() ? 'text-[#405e54] dark:text-[#b8c9c2]' : 'text-[#71877f] dark:text-[#71877f]' }}">{{ __('Certifié') }}</span>
                 </div>
             </article>
         </section>
 
+        @php
+            $dashboardData = $this->dashboardData;
+            $chartData = $dashboardData['chartData'];
+            $stats = $dashboardData['stats'];
+        @endphp
         <section class="grid min-w-0 gap-4 xl:grid-cols-2" data-learning-dashboard-charts data-chart-data="{{ json_encode($chartData, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) }}" aria-label="{{ __('Graphiques de progression') }}">
             <header class="flex min-w-0 flex-col justify-between gap-3 xl:col-span-2 sm:flex-row sm:items-end">
                 <div class="min-w-0">
@@ -1279,8 +1325,11 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
             </article>
         </section>
 
+        @php
+            $moduleStats = $this->dashboardData['moduleStats'];
+        @endphp
         <section
-            class="min-w-0 rounded-xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6"
+            class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6"
             aria-labelledby="module-statistics-title">
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <div class="min-w-0">
@@ -1312,7 +1361,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                         </div>
                         <div class="flex min-w-0 flex-wrap items-center gap-3 sm:shrink-0">
                             <span
-                                class="rounded-full px-3 py-1.5 text-xs font-semibold {{ $moduleStat['statusClasses'] }}">{{ $moduleStat['statusLabel'] }}</span>
+                                class="rounded-xs px-2.5 py-1 text-xs font-semibold {{ $moduleStat['statusClasses'] }}">{{ $moduleStat['statusLabel'] }}</span>
                             <a href="{{ route('formations.show', ['formation' => $moduleStat['module']->formation?->slug, 'module' => $moduleStat['module']->slug]) }}"
                                 wire:navigate
                                 class="inline-flex items-center gap-1 text-sm font-semibold text-emerald-900 underline-offset-4 hover:text-emerald-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">
@@ -1328,8 +1377,13 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
         </section>
 
         <div class="grid min-w-0 gap-6 2xl:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]">
+            @php
+                $dashboardData = $this->dashboardData;
+                $accessibleRegistrations = $dashboardData['accessibleRegistrations'];
+                $stats = $dashboardData['stats'];
+            @endphp
             <section
-                class="min-w-0 rounded-xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6"
+                class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6"
                 aria-labelledby="active-courses-title">
                 <div class="flex items-start justify-between gap-4">
                     <div class="min-w-0">
@@ -1352,7 +1406,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                             $onlineUrl = $formation->hasOnlineAccess() ? $formation->safeOnlineUrl() : null;
                         @endphp
                         <article wire:key="dashboard-course-{{ $registration->id }}"
-                            class="min-w-0 rounded-xl border border-[#cfe3dc] p-4 dark:border-[#1a332c]">
+                            class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120e]">
                             <div class="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center">
                                 <div class="min-w-0">
                                     <h3 class="break-words font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">
@@ -1369,14 +1423,9 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                                     </div>
                                 </div>
                                 <span
-                                    class="shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">{{ $percentage }}%</span>
+                                    class="shrink-0 rounded-xs border border-emerald-600/20 bg-emerald-500/10 px-2.5 py-1 text-sm font-semibold text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-200">{{ $percentage }}%</span>
                             </div>
-                            <div x-data="progressReveal({{ $percentage }})" x-intersect.once="reveal()" class="mt-3 h-2 overflow-hidden rounded-full bg-[#eaf5f1] dark:bg-[#12251f]"
-                                role="progressbar" aria-label="Progression de {{ $formation->localized('title') }}"
-                                aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $percentage }}">
-                                <div class="h-full rounded-full bg-gradient-to-r from-emerald-600 to-teal-400 transition-[width] duration-1000 ease-out motion-reduce:transition-none"
-                                    x-bind:style="{ width: animatedWidth }"></div>
-                            </div>
+                            <x-progress-bar :value="$percentage" :label="__('Progression de :formation', ['formation' => $formation->localized('title')])" height="h-2" animated class="mt-3" />
                             <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
                                 <a href="{{ route('formations.show', $formation) }}" wire:navigate
                                     class="inline-flex items-center gap-1 text-sm font-medium text-emerald-900 underline-offset-4 hover:text-emerald-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">{{ __('Ouvrir
@@ -1396,53 +1445,54 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                         </article>
                     @empty
                         <div
-                            class="rounded-xl border border-dashed border-[#b7d1c7] px-5 py-9 text-center dark:border-[#1a332c]">
+                            class="rounded-sm border border-dashed border-emerald-950/[0.12] px-5 py-9 text-center dark:border-white/[0.1]">
                             <flux:icon.academic-cap class="mx-auto size-8 text-[#8aa39c]" />
-                            <p class="mt-3 font-medium text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Aucune formation accessible pour
-                                le moment') }}</p>
-                            <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Explorez le catalogue pour trouver
-                                votre prochain parcours.') }}</p>
+                            <p class="mt-3 font-medium text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Aucune formation accessible pour le moment') }}</p>
+                            <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Explorez le catalogue pour trouver votre prochain parcours.') }}</p>
                             <a href="{{ route('formations.index') }}" wire:navigate
-                                class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-900 underline-offset-4 hover:text-emerald-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">{{ __('Explorer
-                                le catalogue') }} <flux:icon.arrow-right class="size-4" /></a>
+                                class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-900 underline-offset-4 hover:text-emerald-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">{{ __('Explorer le catalogue') }} <flux:icon.arrow-right class="size-4" /></a>
                         </div>
                     @endforelse
                 </div>
                 @if ($stats['pendingRegistrations'] > 0)
                             <p
-                        class="mt-4 flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                        class="mt-4 flex items-center gap-2 rounded-xs border border-amber-600/20 bg-amber-50/70 px-4 py-3 text-sm text-amber-900 dark:border-amber-400/20 dark:bg-amber-950/40 dark:text-amber-200">
                         <flux:icon.clock class="size-4 shrink-0" /> {{ $stats['pendingRegistrations'] }}
                         inscription(s) en attente de confirmation.
                     </p>
                 @endif
             </section>
 
+            @php
+                $dashboardData = $this->dashboardData;
+                $stats = $dashboardData['stats'];
+                $notifications = $dashboardData['notifications'];
+            @endphp
             <aside
-                class="min-w-0 rounded-xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6"
+                class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6"
                 aria-labelledby="dashboard-notifications-title">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                         <h2 id="dashboard-notifications-title"
                             class="text-lg font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Notifications') }}</h2>
-                        <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Les dernières nouvelles de vos
-                            parcours') }}</p>
+                        <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Les dernières nouvelles de vos parcours') }}</p>
                     </div>
                     @if ($stats['unreadNotifications'] > 0)
                         <span
-                            class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-100">{{ $stats['unreadNotifications'] }}
+                            class="rounded-xs border border-emerald-600/20 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-900 dark:border-emerald-400/20 dark:text-emerald-200">{{ $stats['unreadNotifications'] }}
                             non lue(s)</span>
                     @endif
                 </div>
-                <ul class="mt-5 space-y-3">
+                <ul class="mt-5 space-y-2.5">
                     @forelse ($notifications as $notification)
                         @php
                             $notificationData = $notification->data ?? [];
                         @endphp
                         <li wire:key="dashboard-notification-{{ $notification->id }}"
-                            class="rounded-xl border border-[#cfe3dc] p-4 dark:border-[#1a332c]">
+                            class="rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120e]">
                             <div class="flex gap-3">
                                 <span
-                                    class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"><flux:icon.bell-alert
+                                    class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xs bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"><flux:icon.bell-alert
                                         class="size-4" /></span>
                                 <div class="min-w-0">
                             <p class="break-words font-medium text-[#0b1a16] dark:text-[#e8f2ef]">
@@ -1484,34 +1534,37 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                         </li>
                         @empty
                             <li
-                                class="rounded-xl border border-dashed border-[#b7d1c7] px-4 py-8 text-center dark:border-[#1a332c]">
+                                class="rounded-sm border border-dashed border-emerald-950/[0.12] px-4 py-8 text-center dark:border-white/[0.1]">
                                 <flux:icon.check-circle class="mx-auto size-7 text-emerald-600 dark:text-emerald-300" />
                                 <p class="mt-3 text-sm font-medium text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Vous êtes à jour') }}</p>
-                                <p class="mt-1 text-xs text-[#71877f] dark:text-[#8aa39c]">{{ __('Les nouvelles validations et
-                                    retours apparaîtront ici.') }}</p>
+                                <p class="mt-1 text-xs text-[#71877f] dark:text-[#8aa39c]">{{ __('Les nouvelles validations et retours apparaîtront ici.') }}</p>
                             </li>
                         @endforelse
                     </ul>
                     <a href="{{ route('notifications') }}" wire:navigate
-                        class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-900 underline-offset-4 hover:text-emerald-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">{{ __('Ouvrir
-                        toutes les notifications') }} <flux:icon.arrow-right class="size-4" /></a>
+                        class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-900 underline-offset-4 hover:text-emerald-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400">{{ __('Ouvrir toutes les notifications') }} <flux:icon.arrow-right class="size-4" /></a>
                 </aside>
             </div>
+            @php
+                $dashboardData = $this->dashboardData;
+                $publishedCertificates = $dashboardData['publishedCertificates'];
+                $certificateDownloadQrCodes = $dashboardData['certificateDownloadQrCodes'];
+            @endphp
             <section id="mes-certificats"
-                class="scroll-mt-24 min-w-0 rounded-2xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-7"
+                class="scroll-mt-24 min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-7"
                 aria-labelledby="learner-certificates-title">
                 <div class="flex flex-wrap items-end justify-between gap-4">
                     <div class="min-w-0">
-                        <p class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">
+                        <p class="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">
                             <flux:icon.sparkles class="size-4" /> {{ __('Vos réussites') }}
                         </p>
-                        <h2 id="learner-certificates-title" class="mt-2 flex items-center gap-2 text-xl font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">
+                        <h2 id="learner-certificates-title" class="mt-2 flex items-center gap-2 text-xl font-bold text-[#0b1a16] dark:text-[#e8f2ef]">
                             <flux:icon.trophy class="size-5 text-emerald-700 dark:text-emerald-400" />
                             <span>{{ __('Mes certificats') }}</span>
                         </h2>
                         <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Vos certificats validés et disponibles sont réunis ici.') }}</p>
                     </div>
-                    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
+                    <span class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-600/20 bg-emerald-500/10 px-3 py-1.5 text-sm font-semibold text-emerald-900 dark:border-emerald-400/20 dark:text-emerald-200">
                         <flux:icon.check-badge class="size-4" />
                         {{ $publishedCertificates->count() }} certificat(s)
                     </span>
@@ -1526,9 +1579,9 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                                 $certificateDownloadQrCode = $certificateDownloadQrCodes[(string) $certificate->getKey()];
                             @endphp
                             <article wire:key="learner-certificate-{{ $certificate->getKey() }}"
-                                class="flex min-w-0 flex-col justify-between gap-4 rounded-2xl border border-[#dce9e4] bg-[#f7fbf9] p-4 dark:border-[#203a32] dark:bg-[#091410] sm:flex-row sm:items-start sm:p-5">
+                                class="flex min-w-0 flex-col justify-between gap-4 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120e] sm:flex-row sm:items-start sm:p-5">
                                 <div class="flex min-w-0 items-start gap-3">
-                                    <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"><flux:icon.trophy class="size-5" /></span>
+                                    <span class="flex size-10 shrink-0 items-center justify-center rounded-xs bg-emerald-500/12 text-emerald-800 dark:text-emerald-300"><flux:icon.trophy class="size-5" /></span>
                                     <div class="min-w-0">
                                         <p class="text-xs font-medium uppercase tracking-wide text-[#71877f] dark:text-[#8aa39c]">{{ __('Certificat de réussite') }}</p>
                                         <h3 class="mt-1 break-words font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ $registration->formation?->title }}</h3>
@@ -1539,14 +1592,14 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                                     <img src="{{ $certificateDownloadQrCode }}"
                                         alt="QR code pour télécharger le certificat de {{ $registration->formation?->title }}"
                                         width="128" height="128" loading="lazy" decoding="async"
-                                        class="size-28 rounded-xl border border-[#dce9e4] bg-white p-1 dark:border-[#203a32]">
+                                        class="size-28 rounded-xs border border-emerald-950/[0.1] bg-white p-1 dark:border-white/[0.1]">
                                     <p class="max-w-36 text-center text-xs leading-5 text-[#587068] dark:text-[#a6b9b1]">{{ __('Scannez avec votre téléphone pour télécharger la version claire.') }}</p>
                                     <a href="{{ $certificateDownloadUrl }}" download
-                                        class="inline-flex min-h-10 max-w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#050d0b] dark:hover:bg-emerald-400">
+                                        class="inline-flex min-h-9 max-w-full items-center justify-center gap-2 rounded-xs bg-emerald-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:bg-emerald-500 dark:text-[#050d0b] dark:hover:bg-emerald-400">
                                         <flux:icon.arrow-down-tray class="size-4" /> {{ __('Version claire') }}
                                     </a>
                                     <a href="{{ $certificateDarkDownloadUrl }}" download
-                                        class="inline-flex min-h-9 max-w-full items-center justify-center gap-2 rounded-xl px-4 py-1.5 text-sm font-semibold text-[#24483b] transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:text-[#c8ded5] dark:hover:bg-[#10231c]">
+                                        class="inline-flex min-h-9 max-w-full items-center justify-center gap-2 rounded-xs border border-emerald-950/[0.08] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#24483b] transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#c8ded5] dark:hover:bg-[#10231c]">
                                         <flux:icon.moon class="size-4" /> {{ __('Version sombre') }}
                                     </a>
                                     <a href="{{ route('formations.certificates.show', $certificate->certificate_number) }}" wire:navigate
@@ -1558,8 +1611,8 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                         @endforeach
                     </div>
                 @else
-                    <div class="mt-5 flex flex-col items-start gap-4 rounded-2xl border border-dashed border-[#b7d1c7] bg-[#f7fbf9] p-5 dark:border-[#1a332c] dark:bg-[#091410] sm:flex-row sm:items-center">
-                        <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"><flux:icon.document-check class="size-5" /></span>
+                    <div class="mt-5 flex flex-col items-start gap-4 rounded-sm border border-dashed border-emerald-950/[0.12] bg-[#f8fbf9] p-5 dark:border-white/[0.1] dark:bg-[#08120e] sm:flex-row sm:items-center">
+                        <span class="flex size-10 shrink-0 items-center justify-center rounded-xs bg-emerald-500/12 text-emerald-800 dark:text-emerald-300"><flux:icon.document-check class="size-5" /></span>
                         <div class="min-w-0 flex-1">
                             <p class="font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Aucun certificat publié pour le moment') }}</p>
                             <p class="mt-1 text-sm leading-6 text-[#71877f] dark:text-[#8aa39c]">{{ __('Terminez les modules actifs, réussissez l’examen final et faites évaluer les preuves finales demandées. Votre certificat apparaîtra ici dès que les conditions seront remplies.') }}</p>
@@ -1568,7 +1621,6 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                     </div>
                 @endif
             </section>
-        @endif
         @endisland
         </div>
     </flux:main>

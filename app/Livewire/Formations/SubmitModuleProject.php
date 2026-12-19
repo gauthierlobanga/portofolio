@@ -174,6 +174,8 @@ class SubmitModuleProject extends Component
             text: 'Votre travail a été transmis au formateur.',
             variant: 'success',
         );
+
+        $this->dispatch('project-submitted');
     }
 
     public function render()

@@ -3,10 +3,26 @@
 use App\Models\Certification;
 use App\Models\Project;
 use App\Models\Skill;
+use App\Models\SkillCategory;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
     $this->withoutVite();
+});
+
+it('keeps skill category cards dark while hovering in dark mode', function (): void {
+    $category = SkillCategory::query()->create([
+        'name' => 'Outils',
+        'sort_order' => 1,
+    ]);
+    Skill::query()->create([
+        'name' => 'PHP',
+        'level' => 83,
+        'skill_category_id' => $category->getKey(),
+    ]);
+
+    Livewire::test('pages::skills.index')
+        ->assertSeeHtml('dark:hover:bg-[#102019]');
 });
 
 it('normalizes skill search and filter state from the url', function () {

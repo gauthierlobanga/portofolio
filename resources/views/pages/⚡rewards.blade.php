@@ -17,6 +17,28 @@ new #[Layout('layouts::app.sidebar')] #[Title('Points & Récompenses — GauDev 
 
     public bool $onlyAffordable = false;
 
+    public function setTypeFilter(string $type): void
+    {
+        $allowedTypes = [
+            'all',
+            RewardCatalogItem::TYPE_FORMATION_ACCESS,
+            RewardCatalogItem::TYPE_MODULE_ACCESS,
+            RewardCatalogItem::TYPE_PDF_RESOURCE,
+            RewardCatalogItem::TYPE_DISCOUNT_COUPON,
+            RewardCatalogItem::TYPE_SUBSCRIPTION_DAYS,
+        ];
+
+        if (in_array($type, $allowedTypes, true)) {
+            $this->typeFilter = $type;
+        }
+    }
+
+    public function resetCatalogFilters(): void
+    {
+        $this->typeFilter = 'all';
+        $this->onlyAffordable = false;
+    }
+
     #[Computed]
     public function user(): User
     {
@@ -179,11 +201,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Points & Récompenses — GauDev 
                             ({{ $this->tierSummary['progress_percent'] }}%)
                         </span>
                     </div>
-                    <div x-data="progressReveal({{ $this->tierSummary['progress_percent'] }})" x-intersect.once="reveal()"
-                        class="mt-2 h-2 overflow-hidden rounded-xs bg-emerald-950/[0.08] dark:bg-white/[0.08]">
-                        <div class="h-full bg-emerald-600 transition-[width] duration-1000 ease-out motion-reduce:transition-none dark:bg-emerald-400"
-                            x-bind:style="{ width: animatedWidth }"></div>
-                    </div>
+                    <x-progress-bar :value="$this->tierSummary['progress_percent']" :label="__('Progression vers le prochain palier')" height="h-2" radius="rounded-xs" animated class="mt-2" />
                 </div>
             @endif
         </header>
@@ -213,7 +231,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Points & Récompenses — GauDev 
                     role="tablist" aria-label="{{ __('Catégories de récompenses') }}">
                     @foreach ($rewardFilterTabs as $key => $tab)
                         <button type="button" role="tab" aria-selected="{{ $typeFilter === $key ? 'true' : 'false' }}"
-                            wire:click="$set('typeFilter', '{{ $key }}')"
+                            wire:click="setTypeFilter('{{ $key }}')"
                             class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-xs border px-3 text-xs font-semibold transition-colors {{ $typeFilter === $key ? 'border-emerald-600/35 bg-emerald-600 text-white dark:border-emerald-400/35 dark:bg-emerald-500 dark:text-[#05120d]' : 'border-emerald-950/[0.08] bg-[#f8fbf9] text-[#3d5c50] hover:border-emerald-600/30 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]' }}">
                             <flux:icon :name="$tab['icon']" class="size-3.5" aria-hidden="true" />
                             <span>{{ $tab['label'] }}</span>
@@ -280,10 +298,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Points & Récompenses — GauDev 
                                     </span>
                                     <span class="font-semibold tabular-nums text-[#0b1f1a] dark:text-white">{{ $pct }}%</span>
                                 </div>
-                                <div class="h-1.5 overflow-hidden rounded-xs bg-emerald-950/[0.08] dark:bg-white/[0.08]">
-                                    <div class="h-full transition-all duration-300 {{ $canAfford ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-amber-500/75' }}"
-                                        style="width: {{ $pct }}%"></div>
-                                </div>
+                                <x-progress-bar :value="$pct" :label="__('Progression vers le déblocage de :reward', ['reward' => $item->localized('title')])" height="h-1.5" radius="rounded-xs" animated />
                             </div>
 
                             <div class="flex items-center justify-between gap-3">
@@ -324,7 +339,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Points & Récompenses — GauDev 
                         </p>
                         @if ($typeFilter !== 'all' || $onlyAffordable)
                             <flux:button type="button" size="sm" variant="outline"
-                                wire:click="$set('typeFilter', 'all'); $set('onlyAffordable', false)" class="mt-4 rounded-xs!">
+                                wire:click="resetCatalogFilters" class="mt-4 rounded-xs!">
                                 {{ __('Tout afficher') }}
                             </flux:button>
                         @endif

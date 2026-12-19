@@ -192,40 +192,27 @@ new #[Layout('layouts::main')] class extends Component
 };
 ?>
 
-<div class="gaudev-shared-design min-h-screen bg-white dark:bg-zinc-950">
+<div class="gaudev-shared-design min-h-screen bg-[#f4faf8] text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef]">
     {{-- Barre de progression --}}
-    <div x-data="pageProgress()" class="fixed top-0 left-0 z-50 h-0.5 w-full bg-zinc-200 dark:bg-zinc-800">
+    <div x-data="pageProgress()" class="fixed top-0 left-0 z-50 h-0.5 w-full bg-emerald-950/[0.08] dark:bg-white/[0.08]">
         <div class="h-full bg-emerald-500 transition-all duration-150" :style="{ width: progress + '%' }"></div>
     </div>
 
     {{-- Fil d'Ariane --}}
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
-        <nav aria-label="{{ __('Fil d\'Ariane') }}" class="flex items-center gap-1 text-xs sm:text-sm">
+    <div class="mx-auto max-w-7xl px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
+        <nav aria-label="{{ __('Fil d\'Ariane') }}" class="flex items-center gap-1.5 text-xs sm:text-sm">
             <a href="{{ route('home') }}" wire:navigate
-                class="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-zinc-500 transition-all duration-200
-                  hover:bg-emerald-50 hover:text-emerald-600
-                  dark:text-zinc-400 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-400">
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1" />
-                </svg>
+                class="flex items-center gap-1.5 rounded-xs px-2 py-1 text-[#64776f] transition-colors hover:bg-white hover:text-emerald-700 dark:text-[#91a89f] dark:hover:bg-[#0c1815] dark:hover:text-emerald-300">
+                <flux:icon.home class="size-4" />
                 <span>{{ __('Accueil') }}</span>
             </a>
-            <svg class="h-4 w-4 shrink-0 text-zinc-300 dark:text-zinc-600" fill="none" stroke="currentColor"
-                viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-            </svg>
+            <flux:icon.chevron-right class="size-3.5 shrink-0 text-[#91a89f]" />
             <a href="{{ route('posts.index') }}" wire:navigate
-                class="rounded-lg px-2.5 py-1.5 text-zinc-500 transition-all duration-200
-                  hover:bg-emerald-50 hover:text-emerald-600
-                  dark:text-zinc-400 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-400">
+                class="rounded-xs px-2 py-1 text-[#64776f] transition-colors hover:bg-white hover:text-emerald-700 dark:text-[#91a89f] dark:hover:bg-[#0c1815] dark:hover:text-emerald-300">
                 {{ __('Blog') }}
             </a>
-            <svg class="h-4 w-4 shrink-0 text-zinc-300 dark:text-zinc-600" fill="none" stroke="currentColor"
-                viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-            </svg>
-            <span class="max-w-xs truncate rounded-lg px-2.5 py-1.5 font-medium text-zinc-900 dark:text-white"
+            <flux:icon.chevron-right class="size-3.5 shrink-0 text-[#91a89f]" />
+            <span class="max-w-xs truncate rounded-xs px-2 py-1 font-medium text-[#10231c] dark:text-white"
                 aria-current="page">
                 {{ $post->localized('title') }}
             </span>
@@ -233,26 +220,22 @@ new #[Layout('layouts::main')] class extends Component
     </div>
 
     {{-- Hero --}}
-    <section class="relative isolate overflow-hidden border-b border-emerald-950/10 bg-[#f4faf7] dark:border-zinc-800 dark:bg-[#06100d]">
+    <section class="relative isolate overflow-hidden border-y border-emerald-950/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#0c1815]">
         <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
-            <div class="absolute inset-0 opacity-50 [background-image:linear-gradient(rgba(15,23,42,.04)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,.04)_1px,transparent_1px)] [background-size:56px_56px] dark:opacity-30 dark:[background-image:linear-gradient(rgba(148,163,184,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,.08)_1px,transparent_1px)]"></div>
-            <div class="absolute -right-40 top-1/2 size-[36rem] -translate-y-1/2 rounded-full border border-emerald-900/10 dark:border-emerald-300/10"></div>
-            <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_15%_30%,rgba(16,185,129,.08),transparent_46%)] dark:bg-[radial-gradient(ellipse_at_15%_30%,rgba(16,185,129,.12),transparent_46%)]"></div>
+            <div class="absolute inset-0 opacity-[0.04] [background-image:linear-gradient(rgba(16,185,129,.45)_1px,transparent_1px),linear-gradient(90deg,rgba(16,185,129,.45)_1px,transparent_1px)] [background-size:40px_40px] dark:opacity-[0.08]"></div>
         </div>
 
-        <div class="relative z-10 mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-12 lg:gap-12 lg:px-10 lg:py-20">
+        <div class="relative z-10 mx-auto grid max-w-7xl items-center gap-8 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-12 lg:gap-12 lg:px-8">
             <div class="lg:col-span-7">
                 @if ($post->categories->isNotEmpty())
                     <span
-                        class="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-900/10 bg-white/80 px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-emerald-900 dark:border-emerald-300/15 dark:bg-emerald-400/10 dark:text-emerald-300">
-                        <svg class="size-4 text-emerald-700 dark:text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-                        </svg>
+                        class="mb-4 inline-flex items-center gap-1.5 rounded-xs border border-emerald-600/20 bg-emerald-500/10 px-3 py-1 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">
+                        <flux:icon.tag class="size-3.5" />
                         {{ $post->categories->first()->nom }}
                     </span>
                 @endif
 
-                <h1 class="max-w-4xl text-balance text-3xl font-semibold leading-[1.08] tracking-tight text-zinc-950 sm:text-5xl lg:text-6xl xl:text-7xl dark:text-white">
+                <h1 class="max-w-4xl text-balance text-3xl font-bold leading-[1.1] tracking-tight text-[#10231c] sm:text-4xl lg:text-5xl dark:text-white">
                     {{ $post->localized('title') }}
                 </h1>
 
@@ -261,37 +244,32 @@ new #[Layout('layouts::main')] class extends Component
                     $readingMinutes = max(1, (int) ceil($wordCount / 200));
                 @endphp
 
-                <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-zinc-600 sm:text-base dark:text-zinc-300">
-                    <time datetime="{{ $post->published_at?->format('Y-m-d') ?? $post->created_at->format('Y-m-d') }}" class="flex items-center gap-2.5">
-                        <svg class="size-5 text-emerald-700 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                        </svg>
+                <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-[#566b62] dark:text-[#a4b9b1]">
+                    <time datetime="{{ $post->published_at?->format('Y-m-d') ?? $post->created_at->format('Y-m-d') }}" class="flex items-center gap-2">
+                        <flux:icon.calendar-days class="size-4 text-emerald-700 dark:text-emerald-400" />
                         {{ $post->published_at?->translatedFormat('d F Y') ?? $post->created_at->translatedFormat('d F Y') }}
                     </time>
                     @if ($post->user)
-                        <span class="flex items-center gap-2.5">
-                            <x-user-avatar :user="$post->user" size="size-8" class="ring-2 ring-white dark:ring-zinc-900" />
+                        <span class="flex items-center gap-2">
+                            <x-user-avatar :user="$post->user" size="size-7" />
                             {{ $post->user->name }}
                         </span>
                     @endif
-                    <span class="flex items-center gap-2.5">
-                        <svg class="size-5 text-emerald-700 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
+                    <span class="flex items-center gap-2">
+                        <flux:icon.eye class="size-4 text-emerald-700 dark:text-emerald-400" />
                         {{ \Illuminate\Support\Number::format($post->views_count) }} {{ __('vues') }}
                     </span>
-                    <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/15 bg-white/75 px-3 py-1 text-xs font-medium text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-950/40 dark:text-emerald-300">
+                    <span class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-600/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">
                         <flux:icon.clock class="size-3.5" /> {{ $readingMinutes }} min de lecture
                     </span>
                 </div>
 
-                <div class="mt-7 flex flex-wrap items-center gap-3">
-                    <a href="#article-body" class="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#05120d] dark:hover:bg-emerald-400">
+                <div class="mt-6 flex flex-wrap items-center gap-2.5">
+                    <a href="#article-body" class="inline-flex min-h-10 items-center gap-2 rounded-xs bg-emerald-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:bg-emerald-500 dark:text-[#05120d] dark:hover:bg-emerald-400">
                         {{ __('Commencer la lecture') }}
                         <flux:icon.arrow-down class="size-4" aria-hidden="true" />
                     </a>
-                    <a href="{{ route('posts.index') }}" wire:navigate class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-emerald-900/15 bg-white/80 px-4 text-sm font-semibold text-zinc-700 transition-colors hover:border-emerald-600/40 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:text-emerald-300">
+                    <a href="{{ route('posts.index') }}" wire:navigate class="inline-flex min-h-10 items-center gap-2 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-4 text-sm font-semibold text-[#10231c] transition-colors hover:border-emerald-600/35 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/[0.08] dark:bg-[#08120f] dark:text-zinc-200 dark:hover:text-emerald-300">
                         <flux:icon.arrow-left class="size-4" aria-hidden="true" />
                         {{ __('Tous les articles') }}
                     </a>
@@ -299,19 +277,18 @@ new #[Layout('layouts::main')] class extends Component
             </div>
 
             <figure class="relative mx-auto w-full max-w-2xl lg:col-span-5">
-                <div class="absolute -inset-3 rotate-2 rounded-[2rem] border border-emerald-900/10 bg-white/45 dark:border-emerald-300/10 dark:bg-white/[0.02]"></div>
-                <div class="relative aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-white/80 bg-emerald-100 shadow-2xl shadow-emerald-950/15 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/40">
+                <div class="relative aspect-[16/10] overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] dark:border-white/[0.08] dark:bg-[#08120f]">
                     @if ($post->hasMedia('featured'))
                         <img fetchpriority="high" loading="eager" decoding="async" src="{{ $post->getFirstMediaUrl('featured') }}" alt="{{ $post->localized('title') }}" class="absolute inset-0 size-full object-cover">
                     @else
-                        <div class="absolute inset-0 bg-gradient-to-br from-emerald-100 via-teal-50 to-slate-100 dark:from-emerald-950 dark:via-teal-950 dark:to-zinc-900"></div>
-                        <div class="absolute -right-12 -top-16 size-72 rounded-full border border-emerald-900/15 dark:border-emerald-200/15"></div>
-                        <div class="absolute right-8 top-8 size-44 rounded-full border border-emerald-900/20 dark:border-emerald-200/20"></div>
+                        <div class="absolute inset-0 grid place-items-center bg-[#eaf5ef] dark:bg-[#091712]">
+                            <flux:icon.document-text class="size-12 text-emerald-700/50 dark:text-emerald-300/50" />
+                        </div>
                     @endif
-                    <div class="absolute inset-0 bg-gradient-to-t from-zinc-950/70 via-transparent to-transparent"></div>
-                    <figcaption class="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 sm:p-7">
-                        <span class="text-xs font-semibold uppercase tracking-[0.18em] text-white/90">{{ __('Carnet de lecture') }}</span>
-                        <span class="rounded-full border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md">{{ __('Article') }}</span>
+                    <div class="absolute inset-0 bg-gradient-to-t from-zinc-950/65 via-transparent to-transparent"></div>
+                    <figcaption class="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-4 sm:p-5">
+                        <span class="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-white/90">{{ __('Carnet de lecture') }}</span>
+                        <span class="rounded-xs border border-white/25 bg-white/15 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">{{ __('Article') }}</span>
                     </figcaption>
                 </div>
             </figure>
@@ -319,14 +296,14 @@ new #[Layout('layouts::main')] class extends Component
     </section>
 
     {{-- Contenu principal + sidebar --}}
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-16">
-        <div class="grid gap-8 sm:gap-12 lg:grid-cols-12 lg:gap-16">
+    <div id="article-body" class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        <div class="grid gap-8 lg:grid-cols-12 lg:gap-10">
 
             {{-- Colonne principale --}}
             <div class="lg:col-span-8">
 
                 {{-- Barre d'actions flottante --}}
-                <div class="sticky top-16 sm:top-20 z-20 mb-6 sm:mb-12 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 bg-white/90 px-2 sm:px-4 py-1.5 sm:py-2 dark:border-zinc-800/80 dark:bg-zinc-900/90"
+                <div class="sticky top-16 sm:top-20 z-20 mb-6 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-emerald-950/[0.08] bg-white/95 px-3 py-2 backdrop-blur-sm dark:border-white/[0.08] dark:bg-[#0c1815]/95"
                     x-data="socialShare()" data-share-url="{{ url()->current() }}"
                     data-share-title="{{ $post->localized('title') }}">
                     <div class="flex items-center gap-1 sm:gap-2">
@@ -455,7 +432,7 @@ new #[Layout('layouts::main')] class extends Component
                 <div class="mt-8 sm:mt-12 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
                     @if ($this->previousPost)
                         <a href="{{ route('posts.show', $this->previousPost) }}" wire:navigate
-                            class="group flex items-center gap-4 rounded-2xl border border-zinc-200 bg-white p-4 transition-transform duration-300 hover:-translate-y-1 hover:shadow dark:border-zinc-800 dark:bg-zinc-900">
+                            class="group flex items-center gap-4 rounded-sm border border-zinc-200 bg-white p-4 transition-transform duration-300 hover:-translate-y-1 hover:shadow dark:border-zinc-800 dark:bg-zinc-900">
                             <svg class="ml-auto h-5 w-5 text-emerald-500 transition-transform duration-300 group-hover:translate-x-1"
                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -472,7 +449,7 @@ new #[Layout('layouts::main')] class extends Component
                     @endif
                     @if ($this->nextPost)
                         <a href="{{ route('posts.show', $this->nextPost) }}" wire:navigate
-                            class="group flex items-center gap-4 rounded-2xl border border-zinc-200 bg-white p-4 transition-transform duration-300 hover:-translate-y-1 hover:shadow dark:border-zinc-800 dark:bg-zinc-900">
+                            class="group flex items-center gap-4 rounded-sm border border-zinc-200 bg-white p-4 transition-transform duration-300 hover:-translate-y-1 hover:shadow dark:border-zinc-800 dark:bg-zinc-900">
                             <div class="flex flex-col text-left">
                                 <span class="text-xs text-zinc-400">{{ __('Article suivant') }}</span>
                                 <span
@@ -492,31 +469,31 @@ new #[Layout('layouts::main')] class extends Component
 
             {{-- Sidebar --}}
             <aside class="lg:col-span-4">
-                <div class="sticky top-28 flex flex-col gap-6 sm:gap-8">
-                    <section class="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white/90 dark:border-zinc-800 dark:bg-zinc-900/80" aria-labelledby="post-key-details">
-                        <div class="border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
-                            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">{{ __('Repères de lecture') }}</p>
-                            <h2 id="post-key-details" class="mt-1 text-base font-semibold text-zinc-950 dark:text-white">{{ __('Informations clés') }}</h2>
+                <div class="sticky top-28 flex flex-col gap-5">
+                    <section class="overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#0c1815]" aria-labelledby="post-key-details">
+                        <div class="border-b border-emerald-950/[0.08] px-5 py-4 dark:border-white/[0.08]">
+                            <p class="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">{{ __('Repères de lecture') }}</p>
+                            <h2 id="post-key-details" class="mt-1 text-base font-semibold text-[#10231c] dark:text-white">{{ __('Informations clés') }}</h2>
                         </div>
-                        <dl class="divide-y divide-zinc-100 px-5 text-sm dark:divide-zinc-800">
-                            <div class="flex items-center justify-between gap-3 py-3.5">
-                                <dt class="text-zinc-500 dark:text-zinc-400">{{ __('Publié le') }}</dt>
-                                <dd class="text-right font-semibold text-zinc-900 dark:text-zinc-100">{{ ($post->published_at ?? $post->created_at)->translatedFormat('d M Y') }}</dd>
+                        <dl class="divide-y divide-emerald-950/[0.06] px-5 text-sm dark:divide-white/[0.06]">
+                            <div class="flex items-center justify-between gap-3 py-3">
+                                <dt class="text-[#64776f] dark:text-[#91a89f]">{{ __('Publié le') }}</dt>
+                                <dd class="text-right font-semibold text-[#10231c] dark:text-zinc-100">{{ ($post->published_at ?? $post->created_at)->translatedFormat('d M Y') }}</dd>
                             </div>
                             @if ($post->categories->isNotEmpty())
-                                <div class="flex items-center justify-between gap-3 py-3.5">
-                                    <dt class="text-zinc-500 dark:text-zinc-400">{{ __('Catégorie') }}</dt>
-                                    <dd class="text-right font-semibold text-zinc-900 dark:text-zinc-100">{{ $post->categories->first()->nom }}</dd>
+                                <div class="flex items-center justify-between gap-3 py-3">
+                                    <dt class="text-[#64776f] dark:text-[#91a89f]">{{ __('Catégorie') }}</dt>
+                                    <dd class="text-right font-semibold text-[#10231c] dark:text-zinc-100">{{ $post->categories->first()->nom }}</dd>
                                 </div>
                             @endif
-                            <div class="flex items-center justify-between gap-3 py-3.5">
-                                <dt class="text-zinc-500 dark:text-zinc-400">{{ __('Consultations') }}</dt>
-                                <dd class="font-semibold text-zinc-900 dark:text-zinc-100">{{ number_format($post->views_count, 0, ',', ' ') }}</dd>
+                            <div class="flex items-center justify-between gap-3 py-3">
+                                <dt class="text-[#64776f] dark:text-[#91a89f]">{{ __('Consultations') }}</dt>
+                                <dd class="font-semibold text-[#10231c] dark:text-zinc-100">{{ number_format($post->views_count, 0, ',', ' ') }}</dd>
                             </div>
                             @if ($post->tags->isNotEmpty())
-                                <div class="flex items-center justify-between gap-3 py-3.5">
-                                    <dt class="text-zinc-500 dark:text-zinc-400">{{ __('Thématiques') }}</dt>
-                                    <dd class="font-semibold text-zinc-900 dark:text-zinc-100">{{ $post->tags->count() }}</dd>
+                                <div class="flex items-center justify-between gap-3 py-3">
+                                    <dt class="text-[#64776f] dark:text-[#91a89f]">{{ __('Thématiques') }}</dt>
+                                    <dd class="font-semibold text-[#10231c] dark:text-zinc-100">{{ $post->tags->count() }}</dd>
                                 </div>
                             @endif
                         </dl>
@@ -524,20 +501,14 @@ new #[Layout('layouts::main')] class extends Component
 
                     {{-- Carte Auteur --}}
                     @if ($post->user)
-                        <div class="group relative overflow-hidden rounded-2xl border border-zinc-200/80 bg-white/90 dark:border-zinc-800 dark:bg-zinc-900/80">
-                            <div
-                                class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-emerald-100/40 via-transparent to-transparent opacity-50 transition-opacity duration-300 group-hover:opacity-100 dark:from-emerald-900/20">
-                            </div>
-                            <div class="relative flex items-center gap-4 p-5 dark:bg-zinc-900/50">
-                                <div class="relative flex size-14 shrink-0 items-center justify-center">
-                                    <div class="absolute inset-0 rounded-full bg-emerald-400/10 transition-colors group-hover:bg-emerald-400/20 dark:bg-emerald-500/10"></div>
-                                    <x-user-avatar :user="$post->user" size="size-14" class="relative ring-1 ring-white dark:ring-zinc-800" />
-                                </div>
+                        <div class="overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#0c1815]">
+                            <div class="flex items-center gap-4 p-5">
+                                <x-user-avatar :user="$post->user" size="size-12" />
                                 <div class="min-w-0">
-                                    <h3 class="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">
+                                    <h3 class="truncate text-lg font-semibold tracking-tight text-[#10231c] dark:text-white">
                                         {{ $post->user->name }}
                                     </h3>
-                                    <p class="mt-1 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+                                    <p class="mt-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
                                         {{ __('Auteur') }}
                                     </p>
                                 </div>
@@ -547,17 +518,17 @@ new #[Layout('layouts::main')] class extends Component
 
                     {{-- Documents PDF --}}
                     @if ($this->hasPdf)
-                        <div class="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
-                            <h3 class="mb-4 flex items-center gap-2.5 text-sm font-semibold text-zinc-900 dark:text-white">
-                                <svg class="h-4 w-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        <div class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815]">
+                            <h3 class="mb-3.5 flex items-center gap-2 text-sm font-semibold text-[#10231c] dark:text-white">
+                                <flux:icon.document-arrow-down class="size-4 text-emerald-600 dark:text-emerald-400" />
                                 {{ __('Documents joints') }}
                             </h3>
                             <div class="flex flex-col gap-2">
                                 @foreach ($this->pdfs as $pdf)
-                                    <a href="{{ $pdf['url'] }}" target="_blank" rel="noopener noreferrer" class="group flex items-center gap-2.5 border border-zinc-200/50 bg-white/50 p-2.5 transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-300/50 hover:bg-emerald-50/30 dark:border-zinc-800/50 dark:bg-zinc-900/50 dark:hover:border-emerald-700/50 dark:hover:bg-emerald-900/10">
-                                        <svg class="h-4 w-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0zM2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                        <span class="flex-1 text-xs font-medium text-zinc-800 dark:text-zinc-200 truncate">{{ $pdf['name'] }}</span>
-                                        <span class="text-2xs text-zinc-400 dark:text-zinc-500">{{ round($pdf['size'] / 1024) }} KB</span>
+                                    <a href="{{ $pdf['url'] }}" target="_blank" rel="noopener noreferrer" class="group flex items-center gap-2.5 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] p-2.5 transition-colors hover:border-emerald-500/35 hover:bg-emerald-50/40 dark:border-white/[0.08] dark:bg-[#08120f] dark:hover:border-emerald-400/30">
+                                        <flux:icon.eye class="size-4 text-emerald-600 dark:text-emerald-400" />
+                                        <span class="flex-1 truncate text-xs font-medium text-[#10231c] dark:text-zinc-200">{{ $pdf['name'] }}</span>
+                                        <span class="text-xs text-[#64776f] dark:text-[#91a89f]">{{ round($pdf['size'] / 1024) }} KB</span>
                                     </a>
                                 @endforeach
                             </div>
@@ -566,14 +537,14 @@ new #[Layout('layouts::main')] class extends Component
 
                     {{-- Thématiques --}}
                     @if ($post->tags && $post->tags->count() > 0)
-                        <div class="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
-                            <h3 class="mb-4 flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.12em] text-zinc-900 dark:text-white">
-                                <span class="h-2 w-2 bg-emerald-500"></span> {{ __('Thématiques') }}
+                        <div class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815]">
+                            <h3 class="mb-3.5 flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#10231c] dark:text-white">
+                                <span class="size-1.5 bg-emerald-500"></span> {{ __('Thématiques') }}
                             </h3>
-                            <div class="flex flex-wrap gap-2.5">
+                            <div class="flex flex-wrap gap-2">
                                 @foreach ($post->tags as $tag)
                                     <a href="{{ route('posts.index', ['tag' => $tag->slug]) }}" wire:navigate
-                                        class="inline-flex items-center border border-zinc-200/80 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-600 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 hover:shadow-md dark:border-zinc-700/80 dark:bg-zinc-800/80 dark:text-zinc-300 dark:hover:border-emerald-700/80 dark:hover:bg-emerald-900/30 dark:hover:text-emerald-300">
+                                        class="inline-flex items-center rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-3 py-1 text-xs font-medium text-[#566b62] transition-colors hover:border-emerald-500/35 hover:text-emerald-800 dark:border-white/[0.08] dark:bg-[#08120f] dark:text-[#a4b9b1] dark:hover:text-emerald-300">
                                         {{ $tag->name }}
                                     </a>
                                 @endforeach
@@ -589,7 +560,7 @@ new #[Layout('layouts::main')] class extends Component
                         $shareUrl = url()->current();
                         $shareTitle = urlencode($post->localized('title'));
                     @endphp
-                    <div class="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 dark:border-zinc-800 dark:bg-zinc-900/60"
+                    <div class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815]"
                         x-data="socialShare()" data-share-url="{{ $shareUrl }}"
                         data-share-title="{{ $shareTitle }}">
                         <h3 class="mb-4 text-center text-sm font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">{{ __('Partager cet article') }}</h3>
@@ -612,60 +583,39 @@ new #[Layout('layouts::main')] class extends Component
 
     {{-- Articles connexes --}}
     @if (count($this->relatedPosts) > 0)
-        <div class="border-t border-zinc-200 bg-zinc-50/40 py-8 sm:py-12 dark:border-zinc-800 dark:bg-zinc-950/50">
+        <div class="border-t border-emerald-950/[0.08] bg-white py-10 dark:border-white/[0.08] dark:bg-[#0c1815]">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <h2 class="mb-6 sm:mb-8 text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white">{{ __('Articles similaires') }}</h2>
-                <div class="grid grid-cols-1 gap-4 sm:gap-7 sm:grid-cols-2 lg:grid-cols-3">
+                <h2 class="mb-6 text-xl font-bold text-[#10231c] sm:text-2xl dark:text-white">{{ __('Articles similaires') }}</h2>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($this->relatedPosts as $related)
                         <a wire:navigate href="{{ route('posts.show', $related->slug) }}"
-                            class="gsap-reveal group relative flex flex-col border border-zinc-200/50 bg-white transition-all duration-500 ease-out
-                               hover:-translate-y-1 hover:border-emerald-300 hover:shadow hover:shadow-emerald-100/30
-                               dark:border-zinc-700/60 dark:bg-zinc-900 dark:hover:border-emerald-700 dark:hover:shadow-emerald-900/20"
+                            class="group relative flex flex-col overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] transition-colors hover:border-emerald-500/35 dark:border-white/[0.08] dark:bg-[#08120f] dark:hover:border-emerald-400/35"
                             aria-label="{{ $related->localized('title') }}">
-                            <div class="relative overflow-hidden ring-1 ring-zinc-200 transition duration-500 ease-out group-hover:ring-emerald-300 dark:ring-zinc-700 dark:group-hover:ring-emerald-700">
+                            <div class="relative overflow-hidden border-b border-emerald-950/[0.08] dark:border-white/[0.08]">
                                 @if ($related->hasMedia('featured'))
-                                    <img src="{{ $related->getFirstMediaUrl('featured', 'card') }}" alt="{{ $related->localized('title') }}"
-                                        class="aspect-video w-full object-cover transition duration-300 ease-out group-hover:scale-105" loading="eager" />
+                                    <img src="{{ $related->getFeaturedImageUrl('medium') }}" alt="{{ $related->localized('title') }}"
+                                        class="aspect-video w-full object-contain transition-opacity duration-300 group-hover:opacity-95" loading="eager" />
                                 @else
-                                    <div class="flex aspect-video w-full items-center justify-center bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
-                                        <svg class="h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    <div class="flex aspect-video w-full items-center justify-center bg-[#f4faf8] text-emerald-700/40 dark:bg-[#0c1815]">
+                                        <flux:icon.document-text class="size-10" />
                                     </div>
                                 @endif
                             </div>
                             <div class="flex flex-1 flex-col gap-2 p-4">
-                                <div class="relative transition duration-300 ease-out will-change-transform group-hover:translate-x-4.5">
-                                    <div x-data="rotatingBadge()" class="absolute top-1/2 -left-4 -translate-y-1/2">
-                                        <div class="translate-x-0.5 opacity-0 transition duration-300 ease-out will-change-transform group-hover:translate-x-0 group-hover:opacity-100">
-                                            <div data-rotating class="flex items-center gap-0.75">
-                                                <div class="flex flex-col gap-1">
-                                                    <div data-box class="size-0.75 bg-current"></div>
-                                                    <div data-box class="size-0.75 bg-current"></div>
-                                                </div>
-                                                <div data-box class="size-0.75 bg-current"></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <p class="line-clamp-1 font-outfit font-medium text-zinc-900 transition-colors duration-300 group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-400">{{ $related->localized('title') }}</p>
-                                </div>
-                                <p class="line-clamp-2 text-sm text-zinc-500 dark:text-zinc-400">{{ $related->localizedPlainText('excerpt') ?: $related->localizedPlainText('content') }}</p>
-                                <div class="mt-3 flex items-center justify-between gap-3">
-                                    <span class="text-sm text-zinc-500 dark:text-zinc-400 flex items-center gap-1">
+                                <p class="line-clamp-1 font-outfit font-semibold text-[#10231c] transition-colors group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">{{ $related->localized('title') }}</p>
+                                <p class="line-clamp-2 text-sm text-[#566b62] dark:text-[#91a89f]">{{ $related->localizedPlainText('excerpt') ?: $related->localizedPlainText('content') }}</p>
+                                <div class="mt-auto flex items-center justify-between gap-3 pt-2">
+                                    <span>
                                         @if ($related->categories->isNotEmpty())
-                                            <span class="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/60 bg-white px-2 py-0.5 text-xs font-medium dark:border-zinc-700 dark:bg-zinc-800">{{ $related->categories->first()->nom }}</span>
+                                            <span class="inline-flex items-center gap-1 rounded-xs border border-emerald-950/[0.08] bg-white px-2 py-0.5 text-xs font-medium text-[#566b62] dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#a4b9b1]">{{ $related->categories->first()->nom }}</span>
                                         @endif
                                     </span>
-                                    <time class="text-sm text-zinc-500 dark:text-zinc-400">{{ $related->published_at?->translatedFormat('d F Y') ?? $related->created_at->translatedFormat('d F Y') }}</time>
+                                    <time class="text-xs text-[#64776f] dark:text-[#91a89f]">{{ $related->published_at?->translatedFormat('d F Y') ?? $related->created_at->translatedFormat('d F Y') }}</time>
                                 </div>
                             </div>
-                            <div class="flex h-11 items-stretch text-sm font-medium">
-                                <div class="inline-flex grow items-center justify-between gap-3 px-4 bg-emerald-50 text-emerald-700 transition-all duration-300 ease-out group-hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-300 dark:group-hover:bg-emerald-900/30">
-                                    <span>{{ __('Lire l\'article') }}</span>
-                                    <span class="transition duration-300 ease-out group-hover:translate-x-1">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3" viewBox="0 0 28 22" fill="none">
-                                            <path class="fill-current" d="M1 10H5.96046e-08V12H1V10ZM27 12C27.5523 12 28 11.5523 28 11C28 10.4477 27.5523 10 27 10V12ZM18 1V5.96046e-08H16V1H18ZM26.4207 11.7774C26.9055 12.0419 27.5129 11.8632 27.7774 11.3783C28.0419 10.8935 27.8632 10.286 27.3783 10.0216L26.4207 11.7774ZM15.9999 20.8995V21.8995H17.9999V20.8995H15.9999ZM1 12H26.8994V10H1V12ZM26.8994 12H27V10H26.8994V12ZM16 1C16 2.47241 16.7953 3.87873 17.7716 5.0769C18.7678 6.29956 20.0716 7.44977 21.3383 8.42854C22.6109 9.41186 23.8784 10.2469 24.825 10.835C25.2993 11.1295 25.6952 11.3635 25.9738 11.5245C26.1131 11.605 26.2233 11.6674 26.2993 11.71C26.3374 11.7314 26.3669 11.7478 26.3873 11.7591C26.3975 11.7647 26.4055 11.7691 26.411 11.7721C26.4138 11.7737 26.416 11.7749 26.4176 11.7758C26.4184 11.7762 26.4191 11.7765 26.4196 11.7768C26.4199 11.777 26.4201 11.7771 26.4202 11.7772C26.4205 11.7773 26.4207 11.7774 26.8995 10.8995C27.3783 10.0216 27.3784 10.0217 27.3785 10.0217C27.3785 10.0217 27.3785 10.0217 27.3785 10.0217C27.3784 10.0216 27.3781 10.0215 27.3777 10.0213C27.3769 10.0208 27.3756 10.0201 27.3736 10.019C27.3697 10.0168 27.3634 10.0134 27.3549 10.0087C27.3378 9.99926 27.3118 9.98479 27.2773 9.96547C27.2084 9.92682 27.1058 9.86878 26.9745 9.79288C26.7117 9.64102 26.3342 9.41799 25.8804 9.13606C24.9708 8.57104 23.7635 7.77501 22.5612 6.84596C21.353 5.91235 20.182 4.86894 19.322 3.81356C18.4422 2.73371 18 1.77759 18 1H16ZM26.8994 11C26.5248 10.0728 26.5245 10.0729 26.5242 10.0731C26.524 10.0731 26.5237 10.0733 26.5234 10.0734C26.5228 10.0736 26.522 10.0739 26.5211 10.0743C26.5193 10.0751 26.5169 10.076 26.5138 10.0773C26.5078 10.0797 26.4994 10.0832 26.4888 10.0876C26.4674 10.0964 26.4369 10.1091 26.3979 10.1257C26.3199 10.1587 26.2077 10.2071 26.0662 10.2703C25.7834 10.3967 25.3826 10.5825 24.903 10.824C23.9463 11.3055 22.6639 12.0142 21.3751 12.919C20.0914 13.8201 18.7665 14.94 17.7546 16.2535C16.7415 17.5685 15.9999 19.1342 15.9999 20.8995H17.9999C17.9999 19.715 18.4958 18.5685 19.3389 17.4742C20.1831 16.3784 21.333 15.3922 22.5242 14.5559C23.7103 13.7232 24.9028 13.0632 25.8022 12.6104C26.2507 12.3846 26.6233 12.2119 26.8818 12.0965C27.011 12.0388 27.1115 11.9955 27.1785 11.967C27.212 11.9528 27.2371 11.9424 27.2533 11.9357C27.2613 11.9324 27.2671 11.93 27.2706 11.9286C27.2724 11.9279 27.2735 11.9274 27.2741 11.9271C27.2744 11.927 27.2745 11.927 27.2745 11.927C27.2745 11.927 27.2744 11.927 27.2744 11.927C27.2742 11.9271 27.274 11.9272 26.8994 11Z"/>
-                                        </svg>
-                                    </span>
-                                </div>
+                            <div class="flex h-10 items-center justify-between border-t border-emerald-950/[0.08] px-4 text-xs font-semibold text-emerald-700 transition-colors group-hover:bg-emerald-500/10 dark:border-white/[0.08] dark:text-emerald-300">
+                                <span>{{ __('Lire l’article') }}</span>
+                                <flux:icon.arrow-right class="size-3.5 transition-transform group-hover:translate-x-0.5" />
                             </div>
                         </a>
                     @endforeach
@@ -676,12 +626,12 @@ new #[Layout('layouts::main')] class extends Component
 
     {{-- Commentaires --}}
     @if (isset($post) && method_exists($post, 'comments'))
-        <section class="bg-white py-8 lg:py-16 dark:bg-zinc-950">
-            <div class="mx-auto max-w-6xl px-4">
+        <section class="border-t border-emerald-950/[0.08] bg-[#f4faf8] py-10 dark:border-white/[0.08] dark:bg-[#050d0b]">
+            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div class="mb-6 flex items-center justify-between">
-                    <h2 class="text-lg font-bold text-zinc-900 lg:text-2xl dark:text-white">{{ __('Avis et retours') }}</h2>
-                    <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400">
-                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                    <h2 class="text-xl font-bold text-[#10231c] dark:text-white">{{ __('Avis et retours') }}</h2>
+                    <span class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-600/20 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-400/20 dark:text-emerald-300">
+                        <flux:icon.chat-bubble-left-right class="size-3.5" />
                         {{ $post->comments_count ?? 0 }}
                     </span>
                 </div>

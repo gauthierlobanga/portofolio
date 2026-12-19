@@ -17,11 +17,24 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Propaganistas\LaravelPhone\Rules\Phone;
 use UnitEnum;
 
 class ManageAppSettings extends SettingsPage
 {
+    private const BRAND_ASSET_FIELDS = [
+        'logo_url',
+        'navbar_logo_url',
+        'footer_logo_url',
+        'navbar_logo_light_url',
+        'navbar_logo_dark_url',
+        'footer_logo_light_url',
+        'footer_logo_dark_url',
+        'favicon_ico_url',
+        'favicon_svg_url',
+    ];
+
     protected static string $settings = SettingApp::class;
 
     protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Settings;
@@ -36,7 +49,19 @@ class ManageAppSettings extends SettingsPage
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        $data['logo_url'] = SettingApp::normalizeLogoPath($data['logo_url'] ?? null);
+        foreach ([
+            'navbar_logo_light_url' => 'navbar_logo_url',
+            'footer_logo_light_url' => 'footer_logo_url',
+        ] as $field => $legacyField) {
+            if (blank($data[$field] ?? null) && filled($data[$legacyField] ?? null)) {
+                $data[$field] = $data[$legacyField];
+            }
+        }
+
+        foreach (self::BRAND_ASSET_FIELDS as $field) {
+            $value = $data[$field] ?? null;
+            $data[$field] = SettingApp::normalizeLogoPath(is_string($value) ? $value : null);
+        }
 
         return $data;
     }
@@ -44,12 +69,36 @@ class ManageAppSettings extends SettingsPage
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $settings = app(SettingApp::class);
-        $oldLogo = SettingApp::normalizeLogoPath($settings->logo_url);
-        $newLogo = SettingApp::normalizeLogoPath($data['logo_url'] ?? null);
-        if ($oldLogo && $oldLogo !== $newLogo) {
-            Storage::disk('public')->delete($oldLogo);
+
+        foreach (self::BRAND_ASSET_FIELDS as $field) {
+            if (array_key_exists($field, $data)) {
+                $value = $data[$field];
+                $data[$field] = SettingApp::normalizeLogoPath(is_string($value) ? $value : null);
+            }
         }
-        $data['logo_url'] = $newLogo;
+
+        $data['navbar_logo_url'] = null;
+        $data['footer_logo_url'] = null;
+
+        $previousAssets = collect(self::BRAND_ASSET_FIELDS)
+            ->map(fn (string $field): ?string => SettingApp::normalizeLogoPath($settings->{$field}))
+            ->filter()
+            ->unique();
+        $retainedAssets = collect(self::BRAND_ASSET_FIELDS)
+            ->map(function (string $field) use ($data, $settings): ?string {
+                $value = array_key_exists($field, $data) ? $data[$field] : $settings->{$field};
+
+                return SettingApp::normalizeLogoPath(is_string($value) ? $value : null);
+            })
+            ->filter()
+            ->unique();
+
+        $previousAssets->diff($retainedAssets)->each(function (string $path): void {
+            if (! Str::startsWith($path, ['http://', 'https://'])) {
+                Storage::disk('public')->delete($path);
+            }
+        });
+
         $data['phone'] = app(PhoneInputService::class)->normalize(
             is_string($data['phone'] ?? null) ? $data['phone'] : null,
             is_string($data['phone_country'] ?? null) ? $data['phone_country'] : null,
@@ -74,12 +123,14 @@ class ManageAppSettings extends SettingsPage
                             ->required()
                             ->maxLength(255),
                         FileUpload::make('logo_url')
-                            ->label('Logo')
+                            ->label('Logo principal de repli')
                             ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                             ->disk('public')
                             ->directory('settings')
                             ->visibility('public')
-                            ->maxSize(2048),
+                            ->maxSize(2048)
+                            ->helperText('Utilisé lorsqu’aucun logo spécifique à l’en-tête ou au pied de page n’est défini.'),
                         FileUpload::make('cv_url')
                             ->label('Curriculum Vitae (PDF)')
                             ->acceptedFileTypes(['application/pdf'])
@@ -117,6 +168,84 @@ class ManageAppSettings extends SettingsPage
                                     ->label('Email secondaire')
                                     ->email()
                                     ->maxLength(255),
+                            ]),
+                    ]),
+
+                Section::make('Logos de l’interface')
+                    ->icon(Heroicon::OutlinedPhoto)
+                    ->description('Définissez des variantes de logo pour l’en-tête et le pied de page, selon le thème clair ou sombre.')
+                    ->columnSpanFull()
+                    ->schema([
+                        Group::make()
+                            ->columns(2)
+                            ->schema([
+                                FileUpload::make('navbar_logo_light_url')
+                                    ->label('En-tête · thème clair')
+                                    ->image()
+                                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'])
+                                    ->disk('public')
+                                    ->directory('settings/branding/navbar')
+                                    ->visibility('public')
+                                    ->maxSize(2048)
+                                    ->helperText('PNG, JPG, WEBP ou SVG · 2 Mo max. Laissez vide pour utiliser le logo principal.'),
+                                FileUpload::make('navbar_logo_dark_url')
+                                    ->label('En-tête · thème sombre')
+                                    ->image()
+                                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'])
+                                    ->disk('public')
+                                    ->directory('settings/branding/navbar')
+                                    ->visibility('public')
+                                    ->maxSize(2048)
+                                    ->helperText('Préférez un logo clair avec un contraste suffisant sur fond sombre.'),
+                            ]),
+                        Group::make()
+                            ->columns(2)
+                            ->schema([
+                                FileUpload::make('footer_logo_light_url')
+                                    ->label('Pied de page · thème clair')
+                                    ->image()
+                                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'])
+                                    ->disk('public')
+                                    ->directory('settings/branding/footer')
+                                    ->visibility('public')
+                                    ->maxSize(2048)
+                                    ->helperText('Laissez vide pour reprendre le logo principal.'),
+                                FileUpload::make('footer_logo_dark_url')
+                                    ->label('Pied de page · thème sombre')
+                                    ->image()
+                                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'])
+                                    ->disk('public')
+                                    ->directory('settings/branding/footer')
+                                    ->visibility('public')
+                                    ->maxSize(2048)
+                                    ->helperText('Choisissez une version lisible sur fond sombre.'),
+                            ]),
+                    ]),
+
+                Section::make('Favicons')
+                    ->icon(Heroicon::OutlinedGlobeAlt)
+                    ->description('Les icônes du navigateur remplacent les fichiers par défaut lorsqu’elles sont définies.')
+                    ->columnSpanFull()
+                    ->schema([
+                        Group::make()
+                            ->columns(2)
+                            ->schema([
+                                FileUpload::make('favicon_ico_url')
+                                    ->label('Favicon classique (.ico)')
+                                    ->acceptedFileTypes(['image/vnd.microsoft.icon', 'image/x-icon'])
+                                    ->disk('public')
+                                    ->directory('settings/branding/favicons')
+                                    ->visibility('public')
+                                    ->maxSize(1024)
+                                    ->helperText('Fichier ICO · 1 Mo max.'),
+                                FileUpload::make('favicon_svg_url')
+                                    ->label('Favicon vectoriel (.svg)')
+                                    ->acceptedFileTypes(['image/svg+xml'])
+                                    ->disk('public')
+                                    ->directory('settings/branding/favicons')
+                                    ->visibility('public')
+                                    ->maxSize(512)
+                                    ->helperText('Fichier SVG · 512 Ko max.'),
                             ]),
                     ]),
 

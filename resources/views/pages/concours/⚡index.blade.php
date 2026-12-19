@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Announcement;
+use App\Support\SearchTerm;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -18,8 +19,14 @@ new #[Title('Concours de programmation | GauDev')] #[Layout('layouts::main')] cl
     #[Url(as: 'format', except: 'all')]
     public string $format = 'all';
 
-    public function updatedSearch(): void
+    public function mount(): void
     {
+        $this->search = SearchTerm::normalize($this->search);
+    }
+
+    public function updatedSearch(string $value): void
+    {
+        $this->search = SearchTerm::normalize($value);
         $this->resetPage();
     }
 
@@ -50,15 +57,7 @@ new #[Title('Concours de programmation | GauDev')] #[Layout('layouts::main')] cl
                 $query->whereNull('starts_at')->orWhere('starts_at', '<=', now());
             })
             ->when($this->format !== 'all', fn (Builder $query): Builder => $query->where('competition_format', $this->format))
-            ->when(filled(trim($this->search)), function (Builder $query): Builder {
-                $search = trim($this->search);
-
-                $query->where(function (Builder $query) use ($search): void {
-                    $query->where('title', 'like', '%'.$search.'%')
-                        ->orWhere('message', 'like', '%'.$search.'%')
-                        ->orWhere('competition_rules', 'like', '%'.$search.'%');
-                });
-            })
+            ->when(SearchTerm::normalize($this->search) !== '', fn (Builder $query): Builder => SearchTerm::whereLike($query, ['title', 'message', 'competition_rules'], $this->search))
             ->withCount('registrations')
             ->orderByRaw('CASE WHEN event_starts_at IS NULL THEN 1 ELSE 0 END')
             ->orderBy('event_starts_at')
@@ -162,14 +161,11 @@ new #[Title('Concours de programmation | GauDev')] #[Layout('layouts::main')] cl
                 {{ trans_choice(':count concours|:count concours', $competitions->total(), ['count' => $competitions->total()]) }}
             </span>
         </div>
-        <div class="mt-5 rounded-sm border border-emerald-950/[0.08] bg-white p-3.5 sm:p-4 dark:border-white/[0.08] dark:bg-[#0c1815]" aria-label="{{ __('Recherche et filtres des concours') }}">
+        <div class="mt-5 rounded-sm border border-emerald-950/[0.08] bg-white p-3.5 sm:p-4 dark:border-white/[0.08] dark:bg-[#0c1815]" role="search" aria-label="{{ __('Recherche et filtres des concours') }}">
             <div class="grid gap-3">
-                <label class="sr-only" for="contest-search">{{ __('Rechercher un concours') }}</label>
-                <div class="relative min-w-0">
-                    <flux:icon.magnifying-glass class="pointer-events-none absolute left-3.5 top-1/2 z-10 size-4 -translate-y-1/2 text-[#789087]" aria-hidden="true" />
-                    <input id="contest-search" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('Rechercher un titre, un sujet ou un règlement…') }}"
-                        class="h-10 w-full rounded-xs border border-emerald-950/[0.1] bg-[#f8fbf9] py-2 pl-10 pr-3 text-sm text-[#0b1f1a] outline-none transition-colors placeholder:text-[#789087] focus:border-emerald-600/60 focus:ring-2 focus:ring-emerald-500/15 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-white dark:placeholder:text-[#8ea99e] dark:focus:border-emerald-400/60" />
-                </div>
+                <x-public-search-field id="contest-search" :label="__('Rechercher un concours')"
+                    :placeholder="__('Rechercher un titre, un sujet ou un règlement…')"
+                    target="search,format,clearFilters,gotoPage,nextPage,previousPage" />
             </div>
             <div class="mt-3.5 flex flex-wrap items-center gap-1.5 border-t border-emerald-950/[0.06] pt-3.5 dark:border-white/[0.06]" role="group" aria-label="{{ __('Filtrer par format') }}">
                 <span class="mr-1 inline-flex items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">

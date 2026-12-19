@@ -134,6 +134,8 @@ class ManageAboutPage extends SettingsPage
             'hero_title' => $settings->hero_title,
             'hero_subtitle' => $settings->hero_subtitle,
             'hero_badge' => $settings->hero_badge,
+            'about_technologies_label' => $settings->about_technologies_label,
+            'about_technologies' => $settings->about_technologies,
             'about_text' => $settings->about_text,
             'vision_text' => $settings->vision_text,
             'mission_text' => $settings->mission_text,
@@ -230,22 +232,24 @@ class ManageAboutPage extends SettingsPage
                                         FileUpload::make('hero_image_url')
                                             ->label('Image hero')
                                             ->image()
+                                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                                             ->imageEditor()
                                             ->disk('public')
                                             ->directory('about')
                                             ->visibility('public')
                                             ->moveFiles()
-                                            ->preserveFilenames()
+                                            ->maxSize(5120)
                                             ->helperText(__('Image principale affichée à côté du titre hero (format paysage recommandé).')),
                                         FileUpload::make('about_image_url')
                                             ->label('Image secondaire (À propos)')
                                             ->image()
+                                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                                             ->imageEditor()
                                             ->disk('public')
                                             ->directory('about')
                                             ->visibility('public')
                                             ->moveFiles()
-                                            ->preserveFilenames()
+                                            ->maxSize(5120)
                                             ->helperText(__('Image d’illustration utilisée dans la section À propos.')),
                                     ]),
                             ]),
@@ -258,6 +262,50 @@ class ManageAboutPage extends SettingsPage
                             ->collapsible()
                             ->collapsed()
                             ->schema([
+                                Section::make('Technologies du hero')
+                                    ->description('Gérez le libellé et les logos affichés dans le hero de la page À propos.')
+                                    ->icon('heroicon-o-code-bracket')
+                                    ->schema([
+                                        TextInput::make('about_technologies_label')
+                                            ->label('Libellé')
+                                            ->required()
+                                            ->maxLength(80)
+                                            ->placeholder('Technologies'),
+                                        Repeater::make('about_technologies')
+                                            ->label('Technologies')
+                                            ->addActionLabel('Ajouter une technologie')
+                                            ->reorderableWithDragAndDrop()
+                                            ->reorderableWithButtons()
+                                            ->collapsible()
+                                            ->itemLabel(fn (array $state): ?string => $state['name'] ?? null)
+                                            ->schema([
+                                                TextInput::make('name')
+                                                    ->label('Nom de la technologie')
+                                                    ->required()
+                                                    ->maxLength(80)
+                                                    ->placeholder('ex. Laravel'),
+                                                FileUpload::make('logo_file')
+                                                    ->label('Logo')
+                                                    ->image()
+                                                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                                                    ->disk('public')
+                                                    ->directory('about/technologies')
+                                                    ->visibility('public')
+                                                    ->maxSize(2048)
+                                                    ->helperText('PNG, JPG ou WebP. Le fichier importé prend la priorité sur l’URL.'),
+                                                TextInput::make('logo_url')
+                                                    ->label('URL du logo (facultatif)')
+                                                    ->url()
+                                                    ->maxLength(2048)
+                                                    ->placeholder('https://cdn.simpleicons.org/...')
+                                                    ->helperText('Utilisez une URL si vous ne souhaitez pas importer le logo.'),
+                                            ])
+                                            ->columns(2)
+                                            ->columnSpanFull(),
+                                    ])
+                                    ->columns(2)
+                                    ->columnSpanFull(),
+
                                 TextInput::make('auteur_about')
                                     ->label('Auteur page À propos')
                                     ->maxLength(255)
@@ -664,12 +712,13 @@ class ManageAboutPage extends SettingsPage
                                                 FileUpload::make('image_url')
                                                     ->label('Image d\'impact')
                                                     ->image()
+                                                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                                                     ->imageEditor()
                                                     ->disk('public')
                                                     ->directory('about/impact')
                                                     ->visibility('public')
                                                     ->moveFiles()
-                                                    ->preserveFilenames()
+                                                    ->maxSize(5120)
                                                     ->helperText(__('Image illustrant la carte d’impact (facultative).')),
                                                 TextInput::make('icon')
                                                     ->label('Icône (chemin SVG)')
@@ -773,12 +822,13 @@ class ManageAboutPage extends SettingsPage
                 FileUpload::make('image_url')
                     ->label('Image')
                     ->image()
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                     ->imageEditor()
                     ->disk('public')
                     ->directory('about/'.$dir)
                     ->visibility('public')
                     ->moveFiles()
-                    ->preserveFilenames()
+                    ->maxSize(5120)
                     ->helperText(__('Illustration optionnelle affichée à côté du contenu.')),
             ]);
     }

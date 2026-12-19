@@ -412,16 +412,14 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                         <span class="font-semibold text-[#0b1f1a] dark:text-white">{{ $progressPercent }} % terminé</span>
                         <span class="font-mono text-[#5c7d71] dark:text-[#8ea99e]">{{ $completedModuleCount }}/{{ $moduleCount }}</span>
                     </div>
-                    <div class="mt-1.5 h-1.5 overflow-hidden rounded-xs bg-emerald-950/[0.08] dark:bg-white/[0.08]" role="progressbar" aria-label="{{ __('Progression de la formation') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progressPercent }}">
-                        <div class="h-full rounded-xs bg-emerald-600 dark:bg-emerald-400" style="width: {{ $progressPercent }}%"></div>
-                    </div>
+                    <x-progress-bar :value="$progressPercent" :label="__('Progression de la formation')" height="h-1.5" radius="rounded-xs" class="mt-1.5" />
                 </div>
             </div>
         </div>
     </header>
 
-    <main class="grid w-full" :class="sidebarHidden ? 'lg:grid-cols-1' : 'lg:grid-cols-[minmax(0,1fr)_22rem]'">
-        <aside x-show="!sidebarHidden" x-cloak
+    <main class="grid w-full lg:grid-cols-[minmax(0,1fr)_22rem]" :style="sidebarHidden ? 'grid-template-columns:minmax(0,1fr)' : ''">
+        <aside x-show="!sidebarHidden"
             class="order-2 max-h-[34rem] overflow-y-auto border-t border-emerald-950/[0.08] bg-white lg:col-start-2 lg:row-start-1 lg:order-2 lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] lg:max-h-none lg:border-l lg:border-t-0 dark:border-white/[0.08] dark:bg-[#0c1815]"
             aria-label="{{ __('Contenu du cours') }}">
             <div class="border-b border-emerald-950/[0.08] p-5 dark:border-white/[0.08]">
@@ -431,9 +429,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                     <p class="text-xs font-medium text-[#4f6d63] dark:text-[#9cb2a9]">{{ $completedModuleCount }} sur {{ $moduleCount }} leçons terminées</p>
                     <span class="font-mono text-xs font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{{ $progressPercent }} %</span>
                 </div>
-                <div class="mt-2 h-1.5 overflow-hidden rounded-xs bg-emerald-950/[0.08] dark:bg-white/[0.08]" role="progressbar" aria-label="{{ __('Progression de la formation') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progressPercent }}">
-                    <div class="h-full rounded-xs bg-emerald-600 dark:bg-emerald-400" style="width: {{ $progressPercent }}%"></div>
-                </div>
+                <x-progress-bar :value="$progressPercent" :label="__('Progression de la formation')" height="h-1.5" radius="rounded-xs" class="mt-2" />
             </div>
 
             <ol class="divide-y divide-emerald-950/[0.06] dark:divide-white/[0.06]">

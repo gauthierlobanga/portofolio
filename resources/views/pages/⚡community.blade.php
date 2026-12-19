@@ -11,6 +11,7 @@ use App\Notifications\CommunityMemberMentioned;
 use App\Notifications\CommunityPostPublished;
 use App\Notifications\ContentReportSubmitted;
 use App\Services\CommunityMentionResolver;
+use App\Support\SearchTerm;
 use App\Services\WebRiskUrlReputation;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
@@ -90,6 +91,8 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
 
     public function mount(): void
     {
+        $this->search = SearchTerm::normalize($this->search);
+
         if (filled($this->expandedPostId)) {
             $post = $this->publicCommunityPosts()->find($this->expandedPostId);
 
@@ -832,10 +835,16 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
         return $contributors->filter(fn (User $u): bool => (int) ($u->posts_count ?? 0) > 0 || $u->public_learning_profile)->take(5)->values();
     }
 
+    public function updatedSearch(string $value): void
+    {
+        $this->search = SearchTerm::normalize($value);
+        $this->resetPage();
+    }
+
     /** @return array<string, mixed> */
     public function with(): array
     {
-        $search = trim($this->search);
+        $search = SearchTerm::normalize($this->search);
         $currentUserId = Auth::id();
 
         $postsQuery = $this->publicCommunityPosts()
@@ -854,12 +863,7 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
             ->when($this->statusFilter === 'unanswered', fn (Builder $q): Builder => $q->whereDoesntHave('comments', fn (Builder $comments): Builder => $comments->where('status', 'approved')))
             ->when($this->statusFilter === 'saved' && $currentUserId, fn (Builder $q): Builder => $q->whereHas('bookmarks', fn (Builder $b): Builder => $b->where('users.id', $currentUserId)))
             ->when($this->tagFilter !== '', fn (Builder $q): Builder => $q->whereJsonContains('tags', $this->tagFilter))
-            ->when($search !== '', function (Builder $q) use ($search): void {
-                $like = '%'.$search.'%';
-                $q->where(fn (Builder $sub): Builder => $sub
-                    ->where('title', 'like', $like)
-                    ->orWhere('body', 'like', $like));
-            })
+            ->when($search !== '', fn (Builder $q): Builder => SearchTerm::whereLike($q, ['title', 'body'], $search))
             ->orderByDesc('is_pinned');
 
         match ($this->sort) {
@@ -922,7 +926,7 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
             <div class="absolute -right-24 -top-40 size-[32rem] rounded-full bg-emerald-400/10 blur-3xl dark:bg-emerald-500/10"></div>
         </div>
 
-        <div class="relative mx-auto max-w-[96rem] px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+        <div class="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
             <nav aria-label="{{ __('Fil d’Ariane') }}" class="mb-6 flex items-center gap-2 text-xs font-medium text-[#5c7d71] dark:text-[#8ea99e]">
                 <a href="{{ route('home') }}" wire:navigate class="hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Accueil') }}</a>
                 <flux:icon.chevron-right class="size-3.5 opacity-60" aria-hidden="true" />
@@ -1053,7 +1057,7 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
     <x-help-tabs active="community" />
 
     <nav aria-label="{{ __('Sections de la communauté') }}" class="border-b border-emerald-950/[0.08] bg-white/80 dark:border-white/[0.08] dark:bg-[#050d0b]">
-        <div class="mx-auto flex max-w-[96rem] items-center gap-1 overflow-x-auto px-4 sm:px-6 lg:px-8">
+        <div class="mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-4 sm:px-6 lg:px-8">
             <a href="#publications" aria-current="page" class="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 border-emerald-600 px-3 text-sm font-semibold text-[#0b1f1a] dark:border-emerald-400 dark:text-white">
                 <flux:icon.chat-bubble-left-right class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                 {{ __('Discussions') }}
@@ -1069,7 +1073,7 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
         </div>
     </nav>
 
-    <main class="mx-auto max-w-[96rem] px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
+    <main class="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
         <div class="mb-6">
         {{-- Interactive Create / Edit Post Composer --}}
                 @auth
@@ -1393,9 +1397,9 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
 
             <div class="min-w-0 space-y-5">
                 <div class="grid min-w-0 gap-4 border-b border-emerald-950/[0.08] pb-4 dark:border-white/[0.08] md:grid-cols-[minmax(0,1fr)_14rem] md:items-end">
-                    <div class="min-w-0">
-                        <flux:input wire:model.live.debounce.250ms="search" icon="magnifying-glass" :label="__('Rechercher')"
-                            :placeholder="__('Rechercher dans la communauté…')" clearable />
+                    <div class="min-w-0" role="search" aria-label="{{ __('Rechercher dans la communauté') }}">
+                        <x-public-search-field id="community-search" :label="__('Rechercher dans la communauté')"
+                            :placeholder="__('Rechercher dans la communauté…')" target="search,sort" />
                     </div>
                     <div class="min-w-0">
                         <x-listbox-select

@@ -1,159 +1,185 @@
-{{-- ========== STATS & CTA – Responsive, Dark/Light ========== --}}
-<section id="stats-cta" class="relative isolate overflow-hidden border-y border-emerald-950/10 bg-[#f5faf7] py-20 dark:border-slate-800 dark:bg-[#07110d] sm:py-24">
+<section id="stats-cta" aria-labelledby="stats-cta-heading"
+    class="relative isolate overflow-hidden border-y border-emerald-950/10 bg-[#f3f9f6] py-20 dark:border-white/8 dark:bg-[#06100d] sm:py-24 lg:py-28">
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
         <div
-            class="absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(15,23,42,.035)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,.035)_1px,transparent_1px)] [background-size:56px_56px] dark:opacity-20 dark:[background-image:linear-gradient(rgba(148,163,184,.07)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,.07)_1px,transparent_1px)]">
+            class="absolute inset-0 opacity-40 [background-image:linear-gradient(rgba(15,23,42,.035)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,.035)_1px,transparent_1px)] [background-size:64px_64px] dark:opacity-25 dark:[background-image:linear-gradient(rgba(148,163,184,.055)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,.055)_1px,transparent_1px)]">
         </div>
-        <div class="absolute -right-48 top-6 size-[38rem] bg-[radial-gradient(circle,rgba(16,185,129,.09),transparent_68%)] dark:bg-[radial-gradient(circle,rgba(16,185,129,.12),transparent_68%)]"></div>
-        <div class="absolute right-10 top-14 size-28 opacity-30 [background-image:radial-gradient(rgba(5,120,87,.45)_1px,transparent_1px)] [background-size:14px_14px] dark:opacity-25 dark:[background-image:radial-gradient(rgba(52,211,153,.45)_1px,transparent_1px)]"></div>
-        <div class="absolute -right-64 top-8 size-[40rem] rounded-full border border-emerald-800/10 dark:border-emerald-300/10"></div>
-        <div class="absolute -right-36 top-36 size-[24rem] rounded-full border border-emerald-700/15 dark:border-emerald-300/15"></div>
-    </div>
-    {{-- Overlay subtil (mode clair : émeraude léger ; mode sombre : émeraude profond) --}}
-    <div
-        class="absolute inset-0 bg-linear-to-b from-emerald-50/80 to-transparent dark:from-emerald-900/20 dark:to-transparent pointer-events-none">
+        <div class="absolute -right-40 -top-48 size-[34rem] rounded-full bg-emerald-400/10 blur-3xl dark:bg-emerald-400/8"></div>
+        <div class="absolute -left-48 bottom-0 size-[30rem] rounded-full bg-teal-400/8 blur-3xl dark:bg-teal-400/6"></div>
+        <div class="absolute -right-52 top-10 size-[38rem] rounded-full border border-emerald-900/8 dark:border-emerald-200/8"></div>
+        <div class="absolute -right-20 top-36 size-[22rem] rounded-full border border-emerald-800/10 dark:border-emerald-200/10"></div>
     </div>
 
-    <div class="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {{-- En‑tête --}}
-        <div x-cloak class="mb-12 md:mb-16 max-w-3xl" x-data="cspState" x-intersect="shown = true">
-            <span
-                class="inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 backdrop-blur-sm transition-all duration-300 ease-out"
-                :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'">
-                {{ __('Quelques chiffres') }}
-            </span>
-            <h2 class="mt-4 text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-zinc-900 dark:text-white transition-all duration-300 delay-100 ease-out"
-                :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'">
-                {{ $this->about->impactHeading() ?: 'Mon activité en un coup d’œil' }}
-            </h2>
-            @if ($this->about->impactSubtitle())
-                <p class="mt-4 md:mt-6 text-base md:text-lg leading-7 md:leading-8 text-zinc-600 dark:text-zinc-400 transition-all duration-300 delay-200 ease-out"
-                    :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'">
-                    {{ $this->about->impactSubtitle() }}
+    <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <header
+            class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-end lg:gap-12">
+            <div class="max-w-4xl">
+                <span
+                    class="inline-flex items-center gap-2 rounded-full border border-emerald-800/10 bg-white/75 px-3.5 py-2 text-[0.7rem] font-bold uppercase tracking-[0.18em] text-emerald-800 shadow-sm shadow-emerald-950/[0.03] backdrop-blur dark:border-emerald-300/15 dark:bg-white/[0.04] dark:text-emerald-300">
+                    <flux:icon.chart-bar class="size-4" aria-hidden="true" />
+                    {{ __('Quelques chiffres') }}
+                </span>
+
+                <h2 id="stats-cta-heading"
+                    class="mt-6 max-w-4xl text-balance text-3xl font-semibold leading-tight tracking-[-0.04em] text-slate-950 sm:text-4xl md:text-5xl lg:text-[3.5rem] dark:text-white">
+                    {{ $this->about->impactHeading() ?: __('Une plateforme pour apprendre en construisant') }}
+                </h2>
+
+                <p class="mt-5 max-w-3xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8 dark:text-slate-300">
+                    {{ $this->about->impactSubtitle() ?: __('Des formations structurées, des projets concrets et un accompagnement pédagogique réunis dans un même espace.') }}
                 </p>
-            @endif
-        </div>
+            </div>
 
-        {{-- Statistiques --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-            @php
-                $stats = collect($this->about->getImpactStats())
-                    ->map(function ($stat) {
-                        return array_merge(
-                            [
-                                'value' => $stat['value'] ?? '',
-                                'label' => $stat['label'] ?? '',
-                                'icon' => $stat['icon'] ?? 'M12 14l9-5-9-5-9 5 9 5z',
-                                'description' => $stat['description'] ?? '',
-                            ],
-                            $stat,
-                        );
-                    })
-                    ->toArray();
-            @endphp
+            <div class="hidden border-l border-emerald-950/10 pl-6 text-sm leading-6 text-slate-600 lg:block dark:border-white/10 dark:text-slate-400">
+                <span class="mb-2 flex items-center gap-2 font-semibold text-slate-900 dark:text-slate-100">
+                    <span class="size-2 rounded-full bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,.12)]"></span>
+                    {{ __('L’apprentissage GauDev') }}
+                </span>
+                {{ __('Apprendre, pratiquer et faire évoluer ses compétences à son rythme.') }}
+            </div>
+        </header>
 
+        @php
+            $stats = collect($this->about->getImpactStats())
+                ->map(function ($stat) {
+                    return array_merge(
+                        [
+                            'value' => $stat['value'] ?? '',
+                            'label' => $stat['label'] ?? '',
+                            'icon' => $stat['icon'] ?? 'M12 14l9-5-9-5-9 5 9 5z',
+                            'description' => $stat['description'] ?? '',
+                            'image_url' => null,
+                        ],
+                        $stat,
+                    );
+                })
+                ->values();
+        @endphp
+
+        <div class="mt-10 grid gap-4 sm:grid-cols-2 sm:gap-5 xl:mt-14 xl:grid-cols-4">
             @foreach ($stats as $index => $stat)
-                <div x-cloak x-data="animatedStat('{{ addslashes($stat['value']) }}')" x-intersect.once="shown = true"
-                    :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'"
-                    class="transition-all duration-300 ease-out" style="transition-delay: {{ $index * 100 }}ms">
+                @php
+                    $isFeatured = $index === 0;
+                    $statImage = $this->about->imageUrl($stat['image_url'] ?? null);
+                @endphp
 
-                    <div
-                        class="group relative border border-zinc-200 bg-white p-5 md:p-6 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-md hover:shadow-emerald-100/30 dark:border-zinc-700/60 dark:bg-zinc-900 dark:hover:border-emerald-700/60 dark:hover:shadow-emerald-900/20 rounded-xl">
-                        {{-- Icône --}}
-                        <div
-                            class="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 transition group-hover:bg-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:group-hover:bg-emerald-500/20 dark:group-hover:text-emerald-300">
-                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                                    d="{{ $stat['icon'] }}" />
-                            </svg>
+                <article x-cloak x-data="animatedStat(@js((string) $stat['value']))" x-intersect.once="shown = true"
+                    class="group relative isolate flex min-h-64 flex-col overflow-hidden rounded-sm border border-emerald-950/10 bg-white/85 p-5 text-slate-950 shadow-sm shadow-emerald-950/[0.04] transition duration-300 ease-out hover:-translate-y-1 hover:border-emerald-700/25 hover:shadow-xl hover:shadow-emerald-950/[0.08] motion-reduce:transition-none motion-reduce:hover:transform-none dark:border-white/10 dark:bg-[#0b1713] dark:text-white dark:hover:border-emerald-300/20 dark:hover:shadow-black/20 sm:p-6 {{ $isFeatured ? 'border-emerald-700/30 shadow-emerald-950/10 hover:shadow-emerald-950/15' : '' }}"
+                    style="transition-delay: {{ min($index, 3) * 70 }}ms">
+                    @if ($isFeatured)
+                        <div aria-hidden="true"
+                            class="pointer-events-none absolute inset-0 z-0 bg-linear-to-br from-emerald-100 via-emerald-50 to-white dark:from-emerald-900 dark:via-[#0a382b] dark:to-[#061e18]">
                         </div>
-
-                        {{-- Valeur --}}
-                        <div class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-white"
-                            x-text="shown ? formatValue(count) : targetRaw"></div>
-
-                        {{-- Label --}}
-                        <div class="mt-2 text-sm font-medium text-zinc-600 dark:text-zinc-400">{{ $stat['label'] }}
-                        </div>
-
-                        {{-- Description (optionnelle) --}}
-                        @if (!empty($stat['description']))
-                            <p class="mt-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-500">
-                                {{ $stat['description'] }}</p>
-                        @endif
+                    @endif
+                    <div aria-hidden="true"
+                        class="pointer-events-none absolute -right-16 -top-20 z-0 size-48 rounded-full border {{ $isFeatured ? 'border-emerald-900/10 dark:border-emerald-200/10' : 'border-emerald-800/6 dark:border-emerald-200/8' }}">
                     </div>
-                </div>
+                    <div aria-hidden="true"
+                        class="pointer-events-none absolute -right-8 -top-12 z-0 size-28 rounded-full border {{ $isFeatured ? 'border-emerald-900/10 dark:border-emerald-200/10' : 'border-emerald-800/8 dark:border-emerald-200/8' }}">
+                    </div>
+
+                    <div class="relative z-10 flex items-start justify-between gap-4">
+                        <span
+                            class="grid size-12 shrink-0 place-items-center rounded-sm ring-1 {{ $isFeatured ? 'bg-white/75 text-emerald-800 ring-emerald-900/10 dark:bg-white/10 dark:text-emerald-200 dark:ring-emerald-200/10' : 'bg-emerald-700/[0.07] text-emerald-800 ring-emerald-800/10 dark:bg-emerald-300/10 dark:text-emerald-300 dark:ring-emerald-200/10' }}">
+                            @if ($statImage)
+                                <img src="{{ $statImage }}" alt="" class="size-full object-contain" loading="lazy">
+                            @else
+                                <svg class="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="{{ $stat['icon'] }}" />
+                                </svg>
+                            @endif
+                        </span>
+                        <span class="font-mono text-[0.68rem] font-semibold tracking-[0.16em] {{ $isFeatured ? 'text-emerald-800/60 dark:text-emerald-50/60' : 'text-slate-400 dark:text-slate-500' }}">
+                            {{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}
+                        </span>
+                    </div>
+
+                    <div class="relative z-10 mt-8">
+                        <p class="text-4xl font-semibold leading-none tracking-[-0.05em] sm:text-5xl {{ $isFeatured ? 'text-emerald-950 dark:text-white' : 'text-slate-950 dark:text-white' }}"
+                            x-text="shown ? formatValue(count) : targetRaw"></p>
+                        <h3 class="mt-3 text-sm font-semibold leading-6 {{ $isFeatured ? 'text-emerald-950 dark:text-emerald-50' : 'text-slate-800 dark:text-slate-100' }}">
+                            {{ $stat['label'] }}
+                        </h3>
+                    </div>
+
+                    @if (filled($stat['description']))
+                        <p class="relative z-10 mt-2 text-sm leading-6 {{ $isFeatured ? 'text-emerald-900/80 dark:text-emerald-50/75' : 'text-slate-600 dark:text-slate-400' }}">
+                            {{ $stat['description'] }}
+                        </p>
+                    @endif
+                </article>
             @endforeach
         </div>
 
-        {{-- Bloc CTA --}}
-        <div x-cloak class="mt-12 transition-all duration-300 ease-out md:mt-16" x-data="{ shown: false }" x-intersect="shown = true"
-            :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'">
-            <div
-                class="relative isolate overflow-hidden rounded-[1.75rem] border border-emerald-950/10 bg-white/90 dark:border-white/10 dark:bg-[#0b1713]">
+        @php
+            $ctaUrl = trim((string) $this->about->impactHighlightCtaUrl());
+            $safeExternalCtaUrl = \App\Support\ExternalUrl::forHttp($ctaUrl);
+            $isExternalCta = $safeExternalCtaUrl !== null;
+            $ctaHref = route('contact');
+
+            if ($isExternalCta) {
+                $ctaHref = $safeExternalCtaUrl;
+            } elseif (str_starts_with($ctaUrl, '/') && ! str_starts_with($ctaUrl, '//')) {
+                $ctaHref = url($ctaUrl);
+            } elseif ($ctaUrl !== '' && \Illuminate\Support\Facades\Route::has($ctaUrl)) {
+                $ctaHref = route($ctaUrl);
+            }
+        @endphp
+
+        <div class="mt-12 sm:mt-16">
+            <div class="relative isolate grid overflow-hidden rounded-sm border border-emerald-950/10 bg-white text-slate-950 shadow-xl shadow-emerald-950/[0.06] dark:border-emerald-300/10 dark:bg-[#071b15] dark:text-white dark:shadow-black/20 lg:grid-cols-[minmax(0,1.35fr)_minmax(18rem,.65fr)]">
                 <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
-                    <div class="absolute -right-28 -top-32 size-[28rem] rounded-full border border-emerald-800/10 dark:border-emerald-300/10"></div>
-                    <div class="absolute -right-8 -top-12 size-[17rem] rounded-full border border-emerald-700/15 dark:border-emerald-300/15"></div>
-                    <div class="absolute inset-0 bg-[radial-gradient(circle_at_85%_50%,rgba(16,185,129,.07),transparent_34%)] dark:bg-[radial-gradient(circle_at_85%_50%,rgba(16,185,129,.08),transparent_34%)]"></div>
+                    <div class="absolute -right-20 -top-44 size-[28rem] rounded-full border border-emerald-200/10"></div>
+                    <div class="absolute -right-2 -top-24 size-[18rem] rounded-full border border-emerald-200/10"></div>
+                    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_15%_0%,rgba(16,185,129,.08),transparent_45%)] dark:bg-[radial-gradient(ellipse_at_15%_0%,rgba(16,185,129,.18),transparent_45%)]"></div>
                 </div>
-                <div class="relative z-10 grid gap-6 p-6 sm:p-8 md:grid-cols-2 md:gap-8 md:p-12">
-                    {{-- Colonne de gauche --}}
-                    <div>
-                        <h3 class="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white">
-                            {{ $this->about->impactHighlightHeading() ?: 'Prêt à donner vie à votre projet ?' }}
-                        </h3>
-                        <div class="mt-4 text-zinc-600 dark:text-zinc-300 text-sm md:text-base leading-relaxed">
-                            @php
-                                $highlightText = $this->about->impactHighlightText();
-                            @endphp
-                            @if ($highlightText)
-                                @if (is_array($highlightText) && isset($highlightText['type']))
-                                    {!! str((new \Tiptap\Editor())->setContent($highlightText)->getHTML())->sanitizeHtml() !!}
-                                @elseif (is_string($highlightText))
-                                    {!! str($highlightText)->sanitizeHtml() !!}
-                                @endif
-                            @else
-                                <p>{{ __('Discutons de vos besoins en développement web, de vos idées d\'application ou de votre
-                                    besoin de formation. Je vous réponds rapidement.') }}</p>
+
+                <div class="relative p-6 sm:p-9 lg:p-11">
+                    <span class="inline-flex items-center gap-2 rounded-full border border-emerald-800/10 bg-emerald-50 px-3 py-1.5 text-xs font-semibold tracking-wide text-emerald-800 dark:border-emerald-200/15 dark:bg-emerald-200/[0.08] dark:text-emerald-100">
+                        <flux:icon.sparkles class="size-4" aria-hidden="true" />
+                        {{ __('Et maintenant ?') }}
+                    </span>
+                    <h3 class="mt-5 max-w-2xl text-balance text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
+                        {{ $this->about->impactHighlightHeading() ?: __('Une idée à apprendre, construire ou faire grandir ?') }}
+                    </h3>
+
+                    <div class="mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base sm:leading-8 dark:text-emerald-50/75">
+                        @php
+                            $highlightText = $this->about->impactHighlightText();
+                        @endphp
+                        @if ($highlightText)
+                            @if (is_array($highlightText) && isset($highlightText['type']))
+                                {!! str((new \Tiptap\Editor())->setContent($highlightText)->getHTML())->sanitizeHtml() !!}
+                            @elseif (is_string($highlightText))
+                                {!! str($highlightText)->sanitizeHtml() !!}
                             @endif
+                        @else
+                            <p>{{ __('Parlons de vos objectifs : développement d’application, montée en compétences ou accompagnement pédagogique.') }}</p>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="relative flex flex-col justify-center gap-5 border-t border-emerald-950/10 bg-emerald-50/70 p-6 sm:p-9 dark:border-emerald-100/10 dark:bg-white/[0.035] lg:border-l lg:border-t-0 lg:p-10">
+                    <div class="flex items-start gap-3">
+                        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-800 ring-1 ring-emerald-800/10 dark:bg-emerald-300/10 dark:text-emerald-200 dark:ring-emerald-200/15">
+                            <flux:icon.chat-bubble-left-right class="size-5" aria-hidden="true" />
+                        </span>
+                        <div>
+                            <p class="text-sm font-semibold text-slate-900 dark:text-white">{{ __('Un premier échange, simplement') }}</p>
+                            <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-emerald-50/65">
+                                {{ $this->about->impactSubtitle() ?: __('Décrivez votre besoin et nous définirons ensemble la prochaine étape.') }}
+                            </p>
                         </div>
                     </div>
 
-                    {{-- Colonne de droite --}}
-                    <div
-                        class="rounded-2xl border border-emerald-950/10 bg-[#f2f8f5]/90 p-5 md:p-6 flex flex-col justify-center dark:border-white/10 dark:bg-[#10221a]/90">
-                        <p
-                            class="text-xs sm:text-sm uppercase tracking-[0.2em] text-emerald-600 dark:text-emerald-300 font-semibold">
-                            {{ __('Contact') }}
-                        </p>
-                        <p class="mt-3 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
-                            {{ $this->about->impactSubtitle() ?: 'Un message suffit pour démarrer une collaboration.' }}
-                        </p>
-
-                        <nav class="mt-3 flex justify-start">
-                            <div x-data="buttonAnimation" class="rounded-full bg-emerald-200 dark:bg-emerald-900">
-                                <a href="{{ $this->about->impactHighlightCtaUrl()
-                                    ? (Str::startsWith($this->about->impactHighlightCtaUrl(), 'http')
-                                        ? $this->about->impactHighlightCtaUrl()
-                                        : route($this->about->impactHighlightCtaUrl()))
-                                    : route('contact') }}"
-                                    wire:navigate
-                                    class="group inline-flex w-full items-center justify-start rounded-full font-medium whitespace-nowrap text-stone-900 dark:text-white transition duration-300 ease-out will-change-transform hover:scale-y-102 focus:outline-none focus-visible:ring focus-visible:ring-emerald-500/50 focus-visible:ring-inset h-13 gap-2.5 pr-1.25 pl-5 bg-emerald-200 hover:bg-emerald-100 dark:bg-emerald-900 dark:hover:bg-emerald-800">
-                                    <span data-text class="grow">
-                                        {{ $this->about->impactHighlightCtaLabel() ?: 'Me contacter' }}
-                                    </span>
-                                    <div data-icon
-                                        class="relative isolate grid shrink-0 place-items-center overflow-hidden rounded-full size-11 bg-white text-stone-900 dark:bg-zinc-800 dark:text-zinc-100">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.25" viewBox="0 0 28 22"
-                                            fill="none">
-                                            <path class="fill-current"
-                                                d="M1 10H5.96046e-08V12H1V10ZM27 12C27.5523 12 28 11.5523 28 11C28 10.4477 27.5523 10 27 10V12ZM18 1V5.96046e-08H16V1H18ZM26.4207 11.7774C26.9055 12.0419 27.5129 11.8632 27.7774 11.3783C28.0419 10.8935 27.8632 10.286 27.3783 10.0216L26.4207 11.7774ZM15.9999 20.8995V21.8995H17.9999V20.8995H15.9999ZM1 12H26.8994V10H1V12ZM26.8994 12H27V10H26.8994V12ZM16 1C16 2.47241 16.7953 3.87873 17.7716 5.0769C18.7678 6.29956 20.0716 7.44977 21.3383 8.42854C22.6109 9.41186 23.8784 10.2469 24.825 10.835C25.2993 11.1295 25.6952 11.3635 25.9738 11.5245C26.1131 11.605 26.2233 11.6674 26.2993 11.71C26.3374 11.7314 26.3669 11.7478 26.3873 11.7591C26.3975 11.7647 26.4055 11.7691 26.411 11.7721C26.4138 11.7737 26.416 11.7749 26.4176 11.7758C26.4184 11.7762 26.4191 11.7765 26.4196 11.7768C26.4199 11.777 26.4201 11.7771 26.4202 11.7772C26.4205 11.7773 26.4207 11.7774 26.8995 10.8995C27.3783 10.0216 27.3784 10.0217 27.3785 10.0217C27.3785 10.0217 27.3785 10.0217 27.3785 10.0217C27.3784 10.0216 27.3781 10.0215 27.3777 10.0213C27.3769 10.0208 27.3756 10.0201 27.3736 10.019C27.3697 10.0168 27.3634 10.0134 27.3549 10.0087C27.3378 9.99926 27.3118 9.98479 27.2773 9.96547C27.2084 9.92682 27.1058 9.86878 26.9745 9.79288C26.7117 9.64102 26.3342 9.41799 25.8804 9.13606C24.9708 8.57104 23.7635 7.77501 22.5612 6.84596C21.353 5.91235 20.182 4.86894 19.322 3.81356C18.4422 2.73371 18 1.77759 18 1H16ZM26.8994 11C26.5248 10.0728 26.5245 10.0729 26.5242 10.0731C26.524 10.0731 26.5237 10.0733 26.5234 10.0734C26.5228 10.0736 26.522 10.0739 26.5211 10.0743C26.5193 10.0751 26.5169 10.076 26.5138 10.0773C26.5078 10.0797 26.4994 10.0832 26.4888 10.0876C26.4674 10.0964 26.4369 10.1091 26.3979 10.1257C26.3199 10.1587 26.2077 10.2071 26.0662 10.2703C25.7834 10.3967 25.3826 10.5825 24.903 10.824C23.9463 11.3055 22.6639 12.0142 21.3751 12.919C20.0914 13.8201 18.7665 14.94 17.7546 16.2535C16.7415 17.5685 15.9999 19.1342 15.9999 20.8995H17.9999C17.9999 19.715 18.4958 18.5685 19.3389 17.4742C20.1831 16.3784 21.333 15.3922 22.5242 14.5559C23.7103 13.7232 24.9028 13.0632 25.8022 12.6104C26.2507 12.3846 26.6233 12.2119 26.8818 12.0965C27.011 12.0388 27.1115 11.9955 27.1785 11.967C27.212 11.9528 27.2371 11.9424 27.2533 11.9357C27.2613 11.9324 27.2671 11.93 27.2706 11.9286C27.2724 11.9279 27.2735 11.9274 27.2741 11.9271C27.2744 11.927 27.2745 11.927 27.2745 11.927C27.2745 11.927 27.2744 11.927 27.2744 11.927C27.2742 11.9271 27.274 11.9272 26.8994 11Z" />
-                                        </svg>
-                                    </div>
-                                </a>
-                            </div>
-                        </nav>
-                    </div>
+                    <a href="{{ $ctaHref }}"
+                        @if ($isExternalCta) target="_blank" rel="noopener noreferrer" @else wire:navigate @endif
+                        class="group inline-flex min-h-12 w-full items-center justify-between gap-4 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-950/10 transition duration-200 hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-emerald-600 motion-reduce:transition-none dark:bg-emerald-400 dark:text-emerald-950 dark:hover:bg-emerald-300 dark:focus-visible:outline-emerald-200 sm:w-fit sm:min-w-64">
+                        <span>{{ $this->about->impactHighlightCtaLabel() ?: __('Parlons de votre projet') }}</span>
+                        <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-950/10 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none">
+                            <flux:icon.arrow-up-right class="size-4" aria-hidden="true" />
+                        </span>
+                    </a>
                 </div>
             </div>
         </div>

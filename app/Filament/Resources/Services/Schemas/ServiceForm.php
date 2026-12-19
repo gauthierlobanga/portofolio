@@ -100,8 +100,8 @@ class ServiceForm
                                     ->directory('services/icons')
                                     ->visibility('public')
                                     ->maxSize(2048)
-                                    ->acceptedFileTypes(['image/png', 'image/webp', 'image/svg+xml'])
-                                    ->helperText('Format carré recommandé (PNG, SVG, WEBP), max 2 Mo.'),
+                                    ->acceptedFileTypes(['image/png', 'image/webp'])
+                                    ->helperText('Format carré recommandé (PNG ou WEBP), max 2 Mo.'),
                             ]),
 
                         SpatieMediaLibraryFileUpload::make('gallery')

@@ -10,7 +10,7 @@
     @endphp
 
     <main class="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-        <header class="relative isolate overflow-hidden rounded-[2rem] border border-zinc-200 bg-white px-6 py-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:px-10 sm:py-10">
+        <header class="relative isolate overflow-hidden rounded-sm border border-zinc-200 bg-white px-6 py-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:px-10 sm:py-10">
             <div class="pointer-events-none absolute -right-20 -top-28 -z-10 size-80 rounded-full bg-emerald-400/10 blur-3xl dark:bg-emerald-400/10"></div>
             <div class="flex flex-col gap-7 sm:flex-row sm:items-end sm:justify-between">
                 <div class="max-w-2xl">
@@ -29,11 +29,11 @@
             </div>
 
             <div class="mt-8 grid gap-3 sm:grid-cols-2">
-                <div class="rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-4 dark:border-zinc-800 dark:bg-zinc-950/60">
+                <div class="rounded-sm border border-zinc-200/80 bg-zinc-50/80 p-4 dark:border-zinc-800 dark:bg-zinc-950/60">
                     <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Inscriptions') }}</p>
                     <p class="mt-1 text-2xl font-semibold tabular-nums text-zinc-950 dark:text-white">{{ $registrations->count() }}</p>
                 </div>
-                <div class="rounded-2xl border border-emerald-200/80 bg-emerald-50/70 p-4 dark:border-emerald-900/70 dark:bg-emerald-950/30">
+                <div class="rounded-sm border border-emerald-200/80 bg-emerald-50/70 p-4 dark:border-emerald-900/70 dark:bg-emerald-950/30">
                     <p class="text-sm text-emerald-800 dark:text-emerald-300">{{ __('Accès aux cours actif') }}</p>
                     <p class="mt-1 text-2xl font-semibold tabular-nums text-emerald-950 dark:text-emerald-100">{{ $activeRegistrations->count() }}</p>
                 </div>
@@ -41,7 +41,7 @@
         </header>
 
         @if ($registrations->isEmpty())
-            <section class="mt-8 rounded-[2rem] border border-dashed border-zinc-300 bg-zinc-50/70 px-6 py-16 text-center dark:border-zinc-700 dark:bg-zinc-900/60">
+            <section class="mt-8 rounded-sm border border-dashed border-zinc-300 bg-zinc-50/70 px-6 py-16 text-center dark:border-zinc-700 dark:bg-zinc-900/60">
                 <span class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" aria-hidden="true">
                     <flux:icon.academic-cap class="size-7" />
                 </span>
@@ -95,11 +95,11 @@
                                 : 0;
                         @endphp
 
-                        <article class="group flex min-w-0 flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg hover:shadow-emerald-950/5 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-900">
+                        <article class="group flex min-w-0 flex-col overflow-hidden rounded-sm border border-zinc-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg hover:shadow-emerald-950/5 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-900">
                             <div class="relative aspect-[16/8] overflow-hidden bg-zinc-100 dark:bg-zinc-800">
-                                @if ($formation?->thumb_url)
-                                    <img src="{{ $formation->thumb_url }}" alt="{{ $formation->localized('title') }}" loading="lazy" decoding="async"
-                                        class="size-full object-cover transition duration-500 group-hover:scale-[1.03]">
+                                @if ($formation?->large_url)
+                                    <img src="{{ $formation->large_url }}" alt="{{ $formation->localized('title') }}" loading="lazy" decoding="async"
+                                        class="size-full object-contain">
                                 @else
                                     <div class="flex size-full items-center justify-center bg-[radial-gradient(ellipse_at_top_right,_rgba(16,185,129,0.18),_transparent_60%)] text-emerald-700 dark:text-emerald-300">
                                         <flux:icon.academic-cap class="size-10" />
@@ -128,14 +128,12 @@
                                 @endif
 
                                 @if ($canAccess && $moduleCount > 0)
-                                    <div class="mt-5 rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-950/70">
+                                    <div class="mt-5 rounded-sm bg-zinc-50 p-4 dark:bg-zinc-950/70">
                                         <div class="flex items-center justify-between gap-3 text-sm">
                                             <span class="font-medium text-zinc-700 dark:text-zinc-300">{{ __('Progression du cours') }}</span>
                                             <span class="font-semibold tabular-nums text-zinc-950 dark:text-white">{{ $progress }}%</span>
                                         </div>
-                                        <div class="mt-3 h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800" role="progressbar" aria-label="Progression de {{ $formation->localized('title') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progress }}">
-                                            <div class="h-full rounded-full bg-gradient-to-r from-emerald-600 to-teal-400 transition-[width] duration-500" style="width: {{ $progress }}%"></div>
-                                        </div>
+                                        <x-progress-bar :value="$progress" :label="__('Progression de :formation', ['formation' => $formation->localized('title')])" height="h-2" class="mt-3" />
                                         <p class="mt-2 text-xs text-zinc-500 dark:text-zinc-400">{{ $completedModuleCount }} sur {{ $moduleCount }} modules terminés</p>
                                         @if ($registration->certificate)
                                             <a href="{{ route('formations.certificates.show', $registration->certificate->certificate_number) }}" wire:navigate
@@ -146,9 +144,9 @@
                                         @endif
                                     </div>
                                 @elseif ($canAccess)
-                                    <p class="mt-5 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">{{ __('Votre accès est actif. Les ressources du cours sont disponibles.') }}</p>
+                                    <p class="mt-5 rounded-sm bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">{{ __('Votre accès est actif. Les ressources du cours sont disponibles.') }}</p>
                                 @else
-                                    <p class="mt-5 rounded-2xl bg-amber-50 px-4 py-3 text-sm leading-5 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                                    <p class="mt-5 rounded-sm bg-amber-50 px-4 py-3 text-sm leading-5 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
                                         {{ $registration->status === 'approved' ? 'Votre accès sera activé dès confirmation du paiement.' : 'Votre inscription doit être approuvée avant l’accès au cours.' }}
                                     </p>
                                 @endif

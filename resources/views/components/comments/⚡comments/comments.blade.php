@@ -155,10 +155,10 @@
                 @endforeach
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-                <div class="w-full sm:w-48">
-                    <flux:input wire:model.live.debounce.250ms="search" size="sm" icon="magnifying-glass"
-                        placeholder="{{ __('Rechercher un avis…') }}" />
+            <div class="flex flex-wrap items-center gap-2" role="search" aria-label="{{ __('Rechercher et trier les avis') }}">
+                <div class="w-full sm:w-64">
+                    <x-public-search-field id="reviews-search" :label="__('Rechercher un avis')"
+                        :placeholder="__('Rechercher un avis…')" target="search,sortBy,ratingFilter,setRatingFilter" />
                 </div>
                 <div class="w-full sm:w-40">
                     <flux:select wire:model.live="sortBy" size="sm">

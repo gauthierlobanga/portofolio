@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Support\SearchTerm;
 use Illuminate\Support\Collection;
 
 class CommunityMentionResolver
@@ -41,7 +42,7 @@ class CommunityMentionResolver
                     ->whereNotNull('email_verified_at')
                     ->where(function ($query) use ($firstTokens): void {
                         foreach ($firstTokens as $token) {
-                            $query->orWhere('name', 'like', $token.'%');
+                            SearchTerm::orWhereLike($query, 'name', $token, prefixOnly: true, maxLength: 80);
                         }
                     })
                     ->get();

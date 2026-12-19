@@ -257,7 +257,7 @@ new #[Title('Corrections du jury | Concours')] #[Layout('layouts::app.sidebar')]
             default => ['label' => __('À corriger'), 'color' => 'blue'],
         };
     @endphp
-    <div class="mx-auto w-full min-w-0 max-w-[1600px] space-y-6">
+    <div class="mx-auto w-full min-w-0 max-w-7xl space-y-6">
         <header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div class="min-w-0">
                 <p class="font-mono text-xs uppercase tracking-[.18em] text-emerald-700 dark:text-emerald-400">{{ __('Candidat masqué · Jury') }}</p>
@@ -284,9 +284,7 @@ new #[Title('Corrections du jury | Concours')] #[Layout('layouts::app.sidebar')]
                 <h2 class="font-bold">{{ __('Progression globale du jury') }}</h2>
                 <p class="font-mono text-sm font-semibold text-emerald-700 dark:text-emerald-300">{{ $progressPercent }}% · {{ $correctedCount }} / {{ $submissionCount }} {{ __('corrigées') }}</p>
             </div>
-            <div class="mt-3 h-2.5 overflow-hidden rounded-full bg-emerald-50 dark:bg-[#15251f]">
-                <div class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: {{ $progressPercent }}%"></div>
-            </div>
+            <x-progress-bar :value="$progressPercent" :label="__('Progression globale des corrections du jury')" height="h-2.5" animated class="mt-3" />
         </section>
 
         <div class="grid min-w-0 gap-6 xl:grid-cols-[20rem_minmax(0,1fr)]">

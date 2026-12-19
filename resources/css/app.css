@@ -115,6 +115,24 @@ input[type="datetime-local"][aria-invalid="true"]:focus-visible {
     box-shadow: 0 0 0 2px rgb(16 185 129 / 14%) !important;
 }
 
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-results-button,
+input[type="search"]::-webkit-search-results-decoration {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    display: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+input[type="search"]::-ms-clear,
+input[type="search"]::-ms-reveal {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+}
+
 .dark [data-gaudev-select-search]:focus,
 .dark [data-gaudev-select-search]:focus-visible {
     outline: none !important;
@@ -1193,26 +1211,14 @@ html:active-view-transition-type(backward) {
     border-color: var(--home-border);
 }
 
-.home-experience [data-home-section="services"],
-.home-experience [data-home-section="projects"],
-.home-experience [data-home-section="formations"],
-.home-experience [data-home-section="blog"] {
-    background-color: var(--home-bg);
-}
-
 .home-experience [data-home-section="skills"],
 .home-experience [data-home-section="testimonials"] {
-    background-color: var(--home-tinted);
+    background-color: var(--home-surface);
 }
 
 .home-experience [data-home-section="projects"],
 .home-experience [data-home-section="formations"] {
     min-height: 0;
-}
-
-.home-experience [data-home-section="projects"] > section,
-.home-experience [data-home-section="formations"] > section {
-    padding-block: clamp(4rem, 7vw, 6rem);
 }
 
 .home-experience [data-home-section] h2 {
@@ -1224,27 +1230,17 @@ html:active-view-transition-type(backward) {
     text-wrap: balance;
 }
 
-.home-experience [data-home-section] > div > div:first-child {
-    margin-bottom: clamp(2rem, 4vw, 3.5rem);
-    margin-inline: 0;
-    max-width: 54rem;
-    text-align: left;
-}
-
+.home-experience [data-home-section] > div > div:first-child,
 .home-experience [data-home-section="projects"] > section > div > div:first-child,
 .home-experience [data-home-section="formations"] > section > div > div:first-child,
 .home-experience [data-home-section="skills"] > div.mx-auto > div:first-child,
 .home-experience [data-home-section="testimonials"] > div.relative > div.mx-auto > div:first-child {
-    margin-bottom: clamp(2rem, 4vw, 3.5rem);
-    margin-inline: 0;
-    max-width: 54rem;
     text-align: left;
 }
 
 .home-experience [data-home-section] > div > div:first-child p,
 .home-experience [data-home-section] > section > div > div:first-child p {
     color: var(--home-muted);
-    max-width: 48rem;
     line-height: 1.75;
 }
 
@@ -1253,13 +1249,13 @@ html:active-view-transition-type(backward) {
 .home-experience [data-home-section="formations"] .grid > a,
 .home-experience [data-home-section="blog"] .grid > a,
 .home-experience [data-home-section="skills"] .grid > div > div.group,
-.home-experience [data-home-section="testimonials"] article {
+.home-experience [data-home-section="testimonials"] article,
+.home-experience .home-campus-card {
     border: 1px solid var(--home-border);
-    border-radius: 1.125rem;
+    border-radius: 0.25rem;
     background-color: var(--home-surface);
-    box-shadow: 0 1px 2px rgb(11 27 21 / 3%);
     overflow: hidden;
-    transition: border-color 160ms ease, box-shadow 160ms ease;
+    transition: border-color 180ms ease, background-color 180ms ease;
 }
 
 .home-experience [data-home-section="services"] .grid > div > a:hover,
@@ -1267,9 +1263,35 @@ html:active-view-transition-type(backward) {
 .home-experience [data-home-section="formations"] .grid > a:hover,
 .home-experience [data-home-section="blog"] .grid > a:hover,
 .home-experience [data-home-section="skills"] .grid > div > div.group:hover,
+.home-experience [data-home-section="testimonials"] article:hover,
+.home-experience .home-campus-card:hover {
+    border-color: color-mix(in srgb, #07835f 38%, var(--home-border));
+}
+
 .home-experience [data-home-section="testimonials"] article:hover {
-    border-color: color-mix(in srgb, #07835f 34%, var(--home-border));
-    box-shadow: 0 12px 28px -22px rgb(11 27 21 / 30%);
+    transform: none;
+}
+
+.home-experience [data-home-section="services"] .grid > div > a:focus-visible,
+.home-experience [data-home-section="projects"] .grid > a:focus-visible,
+.home-experience [data-home-section="formations"] .grid > a:focus-visible,
+.home-experience [data-home-section="blog"] .grid > a:focus-visible,
+.home-experience .home-campus-card:focus-within {
+    outline: 2px solid #07835f;
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-experience [data-home-section] .grid > *,
+    .home-experience .home-campus-card,
+    .home-experience .home-campus-card img {
+        transition-duration: 0.01ms;
+        animation-duration: 0.01ms;
+    }
+
+    .home-experience .home-campus-card:hover {
+        transform: none;
+    }
 }
 
 .home-experience [data-home-section] h3 {

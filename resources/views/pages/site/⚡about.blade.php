@@ -169,7 +169,7 @@ new #[Layout('layouts::main')] class extends Component {
                                     <div class="hidden h-12 border-l border-slate-200 dark:border-slate-700 sm:block"></div>
                                 @endif
                                 <div class="flex min-w-0 flex-col gap-2">
-                                    <span class="font-mono text-[10px] font-semibold uppercase tracking-[.16em] text-slate-500 dark:text-slate-400">{{ __('Technologies') }}</span>
+                                    <span class="font-mono text-[10px] font-semibold uppercase tracking-[.16em] text-slate-500 dark:text-slate-400">{{ $this->about->about_technologies_label ?: __('Technologies') }}</span>
                                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="{{ __('Technologies principales') }}">
                                         @foreach ($aboutTechnologies as $technology)
                                             @php
@@ -219,41 +219,66 @@ new #[Layout('layouts::main')] class extends Component {
 
     @if ($careerTimeline->isNotEmpty())
         <section
-            class="relative isolate overflow-hidden border-b border-slate-200 bg-white py-16 sm:py-20 lg:py-24 dark:border-slate-800 dark:bg-[#07110d]"
+            class="relative isolate overflow-hidden border-b border-[#d7e4dd] bg-[#f4f8f6] py-14 sm:py-16 lg:py-20 dark:border-white/[0.07] dark:bg-[#07110d]"
             aria-labelledby="career-heading">
             <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
                 <div
-                    class="absolute inset-0 opacity-35 [background-image:linear-gradient(rgba(15,23,42,.035)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,.035)_1px,transparent_1px)] [background-size:56px_56px] dark:opacity-20 dark:[background-image:linear-gradient(rgba(148,163,184,.07)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,.07)_1px,transparent_1px)]">
+                    class="absolute inset-0 opacity-40 [background-image:linear-gradient(rgba(15,23,42,.025)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,.025)_1px,transparent_1px)] [background-size:56px_56px] dark:opacity-20 dark:[background-image:linear-gradient(rgba(148,163,184,.07)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,.07)_1px,transparent_1px)]">
                 </div>
-                <div class="absolute -right-48 top-8 size-[38rem] bg-[radial-gradient(circle,rgba(16,185,129,.09),transparent_68%)] dark:bg-[radial-gradient(circle,rgba(16,185,129,.12),transparent_68%)]"></div>
-                <div class="absolute right-10 top-14 size-28 opacity-30 [background-image:radial-gradient(rgba(5,120,87,.45)_1px,transparent_1px)] [background-size:14px_14px] dark:opacity-25 dark:[background-image:radial-gradient(rgba(52,211,153,.45)_1px,transparent_1px)]"></div>
-                <div class="absolute -right-64 top-20 size-[38rem] rounded-full border border-emerald-800/10 dark:border-emerald-300/10"></div>
-                <div class="absolute -right-36 top-48 size-[22rem] rounded-full border border-emerald-700/15 dark:border-emerald-300/15"></div>
+                <div class="absolute -right-48 top-8 size-[38rem] bg-[radial-gradient(circle,rgba(16,185,129,.08),transparent_68%)] dark:bg-[radial-gradient(circle,rgba(16,185,129,.12),transparent_68%)]"></div>
+                <div class="absolute right-10 top-14 size-28 opacity-25 [background-image:radial-gradient(rgba(5,120,87,.45)_1px,transparent_1px)] [background-size:14px_14px] dark:opacity-25 dark:[background-image:radial-gradient(rgba(52,211,153,.45)_1px,transparent_1px)]"></div>
+                <div class="absolute -right-64 top-20 size-[38rem] rounded-full border border-emerald-800/[0.08] dark:border-emerald-300/10"></div>
+                <div class="absolute -right-36 top-48 size-[22rem] rounded-full border border-emerald-700/10 dark:border-emerald-300/15"></div>
             </div>
             <div class="relative z-10 mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
-                <p class="site-eyebrow mb-4">{{ __('Parcours') }}</p>
-                <h2 id="career-heading"
-                    class="max-w-4xl text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl lg:text-5xl dark:text-white">
-                    {{ $this->about->career_section_title ?: 'Les étapes qui m’ont mené ici' }}</h2>
+                <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <p class="site-eyebrow mb-4">{{ __('Parcours') }}</p>
+                        <h2 id="career-heading"
+                            class="max-w-4xl text-3xl font-semibold tracking-tight text-[#10231c] sm:text-4xl lg:text-5xl dark:text-white">
+                            {{ $this->about->career_section_title ?: 'Les étapes qui m’ont mené ici' }}</h2>
+                        <p class="mt-3 max-w-2xl text-sm leading-6 text-[#62786d] sm:text-base sm:leading-7 dark:text-[#a9c0b5]">
+                            {{ __('Un parcours construit dans la pratique, entre développement et transmission.') }}
+                        </p>
+                    </div>
+                    <div class="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-[#d7e4dd] bg-white/85 px-3.5 py-2 text-xs font-semibold text-[#36574a] shadow-sm shadow-emerald-950/[0.03] dark:border-white/10 dark:bg-white/[0.04] dark:text-[#c1d3ca]">
+                        <span class="grid size-6 place-items-center rounded-full bg-emerald-700/10 text-emerald-800 dark:bg-emerald-300/10 dark:text-emerald-300" aria-hidden="true">
+                            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+                            </svg>
+                        </span>
+                        {{ $careerTimeline->count() }} {{ $careerTimeline->count() > 1 ? __('étapes') : __('étape') }}
+                    </div>
+                </div>
 
                 <div
-                    class="relative mt-10 space-y-5 sm:before:absolute sm:before:bottom-10 sm:before:left-[8.75rem] sm:before:top-5 sm:before:z-0 sm:before:border-l-2 sm:before:border-slate-200 dark:sm:before:border-slate-800">
+                    class="relative mt-8 space-y-4 before:absolute before:bottom-8 before:left-[1.375rem] before:top-8 before:z-0 before:w-px before:bg-gradient-to-b before:from-emerald-600/65 before:via-[#c7d9d0] before:to-emerald-600/10 sm:mt-10 sm:space-y-5 sm:before:left-[1.625rem] dark:before:via-white/10">
                     @foreach ($careerTimeline as $step)
                         <article
-                            class="relative grid gap-3 sm:grid-cols-[7rem_1.5rem_minmax(0,1fr)] sm:items-start sm:gap-4">
-                            <p
-                                class="font-mono text-sm font-medium text-emerald-800 sm:pt-5 sm:text-right dark:text-emerald-400">
-                                {{ $step['year'] ?? '' }}</p>
-                            <div aria-hidden="true" class="hidden justify-center pt-6 sm:flex"><span
-                                    class="relative z-10 size-3.5 rounded-full border-[3px] border-emerald-700 bg-white dark:border-emerald-400 dark:bg-[#07110d]"></span>
+                            class="relative grid grid-cols-[2.75rem_minmax(0,1fr)] items-start gap-x-3 sm:grid-cols-[3.25rem_minmax(0,1fr)] sm:gap-x-4">
+                            <div aria-hidden="true" class="relative z-10 flex justify-center pt-5">
+                                <span class="grid size-7 place-items-center rounded-full border border-emerald-700/20 bg-[#f4f8f6] shadow-[0_0_0_5px_rgba(244,248,246,.85)] dark:border-emerald-300/25 dark:bg-[#07110d] dark:shadow-[0_0_0_5px_rgba(7,17,13,.85)]">
+                                    <span class="size-2.5 rounded-full bg-emerald-600 ring-4 ring-emerald-600/10 dark:bg-emerald-400 dark:ring-emerald-300/10"></span>
+                                </span>
                             </div>
                             <div
-                                class="rounded-2xl border border-slate-200 bg-[#fbfdfc] p-5 sm:p-7 dark:border-slate-800 dark:bg-[#0c1913]">
-                                <h3
-                                    class="text-lg font-semibold tracking-tight text-slate-950 sm:text-xl dark:text-white">
+                                class="group relative min-w-0 overflow-hidden rounded-2xl border border-[#d7e4dd] bg-white/90 p-5 shadow-[0_14px_40px_-34px_rgba(16,55,39,.55)] transition duration-200 hover:-translate-y-0.5 hover:border-emerald-700/30 hover:shadow-[0_20px_50px_-36px_rgba(16,55,39,.48)] sm:p-6 dark:border-white/[0.08] dark:bg-[#0c1913]/95 dark:hover:border-emerald-300/25 dark:hover:bg-[#0e1d16]">
+                                <span aria-hidden="true" class="absolute inset-y-5 left-0 w-[3px] rounded-full bg-gradient-to-b from-emerald-500 to-teal-400 opacity-75 transition group-hover:opacity-100"></span>
+                                <div class="flex flex-wrap items-center justify-between gap-3 pl-2">
+                                    <span class="inline-flex min-w-0 items-center gap-2 rounded-full border border-emerald-800/10 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-[#36574a] dark:border-emerald-300/10 dark:bg-emerald-400/[0.08] dark:text-[#c1d3ca]">
+                                        <svg class="size-3.5 shrink-0 text-emerald-700 dark:text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <rect x="3" y="5" width="18" height="16" rx="2" />
+                                            <path d="M16 3v4M8 3v4M3 11h18" />
+                                        </svg>
+                                        <span>{{ $step['year'] ?? __('Étape') }}</span>
+                                    </span>
+                                    <span class="font-mono text-[10px] font-semibold uppercase tracking-[.16em] text-[#82978d] dark:text-[#71877d]">
+                                        {{ __('Étape') }} {{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}
+                                    </span>
+                                </div>
+                                <h3 class="mt-4 pl-2 text-lg font-semibold tracking-tight text-[#10231c] sm:text-xl dark:text-white">
                                     {{ $step['title'] }}</h3>
-                                <p
-                                    class="mt-2 text-sm leading-6 text-slate-600 sm:text-base sm:leading-7 dark:text-slate-300">
+                                <p class="mt-2 max-w-4xl pl-2 text-sm leading-6 text-[#62786d] sm:text-base sm:leading-7 dark:text-[#b8c9c2]">
                                     {{ $step['description'] }}</p>
                             </div>
                         </article>

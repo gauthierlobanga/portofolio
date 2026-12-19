@@ -16,72 +16,9 @@
                 {{ $description }}
             </p>
 
-            <div class="mt-8 max-w-md" x-data="{}">
-                <div class="flex flex-col gap-2">
-                    <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Rechercher dans les réponses') }}</label>
-                    <div class="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center" role="search">
-                        
-                        {{-- Bouton Reset (apparaît si recherche active) --}}
-                        <div x-show="$wire.search !== ''" x-cloak
-                            x-transition:enter="transition ease-out duration-200"
-                            x-transition:enter-start="opacity-0 scale-95"
-                            x-transition:enter-end="opacity-100 scale-100"
-                            x-transition:leave="transition ease-in duration-150"
-                            x-transition:leave-start="opacity-100 scale-100"
-                            x-transition:leave-end="opacity-0 scale-95"
-                            class="flex items-center">
-                            <button type="button" wire:click="clearSearch"
-                                class="group inline-flex h-10 items-center justify-center gap-1.5 border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-600 shadow-sm transition-all duration-300 ease-out hover:border-red-300 hover:bg-red-50 hover:text-red-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:border-red-800 dark:hover:bg-red-900/20 dark:hover:text-red-400 active:scale-[0.97]">
-                                <svg class="size-4 transition-transform duration-300 group-hover:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                                <span>{{ __('Effacer') }}</span>
-                            </button>
-                            <div class="px-1">
-                                <svg class="h-px w-3 text-zinc-300 dark:text-zinc-600" viewBox="0 0 12 1" fill="none">
-                                    <line stroke="currentColor" y1="0.5" x2="12" y2="0.5" stroke-dasharray="2 2" />
-                                </svg>
-                            </div>
-                        </div>
-
-                        {{-- Champ de recherche --}}
-                        <div class="relative flex grow items-center">
-                            {{-- Icône loupe --}}
-                            <div class="pointer-events-none absolute left-3.5 flex items-center" aria-hidden="true">
-                                <svg class="size-4 text-zinc-400 dark:text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                                </svg>
-                            </div>
-
-                            <input
-                                type="search"
-                                wire:model.live.debounce.300ms="search"
-                                placeholder="{{ __('Ex. inscription, tarifs, projet…') }}"
-                                autocomplete="off"
-                                spellcheck="false"
-                                class="h-12 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-10 text-sm text-zinc-900 placeholder-zinc-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder-zinc-500 dark:focus:border-emerald-500"
-                                aria-label="{{ __('Rechercher une réponse') }}"
-                            >
-
-                            {{-- Spinner de chargement --}}
-                            <div wire:loading wire:target="search"
-                                class="pointer-events-none absolute right-3 flex items-center" aria-hidden="true">
-                                <svg class="size-4 animate-spin text-emerald-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                                </svg>
-                            </div>
-                            {{-- Icône clear (quand texte présent, pas de loader, et sur mobile où reset est caché sous le champ) --}}
-                            <div wire:loading.remove wire:target="search"
-                                x-show="$wire.search !== ''" x-cloak
-                                class="pointer-events-none absolute right-3 flex items-center" aria-hidden="true">
-                                <svg class="size-3.5 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            <div class="mt-8 max-w-md" role="search" aria-label="{{ __('Rechercher dans les réponses') }}">
+                <x-public-search-field id="faq-widget-search" :label="__('Rechercher une réponse')"
+                    :placeholder="__('Ex. inscription, tarifs, projet…')" target="search" />
             </div>
 
             <a

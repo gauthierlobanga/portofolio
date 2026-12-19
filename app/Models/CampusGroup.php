@@ -87,6 +87,16 @@ class CampusGroup extends Model
         return $this->hasMany(CampusGroupInvitation::class, 'campus_group_id');
     }
 
+    public function resources(): HasMany
+    {
+        return $this->hasMany(CampusGroupResource::class, 'campus_group_id');
+    }
+
+    public function activityLogs(): HasMany
+    {
+        return $this->hasMany(CampusGroupActivityLog::class, 'campus_group_id');
+    }
+
     public function canManage(User $user): bool
     {
         return (string) $this->created_by === (string) $user->getKey()

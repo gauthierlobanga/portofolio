@@ -40,6 +40,7 @@ class CertificationForm
                             ->label('Badge / Image')
                             ->collection('image')
                             ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                             ->disk('public')
                             ->directory('certifications')
                             ->visibility('public')

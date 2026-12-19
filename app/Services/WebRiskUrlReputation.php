@@ -18,7 +18,7 @@ class WebRiskUrlReputation
     /**
      * @param  array<string, string|null>  $contentFields
      */
-    public function assertContentLinksAreSafe(array $contentFields): void
+    public function assertContentLinksAreSafe(array $contentFields, bool $omitQueryAndFragment = false): void
     {
         if (! (bool) config('services.web_risk.enabled', false)) {
             return;
@@ -32,7 +32,7 @@ class WebRiskUrlReputation
                 continue;
             }
 
-            foreach ($this->extractUrls($content) as $url) {
+            foreach ($this->extractUrls($content, $omitQueryAndFragment) as $url) {
                 $urlsByField[$field][$url] = true;
                 $uniqueUrls[$url] = true;
 
@@ -80,19 +80,19 @@ class WebRiskUrlReputation
     }
 
     /** @return array<int, string> */
-    private function extractUrls(string $content): array
+    private function extractUrls(string $content, bool $omitQueryAndFragment = false): array
     {
         preg_match_all('~https?://[^\s<>"\']+~iu', $content, $matches);
 
         return collect($matches[0] ?? [])
-            ->map(fn (string $url): ?string => $this->normalizeUrl($url))
+            ->map(fn (string $url): ?string => $this->normalizeUrl($url, $omitQueryAndFragment))
             ->filter()
             ->unique()
             ->values()
             ->all();
     }
 
-    private function normalizeUrl(string $url): ?string
+    private function normalizeUrl(string $url, bool $omitQueryAndFragment = false): ?string
     {
         $url = rtrim(trim($url), '.,!?;:)]}»');
         $parts = parse_url($url);
@@ -106,7 +106,9 @@ class WebRiskUrlReputation
             return null;
         }
 
-        return $url;
+        return $omitQueryAndFragment
+            ? substr($url, 0, strcspn($url, '?#'))
+            : $url;
     }
 
     private function apiKey(): ?string

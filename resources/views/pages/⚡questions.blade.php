@@ -6,6 +6,7 @@ use App\Models\CommentReport;
 use App\Models\Formation;
 use App\Models\FormationModule;
 use App\Models\FormationQuestion;
+use App\Support\SearchTerm;
 use App\Models\FormationQuestionReply;
 use App\Models\FormationRegistration;
 use App\Models\User;
@@ -514,16 +515,14 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
         $moduleIds = $modules->modelKeys();
         $baseQuery = FormationQuestion::query()->where('is_hidden', false)->whereIn('formation_module_id', $moduleIds);
         $filteredQuery = clone $baseQuery;
-        $search = Str::squish($this->search);
+        $search = SearchTerm::normalize($this->search);
 
         if ($this->moduleId !== '' && in_array($this->moduleId, $moduleIds, true)) {
             $filteredQuery->where('formation_module_id', $this->moduleId);
         }
 
         if ($search !== '') {
-            $filteredQuery->where(function (Builder $query) use ($search): void {
-                $query->where('title', 'like', '%'.$search.'%')->orWhere('body', 'like', '%'.$search.'%');
-            });
+            SearchTerm::whereLike($filteredQuery, ['title', 'body'], $search);
         }
 
         $filteredQuery->withExists(['reports as has_user_reported' => fn ($query) => $query->where('user_id', auth()->id())]);

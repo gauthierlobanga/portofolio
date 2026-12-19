@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Community;
 
 use App\Models\CampusGroup;
 use App\Models\User;
+use App\Support\SearchTerm;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ class SearchMentionableMembersController
         $viewer = $request->user();
         abort_unless($viewer instanceof User && $viewer->is_active && $viewer->hasVerifiedEmail(), 403);
 
-        $query = trim((string) $request->string('q'));
+        $query = SearchTerm::normalize($request->query('q'), 80);
         $group = null;
 
         if (filled($request->query('group_id'))) {
@@ -36,13 +37,7 @@ class SearchMentionableMembersController
                         ->whereKey($group->getKey())
                         ->where('campus_group_members.status', 'active'));
             }))
-            ->when($query !== '', static function ($builder) use ($query): void {
-                $like = '%'.$query.'%';
-                $builder->where(static function ($sub) use ($like): void {
-                    $sub->where('name', 'like', $like)
-                        ->orWhere('professional_title', 'like', $like);
-                });
-            })
+            ->when($query !== '', static fn (Builder $builder): Builder => SearchTerm::whereLike($builder, ['name', 'professional_title'], $query, maxLength: 80))
             ->orderByRaw('CASE WHEN id = ? THEN 1 ELSE 0 END', [(string) $request->user()?->getKey()])
             ->orderBy('name')
             ->limit(8)

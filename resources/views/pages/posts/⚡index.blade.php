@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use App\Support\SearchTerm;
 use App\Models\Post;
 use App\Models\PostCategory;
 use App\Actions\Newsletter\SubscribeToNewsletter;
@@ -34,10 +35,16 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
 
     public bool $newsletterSubscribed = false;
 
+    public function mount(): void
+    {
+        $this->search = SearchTerm::normalize($this->search);
+    }
+
     public function with(): array
     {
         $sorts = ['newest', 'oldest', 'popular', 'name-asc', 'name-desc'];
         $categories = PostCategory::actifs()->get();
+        $this->search = SearchTerm::normalize($this->search);
 
         if (!$categories->contains('slug', $this->category)) {
             $this->category = null;
@@ -115,9 +122,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
 
     private function normalizeSearch(string $value): string
     {
-        $value = preg_replace('/\s+/u', ' ', trim($value)) ?? '';
-
-        return mb_substr($value, 0, 120);
+        return SearchTerm::normalize($value);
     }
 
     #[Transition(skip: true)]
@@ -143,61 +148,61 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
 };
 ?>
 
-<div class="gaudev-shared-design min-h-screen bg-zinc-50 dark:bg-zinc-950">
+<div class="gaudev-shared-design min-h-screen bg-[#f4faf8] text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef]">
     {{-- ========== HEADER ========== --}}
     <x-posts-banner :stats="$this->stats" :about="$this->about" />
 
     @if ($featuredPost)
         <section wire:key="posts-featured-{{ $featuredPost->id }}"
-            class="mx-auto max-w-7xl px-5 py-12 xs:px-8 md:px-10 lg:px-12" aria-labelledby="featured-post-heading">
-            <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+            class="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-8" aria-labelledby="featured-post-heading">
+            <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <p
-                        class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">
-                        <span class="h-px w-8 bg-emerald-600 dark:bg-emerald-400" aria-hidden="true"></span>
+                        class="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400">
+                        <span class="h-px w-6 bg-emerald-600 dark:bg-emerald-400" aria-hidden="true"></span>
                         {{ __('Sélection éditoriale') }}
                     </p>
                     <h2 id="featured-post-heading"
-                        class="mt-3 text-3xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
+                        class="mt-2 text-2xl font-bold tracking-tight text-[#10231c] dark:text-white sm:text-3xl">
                         {{ __('Actualité à la une') }}
                     </h2>
                 </div>
                 <a href="{{ route('posts.index') }}#scroll-to-reference" wire:navigate
                     class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 transition hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300">
-                    {{ __('Tous les articles') }} <span aria-hidden="true">→</span>
+                    {{ __('Tous les articles') }} <flux:icon.arrow-right class="size-4" aria-hidden="true" />
                 </a>
             </div>
 
             <a href="{{ route('posts.show', $featuredPost) }}" wire:navigate
-                class="group grid overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm transition hover:border-emerald-300 hover:shadow-xl hover:shadow-emerald-950/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-700 dark:hover:shadow-emerald-950/20 lg:grid-cols-2"
+                class="group grid overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white transition-colors hover:border-emerald-500/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-white/[0.08] dark:bg-[#0c1815] dark:hover:border-emerald-400/35 lg:grid-cols-2"
                 aria-label="Lire l’article : {{ $featuredPost->title }}">
                 <div
-                    class="relative min-h-64 overflow-hidden bg-emerald-50 dark:bg-emerald-950/40 sm:min-h-80 lg:min-h-[26rem]">
+                    class="relative min-h-64 overflow-hidden bg-[#f8fbf9] dark:bg-[#08120f] sm:min-h-80 lg:min-h-[24rem]">
                     @if ($featuredPost->hasMedia('featured'))
                         <img loading="eager" decoding="async"
-                            src="{{ $featuredPost->getFirstMediaUrl('featured', 'card') ?: $featuredPost->getFirstMediaUrl('featured') }}"
+                            src="{{ $featuredPost->getFeaturedImageUrl('medium') }}"
                             alt="{{ $featuredPost->title }}"
-                            class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
+                            class="absolute inset-0 h-full w-full object-contain transition-opacity duration-300 group-hover:opacity-95" />
                     @else
                         <div
-                            class="absolute inset-0 grid place-items-center bg-gradient-to-br from-emerald-100 via-emerald-50 to-zinc-100 dark:from-emerald-950 dark:via-zinc-900 dark:to-zinc-950">
+                            class="absolute inset-0 grid place-items-center bg-[#eaf5ef] dark:bg-[#091712]">
                             <span
-                                class="font-mono text-7xl font-semibold tracking-tight text-emerald-700/80 dark:text-emerald-400/80"
+                                class="font-mono text-6xl font-semibold tracking-tight text-emerald-700/80 dark:text-emerald-400/80"
                                 aria-hidden="true">&lt;/&gt;</span>
                         </div>
                     @endif
                     <span
-                        class="absolute left-5 top-5 inline-flex items-center gap-2 rounded-full bg-zinc-950/85 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white backdrop-blur-sm dark:bg-emerald-400 dark:text-zinc-950">
-                        <flux:icon.star class="size-4" aria-hidden="true" />
+                        class="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-xs border border-white/20 bg-zinc-950/85 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-white backdrop-blur-sm dark:bg-emerald-400 dark:text-zinc-950">
+                        <flux:icon.star class="size-3.5" aria-hidden="true" />
                         {{ __('À la une') }}
                     </span>
                 </div>
 
-                <div class="flex flex-col justify-center gap-5 p-6 sm:p-9 lg:p-12">
-                    <div class="flex flex-wrap items-center gap-3 text-sm text-zinc-500 dark:text-zinc-400">
+                <div class="flex flex-col justify-center gap-4 p-6 sm:p-8 lg:p-10">
+                    <div class="flex flex-wrap items-center gap-3 text-sm text-[#64776f] dark:text-[#91a89f]">
                         @if ($featuredPost->categories->isNotEmpty())
                             <span
-                                class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                class="rounded-xs border border-emerald-600/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">
                                 {{ $featuredPost->categories->first()->nom }}
                             </span>
                         @endif
@@ -211,16 +216,15 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                     </div>
 
                     <h3
-                        class="font-outfit text-2xl font-bold leading-tight tracking-tight text-zinc-950 transition-colors group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300 sm:text-3xl lg:text-4xl">
+                        class="font-outfit text-2xl font-bold leading-tight tracking-tight text-[#10231c] transition-colors group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300 sm:text-3xl">
                         {{ $featuredPost->title }}
                     </h3>
-                    <p class="max-w-2xl text-base leading-7 text-zinc-600 dark:text-zinc-300 sm:text-lg">
+                    <p class="max-w-2xl text-sm leading-7 text-[#566b62] dark:text-[#a4b9b1] sm:text-base">
                         {{ $featuredPost->localizedPlainText('excerpt', 260) ?: $featuredPost->localizedPlainText('content', 260) }}
                     </p>
                     <span
-                        class="mt-1 inline-flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-400">
-                        {{ __('Lire l’article') }} <span class="transition-transform group-hover:translate-x-1"
-                            aria-hidden="true">→</span>
+                        class="mt-1 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                        {{ __('Lire l’article') }} <flux:icon.arrow-right class="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                     </span>
                 </div>
             </a>
@@ -232,126 +236,38 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
     <section wire:key="posts-list-section" x-cloak id="scroll-to-reference" data-preserve-scroll x-data="{ showFilters: false, sortOpen: false }"
         @keydown.window.slash="if (!$event.target.matches('input, textarea, select, [contenteditable]')) { $event.preventDefault(); $refs.searchInput.focus() }"
         aria-label="{{ __('Recherche et filtres des articles') }}"
-        class="scroll-mt-11 px-5 py-8 xs:px-8 md:p-10 mx-auto max-w-7xl lg:px-12">
+        class="mx-auto max-w-7xl scroll-mt-11 px-5 py-8 sm:px-8 lg:px-8">
 
         <div class="mb-5">
-            <h2 class="text-2xl font-bold text-zinc-900 dark:text-white">{{ __('Tous les articles') }}</h2>
-            <p class="text-sm text-zinc-500 dark:text-zinc-400">
+            <h2 class="text-2xl font-bold text-[#10231c] dark:text-white">{{ __('Tous les articles') }}</h2>
+            <p class="text-sm text-[#64776f] dark:text-[#91a89f]">
                 {{ __('Parcourez les actualités et publications de GauDev') }}</p>
         </div>
 
         {{-- Barre de recherche + bouton filtres --}}
-        <section class="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center" role="search"
+        <section class="flex w-full flex-col-reverse gap-3 sm:flex-row-reverse sm:items-center" role="search"
             aria-label="{{ __('Rechercher dans les articles') }}">
-            <div class="flex items-center">
-                {{-- Bouton Filtres --}}
+            <div class="flex shrink-0 items-center gap-2">
                 <button x-cloak type="button" x-ref="filtersButton" @click="showFilters = !showFilters"
                     :aria-expanded="showFilters" aria-controls="filters-panel"
-                    class="group inline-flex h-10 items-center cursor-pointer gap-2 border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-600 transition-all duration-300 ease-out hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-700 dark:hover:text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:ring-offset-2 active:scale-[0.97]"
-                    :class="showFilters ?
-                        'border-emerald-500! bg-emerald-50! text-emerald-700! shadow-emerald-100! hover:bg-emerald-100! dark:border-emerald-400! dark:bg-emerald-900/20! dark:text-emerald-300! dark:hover:bg-emerald-900/30!' :
-                        ''">
-                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                        stroke-linejoin="round">
-                        <path d="M10 5H3"
-                            class="transition-all duration-200 ease-out opacity-40 group-hover:opacity-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400"
-                            style="transition-delay: 0ms;" />
-                        <path d="M12 19H3"
-                            class="transition-all duration-200 ease-out opacity-40 group-hover:opacity-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400"
-                            style="transition-delay: 30ms;" />
-                        <path d="M14 3v4"
-                            class="transition-all duration-200 ease-out opacity-40 group-hover:opacity-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400"
-                            style="transition-delay: 60ms;" />
-                        <path d="M16 17v4"
-                            class="transition-all duration-200 ease-out opacity-40 group-hover:opacity-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400"
-                            style="transition-delay: 90ms;" />
-                        <path d="M21 12h-9"
-                            class="transition-all duration-200 ease-out opacity-40 group-hover:opacity-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400"
-                            style="transition-delay: 120ms;" />
-                        <path d="M21 19h-5"
-                            class="transition-all duration-200 ease-out opacity-40 group-hover:opacity-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400"
-                            style="transition-delay: 150ms;" />
-                        <path d="M21 5h-7"
-                            class="transition-all duration-200 ease-out opacity-40 group-hover:opacity-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400"
-                            style="transition-delay: 180ms;" />
-                        <path d="M8 10v4"
-                            class="transition-all duration-200 ease-out opacity-40 group-hover:opacity-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400"
-                            style="transition-delay: 210ms;" />
-                        <path d="M8 12H3"
-                            class="transition-all duration-200 ease-out opacity-40 group-hover:opacity-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400"
-                            style="transition-delay: 240ms;" />
-                    </svg>
+                    class="inline-flex h-12 items-center gap-2 rounded-xl border border-[#d2e1d8] bg-white px-4 text-sm font-semibold text-[#28463a] shadow-sm transition hover:border-emerald-600/45 hover:bg-emerald-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 dark:border-[#20362d] dark:bg-[#0b1711] dark:text-[#d7e6df] dark:hover:border-emerald-400/40 dark:hover:bg-emerald-400/10">
+                    <flux:icon.funnel class="size-4 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
                     <span>{{ __('Filtres') }}</span>
+                    <span x-cloak x-show="$wire.category" class="grid size-5 place-items-center rounded-full bg-emerald-700 text-[11px] font-bold text-white dark:bg-emerald-400 dark:text-[#07130e]">1</span>
                 </button>
 
-                {{-- Bouton Reset (affiché si au moins un filtre actif) --}}
-                <div x-show="$wire.category || $wire.sort !== 'newest' || $wire.search.length > 0" x-cloak
-                    x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95"
-                    x-transition:enter-end="opacity-100 scale-100" x-transition:leave="transition ease-in duration-150"
-                    x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
-                    class="grid transition-all duration-500 ease-out">
-                    <div class="flex items-center overflow-hidden">
-                        <div class="px-1 transition-opacity duration-500 ease-out opacity-100">
-                            <svg class="h-px w-5 text-zinc-300 dark:text-zinc-600" viewBox="0 0 20 1" fill="none">
-                                <line stroke="currentColor" y1="0.5" x2="20" y2="0.5"
-                                    stroke-dasharray="4 4" />
-                            </svg>
-                        </div>
-                        <button type="button" wire:click="clearFilters" @click="showFilters = false"
-                            class="group inline-flex h-10 items-center justify-center gap-1.5 border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-600 shadow-sm transition-all duration-300 ease-out hover:border-red-300 hover:bg-red-50 hover:text-red-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:border-red-800 dark:hover:bg-red-900/20 dark:hover:text-red-400 active:scale-[0.97]">
-                            <svg class="size-4 transition-transform duration-300 group-hover:rotate-180"
-                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                            <span>{{ __('Réinitialiser') }}</span>
-                            <span
-                                class="inline-grid h-5 min-w-5 place-items-center rounded-full bg-emerald-500 px-1 text-xs font-bold text-white"
-                                x-text="($wire.category ? 1 : 0) + ($wire.sort !== 'newest' ? 1 : 0) + ($wire.search.length > 0 ? 1 : 0)"></span>
-                        </button>
-                    </div>
-                </div>
+                <button type="button" x-cloak
+                    x-show="$wire.category || $wire.sort !== 'newest' || $wire.search !== ''"
+                    wire:click="clearFilters" @click="showFilters = false"
+                    class="inline-flex h-12 items-center gap-2 rounded-xl border border-[#d2e1d8] bg-white px-3.5 text-sm font-semibold text-[#52665b] transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/30 dark:border-[#20362d] dark:bg-[#0b1711] dark:text-[#a8bbb1] dark:hover:border-rose-400/30 dark:hover:bg-rose-400/10 dark:hover:text-rose-200">
+                    <flux:icon.x-mark class="size-4" aria-hidden="true" />
+                    <span>{{ __('Effacer') }}</span>
+                    <span class="grid size-5 place-items-center rounded-full bg-emerald-700 px-1 text-[11px] font-bold text-white dark:bg-emerald-400 dark:text-[#07130e]" x-text="($wire.category ? 1 : 0) + ($wire.sort !== 'newest' ? 1 : 0) + ($wire.search !== '' ? 1 : 0)"></span>
+                </button>
             </div>
 
-            {{-- Champ de recherche --}}
-            <div class="grow">
-                <div
-                    class="group relative flex h-10 items-center border border-zinc-200 bg-white transition-all duration-300 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-800">
-                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                        <svg class="h-5 w-5 text-zinc-400 transition-colors duration-300 group-focus-within:text-emerald-500 dark:text-zinc-500 dark:group-focus-within:text-emerald-400"
-                            fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                        </svg>
-                    </div>
-                    <input autocomplete="off" id="post-search" type="search" enterkeyhint="search"
-                        class="h-full w-full border-0 bg-transparent pl-10 pr-12 text-sm font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-0 dark:text-zinc-100 dark:placeholder:text-zinc-500"
-                        wire:model.live.debounce.250ms.preserve-scroll="search" x-ref="searchInput"
-                        placeholder="{{ __('Rechercher un article...') }}"
-                        aria-label="{{ __('Rechercher un article') }}">
-                    <input type="hidden" wire:model.live.preserve-scroll="category">
-                    <button x-cloak x-show="$wire.search.length > 0"
-                        @click="$wire.set('search', ''); $nextTick(() => $refs.searchInput?.focus())"
-                        x-transition:enter="transition ease-out duration-200"
-                        x-transition:enter-start="opacity-0 scale-75" x-transition:enter-end="opacity-100 scale-100"
-                        x-transition:leave="transition ease-in duration-150"
-                        x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-75"
-                        class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-400 transition-colors hover:text-zinc-600 dark:hover:text-zinc-300"
-                        aria-label="{{ __('Effacer la recherche') }}">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
-                    <span wire:loading.delay
-                        wire:target="search,category,sort,clearFilters,gotoPage,nextPage,previousPage"
-                        class="pointer-events-none absolute right-10 inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400"
-                        aria-live="polite">
-                        <span class="size-3 animate-spin rounded-full border-2 border-current border-r-transparent"
-                            aria-hidden="true"></span>
-                        <span class="sr-only">{{ __('Recherche en cours') }}</span>
-                    </span>
-                </div>
+            <div class="min-w-0 grow">
+                <x-public-search-field id="post-search" :label="__('Rechercher un article')" :placeholder="__('Rechercher un article…')" :clearable="false" target="search,category,sort,clearFilters,gotoPage,nextPage,previousPage" />
             </div>
         </section>
 
@@ -420,20 +336,17 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                 class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 items-start gap-4">
                 @forelse ($posts as $post)
                     <a href="{{ route('posts.show', $post) }}" wire:navigate
-                        class="group relative flex h-full flex-col overflow-hidden rounded border border-zinc-200 bg-white shadow-sm shadow-zinc-950/[0.03] transition duration-200 hover:border-emerald-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:border-zinc-700/70 dark:bg-zinc-900 dark:hover:border-emerald-700 dark:focus-visible:ring-offset-zinc-950"
+                        class="group relative flex h-full flex-col overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white transition-colors hover:border-emerald-500/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:border-white/[0.08] dark:bg-[#0c1815] dark:hover:border-emerald-400/35 dark:focus-visible:ring-offset-[#050d0b]"
                         wire:key="{{ $post->id }}" aria-label="{{ $post->localized('title') }}">
                         {{-- Image + badge statut --}}
-                        <div class="relative flex aspect-video w-full items-center justify-center overflow-hidden">
+                        <div class="relative flex aspect-video w-full items-center justify-center overflow-hidden bg-[#f8fbf9] dark:bg-[#08120f]">
                             @if ($post->hasMedia('featured'))
                                 <img loading="lazy" decoding="async" src="{{ $post->getFirstMediaUrl('featured') }}"
-                                    alt="{{ $post->localized('title') }}" class="h-full w-full object-contain" />
+                                    alt="{{ $post->localized('title') }}" class="h-full w-full object-contain transition-opacity duration-300 group-hover:opacity-95" />
                             @else
                                 <div
-                                    class="flex aspect-video w-full items-center justify-center bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
-                                    <svg class="h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                    </svg>
+                                    class="flex aspect-video w-full items-center justify-center bg-[#f1f8f5] text-emerald-700/70 dark:bg-[#10231c] dark:text-emerald-300/70">
+                                    <flux:icon.document-text class="size-10" />
                                 </div>
                             @endif
                         </div>
@@ -518,38 +431,23 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                         </div>
                     </a>
                 @empty
-                    <div class="col-span-full py-16 lg:py-24">
-                        <div x-data="{ shown: false }" x-intersect="shown = true"
-                            :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'"
-                            class="transition-all duration-300 ease-out">
+                    <div class="col-span-full py-12">
+                        <div
+                            class="mx-auto max-w-7xl rounded-sm border border-dashed border-emerald-950/[0.15] bg-white px-8 py-12 text-center dark:border-white/[0.12] dark:bg-[#0c1815]">
                             <div
-                                class="mx-auto max-w-7xl rounded-3xl border border-dashed border-zinc-300 bg-zinc-50/60 px-8 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900/60">
-                                <div
-                                    class="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/30">
-                                    <svg class="h-10 w-10 text-emerald-600 dark:text-emerald-400" fill="none"
-                                        stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                            d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9.5a2 2 0 00-2-2h-2" />
-                                    </svg>
-                                </div>
-                                <h3 class="text-xl font-bold text-zinc-900 dark:text-white">
-                                    {{ __('Aucun article trouvé') }}</h3>
-                                <p class="mt-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
-                                    {{ __('Il n\'y a pas encore d\'article correspondant à cette recherche. Essayez d\'ajuster vos
-                                                                        filtres ou votre terme de recherche.') }}
-                                </p>
-                                @if ($search || $category || $sort !== 'newest')
-                                    <button wire:click="clearFilters"
-                                        class="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm shadow-emerald-200 transition-all duration-200 hover:bg-emerald-700 hover:shadow-md dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:shadow-emerald-900/50">
-                                        <svg class="h-4 w-4" fill="none" stroke="currentColor"
-                                            viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                                        </svg>
-                                        {{ __('Réinitialiser les filtres') }}
-                                    </button>
-                                @endif
+                                class="mx-auto mb-5 flex size-16 items-center justify-center rounded-sm bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                                <flux:icon.document-text class="size-8" />
                             </div>
+                            <h3 class="text-xl font-bold text-[#10231c] dark:text-white">
+                                {{ __('Aucun article trouvé') }}</h3>
+                            <p class="mt-2 text-sm leading-relaxed text-[#64776f] dark:text-[#91a89f]">
+                                {{ __('Il n\'y a pas encore d\'article correspondant à cette recherche. Essayez d\'ajuster vos filtres ou votre terme de recherche.') }}
+                            </p>
+                            @if ($search || $category || $sort !== 'newest')
+                                <flux:button type="button" wire:click="clearFilters" variant="primary" color="emerald" icon="arrow-path" class="mt-6">
+                                    {{ __('Réinitialiser les filtres') }}
+                                </flux:button>
+                            @endif
                         </div>
                     </div>
                 @endforelse
@@ -564,13 +462,11 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
         </div>
     </section>
 
-    <section id="blog-newsletter-section" wire:key="blog-newsletter-section" class="scroll-mt-24 px-5 py-12 xs:px-8 md:px-10 lg:px-12"
+    <section id="blog-newsletter-section" wire:key="blog-newsletter-section" class="mx-auto max-w-7xl scroll-mt-24 px-5 py-10 sm:px-8 lg:px-8"
         aria-labelledby="blog-newsletter-heading">
         <div
-            class="relative mx-auto grid max-w-7xl overflow-hidden rounded-3xl border border-zinc-200 bg-white px-6 py-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:px-10 sm:py-12 lg:grid-cols-2 lg:items-center lg:gap-12 lg:px-14 lg:py-14">
-            <div class="pointer-events-none absolute -right-24 -top-36 size-80 rounded-full border border-emerald-700/10 dark:border-emerald-400/10"
-                aria-hidden="true"></div>
-            <div class="pointer-events-none absolute -right-4 -top-16 size-56 rounded-full border border-emerald-700/15 dark:border-emerald-400/15"
+            class="relative grid overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white px-6 py-8 dark:border-white/[0.08] dark:bg-[#0c1815] sm:px-10 sm:py-10 lg:grid-cols-2 lg:items-center lg:gap-12">
+            <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(16,185,129,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.03)_1px,transparent_1px)] bg-[size:28px_28px]"
                 aria-hidden="true"></div>
 
             <div class="relative z-10">
@@ -591,7 +487,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
             <div class="relative z-10 mt-8 lg:mt-0">
                 @if ($newsletterSubscribed)
                     <div role="status"
-                        class="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm leading-6 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+                        class="rounded-xs border border-emerald-600/20 bg-emerald-50/70 px-5 py-4 text-sm leading-6 text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-950/50 dark:text-emerald-200">
                         {{ __('Merci ! Si cette adresse peut être inscrite, un courriel de confirmation vous sera envoyé.') }}
                     </div>
                 @else
@@ -602,7 +498,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
 
                         <flux:button type="submit" variant="primary" :loading="false" wire:loading.attr="disabled"
                             wire:target="subscribeToNewsletter"
-                            class="group w-full justify-center rounded-xl! py-3.5! shadow-sm shadow-emerald-950/10 transition hover:-translate-y-px">
+                            class="group w-full justify-center">
                             <span wire:loading.remove wire:target="subscribeToNewsletter"
                                 class="inline-flex items-center justify-center gap-2">
                                 <span>{{ __('S’abonner') }}</span>
@@ -650,7 +546,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
             <div class="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
                 @for ($i = 0; $i < 6; $i++)
                     <div
-                        class="flex h-96 flex-col border border-zinc-200/50 bg-white dark:border-zinc-700/60 dark:bg-zinc-900 rounded-xl overflow-hidden">
+                        class="flex h-96 flex-col overflow-hidden rounded-sm border border-zinc-200/50 bg-white dark:border-zinc-700/60 dark:bg-zinc-900">
                         <div class="aspect-video w-full bg-zinc-200 dark:bg-zinc-800"></div>
                         <div class="flex flex-1 flex-col gap-4 p-4">
                             <div class="h-6 w-3/4 bg-zinc-200 dark:bg-zinc-800 rounded"></div>

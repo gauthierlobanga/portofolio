@@ -29,7 +29,7 @@
 
     @if ($this->registrations->isEmpty())
         {{-- État vide --}}
-        <div class="flex flex-col items-center justify-center gap-4 rounded-3xl border border-dashed border-black/10 bg-zinc-50/50 px-6 py-12 text-center dark:border-white/10 dark:bg-white/5">
+        <div class="flex flex-col items-center justify-center gap-4 rounded-sm border border-dashed border-black/10 bg-zinc-50/50 px-6 py-12 text-center dark:border-white/10 dark:bg-white/5">
             <div class="flex size-12 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6 text-zinc-400 dark:text-zinc-500">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 3.241-3.342m-14.491 0A50.652 50.652 0 0 1 12 10.147m3.241 3.342a50.638 50.638 0 0 1-3.241 3.342" />
@@ -75,13 +75,13 @@
                 <a href="{{ $isApproved ? route('formations.show', $formation) : '#' }}" 
                     @if(!$isApproved) wire:click.prevent="notifyNotApproved" @else wire:navigate @endif
                     wire:key="widget-reg-{{ $registration->id }}"
-                    class="group flex flex-col gap-3 rounded-2xl border border-black/5 bg-zinc-50/50 p-4 backdrop-blur-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-white hover:shadow-md dark:border-white/5 dark:bg-white/5 dark:hover:border-emerald-800 dark:hover:bg-white/10 {{ !$isApproved ? 'opacity-70 cursor-not-allowed' : '' }}">
+                    class="group flex flex-col gap-3 rounded-sm border border-black/5 bg-zinc-50/50 p-4 backdrop-blur-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-white hover:shadow-md dark:border-white/5 dark:bg-white/5 dark:hover:border-emerald-800 dark:hover:bg-white/10 {{ !$isApproved ? 'opacity-70 cursor-not-allowed' : '' }}">
 
                     <div class="flex items-start gap-3">
                         {{-- Thumbnail ou icône --}}
-                        @if ($formation->thumb_url)
-                            <img src="{{ $formation->thumb_url }}" alt="{{ $formation->localized('title') }}"
-                                class="size-12 shrink-0 rounded-xl object-cover border border-zinc-100 dark:border-zinc-800">
+                        @if ($formation->large_url)
+                            <img src="{{ $formation->large_url }}" alt="{{ $formation->localized('title') }}"
+                                class="size-12 shrink-0 rounded-sm border border-zinc-100 bg-white object-contain dark:border-zinc-800 dark:bg-zinc-900">
                         @else
                             <div class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-950 dark:to-teal-950">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5 text-emerald-600 dark:text-emerald-400">
@@ -108,11 +108,7 @@
                                 <span>{{ __('Progression') }}</span>
                                 <span>{{ $progress }}%</span>
                             </div>
-                            <div class="h-1 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-                                <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-700"
-                                    style="width: {{ $progress }}%">
-                                </div>
-                            </div>
+                            <x-progress-bar :value="$progress" :label="__('Progression de :formation', ['formation' => $formation->localized('title')])" height="h-1" />
                         </div>
                     @endif
 

@@ -6,22 +6,7 @@
     <priority>1.0</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/about</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-            </url>
-    <url>
-    <loc>http://localhost:8000/contact</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-            </url>
-    <url>
-    <loc>http://localhost:8000/services</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-            </url>
-    <url>
-    <loc>http://localhost:8000/projects</loc>
+    <loc>http://localhost:8000/formations</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
             </url>
@@ -31,344 +16,567 @@
     <priority>0.9</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/formations</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-            </url>
-    <url>
-    <loc>http://localhost:8000/posts/soft-skills-indispensables-pour-les-developpeurs</loc>
-    <lastmod>2026-12-02T12:14:10+00:00</lastmod>
+    <loc>http://localhost:8000/services</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/diagramme-de-classes-uml-guide-complet</loc>
-    <lastmod>2026-11-30T07:46:49+00:00</lastmod>
+    <loc>http://localhost:8000/projects</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/gestion-des-medias-avec-filament-et-spatie-media-library</loc>
-    <lastmod>2026-11-30T07:48:46+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <loc>http://localhost:8000/communaute</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/docker-en-production-bonnes-pratiques-de-securite</loc>
-    <lastmod>2026-12-02T03:03:21+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <loc>http://localhost:8000/concours</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/creer-un-fichier-docker-compose-pour-un-projet-laravel</loc>
-    <lastmod>2026-11-30T07:50:26+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <loc>http://localhost:8000/concours/classement</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/docker-pour-les-developpeurs-laravel</loc>
-    <lastmod>2026-11-30T07:51:19+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <loc>http://localhost:8000/about</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/postgis-donnees-geospatiales-avec-postgresql</loc>
-    <lastmod>2026-11-30T07:52:15+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <loc>http://localhost:8000/travaillons-ensemble</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/les-secrets-des-jobs-queues-pour-des-applications-performantes</loc>
-    <lastmod>2026-11-30T07:53:34+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <loc>http://localhost:8000/aide</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/visualisation-de-donnees-avec-power-bi-premiers-pas</loc>
-    <lastmod>2026-11-30T08:02:09+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <loc>http://localhost:8000/faq</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/devenir-developpeur-freelance-les-cles-pour-reussir</loc>
-    <lastmod>2026-11-30T07:59:16+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <loc>http://localhost:8000/contact</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/les-fonctions-de-fenetrage-avancees-avec-postgresql</loc>
-    <lastmod>2026-11-30T08:02:54+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <loc>http://localhost:8000/gallery</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/developper-une-application-de-gestion-de-projets-avec-filament</loc>
-    <lastmod>2026-11-17T08:21:10+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <loc>http://localhost:8000/skills</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/sql-server-pour-les-developpeurs-prise-en-main</loc>
-    <lastmod>2026-11-30T08:04:05+00:00</lastmod>
+    <loc>http://localhost:8000/apprenants</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.5</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/power-bi-desktop-creer-des-rapports-interactifs</loc>
-    <lastmod>2026-11-17T08:21:11+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <loc>http://localhost:8000/premium</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/cas-dutilisation-uml-capturer-les-besoins-fonctionnels</loc>
-    <lastmod>2026-11-17T08:21:12+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <loc>http://localhost:8000/mentions-legales</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.2</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/les-lecons-apprises-en-tant-que-developpeur-solo</loc>
-    <lastmod>2026-11-17T08:21:10+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <loc>http://localhost:8000/politique-confidentialite</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.2</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/postgresql-vs-mysql-lequel-choisir</loc>
-    <lastmod>2026-11-17T08:21:13+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <loc>http://localhost:8000/conditions-utilisation</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.2</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/docker-et-les-bases-de-donnees-conteneuriser-mysqlpostgresql</loc>
-    <lastmod>2026-11-17T08:21:14+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-            </url>
-    <url>
-    <loc>http://localhost:8000/posts/docker-swarm-vs-kubernetes-quel-orchestrateur-choisir</loc>
-    <lastmod>2026-11-17T08:21:14+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <loc>http://localhost:8000/cookies</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.2</priority>
             </url>
     <url>
     <loc>http://localhost:8000/posts/organiser-sa-veille-technologique-efficacement</loc>
-    <lastmod>2026-11-17T08:21:09+00:00</lastmod>
+    <lastmod>2026-12-18T12:16:29+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/creer-un-theme-sombre-avec-tailwind-en-10-minutes</loc>
-    <lastmod>2026-11-17T08:21:08+00:00</lastmod>
+    <loc>http://localhost:8000/posts/inertia-20-les-nouveautes-a-ne-pas-manquer</loc>
+    <lastmod>2026-12-13T20:26:24+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/personnaliser-le-tableau-de-bord-filament-pour-vos-clients</loc>
-    <lastmod>2026-11-17T08:21:07+00:00</lastmod>
+    <loc>http://localhost:8000/posts/comprendre-et-utiliser-git-comme-un-pro</loc>
+    <lastmod>2026-12-13T20:26:25+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/outils-uml-gratuits-pour-developpeurs</loc>
-    <lastmod>2026-11-17T08:21:12+00:00</lastmod>
+    <loc>http://localhost:8000/posts/animations-modernes-avec-tailwind-et-alpinejs</loc>
+    <lastmod>2026-12-13T20:26:24+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/comprendre-rdf-et-les-triplets-semantiques</loc>
-    <lastmod>2026-11-17T08:21:12+00:00</lastmod>
+    <loc>http://localhost:8000/posts/livewire-4-ce-qui-change-pour-les-developpeurs</loc>
+    <lastmod>2026-12-13T20:26:23+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/git-avance-rebase-interactif-et-cherry-pick</loc>
-    <lastmod>2026-11-17T08:21:15+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-            </url>
-    <url>
-    <loc>http://localhost:8000/posts/resoudre-les-conflits-git-comme-un-pro</loc>
-    <lastmod>2026-11-17T08:21:15+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-            </url>
-    <url>
-    <loc>http://localhost:8000/posts/partager-les-donnees-entre-laravel-et-react-avec-inertia</loc>
-    <lastmod>2026-11-17T08:21:07+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-            </url>
-    <url>
-    <loc>http://localhost:8000/posts/authentification-avec-inertia-et-laravel-breeze</loc>
-    <lastmod>2026-11-17T08:21:07+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-            </url>
-    <url>
-    <loc>http://localhost:8000/posts/owl-et-les-ontologies-structurer-les-connaissances</loc>
-    <lastmod>2026-11-17T08:21:12+00:00</lastmod>
+    <loc>http://localhost:8000/posts/tailwind-css-v4-les-nouveautes-a-connaitre</loc>
+    <lastmod>2026-12-17T18:42:59+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
             </url>
     <url>
     <loc>http://localhost:8000/posts/trouver-ses-premiers-clients-en-developpement-web</loc>
-    <lastmod>2026-11-17T08:29:36+00:00</lastmod>
+    <lastmod>2026-12-15T11:08:30+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/posts/word-et-excel-automatisez-vos-taches-avec-vba</loc>
+    <lastmod>2026-12-15T11:07:30+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/posts/cas-dutilisation-uml-capturer-les-besoins-fonctionnels</loc>
+    <lastmod>2026-12-13T20:26:26+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/posts/excel-pour-les-debutants-les-bases-incontournables</loc>
+    <lastmod>2026-12-13T20:26:26+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/posts/sparql-interroger-le-web-des-donnees</loc>
+    <lastmod>2026-12-13T20:26:27+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/posts/mysql-80-nouveautes-et-fonctionnalites-avancees</loc>
+    <lastmod>2026-12-18T08:12:10+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/posts/gestion-detat-avancee-avec-livewire</loc>
+    <lastmod>2026-12-13T20:26:24+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/posts/introduction-au-web-semantique-au-dela-du-web-20</loc>
+    <lastmod>2026-12-13T20:26:26+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/posts/owl-et-les-ontologies-structurer-les-connaissances</loc>
+    <lastmod>2026-12-13T20:26:26+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/posts/excel-avance-tableaux-croises-dynamiques-et-macros</loc>
+    <lastmod>2026-12-13T20:26:26+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/posts/laravel-11-decouvrez-les-nouvelles-fonctionnalites</loc>
+    <lastmod>2026-12-13T20:26:23+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/posts/developper-une-application-de-gestion-de-projets-avec-filament</loc>
+    <lastmod>2026-12-13T20:26:25+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/posts/personnaliser-le-tableau-de-bord-filament-pour-vos-clients</loc>
+    <lastmod>2026-12-13T20:26:24+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/posts/t-sql-les-specificites-de-sql-server</loc>
+    <lastmod>2026-12-13T20:26:27+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/posts/docker-swarm-vs-kubernetes-quel-orchestrateur-choisir</loc>
+    <lastmod>2026-12-13T20:26:28+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
             </url>
     <url>
     <loc>http://localhost:8000/posts/creer-une-api-restful-avec-laravel-sanctum-en-30-minutes</loc>
-    <lastmod>2026-11-17T08:21:06+00:00</lastmod>
+    <lastmod>2026-12-13T20:26:23+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/introduction-a-lanalyse-de-donnees-concepts-et-methodes</loc>
-    <lastmod>2026-11-17T08:21:11+00:00</lastmod>
+    <loc>http://localhost:8000/posts/alpinejs-4-quattendre-de-la-prochaine-version</loc>
+    <lastmod>2026-12-13T20:26:25+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/les-bonnes-pratiques-de-developpement-web-en-2025</loc>
-    <lastmod>2026-11-29T07:20:36+00:00</lastmod>
+    <loc>http://localhost:8000/posts/postgis-donnees-geospatiales-avec-postgresql</loc>
+    <lastmod>2026-12-13T20:26:27+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/posts/sauvegardes-et-restaurations-mysql-les-bonnes-pratiques</loc>
-    <lastmod>2026-11-17T20:36:19+00:00</lastmod>
+    <loc>http://localhost:8000/posts/optimiser-les-requetes-mysql-index-et-explain</loc>
+    <lastmod>2026-12-13T20:26:27+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/projects/portfolio-personnel-tall-stack</loc>
-    <lastmod>2026-11-17T08:21:16+00:00</lastmod>
+    <loc>http://localhost:8000/posts/pourquoi-laravel-est-le-meilleur-framework-php-en-2025</loc>
+    <lastmod>2026-12-13T20:26:23+00:00</lastmod>
     <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/posts/comprendre-rdf-et-les-triplets-semantiques</loc>
+    <lastmod>2026-12-13T20:26:26+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/posts/postgresql-pourquoi-et-quand-lutiliser</loc>
+    <lastmod>2026-12-13T20:26:27+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/posts/authentification-avec-inertia-et-laravel-breeze</loc>
+    <lastmod>2026-12-13T20:26:24+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/posts/creer-un-formulaire-multietapes-avec-livewire</loc>
+    <lastmod>2026-12-13T20:26:23+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/projects/gaudev-portfolio-plateforme-apprentissage</loc>
+    <lastmod>2026-12-18T11:01:34+00:00</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.7</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/projects/dashboard-de-gestion-pour-une-pme</loc>
-    <lastmod>2026-11-29T14:21:46+00:00</lastmod>
-    <changefreq>weekly</changefreq>
+    <loc>http://localhost:8000/projects/etude-de-cas-gestion-interventions-techniques</loc>
+    <lastmod>2026-12-18T11:01:34+00:00</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.7</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/projects/api-rest-securisee-avec-laravel-sanctum</loc>
-    <lastmod>2026-11-17T08:21:16+00:00</lastmod>
-    <changefreq>weekly</changefreq>
+    <loc>http://localhost:8000/projects/etude-de-cas-api-reservation-services</loc>
+    <lastmod>2026-12-18T11:01:34+00:00</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.7</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/projects/migration-react-vers-inertiajs-dans-laravel</loc>
-    <lastmod>2026-11-17T08:21:16+00:00</lastmod>
-    <changefreq>weekly</changefreq>
+    <loc>http://localhost:8000/projects/etude-de-cas-stock-commandes-multisites</loc>
+    <lastmod>2026-12-18T11:01:34+00:00</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.7</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/projects/site-vitrine-pour-une-ong-locale</loc>
-    <lastmod>2026-11-17T08:21:16+00:00</lastmod>
-    <changefreq>weekly</changefreq>
+    <loc>http://localhost:8000/projects/etude-de-cas-workflow-editorial</loc>
+    <lastmod>2026-12-18T11:01:34+00:00</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.7</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/projects/plateforme-ecommerce-avec-laravel-livewire</loc>
-    <lastmod>2026-11-29T14:18:44+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-            </url>
-    <url>
-    <loc>http://localhost:8000/projects/automatisation-cicd-avec-docker-et-gitlab</loc>
-    <lastmod>2026-11-17T08:21:16+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-            </url>
-    <url>
-    <loc>http://localhost:8000/projects/systeme-de-gestion-de-formations-en-ligne</loc>
-    <lastmod>2026-11-17T08:21:16+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-            </url>
-    <url>
-    <loc>http://localhost:8000/projects/blog-technique-avec-laravel</loc>
-    <lastmod>2026-11-17T08:21:16+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-            </url>
-    <url>
-    <loc>http://localhost:8000/projects/application-de-suivi-de-projet-freelance</loc>
-    <lastmod>2026-11-18T09:17:30+00:00</lastmod>
-    <changefreq>weekly</changefreq>
+    <loc>http://localhost:8000/projects/pipeline-livraison-laravel-docker</loc>
+    <lastmod>2026-12-18T11:01:34+00:00</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.7</priority>
             </url>
     <url>
     <loc>http://localhost:8000/services/developpement-web-fullstack-tall</loc>
-    <lastmod>2026-11-17T08:21:15+00:00</lastmod>
+    <lastmod>2026-12-18T11:01:56+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
             </url>
     <url>
     <loc>http://localhost:8000/services/panneaux-dadministration-avec-filamentphp</loc>
-    <lastmod>2026-11-17T08:21:15+00:00</lastmod>
+    <lastmod>2026-12-18T11:01:56+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
             </url>
     <url>
     <loc>http://localhost:8000/services/creation-dapi-rest-graphql</loc>
-    <lastmod>2026-11-17T08:21:16+00:00</lastmod>
+    <lastmod>2026-12-18T11:01:56+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
             </url>
     <url>
     <loc>http://localhost:8000/services/frontend-reactif-avec-react-inertiajs</loc>
-    <lastmod>2026-11-17T08:21:16+00:00</lastmod>
+    <lastmod>2026-12-18T11:01:56+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
             </url>
     <url>
     <loc>http://localhost:8000/services/audit-optimisation-maintenance</loc>
-    <lastmod>2026-11-17T08:21:16+00:00</lastmod>
+    <lastmod>2026-12-18T11:01:56+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
             </url>
     <url>
     <loc>http://localhost:8000/services/conseil-accompagnement-technique</loc>
-    <lastmod>2026-11-17T08:21:16+00:00</lastmod>
+    <lastmod>2026-12-18T11:01:56+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/formations/laravel-applications-metier</loc>
-    <lastmod>2026-12-02T11:52:34+00:00</lastmod>
+    <loc>http://localhost:8000/formations/formation-complete-sql-mysql-8</loc>
+    <lastmod>2026-12-18T14:45:03+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
             </url>
     <url>
-    <loc>http://localhost:8000/formations/filament-backoffice-metier</loc>
-    <lastmod>2026-11-29T07:33:36+00:00</lastmod>
+    <loc>http://localhost:8000/formations/laravel-applications-metier</loc>
+    <lastmod>2026-12-17T10:18:42+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
             </url>
     <url>
     <loc>http://localhost:8000/formations/api-rest-laravel-securisee</loc>
-    <lastmod>2026-11-29T07:32:57+00:00</lastmod>
+    <lastmod>2026-12-13T20:26:29+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/livewire-applications-reactives</loc>
+    <lastmod>2026-12-13T20:26:29+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/excel-analyse-automatisation</loc>
+    <lastmod>2026-12-13T20:26:29+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/word-documents-professionnels</loc>
+    <lastmod>2026-12-13T20:26:29+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/analyse-donnees-pratique</loc>
+    <lastmod>2026-12-13T20:26:29+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/developpement-web-fondations</loc>
+    <lastmod>2026-12-15T06:58:06+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/react-inertia-applications-modernes</loc>
+    <lastmod>2026-12-13T20:26:29+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/git-collaboration-versionnement</loc>
+    <lastmod>2026-12-13T20:26:29+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/deploiement-applications-web</loc>
+    <lastmod>2026-12-13T20:26:29+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/html5-structure-accessibilite</loc>
+    <lastmod>2026-12-13T20:26:29+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/css3-layout-design-responsive</loc>
+    <lastmod>2026-12-15T11:40:23+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/javascript-web-moderne</loc>
+    <lastmod>2026-12-13T20:26:29+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/intelligence-artificielle-usage-fiable</loc>
+    <lastmod>2026-12-13T20:26:29+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/algorithmique-structures-donnees</loc>
+    <lastmod>2026-12-14T06:03:50+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/excel-analyse-automatisation-presentiel-kinshasa</loc>
+    <lastmod>2026-12-14T19:47:23+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/word-documents-professionnels-presentiel-kinshasa</loc>
+    <lastmod>2026-12-14T11:09:39+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/filament-backoffice-metier</loc>
+    <lastmod>2026-12-18T11:15:30+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
             </url>
     <url>
     <loc>http://localhost:8000/formations/mysql-modelisation-performance</loc>
-    <lastmod>2026-12-01T22:56:36+00:00</lastmod>
+    <lastmod>2026-12-18T11:06:13+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
             </url>
     <url>
     <loc>http://localhost:8000/formations/interfaces-accessibles-tailwind</loc>
-    <lastmod>2026-12-01T18:00:11+00:00</lastmod>
+    <lastmod>2026-12-15T11:39:43+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
             </url>
     <url>
     <loc>http://localhost:8000/formations/tests-pest-ci-cd-laravel</loc>
-    <lastmod>2026-12-02T12:13:52+00:00</lastmod>
+    <lastmod>2026-12-14T17:29:12+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/cybersecurite-applications-web</loc>
+    <lastmod>2026-12-16T07:15:55+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/uml-modelisation-systemes</loc>
+    <lastmod>2026-12-16T07:14:13+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/laravel-applications-metier-presentiel-kinshasa</loc>
+    <lastmod>2026-12-17T11:18:43+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/filament-backoffice-metier-presentiel-kinshasa</loc>
+    <lastmod>2026-12-16T21:10:29+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/formations/cybersecurite-applications-web-presentiel-kinshasa</loc>
+    <lastmod>2026-12-17T07:18:38+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/concours/01a27172-ab3d-73d7-b52c-e83a5053769d</loc>
+    <lastmod>2026-12-13T22:07:50+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/concours/01a27172-abd8-7770-855e-997e71f43eb5</loc>
+    <lastmod>2026-12-13T22:07:50+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/concours/01a27172-a8cd-7e9b-8f88-a4629768b722</loc>
+    <lastmod>2026-12-13T22:07:49+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/concours/01a27172-a9d1-73d2-9a27-27a82764b167</loc>
+    <lastmod>2026-12-13T22:07:49+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/concours/01a27172-aa84-78c8-aeca-34154242b355</loc>
+    <lastmod>2026-12-13T22:07:49+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/apprenants/01a270dd-639a-791e-96c8-ae56812696e0</loc>
+    <lastmod>2026-12-18T14:03:09+00:00</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/apprenants/01a28393-0a62-780c-964c-ab02445a1232</loc>
+    <lastmod>2026-12-18T14:02:06+00:00</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/apprenants/01a271ca-9cf0-7000-af42-9131675c6185</loc>
+    <lastmod>2026-12-18T07:32:51+00:00</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/apprenants/01a270e4-a913-7b4f-a4de-d779924ee53f</loc>
+    <lastmod>2026-12-18T07:26:31+00:00</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+            </url>
+    <url>
+    <loc>http://localhost:8000/apprenants/01a27957-cb74-75f3-bb5b-ab071ffe6564</loc>
+    <lastmod>2026-12-15T13:20:38+00:00</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
             </url>
 </urlset>

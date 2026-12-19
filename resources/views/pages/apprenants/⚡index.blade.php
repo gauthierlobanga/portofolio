@@ -5,6 +5,7 @@ use App\Models\FormationCertificate;
 use App\Models\FormationRegistration;
 use App\Models\Project;
 use App\Models\User;
+use App\Support\SearchTerm;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -35,9 +36,19 @@ new #[Layout('layouts::main')] #[Title('Communauté des apprenants')] class exte
     #[Url(as: 'tri', except: 'recent')]
     public string $sortBy = 'recent';
 
+    public function mount(): void
+    {
+        $this->search = SearchTerm::normalize($this->search);
+    }
+
     public function updatingSearch(): void
     {
         $this->resetPage();
+    }
+
+    public function updatedSearch(string $value): void
+    {
+        $this->search = SearchTerm::normalize($value);
     }
 
     public function updatingFormationFilter(): void
@@ -182,15 +193,12 @@ new #[Layout('layouts::main')] #[Title('Communauté des apprenants')] class exte
             });
         }
 
-        $search = trim($this->search);
+        $search = SearchTerm::normalize($this->search);
         if ($search !== '') {
-            $like = '%'.addcslashes($search, '%_\\').'%';
-            $query->where(static function (Builder $searchQuery) use ($like): void {
-                $searchQuery->where('name', 'like', $like)
-                    ->orWhere('professional_title', 'like', $like)
-                    ->orWhere('bio', 'like', $like)
-                    ->orWhereHas('formationRegistrations.formation', static fn (Builder $f): Builder => $f->where('title', 'like', $like))
-                    ->orWhereHas('pinnedProjects', static fn (Builder $p): Builder => $p->where('title', 'like', $like));
+            $query->where(static function (Builder $searchQuery) use ($search): void {
+                SearchTerm::whereLike($searchQuery, ['name', 'professional_title', 'bio'], $search)
+                    ->orWhereHas('formationRegistrations.formation', static fn (Builder $f): Builder => SearchTerm::whereLike($f, 'title', $search))
+                    ->orWhereHas('pinnedProjects', static fn (Builder $p): Builder => SearchTerm::whereLike($p, 'title', $search));
             });
         }
 
@@ -347,14 +355,9 @@ new #[Layout('layouts::main')] #[Title('Communauté des apprenants')] class exte
 
                 <div class="grid min-w-0 gap-2.5 sm:grid-cols-[minmax(12rem,15rem)_minmax(12rem,15rem)_minmax(9.5rem,11.5rem)]">
                     <div class="min-w-0">
-                        <flux:input
-                            wire:model.live.debounce.250ms="search"
-                            type="search"
-                            icon="magnifying-glass"
+                        <x-public-search-field id="learners-search" :label="__('Rechercher un apprenant')"
                             :placeholder="__('Nom, compétence, projet…')"
-                            :aria-label="__('Rechercher un apprenant')"
-                            class="rounded-xs! shadow-none!"
-                        />
+                            target="search,formationFilter,sortBy,gotoPage,nextPage,previousPage" />
                     </div>
                     <x-listbox-select
                         wire:model.live="formationFilter"

@@ -24,6 +24,7 @@ use App\Livewire\Announcements\RegisterForAnnouncement;
 use App\Livewire\Assessments\TakeAssessment;
 use App\Livewire\Community\CampusGroupConversation as CampusGroupPrivateConversation;
 use App\Livewire\Dashboard\CommunityManagement;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -123,8 +124,20 @@ Route::view('/conditions-utilisation', 'pages.terms')->name('terms');
 Route::view('/cookies', 'pages.cookies')->name('cookies');
 
 // ==================== Plan du site ====================
-
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
+Route::get('/robots.txt', static function (): Response {
+    $content = implode("\n", [
+        'User-agent: *',
+        'Disallow: /admin/',
+        'Disallow: /livewire/',
+        'Disallow: /api/',
+        '',
+        'Sitemap: '.route('sitemap'),
+        '',
+    ]);
+
+    return response($content, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+})->name('robots');
 
 Route::livewire('/search', 'pages::site.search')->name('search');
 Route::view('/offline', 'pages.offline')->name('pwa.offline');
@@ -155,6 +168,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/paiements/stripe/success', [PaymentController::class, 'stripeSuccess'])
         ->name('payments.stripe.success');
     Route::get('/assessments/{assessment}/take', TakeAssessment::class)->name('assessments.take');
+    Route::get('/dashboard/evaluations/{assessment}/result/{resultAttempt}', TakeAssessment::class)
+        ->name('dashboard.assessments.result');
     Route::post('/assessments/attempts/{attempt}/finish-on-leave', FinishAssessmentAttemptController::class)
         ->middleware('throttle:30,1')
         ->name('assessments.finish-on-leave');
@@ -184,7 +199,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/trainer/submissions/{submission}/review', ReviewUserProjectSubmissionController::class)
         ->name('trainer.submissions.review.store');
     Route::livewire('dashboard', 'pages::dashboard')->name('dashboard');
-
 });
 
 // ==================== Formations ====================

@@ -13,6 +13,7 @@ import "./trainer-corrections-heatmap";
 import "./submission-code-viewer";
 import "./rich-code-blocks";
 import "./google-analytics";
+import { registerAssistantRobotMotion } from "./assistant-robot-motion";
 
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
@@ -85,6 +86,7 @@ document.addEventListener("alpine:init", () => {
 
     // Plugin Intersect (x-intersect)
     Alpine.plugin(intersect);
+    registerAssistantRobotMotion(Alpine, gsap);
 
     Alpine.data("campusPrivateConversation", (config) => ({
         channel: null,
@@ -94,7 +96,159 @@ document.addEventListener("alpine:init", () => {
         viewOnceImageUrl: null,
         viewOnceOpen: false,
         viewOnceError: "",
+        pressTimer: null,
+        swipeStartX: 0,
+        swipeStartY: 0,
+        selectedMessageIds: [],
+        mediaRecorder: null,
+        voiceChunks: [],
+        voiceStream: null,
+        voiceSeconds: 0,
+        voiceTimer: null,
+        online: navigator.onLine,
+        queueOfflineMessage(text) {
+            const value = String(text ?? "").trim();
+            if (!value) return;
+            const key = "gaudev-campus-offline-message-queue";
+            const queue = JSON.parse(window.localStorage.getItem(key) || "[]");
+            queue.push({ text: value, createdAt: new Date().toISOString() });
+            window.localStorage.setItem(key, JSON.stringify(queue.slice(-50)));
+            this.haptic("light");
+        },
+        async flushOfflineQueue() {
+            const key = "gaudev-campus-offline-message-queue";
+            const queue = JSON.parse(window.localStorage.getItem(key) || "[]");
+            if (queue.length === 0) return;
+            for (const item of queue) {
+                this.$wire.messageBody = String(item.text ?? "");
+                await this.$nextTick();
+                await this.$wire.sendMessage();
+            }
+            window.localStorage.removeItem(key);
+            this.haptic("success");
+        },
+        async toggleVoiceRecording() {
+            if (this.mediaRecorder?.state === "recording") {
+                this.mediaRecorder.stop();
+                window.clearInterval(this.voiceTimer);
+                this.haptic("success");
+                return;
+            }
+
+            if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") return;
+
+            try {
+                this.voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                this.voiceChunks = [];
+                this.voiceSeconds = 0;
+                this.mediaRecorder = new MediaRecorder(this.voiceStream);
+                this.mediaRecorder.addEventListener("dataavailable", (event) => {
+                    if (event.data.size > 0) this.voiceChunks.push(event.data);
+                });
+                this.mediaRecorder.addEventListener("stop", () => {
+                    const blob = new Blob(this.voiceChunks, { type: this.mediaRecorder?.mimeType || "audio/webm" });
+                    const extension = blob.type.includes("mp4") ? "m4a" : "webm";
+                    const file = new File([blob], `message-vocale-${Date.now()}.${extension}`, { type: blob.type });
+                    const transfer = new DataTransfer();
+                    transfer.items.add(file);
+                    const input = document.querySelector("#campus-private-message-voice");
+                    if (input) {
+                        input.files = transfer.files;
+                        input.dispatchEvent(new Event("change", { bubbles: true }));
+                    }
+                    this.voiceStream?.getTracks().forEach((track) => track.stop());
+                    this.voiceStream = null;
+                });
+                this.mediaRecorder.start();
+                this.voiceTimer = window.setInterval(() => {
+                    this.voiceSeconds++;
+                    if (this.voiceSeconds >= 300) this.toggleVoiceRecording();
+                }, 1000);
+                this.haptic("light");
+            } catch {
+                this.voiceStream?.getTracks().forEach((track) => track.stop());
+                this.voiceStream = null;
+            }
+        },
+        haptic(pattern = "light") {
+            if (!("vibrate" in navigator) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            const patterns = {
+                light: 12,
+                success: [10, 35, 10],
+                danger: [18, 45, 18],
+                select: 8,
+            };
+            navigator.vibrate(patterns[pattern] ?? 12);
+        },
+        beginLongPress(messageId) {
+            window.clearTimeout(this.pressTimer);
+            this.pressTimer = window.setTimeout(() => {
+                this.haptic("select");
+                this.$wire.enterSelectionMode(messageId);
+            }, 520);
+        },
+        cancelLongPress() {
+            window.clearTimeout(this.pressTimer);
+        },
+        beginSwipe(event) {
+            this.swipeStartX = event.changedTouches?.[0]?.clientX ?? event.clientX ?? 0;
+            this.swipeStartY = event.changedTouches?.[0]?.clientY ?? event.clientY ?? 0;
+        },
+        completeSwipe(event, messageId) {
+            const endX = event.changedTouches?.[0]?.clientX ?? event.clientX ?? this.swipeStartX;
+            const endY = event.changedTouches?.[0]?.clientY ?? event.clientY ?? this.swipeStartY;
+            if (Math.abs(endY - this.swipeStartY) > 28) return;
+            if (endX - this.swipeStartX > 72) {
+                this.haptic("light");
+                this.$wire.replyToMessage(messageId);
+            }
+        },
+        async copyMessage(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                this.haptic("success");
+            } catch {
+                return;
+            }
+        },
+        async shareMessage(text) {
+            if (navigator.share) {
+                try {
+                    await navigator.share({ text });
+                    this.haptic("success");
+                } catch {
+                    return;
+                }
+            } else {
+                await this.copyMessage(text);
+            }
+        },
         init() {
+            window.addEventListener("online", () => {
+                this.online = true;
+                this.haptic("success");
+                this.flushOfflineQueue();
+            });
+            window.addEventListener("offline", () => {
+                this.online = false;
+                this.haptic("light");
+            });
+            window.addEventListener("campus-private-export-messages", (event) => {
+                const detail = event.detail ?? {};
+                const blob = new Blob([String(detail.text ?? "")], { type: "text/plain;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const anchor = document.createElement("a");
+                anchor.href = url;
+                anchor.download = String(detail.filename ?? "conversation.txt");
+                document.body.appendChild(anchor);
+                anchor.click();
+                anchor.remove();
+                URL.revokeObjectURL(url);
+            });
+            window.addEventListener("campus-private-selection-haptic", (event) => {
+                this.haptic(event.detail?.pattern ?? "success");
+            });
+
             if (!window.Echo || !config.channel) return;
 
             this.channel = window.Echo.private(config.channel);
@@ -129,11 +283,21 @@ document.addEventListener("alpine:init", () => {
             const textarea = this.$refs.messageInput;
             if (!textarea || typeof emoji !== "string") return;
 
-            const start = textarea.selectionStart ?? textarea.value.length;
+            const currentValue = textarea.value ?? "";
+            const start = textarea.selectionStart ?? currentValue.length;
             const end = textarea.selectionEnd ?? start;
-            textarea.setRangeText(emoji, start, end, "end");
-            textarea.dispatchEvent(new Event("input", { bubbles: true }));
-            textarea.focus();
+            const nextValue = `${currentValue.slice(0, start)}${emoji}${currentValue.slice(end)}`;
+            const cursorPosition = start + emoji.length;
+
+            textarea.value = nextValue;
+            textarea.setSelectionRange(cursorPosition, cursorPosition);
+            textarea.dispatchEvent(new InputEvent("input", {
+                bubbles: true,
+                inputType: "insertText",
+                data: emoji,
+            }));
+            this.$wire.messageBody = nextValue;
+            this.$nextTick(() => textarea.focus({ preventScroll: true }));
         },
         async openViewOnce(url) {
             if (!url) return;

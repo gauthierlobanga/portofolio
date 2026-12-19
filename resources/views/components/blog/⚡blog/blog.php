@@ -11,7 +11,7 @@ new class extends Component
     #[Computed]
     public function posts(): Collection
     {
-        return Post::with(['user', 'categories'])
+        return Post::with(['user.media', 'categories', 'media'])
             ->published()
             ->latest('published_at')
             ->limit(6)

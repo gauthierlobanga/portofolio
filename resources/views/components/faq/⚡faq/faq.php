@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Faq;
+use App\Support\SearchTerm;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
@@ -27,13 +28,13 @@ new class extends Component
 
     public function updatedSearch(string $value): void
     {
-        $this->search = mb_substr(trim($value), 0, 120);
+        $this->search = SearchTerm::normalize($value);
     }
 
     #[Computed]
     public function faqs(): Collection
     {
-        $search = trim($this->search);
+        $search = SearchTerm::normalize($this->search);
         $query = Faq::query()
             ->with('localizedContentTranslations')
             ->active()
@@ -42,13 +43,7 @@ new class extends Component
         if ($search === '') {
             $query->limit(6);
         } else {
-            $term = '%'.$search.'%';
-
-            $query->where(function (Builder $query) use ($term): void {
-                $query
-                    ->where('question', 'like', $term)
-                    ->orWhere('answer', 'like', $term);
-            });
+            SearchTerm::whereLike($query, ['question', 'answer'], $search);
         }
 
         return $query->get();

@@ -105,7 +105,7 @@ new #[Title('Mes favoris')] #[Layout('layouts::app.sidebar')] class extends Comp
                 'type' => 'formation',
                 'title' => $formation->localized('title'),
                 'description' => $formation->localizedPlainText('excerpt', 150) ?: $formation->localizedPlainText('content', 150) ?: ($formation->localized('subtitle') ?? __('Retrouvez cette formation dans votre espace apprenant.')),
-                'image' => $formation->cover_url,
+                'image' => $formation->large_url,
                 'url' => route('formations.show', $formation),
                 'category' => $formation->category?->name ?? $formation->category?->title ?? 'Formation',
                 'date' => $formation->pivot?->created_at,
@@ -126,7 +126,7 @@ new #[Title('Mes favoris')] #[Layout('layouts::app.sidebar')] class extends Comp
                 'type' => 'article',
                 'title' => $post->localized('title'),
                 'description' => $post->localizedPlainText('excerpt', 150) ?: $post->localizedPlainText('content', 150),
-                'image' => $post->getFeaturedImageUrl('card'),
+                'image' => $post->getFeaturedImageUrl('medium'),
                 'url' => route('posts.show', $post),
                 'category' => $post->categories->first()?->nom ?? 'Article',
                 'date' => $post->pivot?->created_at,
@@ -150,7 +150,7 @@ new #[Title('Mes favoris')] #[Layout('layouts::app.sidebar')] class extends Comp
                 'type' => 'project',
                 'title' => $project->localized('title'),
                 'description' => $project->localizedPlainText('excerpt', 150) ?: $project->localizedPlainText('content', 150),
-                'image' => $project->getFirstMediaUrl('cover', 'card') ?: null,
+                'image' => $project->getFirstMediaUrl('cover') ?: null,
                 'url' => route('projects.show', $project),
                 'category' => match ($project->status) {
                     'completed' => 'Terminé',
@@ -587,7 +587,7 @@ new #[Title('Mes favoris')] #[Layout('layouts::app.sidebar')] class extends Comp
                     <article wire:key="favorite-{{ $favorite['type'] }}-{{ $favorite['id'] }}" class="group flex min-w-0 flex-col overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white transition-colors hover:border-emerald-600/35 dark:border-white/[0.08] dark:bg-[#0c1815] {{ $viewMode === 'list' ? 'sm:flex-row' : '' }}">
                         <a href="{{ $favorite['url'] }}" wire:navigate class="relative block aspect-[16/9] shrink-0 overflow-hidden bg-[#f8fbf9] dark:bg-[#08120e] {{ $viewMode === 'list' ? 'sm:aspect-auto sm:w-64' : '' }}">
                             @if ($favorite['image'])
-                                <img src="{{ $favorite['image'] }}" alt="" loading="lazy" decoding="async" class="size-full object-cover" />
+                                <img src="{{ $favorite['image'] }}" alt="" loading="lazy" decoding="async" class="size-full object-contain" />
                             @else
                                 <span class="grid size-full min-h-36 place-items-center text-emerald-700 dark:text-emerald-400"><flux:icon :name="$favorite['type'] === 'formation' ? 'academic-cap' : 'document-text'" class="size-9" /></span>
                             @endif
@@ -602,7 +602,7 @@ new #[Title('Mes favoris')] #[Layout('layouts::app.sidebar')] class extends Comp
                             @endif
                             <p class="mt-1.5 line-clamp-2 text-xs leading-5 text-[#4f6d63] dark:text-[#9cb2a9]">{{ $favorite['description'] }}</p>
                             @if ($favorite['progress'] !== null)
-                                <div class="mt-3"><div class="flex items-center justify-between gap-2 text-[11px]"><span class="font-medium text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Votre progression') }}</span><span class="font-mono font-semibold text-emerald-700 dark:text-emerald-400">{{ $favorite['progress'] }}%</span></div><div class="mt-1.5 h-1.5 overflow-hidden rounded-xs bg-emerald-950/[0.08] dark:bg-white/[0.08]" role="progressbar" aria-label="Progression de {{ $favorite['title'] }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $favorite['progress'] }}"><span class="block h-full rounded-xs bg-emerald-600 dark:bg-emerald-400" style="width: {{ $favorite['progress'] }}%"></span></div></div>
+                                <div class="mt-3"><div class="flex items-center justify-between gap-2 text-[11px]"><span class="font-medium text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Votre progression') }}</span><span class="font-mono font-semibold text-emerald-700 dark:text-emerald-400">{{ $favorite['progress'] }}%</span></div><x-progress-bar :value="$favorite['progress']" :label="__('Progression de :item', ['item' => $favorite['title']])" height="h-1.5" radius="rounded-xs" class="mt-1.5" /></div>
                             @endif
                             <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3.5 text-xs">
                                 <span class="inline-flex items-center gap-1 text-[11px] text-[#5c7d71] dark:text-[#8ea99e]"><flux:icon.clock class="size-3.5" />{{ $favorite['meta'] }}@if ($favorite['date']) · {{ $favorite['date']->diffForHumans() }}@endif</span>

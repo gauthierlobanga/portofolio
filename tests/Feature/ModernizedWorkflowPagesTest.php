@@ -9,7 +9,9 @@ use App\Models\FormationModule;
 use App\Models\FormationRegistration;
 use App\Models\RewardCatalogItem;
 use App\Models\RewardRedemption;
+use App\Models\Role;
 use App\Models\User;
+use App\Models\UserAssessmentAttempt;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -195,16 +197,104 @@ it('renders assessment taking and result states cleanly', function (): void {
 
     actingAs($learner);
 
-    Livewire::test(TakeAssessment::class, ['assessment' => $assessment])
+    $component = Livewire::test(TakeAssessment::class, ['assessment' => $assessment])
         ->assertSee('Quelle commande exécute Pest ?')
         ->assertSee('Soumettre l’évaluation')
         ->set("answers.{$question->getKey()}", $correct->getKey())
-        ->call('submit')
-        ->assertRedirect(route('assessments.take', $assessment));
+        ->call('submit');
 
-    Livewire::test(TakeAssessment::class, ['assessment' => $assessment])
+    $attempt = UserAssessmentAttempt::query()
+        ->where('assessment_id', $assessment->getKey())
+        ->where('user_id', $learner->getKey())
+        ->latest('started_at')
+        ->firstOrFail();
+
+    $component->assertRedirect(route('dashboard.assessments.result', [
+        'assessment' => $assessment,
+        'resultAttempt' => $attempt,
+    ]));
+
+    Livewire::test(TakeAssessment::class, [
+        'assessment' => $assessment,
+        'resultAttempt' => $attempt->fresh(),
+    ])
         ->assertSet('showResults', true)
         ->assertSee('Évaluation réussie');
+});
+
+it('renders the modernized dashboard, campus, community management, blog, and home pages cleanly', function (): void {
+    $learner = User::factory()->create(['email_verified_at' => now()])->refresh();
+    $formation = Formation::factory()->create([
+        'price' => null,
+        'delivery_mode' => 'online',
+        'is_active' => true,
+        'published_at' => now()->subDay(),
+    ]);
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $learner->getKey(),
+        'payment_status' => FormationRegistration::PAYMENT_FREE,
+    ]);
+
+    $trainer = User::factory()->create(['email_verified_at' => now()])->refresh();
+    $trainer->assignRole(Role::findOrCreate('trainer', 'web'));
+
+    actingAs($learner);
+
+    get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('Mon espace apprenant');
+
+    $dashboardComponent = Livewire::actingAs($learner)->test('pages::dashboard');
+
+    expect($dashboardComponent->instance()->dashboardData['dashboardAudience'])->toBe('learner');
+
+    Livewire::actingAs($learner)
+        ->test('assistant.floating-coach')
+        ->assertSee('Assistant GauDev');
+
+    get(route('concours.index'))
+        ->assertOk()
+        ->assertSee('Les concours GauDev');
+
+    get(route('concours.index', ['q' => 'yti']))
+        ->assertOk()
+        ->assertSee('Les concours GauDev');
+
+    get(route('community'))
+        ->assertOk()
+        ->assertSee('Communauté GauDev');
+
+    get(route('dashboard.campus'))
+        ->assertOk()
+        ->assertSee('Campus GauDev')
+        ->assertSee('Ce que débloque Campus');
+
+    actingAs($trainer);
+
+    get(route('trainer.campus'))
+        ->assertOk()
+        ->assertSee('Espace Campus')
+        ->assertSee('Communauté');
+
+    get(route('dashboard.community.manage'))
+        ->assertOk()
+        ->assertSee('Gestion de la communauté');
+
+    get(route('trainer.learners'))
+        ->assertOk()
+        ->assertSee('Suivi des apprenants');
+
+    get(route('posts.index'))
+        ->assertOk();
+
+    Livewire::withoutLazyLoading()
+        ->test('pages::posts.index')
+        ->assertSee('Tous les articles');
+
+    get(route('home'))
+        ->assertOk()
+        ->assertSee('Découvrir mes projets');
 });
 
 it('renders the modernized online formation show page with syllabus controls and evaluations sidebar', function (): void {

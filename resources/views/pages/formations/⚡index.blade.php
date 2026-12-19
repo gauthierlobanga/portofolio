@@ -4,6 +4,7 @@ use Livewire\Component;
 use App\Models\Formation;
 use App\Models\FormationCategory;
 use App\Models\Skill;
+use App\Support\SearchTerm;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Attributes\Transition;
@@ -40,8 +41,15 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
     #[Url(as: 'session', except: 'all')]
     public string $sessionTopic = 'all';
 
+    public function mount(): void
+    {
+        $this->search = SearchTerm::normalize($this->search);
+    }
+
     public function with(): array
     {
+        $this->search = SearchTerm::normalize($this->search);
+
         if (!array_key_exists($this->deliveryMode ?? '', Formation::deliveryModes())) {
             $this->deliveryMode = null;
         }
@@ -128,14 +136,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
             ->where('delivery_mode', 'in_person')
             ->where('status', 'planned')
             ->whereDate('start_date', '>=', today())
-            ->when($this->search !== '', function (Builder $query): Builder {
-                return $query->where(function (Builder $searchQuery): void {
-                    $searchQuery
-                        ->where('title', 'like', '%' . $this->search . '%')
-                        ->orWhere('subtitle', 'like', '%' . $this->search . '%')
-                        ->orWhere('location', 'like', '%' . $this->search . '%');
-                });
-            })
+            ->when($this->search !== '', fn (Builder $query): Builder => SearchTerm::whereLike($query, ['title', 'subtitle', 'location'], $this->search))
             ->when($this->sessionTopic !== 'all', function (Builder $query): Builder {
                 $topic = $this->sessionTopic;
 
@@ -205,9 +206,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
 
     private function normalizeSearch(string $value): string
     {
-        $value = preg_replace('/\s+/u', ' ', trim($value)) ?? '';
-
-        return mb_substr($value, 0, 120);
+        return SearchTerm::normalize($value);
     }
 
     #[Transition(skip: true)]
@@ -231,9 +230,9 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
         {{-- ========== HEADER ========== --}}
         <x-formations-banner :about="$this->about" />
 
-        <nav class="border-b border-emerald-950/[0.08] bg-white px-4 py-3.5 sm:px-6 lg:px-8 dark:border-white/[0.08] dark:bg-[#0c1815]"
+        <nav class="border-b border-emerald-950/[0.08] bg-white py-3.5 dark:border-white/[0.08] dark:bg-[#0c1815]"
             aria-label="{{ __('Format des formations') }}">
-            <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-2">
+            <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 sm:px-6 lg:px-8">
                 <a href="{{ route('formations.index', ['format' => 'online']) }}" wire:navigate aria-current="page"
                     class="inline-flex h-9 items-center gap-2 rounded-xs bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#05120d]">
                     <flux:icon.computer-desktop class="size-4" /> {{ __('En ligne') }}
@@ -301,13 +300,13 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
             </div>
 
             {{-- Barre de recherche + bouton filtres --}}
-            <section class="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center" role="search"
+            <section class="flex w-full flex-col-reverse gap-3 sm:flex-row-reverse sm:items-center" role="search"
                 aria-label="{{ __('Rechercher dans les formations') }}">
                 <div class="flex items-center">
                     {{-- Bouton Filtres --}}
                     <button type="button" x-ref="filtersButton" @click="showFilters = !showFilters"
                         :aria-expanded="showFilters" aria-controls="filters-panel"
-                        class="group inline-flex h-10 items-center cursor-pointer gap-2 border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-600 transition-all duration-300 ease-out hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-700 dark:hover:text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:ring-offset-2 active:scale-[0.97]"
+                        class="group inline-flex h-12 items-center cursor-pointer gap-2 rounded-xl border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-600 transition-all duration-300 ease-out hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-700 dark:hover:text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:ring-offset-2 active:scale-[0.97]"
                         :class="showFilters ?
                             'border-emerald-500! bg-emerald-50! text-emerald-700! shadow-emerald-100! hover:bg-emerald-100! dark:border-emerald-400! dark:bg-emerald-900/20! dark:text-emerald-300! dark:hover:bg-emerald-900/30!' :
                             ''">
@@ -343,6 +342,10 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                                 style="transition-delay: 240ms;" />
                         </svg>
                         <span>{{ __('Filtres') }}</span>
+                        <span x-cloak
+                            x-show="$wire.category || $wire.niveau || $wire.deliveryMode || $wire.priceType || $wire.skill"
+                            class="grid size-5 place-items-center rounded-full bg-emerald-700 text-[11px] font-bold text-white dark:bg-emerald-400 dark:text-[#07130e]"
+                            x-text="($wire.category ? 1 : 0) + ($wire.niveau ? 1 : 0) + ($wire.deliveryMode ? 1 : 0) + ($wire.priceType ? 1 : 0) + ($wire.skill ? 1 : 0)"></span>
                     </button>
 
                     {{-- Bouton Reset (affiché si au moins un filtre actif) --}}
@@ -365,7 +368,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                                     .skill && $wire.sort === 'newest' && $wire.search === ''"
                                 :aria-hidden="!$wire.category && !$wire.niveau && !$wire.deliveryMode && !$wire.priceType && !$wire
                                     .skill && $wire.sort === 'newest' && $wire.search === ''"
-                                class="group inline-flex h-10 items-center justify-center gap-1.5 border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-600 shadow-sm transition-all duration-300 ease-out hover:border-red-300 hover:bg-red-50 hover:text-red-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:border-red-800 dark:hover:bg-red-900/20 dark:hover:text-red-400 active:scale-[0.97]">
+                                class="group inline-flex h-12 items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-600 shadow-sm transition-all duration-300 ease-out hover:border-red-300 hover:bg-red-50 hover:text-red-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:border-red-800 dark:hover:bg-red-900/20 dark:hover:text-red-400 active:scale-[0.97]">
                                 <svg class="size-4 transition-transform duration-300 group-hover:rotate-180"
                                     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -379,46 +382,11 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                     </div>
                 </div>
 
-                {{-- Champ de recherche --}}
-                <div class="grow">
-                    <div
-                        class="group relative flex h-10 items-center border border-zinc-200 bg-white transition-all duration-300 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-800">
-                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                            <svg class="h-5 w-5 text-zinc-400 transition-colors duration-300 group-focus-within:text-emerald-500 dark:text-zinc-500 dark:group-focus-within:text-emerald-400"
-                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                        </div>
-                        <input autocomplete="off" id="formation-search" type="search" enterkeyhint="search"
-                            class="h-full w-full border-0 bg-transparent pl-10 pr-12 text-sm font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-0 dark:text-zinc-100 dark:placeholder:text-zinc-500"
-                            wire:model.live.debounce.250ms.preserve-scroll="search" x-ref="searchInput"
-                            placeholder="{{ __('Rechercher une formation...') }}"
-                            aria-label="{{ __('Rechercher une formation') }}">
-                        <button x-cloak x-show="$wire.search !== ''"
-                            @click="$wire.set('search', ''); $nextTick(() => $refs.searchInput?.focus())"
-                            x-transition:enter="transition ease-out duration-200"
-                            x-transition:enter-start="opacity-0 scale-75"
-                            x-transition:enter-end="opacity-100 scale-100"
-                            x-transition:leave="transition ease-in duration-150"
-                            x-transition:leave-start="opacity-100 scale-100"
-                            x-transition:leave-end="opacity-0 scale-75"
-                            class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-400 transition-colors hover:text-zinc-600 dark:hover:text-zinc-300"
-                            aria-label="{{ __('Effacer la recherche') }}">
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        </button>
-                        <span wire:loading.delay
-                            wire:target="search,category,niveau,deliveryMode,priceType,skill,sort,clearFilters,gotoPage,nextPage,previousPage"
-                            class="pointer-events-none absolute right-10 inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400"
-                            aria-live="polite">
-                            <span class="size-3 animate-spin rounded-full border-2 border-current border-r-transparent"
-                                aria-hidden="true"></span>
-                            <span class="sr-only">{{ __('Recherche en cours') }}</span>
-                        </span>
-                    </div>
+                <div class="min-w-0 grow">
+                    <x-public-search-field id="formation-search" :label="__('Rechercher une formation')"
+                        :placeholder="__('Rechercher une formation…')"
+                        :clearable="false"
+                        target="search,category,niveau,deliveryMode,priceType,skill,sort,clearFilters,gotoPage,nextPage,previousPage" />
                 </div>
             </section>
 

@@ -5,6 +5,7 @@ use App\Models\Post;
 use App\Models\Project;
 use App\Models\Service;
 use App\Models\User;
+use App\Support\SearchTerm;
 use App\Actions\Recommendations\BuildLearningRecommendations;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
@@ -31,8 +32,14 @@ new #[Layout('layouts::main')] class extends Component
         $this->visibleCount = 9;
     }
 
-    public function updatedSearch(): void
+    public function mount(): void
     {
+        $this->search = SearchTerm::normalize($this->search);
+    }
+
+    public function updatedSearch(string $value): void
+    {
+        $this->search = SearchTerm::normalize($value);
         $this->visibleCount = 9;
     }
 
@@ -135,7 +142,7 @@ new #[Layout('layouts::main')] class extends Component
         $type = in_array($this->activeType, ['all', 'project', 'article', 'service', 'formation'], true)
             ? $this->activeType
             : 'all';
-        $search = mb_strtolower(trim($this->search));
+        $search = mb_strtolower(SearchTerm::normalize($this->search));
         $counts = collect(['project', 'article', 'service', 'formation'])
             ->mapWithKeys(fn (string $itemType): array => [$itemType => $items->where('type', $itemType)->count()]);
 
@@ -242,9 +249,9 @@ new #[Layout('layouts::main')] class extends Component
                     </button>
                 @endforeach
             </div>
-            <div class="grid gap-3 sm:grid-cols-[minmax(15rem,1fr)_auto]">
-                <label class="sr-only" for="gallery-search">{{ __('Rechercher dans la galerie') }}</label>
-                <input id="gallery-search" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('Rechercher dans la galerie') }}" class="min-h-12 w-full rounded-xl border border-[#d2e1d8] bg-white px-4 text-[#14251d] outline-none placeholder:text-[#73877c] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 dark:border-[#183027] dark:bg-[#09120e] dark:text-white dark:placeholder:text-[#748a7e]">
+            <div class="grid gap-3 sm:grid-cols-[minmax(15rem,1fr)_auto]" role="search" aria-label="{{ __('Rechercher dans la galerie') }}">
+                <x-public-search-field id="gallery-search" :label="__('Rechercher dans la galerie')"
+                    :placeholder="__('Rechercher dans la galerie…')" target="search,activeType,sort" />
                 <label class="sr-only" for="gallery-sort">{{ __('Trier la galerie') }}</label>
                 <select id="gallery-sort" wire:model.live="sort" class="min-h-12 rounded-xl border border-[#d2e1d8] bg-white px-4 text-[#14251d] outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 dark:border-[#183027] dark:bg-[#09120e] dark:text-white">
                     <option value="recommended">{{ __('Recommandé pour vous') }}</option>
@@ -253,6 +260,42 @@ new #[Layout('layouts::main')] class extends Component
                     <option value="title">{{ __('A à Z') }}</option>
                 </select>
             </div>
+
+            @if ($activeType !== 'all' || filled($search) || $sort !== 'recommended')
+                @php
+                    $activeTypeLabel = match ($activeType) {
+                        'project' => __('Projets'),
+                        'article' => __('Articles'),
+                        'service' => __('Services'),
+                        'formation' => __('Formations'),
+                        default => __('Type sélectionné'),
+                    };
+                    $activeSortLabel = match ($sort) {
+                        'recent' => __('Plus récents'),
+                        'oldest' => __('Plus anciens'),
+                        'title' => __('A à Z'),
+                        default => __('Recommandé pour vous'),
+                    };
+                @endphp
+                <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-emerald-950/[0.07] pt-3 text-xs dark:border-white/[0.08]" aria-label="{{ __('Filtres actifs') }}">
+                    <span class="mr-1 font-semibold uppercase tracking-[0.12em] text-[#60776b] dark:text-[#91a89f]">{{ __('Filtres actifs') }}</span>
+                    @if ($activeType !== 'all')
+                        <button type="button" wire:click="$set('activeType', 'all')" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/20 bg-emerald-50 px-3 py-1.5 font-medium text-emerald-900 hover:border-emerald-600/45 dark:border-emerald-300/20 dark:bg-emerald-400/10 dark:text-emerald-200">
+                            {{ __('Type') }} · {{ $activeTypeLabel }}<flux:icon.x-mark class="size-3.5" aria-hidden="true" />
+                        </button>
+                    @endif
+                    @if (filled($search))
+                        <button type="button" wire:click="$set('search', '')" class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-emerald-700/20 bg-emerald-50 px-3 py-1.5 font-medium text-emerald-900 hover:border-emerald-600/45 dark:border-emerald-300/20 dark:bg-emerald-400/10 dark:text-emerald-200">
+                            <span class="truncate">{{ __('Recherche') }} · {{ $search }}</span><flux:icon.x-mark class="size-3.5 shrink-0" aria-hidden="true" />
+                        </button>
+                    @endif
+                    @if ($sort !== 'recommended')
+                        <button type="button" wire:click="$set('sort', 'recommended')" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/20 bg-emerald-50 px-3 py-1.5 font-medium text-emerald-900 hover:border-emerald-600/45 dark:border-emerald-300/20 dark:bg-emerald-400/10 dark:text-emerald-200">
+                            {{ __('Tri') }} · {{ $activeSortLabel }}<flux:icon.x-mark class="size-3.5" aria-hidden="true" />
+                        </button>
+                    @endif
+                </div>
+            @endif
         </div>
 
         @if ($sort === 'recommended')

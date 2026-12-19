@@ -894,8 +894,8 @@
                         <a wire:key="online-related-formation-{{ $related->getKey() }}" href="{{ route('formations.show', $related) }}" wire:navigate
                             class="group flex flex-col overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] transition-colors hover:border-emerald-600/35 dark:border-white/[0.08] dark:bg-[#0c1815]">
                             <div class="relative flex aspect-[1.8] items-center justify-center overflow-hidden border-b border-emerald-950/[0.06] bg-[#06140f] dark:border-white/[0.06]">
-                                @if ($related->getFirstMediaUrl('cover', 'card'))
-                                    <img src="{{ $related->getFirstMediaUrl('cover', 'card') }}" alt="" class="size-full object-cover opacity-85 transition duration-300 group-hover:scale-105">
+                                @if ($related->large_url)
+                                    <img src="{{ $related->large_url }}" alt="" class="size-full object-contain opacity-85 transition-opacity duration-300 group-hover:opacity-100">
                                 @else
                                     <span class="font-mono text-2xl font-bold text-emerald-400">&lt;/&gt;</span>
                                 @endif

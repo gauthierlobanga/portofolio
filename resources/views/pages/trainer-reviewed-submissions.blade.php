@@ -2,6 +2,7 @@
 
 use App\Models\FormationModule;
 use App\Models\User;
+use App\Support\SearchTerm;
 use App\Models\UserProjectSubmission;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,6 +46,11 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
     public function updatingSearch(): void
     {
         $this->resetPage();
+    }
+
+    public function updatedSearch(string $value): void
+    {
+        $this->search = SearchTerm::normalize($value);
     }
 
     public function setStatusFilter(string $filter): void
@@ -185,19 +191,15 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
             $submissions->where('status', $this->statusFilter);
         }
 
-        $search = trim($this->search);
+        $search = SearchTerm::normalize($this->search);
 
         if ($search !== '') {
             $submissions->where(function (Builder $query) use ($search): void {
-                $like = '%'.$search.'%';
-
                 $query
-                    ->whereHas('user', fn (Builder $users): Builder => $users->where('name', 'like', $like)->orWhere('email', 'like', $like))
-                    ->orWhereHas('project', fn (Builder $projects): Builder => $projects
-                        ->where('title', 'like', $like)
-                        ->orWhereHas('module', fn (Builder $modules): Builder => $modules
-                            ->where('title', 'like', $like)
-                            ->orWhereHas('formation', fn (Builder $formations): Builder => $formations->where('title', 'like', $like))));
+                    ->whereHas('user', fn (Builder $users): Builder => SearchTerm::whereLike($users, ['name', 'email'], $search))
+                    ->orWhereHas('project', fn (Builder $projects): Builder => SearchTerm::whereLike($projects, 'title', $search)
+                        ->orWhereHas('module', fn (Builder $modules): Builder => SearchTerm::whereLike($modules, 'title', $search)
+                            ->orWhereHas('formation', fn (Builder $formations): Builder => SearchTerm::whereLike($formations, 'title', $search))));
             });
         }
 
@@ -365,31 +367,30 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
     }
 }; ?>
 
-<flux:main data-no-global-animations class="gaudev-shared-design min-h-dvh bg-[#f4faf8] px-4 py-7 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-10">
-    <div class="mx-auto w-full max-w-7xl space-y-7">
-        <header class="relative isolate overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white p-6 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8">
-            <div aria-hidden="true" class="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full border border-emerald-500/15"></div>
-            <div aria-hidden="true" class="pointer-events-none absolute -right-5 -top-14 size-48 rounded-full border border-emerald-500/10"></div>
+<flux:main data-no-global-animations class="gaudev-shared-design min-h-dvh bg-[#f4faf8] px-3 py-6 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-7 sm:py-7 lg:px-10">
+    <div class="mx-auto w-full max-w-7xl space-y-6">
+        <header class="relative isolate overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white p-6 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-8">
+            <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(16,185,129,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.035)_1px,transparent_1px)] bg-[size:28px_28px]"></div>
 
             <div class="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                 <div class="max-w-2xl">
                     <flux:badge color="green" icon="clipboard-document-check">{{ __('Espace formateur') }}</flux:badge>
-                    <h1 class="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">{{ __('Remises de projets') }}</h1>
-                    <p class="mt-3 text-base leading-7 text-[#587068] dark:text-[#a4b8b0]">
+                    <h1 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{{ __('Remises de projets') }}</h1>
+                    <p class="mt-2.5 text-sm leading-6 text-[#587068] dark:text-[#a4b8b0] sm:text-base">
                         {{ __('Corrigez les exercices et travaux pratiques remis par vos apprenants, puis retrouvez chaque note et demande de reprise.') }}
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-3">
-                    <div class="flex items-center gap-3 rounded-2xl border border-[#dcebe5] bg-[#f5faf8] px-3 py-2 dark:border-[#1a332c] dark:bg-[#102019]">
-                        <x-user-avatar :user="$trainer" size="size-10" class="border-emerald-700/50 dark:border-emerald-500/50" />
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="flex items-center gap-3 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-3 py-2 dark:border-white/[0.08] dark:bg-[#08120e]">
+                        <x-user-avatar :user="$trainer" size="size-9" />
                         <span class="min-w-0">
-                            <span class="block text-xs text-[#71877f] dark:text-[#8aa39c]">{{ $isTrainerProfile ? 'Espace formateur' : 'Vue globale' }}</span>
+                            <span class="block text-[11px] text-[#71877f] dark:text-[#8aa39c]">{{ $isTrainerProfile ? __('Espace formateur') : __('Vue globale') }}</span>
                             <span class="block max-w-40 truncate text-sm font-semibold">{{ $trainer->name }}</span>
                         </span>
                     </div>
 
-                    <a href="#reviewed-filter-panel" class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-emerald-700/20 bg-white px-4 text-sm font-semibold text-emerald-800 transition-colors hover:border-emerald-600/40 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-emerald-400/20 dark:bg-[#0c1815] dark:text-emerald-300 dark:hover:bg-emerald-950/30">
+                    <a href="#reviewed-filter-panel" class="inline-flex min-h-10 items-center gap-2 rounded-xs border border-emerald-950/[0.08] bg-white px-4 text-sm font-semibold text-emerald-800 transition-colors hover:border-emerald-600/35 hover:bg-[#f4faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-emerald-300 dark:hover:bg-emerald-950/30">
                         <flux:icon.magnifying-glass class="size-4" aria-hidden="true" />
                         {{ __('Rechercher une remise') }}
                     </a>
@@ -428,10 +429,10 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
         </header>
 
         @if ($pendingCount > 0)
-            <section class="overflow-hidden rounded-3xl border border-emerald-700/20 bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-5 dark:border-emerald-500/20 dark:from-[#0e211b] dark:via-[#0c1815] dark:to-[#0b211b] sm:p-6" aria-labelledby="pending-submissions-heading">
+            <section class="overflow-hidden rounded-sm border border-emerald-600/20 bg-white p-5 dark:border-emerald-400/20 dark:bg-[#0c1815] sm:p-6" aria-labelledby="pending-submissions-heading">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div class="flex min-w-0 items-start gap-3">
-                        <span class="grid size-11 shrink-0 place-items-center rounded-2xl border border-emerald-600/20 bg-white text-emerald-700 shadow-sm dark:border-emerald-400/20 dark:bg-[#102019] dark:text-emerald-300">
+                        <span class="grid size-10 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/20 dark:text-emerald-300">
                             <flux:icon.clipboard-document-check class="size-5" aria-hidden="true" />
                         </span>
                         <div class="min-w-0">
@@ -442,16 +443,16 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                             <p class="mt-1 text-sm leading-6 text-[#587068] dark:text-[#a4b8b0]">{{ __('Les remises les plus récentes sont prêtes à être évaluées depuis cet espace.') }}</p>
                         </div>
                     </div>
-                    <a href="{{ route('trainer.submissions.index', ['status' => \App\Models\UserProjectSubmission::STATUS_SUBMITTED]) }}" wire:navigate class="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#052018] dark:hover:bg-emerald-400">
+                    <a href="{{ route('trainer.submissions.index', ['status' => \App\Models\UserProjectSubmission::STATUS_SUBMITTED]) }}" wire:navigate class="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xs bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:bg-emerald-500 dark:text-[#052018] dark:hover:bg-emerald-400">
                         {{ __('Ouvrir la file complète') }} <flux:icon.arrow-right class="size-4" aria-hidden="true" />
                     </a>
                 </div>
 
                 <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     @foreach ($pendingSubmissions as $pendingSubmission)
-                        <article wire:key="pending-submission-{{ $pendingSubmission->getKey() }}" class="min-w-0 rounded-2xl border border-[#d5e7df] bg-white/90 p-4 dark:border-[#24483c] dark:bg-[#102019]/90">
+                        <article wire:key="pending-submission-{{ $pendingSubmission->getKey() }}" class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120e]">
                             <div class="flex items-start gap-3">
-                                <x-user-avatar :user="$pendingSubmission->user" size="size-10" shape="rounded-xl" />
+                                <x-user-avatar :user="$pendingSubmission->user" size="size-10" shape="rounded-xs" />
                                 <div class="min-w-0 flex-1">
                                     <p class="truncate text-sm font-semibold">{{ $pendingSubmission->user->name }}</p>
                                     <p class="mt-0.5 truncate text-xs text-[#71877f] dark:text-[#8aa39c]">{{ $pendingSubmission->project->module->formation->localized('title') }}</p>
@@ -462,7 +463,7 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                                 <span class="truncate">{{ $pendingSubmission->project->points }} {{ __('points') }}</span>
                                 <span class="shrink-0">{{ $pendingSubmission->submitted_at?->diffForHumans() ?? __('Date indisponible') }}</span>
                             </div>
-                            <a href="{{ route('trainer.submissions.review', ['submission' => $pendingSubmission]) }}" wire:navigate class="mt-4 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border border-emerald-700/20 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-emerald-400/25 dark:text-emerald-300 dark:hover:bg-emerald-950/30">
+                            <a href="{{ route('trainer.submissions.review', ['submission' => $pendingSubmission]) }}" wire:navigate class="mt-4 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xs border border-emerald-600/20 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-emerald-400/20 dark:text-emerald-300 dark:hover:bg-emerald-950/30">
                                 {{ __('Corriger la remise') }} <flux:icon.arrow-up-right class="size-4" aria-hidden="true" />
                             </a>
                         </article>
@@ -471,16 +472,16 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
             </section>
         @endif
 
-        <section wire:key="correction-chart-{{ $activityYear }}-{{ $moduleFilter }}" x-data="trainerCorrectionActivityChart(@js($correctionChartData))" class="min-w-0 overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6" aria-labelledby="correction-trend-heading">
-            <div class="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-                <div>
+        <section wire:key="correction-chart-{{ $activityYear }}-{{ $moduleFilter }}" x-data="trainerCorrectionActivityChart(@js($correctionChartData))" class="min-w-0 overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6" aria-labelledby="correction-trend-heading">
+            <div class="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(35rem,auto)] xl:items-center">
+                <div class="min-w-0">
                     <flux:badge color="green" icon="chart-bar">{{ __('Analyse des corrections') }}</flux:badge>
                     <h2 id="correction-trend-heading" class="mt-3 text-xl font-semibold">{{ __('Évolution mensuelle') }}</h2>
-                    <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">Notes publiées et demandes de reprise en {{ $activityYear }}. Survolez une barre ou cliquez dessus pour garder son détail.</p>
+                    <p class="mt-1 max-w-3xl text-sm leading-6 text-[#71877f] dark:text-[#8aa39c]">Notes publiées et demandes de reprise en {{ $activityYear }}. Survolez une barre pour afficher son détail.</p>
                 </div>
-                <div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between xl:justify-end">
-                    <span class="text-sm font-medium text-[#587068] dark:text-[#a4b8b0]">{{ number_format($yearActivityCount, 0, ',', ' ') }} correction{{ $yearActivityCount === 1 ? '' : 's' }} en {{ $activityYear }}</span>
-                    <div class="flex flex-wrap gap-2" role="group" aria-label="{{ __('Afficher ou masquer les séries du graphique') }}">
+                <div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between xl:flex-nowrap xl:justify-end">
+                    <span class="shrink-0 whitespace-nowrap text-sm font-medium text-[#587068] dark:text-[#a4b8b0]">{{ number_format($yearActivityCount, 0, ',', ' ') }} correction{{ $yearActivityCount === 1 ? '' : 's' }} en {{ $activityYear }}</span>
+                    <div class="flex flex-wrap gap-2 xl:flex-nowrap" role="group" aria-label="{{ __('Afficher ou masquer les séries du graphique') }}">
                         <button type="button" @click="toggleDataset(0)" :aria-pressed="isDatasetVisible(0)" :class="isDatasetVisible(0) ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300' : 'border-[#dcebe5] bg-white text-[#71877f] dark:border-[#1a332c] dark:bg-[#102019] dark:text-[#71877f]'" class="inline-flex min-h-9 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold" aria-label="{{ __('Afficher ou masquer les notes publiées') }}">
                             <flux:icon.check-circle class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />{{ __('Notes publiées') }}
                         </button>
@@ -494,20 +495,14 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
             <div class="relative mt-5 h-64 min-w-0 w-full sm:h-72">
                 <canvas x-ref="canvas" wire:ignore role="img" aria-label="{{ __('Graphique des notes publiées et des reprises demandées par mois') }}"></canvas>
                 <div
+                    x-ref="tooltip"
                     x-cloak
                     x-show="tooltip.visible"
-                    :style="tooltipStyle()"
                     role="status"
                     aria-live="polite"
-                    class="absolute z-50 w-60 max-w-[calc(100%_-_1rem)] rounded-xl border border-[#cfe3dc] bg-white p-2.5 text-[#0b1a16] shadow-lg dark:border-[#24483c] dark:bg-[#102019] dark:text-[#e8f2ef]">
-                    <div class="flex items-start justify-between gap-3">
-                        <strong class="text-xs font-semibold" x-text="tooltip.title"></strong>
-                        <button
-                            type="button"
-                            @click.stop="dismissTooltip()"
-                            aria-label="{{ __('Fermer le détail du graphique') }}"
-                            class="grid size-5 shrink-0 place-items-center rounded-full text-[#71877f] hover:bg-[#f4faf8] dark:text-[#a4b8b0] dark:hover:bg-[#0c1815]">×</button>
-                    </div>
+                    class="pointer-events-none absolute left-0 top-0 z-50 w-60 max-w-[calc(100%_-_1rem)] rounded-xl border border-[#cfe3dc] bg-white p-2.5 text-[#0b1a16] shadow-lg dark:border-[#24483c] dark:bg-[#102019] dark:text-[#e8f2ef]"
+                    style="transform: translate3d(-9999px, -9999px, 0); will-change: transform;">
+                    <strong class="text-xs font-semibold" x-text="tooltip.title"></strong>
                     <div class="mt-1.5 space-y-1">
                         <template x-for="entry in tooltip.entries" :key="entry.label">
                             <div class="flex items-center justify-between gap-4 text-xs">
@@ -523,12 +518,11 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                         <span class="text-[#71877f] dark:text-[#8aa39c]">{{ __('Total du mois') }}</span>
                         <strong x-text="new Intl.NumberFormat('fr-FR').format(tooltip.total)"></strong>
                     </div>
-                    <p x-show="tooltip.pinned" class="mt-1 text-[10px] text-[#71877f] dark:text-[#8aa39c]">{{ __('Détail épinglé') }}</p>
                 </div>
             </div>
         </section>
 
-        <section class="min-w-0 overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6" aria-labelledby="correction-activity-heading">
+        <section class="min-w-0 overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6" aria-labelledby="correction-activity-heading">
             <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div>
                     <flux:badge color="green" icon="squares-2x2">{{ __('Activité de contribution') }}</flux:badge>
@@ -536,7 +530,7 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                     <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Chaque case représente une journée. La couleur s’intensifie avec le nombre de corrections.') }}</p>
                 </div>
 
-                <div class="flex flex-wrap gap-2" role="group" aria-label="{{ __('Choisir l’année de l’activité') }}">
+                <div class="flex flex-wrap gap-1.5" role="group" aria-label="{{ __('Choisir l’année de l’activité') }}">
                     @foreach ($activityYears as $year)
                         <button
                             wire:key="correction-year-{{ $year }}"
@@ -545,7 +539,7 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                             wire:loading.attr="disabled"
                             wire:target="setActivityYear"
                             aria-pressed="{{ $activityYear === $year ? 'true' : 'false' }}"
-                            class="rounded-xl border px-3 py-2 text-sm font-semibold {{ $activityYear === $year ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-[#062018]' : 'border-[#dcebe5] bg-white text-[#587068] hover:bg-[#f5faf8] dark:border-[#1a332c] dark:bg-[#102019] dark:text-[#a4b8b0] dark:hover:bg-[#142820]' }}">
+                            class="rounded-xs border px-3 py-1.5 text-sm font-semibold {{ $activityYear === $year ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-[#062018]' : 'border-emerald-950/[0.08] bg-[#f8fbf9] text-[#587068] hover:border-emerald-500/30 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#a4b8b0]' }}">
                             {{ $year }}
                         </button>
                     @endforeach
@@ -553,15 +547,15 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
             </div>
 
             <div class="mt-5 grid gap-3 sm:grid-cols-3" aria-label="{{ __('Statistiques générales de l’activité') }}">
-                <div class="rounded-2xl border border-[#e3eee9] bg-[#f8fbfa] px-4 py-3 dark:border-[#1a332c] dark:bg-[#102019]">
+                <div class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-4 py-3 dark:border-white/[0.08] dark:bg-[#08120e]">
                     <p class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">Total en {{ $activityYear }}</p>
                     <p class="mt-1 text-xl font-semibold">{{ number_format($yearActivityCount, 0, ',', ' ') }}</p>
                 </div>
-                <div class="rounded-2xl border border-[#e3eee9] bg-[#f8fbfa] px-4 py-3 dark:border-[#1a332c] dark:bg-[#102019]">
+                <div class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-4 py-3 dark:border-white/[0.08] dark:bg-[#08120e]">
                     <p class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">{{ __('Moyenne par jour') }}</p>
                     <p class="mt-1 text-xl font-semibold">{{ number_format($averageActivityPerDay, 1, ',', ' ') }}</p>
                 </div>
-                <div class="rounded-2xl border border-[#e3eee9] bg-[#f8fbfa] px-4 py-3 dark:border-[#1a332c] dark:bg-[#102019]">
+                <div class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-4 py-3 dark:border-white/[0.08] dark:bg-[#08120e]">
                     <p class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">{{ __('Meilleure journée') }}</p>
                     <p class="mt-1 text-xl font-semibold">
                         @if ($bestActivityDate)
@@ -599,7 +593,7 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
             </div>
         </section>
 
-        <section id="reviewed-filter-panel" class="relative z-20 min-w-0 scroll-mt-24 rounded-3xl border border-[#cfe3dc] bg-white p-4 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-5" aria-label="{{ __('Recherche et filtres') }}">
+        <section id="reviewed-filter-panel" class="relative z-20 min-w-0 scroll-mt-24 rounded-sm border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-5" aria-label="{{ __('Recherche et filtres') }}">
             <div class="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1.25fr)_minmax(14rem,0.9fr)_auto] xl:items-end">
                 <div class="min-w-0 w-full">
                     <flux:input
@@ -629,7 +623,7 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                             @click="open = ! open; search = ''"
                             wire:loading.attr="disabled"
                             wire:target="setModuleFilter"
-                            class="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-[#cfe3dc] bg-white px-3.5 py-2.5 text-left text-sm font-medium text-[#24433a] shadow-sm transition hover:border-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/25 dark:border-[#24483c] dark:bg-[#102019] dark:text-[#d5e5df] dark:hover:border-emerald-700 dark:focus-visible:ring-emerald-400/25">
+                            class="flex min-h-10 w-full min-w-0 items-center justify-between gap-3 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-3.5 py-2 text-left text-sm font-medium text-[#24433a] transition hover:border-emerald-500/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/25 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#d5e5df] dark:hover:border-emerald-400/30">
                             <span class="flex min-w-0 items-center gap-2.5">
                                 <flux:icon.funnel class="size-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
                                 <span class="truncate">{{ $selectedModuleLabel }}</span>
@@ -646,8 +640,8 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                             x-transition:enter-end="opacity-100 translate-y-0"
                             role="listbox"
                             aria-labelledby="submission-module-filter"
-                            class="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-[#cfe3dc] bg-white p-2 shadow-xl shadow-[#15372b]/10 dark:border-[#24483c] dark:bg-[#0c1815] dark:shadow-black/30">
-                            <label class="flex min-w-0 items-center gap-2 rounded-xl border border-[#e3eee9] bg-[#f7fbf9] px-3 dark:border-[#1a332c] dark:bg-[#08120f]">
+                            class="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-sm border border-emerald-950/[0.1] bg-white p-2 dark:border-white/[0.1] dark:bg-[#0c1815]">
+                            <label class="flex min-w-0 items-center gap-2 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-3 dark:border-white/[0.08] dark:bg-[#08120e]">
                                 <flux:icon.magnifying-glass class="size-4 shrink-0 text-[#71877f] dark:text-[#8aa39c]" aria-hidden="true" />
                                 <input
                                     x-model.debounce.100ms="search"
@@ -726,10 +720,10 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                         $formation = $submission->project->module->formation;
                     @endphp
 
-                    <article wire:key="reviewed-submission-{{ $submission->getKey() }}" class="overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]">
+                    <article wire:key="reviewed-submission-{{ $submission->getKey() }}" class="overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#0c1815]">
                         <div class="p-5 sm:p-6">
                             <div class="flex items-start gap-4">
-                                <x-user-avatar :user="$submission->user" size="size-12" shape="rounded-2xl" />
+                                <x-user-avatar :user="$submission->user" size="size-11" shape="rounded-xs" />
 
                                 <div class="min-w-0 flex-1">
                                     <div class="flex flex-wrap items-center gap-2">
@@ -744,39 +738,39 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                             </div>
 
                             <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                                <div class="rounded-2xl bg-[#f5faf8] p-3 dark:bg-[#102019]">
+                                <div class="rounded-xs border border-emerald-950/[0.06] bg-[#f8fbf9] p-3 dark:border-white/[0.06] dark:bg-[#08120e]">
                                     <p class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">{{ __('Résultat') }}</p>
                                     <p class="mt-1 font-semibold">{{ $isPending ? __('À évaluer') : ($isGraded ? number_format((float) $submission->grade, 1, ',', ' ').' / '.$submission->project->points : __('À reprendre')) }}</p>
                                 </div>
-                                <div class="rounded-2xl bg-[#f5faf8] p-3 dark:bg-[#102019]">
+                                <div class="rounded-xs border border-emerald-950/[0.06] bg-[#f8fbf9] p-3 dark:border-white/[0.06] dark:bg-[#08120e]">
                                     <p class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">{{ $isPending ? __('Remis le') : __('Traité le') }}</p>
                                     <p class="mt-1 font-semibold">{{ ($submission->graded_at ?? $submission->submitted_at)?->translatedFormat('j M Y') ?? __('Date indisponible') }}</p>
                                 </div>
-                                <div class="col-span-2 rounded-2xl bg-[#f5faf8] p-3 dark:bg-[#102019] sm:col-span-1">
+                                <div class="col-span-2 rounded-xs border border-emerald-950/[0.06] bg-[#f8fbf9] p-3 dark:border-white/[0.06] dark:bg-[#08120e] sm:col-span-1">
                                     <p class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">{{ __('Éléments remis') }}</p>
                                     <p class="mt-1 font-semibold">{{ $submission->getMedia('evidence')->count() + (filled($submission->submission_url) ? 1 : 0) + (filled($submission->source_code) ? 1 : 0) }}</p>
                                 </div>
                             </div>
 
                             @if (filled($submission->feedback) && ! $isPending)
-                                <div class="mt-4 rounded-2xl border border-[#dcebe5] bg-[#fbfdfc] p-4 dark:border-[#1a332c] dark:bg-[#0a1512]">
-                                    <p class="text-xs font-semibold uppercase tracking-[0.12em] text-[#71877f] dark:text-[#8aa39c]">{{ __('Votre retour') }}</p>
+                                <div class="mt-4 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120e]">
+                                    <p class="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#71877f] dark:text-[#8aa39c]">{{ __('Votre retour') }}</p>
                                     <p class="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-6 text-[#36524a] dark:text-[#c5d4ce]">{{ $submission->feedback }}</p>
                                 </div>
                             @endif
 
                 <div class="mt-5 space-y-2">
-                                <a href="{{ route('trainer.submissions.review', ['submission' => $submission]) }}" wire:navigate class="inline-flex items-center gap-2 rounded-xl border border-[#cfe3dc] px-4 py-2.5 text-sm font-semibold text-[#174f3d] hover:bg-[#f4faf8] dark:border-[#24483c] dark:text-emerald-300 dark:hover:bg-[#102019]">
+                                <a href="{{ route('trainer.submissions.review', ['submission' => $submission]) }}" wire:navigate class="inline-flex items-center gap-2 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-4 py-2 text-sm font-semibold text-[#174f3d] transition-colors hover:border-emerald-500/35 hover:bg-emerald-500/10 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-emerald-300">
                                     {{ $isPending ? __('Corriger la remise') : __('Consulter le retour') }} <flux:icon.arrow-up-right class="size-4" />
                                 </a>
 
                     <details class="group w-full">
-                                    <summary class="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#587068] hover:bg-[#f4faf8] dark:text-[#a4b8b0] dark:hover:bg-[#102019]">
+                                    <summary class="flex cursor-pointer list-none items-center gap-2 rounded-xs px-3 py-2 text-sm font-semibold text-[#587068] hover:bg-[#f4faf8] dark:text-[#a4b8b0] dark:hover:bg-[#102019]">
                                         {{ __('Détails de la remise') }}
                                         <flux:icon.chevron-down class="size-4 group-open:rotate-180" />
                                     </summary>
 
-                                    <div class="mt-3 w-full rounded-2xl border border-[#dcebe5] bg-[#fbfdfc] p-4 dark:border-[#1a332c] dark:bg-[#0a1512] sm:min-w-96">
+                                    <div class="mt-3 w-full rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120e] sm:min-w-96">
                                         <div class="grid gap-4 sm:grid-cols-2">
                                             <div>
                                                 <p class="text-xs font-semibold uppercase tracking-[0.12em] text-[#71877f] dark:text-[#8aa39c]">{{ __('Date de remise') }}</p>
@@ -836,8 +830,8 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
 
             <div class="pt-1">{{ $reviewedSubmissions->links() }}</div>
         @else
-            <section class="rounded-3xl border border-dashed border-[#bfd8ce] bg-white px-6 py-14 text-center dark:border-[#24483c] dark:bg-[#0c1815]">
-                <span class="mx-auto grid size-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+            <section class="rounded-sm border border-dashed border-emerald-950/[0.15] bg-white px-6 py-14 text-center dark:border-white/[0.12] dark:bg-[#0c1815]">
+                <span class="mx-auto grid size-14 place-items-center rounded-sm bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
                     <flux:icon.clipboard-document-check class="size-7" />
                 </span>
                 <h2 class="mt-5 text-xl font-semibold">{{ $statusFilter === \App\Models\UserProjectSubmission::STATUS_SUBMITTED ? __('Aucune remise à corriger') : __('Aucune remise trouvée') }}</h2>

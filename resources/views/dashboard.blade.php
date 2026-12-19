@@ -223,9 +223,9 @@
                     <a href="{{ route('projects.show', $project) }}" wire:navigate
                         class="group relative flex flex-col overflow-hidden rounded border border-black/5 bg-zinc-50/50 backdrop-blur-sm transition-all duration-500 ease-out hover:-translate-y-2 hover:bg-zinc-100/50 dark:border-white/5 dark:bg-white/5 dark:hover:bg-white/10">
                         <div class="aspect-video w-full overflow-hidden bg-zinc-100 dark:bg-zinc-800">
-                            @if ($project->cover_url)
-                                <img src="{{ $project->cover_url }}" alt="{{ $project->localized('title') }}"
-                                    class="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                            @if ($project->hasMedia('cover'))
+                                <img src="{{ $project->getFirstMediaUrl('cover') }}" alt="{{ $project->localized('title') }}"
+                                    class="h-full w-full object-contain transition-opacity duration-300 group-hover:opacity-95"
                                     loading="lazy">
                             @else
                                 <div
@@ -302,8 +302,8 @@
                         class="group flex flex-col items-center gap-5 rounded-4xl border border-black/5 bg-zinc-50/50 p-8 text-center backdrop-blur-sm transition-all duration-500 ease-out hover:-translate-y-2 hover:bg-zinc-100/50 dark:border-white/5 dark:bg-white/5 dark:hover:bg-white/10">
 
                         {{-- Image du service (miniature de préférence, sinon grande) --}}
-                        @if ($service->image_thumb_url || $service->image_url)
-                            <img src="{{ $service->image_thumb_url ?? $service->image_url }}"
+                        @if ($service->image_url)
+                            <img src="{{ $service->image_url }}"
                                 alt="{{ $service->localized('title') }}"
                                 class="h-16 w-16 rounded-2xl object-cover transition-transform duration-300 group-hover:scale-110">
                         @else

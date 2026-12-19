@@ -70,11 +70,11 @@ class ModuleProjectForm
                                             ->suffix('pts'),
 
                                         Toggle::make('is_mandatory')
-                                            ->label('Obligatoire')
+                                            ->label('Remise obligatoire pour valider le module')
                                             ->default(true)
                                             ->onIcon('heroicon-o-check')
                                             ->offIcon('heroicon-o-x-mark')
-                                            ->helperText('Si activé, le projet est requis pour valider le module.'),
+                                            ->helperText('Activé : l’apprenant doit remettre ce projet. S’il manque après une évaluation, il sera dirigé vers cette page. Désactivé : le projet reste facultatif.'),
 
                                         Toggle::make('is_final_evidence')
                                             ->label('Preuve finale de la formation')

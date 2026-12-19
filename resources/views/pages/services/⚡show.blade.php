@@ -267,7 +267,7 @@ new #[Layout('layouts::main')] class extends Component
             </main>
 
             <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start" aria-label="{{ __('Informations clés du service') }}">
-                <section class="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white/90 dark:border-zinc-800 dark:bg-zinc-900/80">
+                <section class="overflow-hidden rounded-sm border border-zinc-200/80 bg-white/90 dark:border-zinc-800 dark:bg-zinc-900/80">
                     <div class="border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
                         <p class="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">{{ __('À propos de l’offre') }}</p>
                         <h2 class="mt-1 text-base font-semibold text-zinc-950 dark:text-white">{{ __('Informations clés') }}</h2>
@@ -360,7 +360,7 @@ new #[Layout('layouts::main')] class extends Component
                                         <img loading="eager" decoding="async"
                                             src="{{ $related->getFirstMediaUrl('image', 'card') }}"
                                             alt="{{ $related->localized('title') }}"
-                                            class="aspect-video w-full object-cover transition duration-300 ease-out group-hover:scale-105">
+                                            class="aspect-video w-full object-contain transition-opacity duration-300 ease-out group-hover:opacity-95">
                                     </div>
                                 @endif
                                 <div class="flex flex-1 flex-col gap-2 p-4">

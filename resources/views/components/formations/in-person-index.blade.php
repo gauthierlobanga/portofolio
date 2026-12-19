@@ -246,11 +246,10 @@
                     <p class="mt-3 max-w-2xl text-zinc-600 dark:text-zinc-400">{{ __('Choisissez une date et retrouvez le
                         programme complet de votre atelier.') }}</p>
                 </div>
-                <label class="relative block w-full sm:max-w-xs"><span class="sr-only">{{ __('Rechercher une
-                        session') }}</span><flux:icon.magnifying-glass
-                        class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" /><input
-                        type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('Rechercher un atelier') }}"
-                        class="min-h-11 w-full rounded-xl border border-zinc-200 bg-white py-2 pl-10 pr-3 text-sm text-zinc-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"></label>
+                <div class="w-full sm:max-w-xs" role="search" aria-label="{{ __('Rechercher une session') }}">
+                    <x-public-search-field id="in-person-session-search" :label="__('Rechercher une session')"
+                        :placeholder="__('Rechercher un atelier…')" target="search,sessionTopic" />
+                </div>
             </div>
             <div class="mt-6 flex flex-wrap gap-2" role="group" aria-label="{{ __('Filtrer les sessions par technologie') }}">
                 @foreach ($topics as $topic => $label)

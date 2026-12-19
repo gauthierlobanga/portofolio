@@ -8,13 +8,10 @@
     try {
         $appSettings = app(\App\Settings\SettingApp::class);
         $appName = $appSettings->name;
-        $appLogo = $appSettings->logoUrl();
     } catch (\Throwable) {
         $appName = null;
-        $appLogo = null;
     }
     $appName = $appName ?: config('app.name', 'Gaudev');
-    $appLogo = $appLogo ?: asset('images/logo-app.svg');
     $homeUrl = url('/');
     $refreshUrl = request()->fullUrl();
     $previousUrl = url()->previous();
@@ -120,10 +117,16 @@
 @endphp
 
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
-    @include('partials.head')
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4faf8">
+    <title>{{ $statusMessage }} · {{ $appName }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @fluxAppearance
 </head>
 
 <body class="bg-zinc-50 dark:bg-zinc-950 min-h-dvh flex selection:bg-zinc-200 selection:text-zinc-900 dark:selection:bg-zinc-800 dark:selection:text-white font-sans overflow-hidden">
@@ -182,8 +185,8 @@
 
             <!-- Logo Header -->
             <div class="p-8 md:p-12 lg:p-16 pb-0" data-stagger>
-                <a href="{{ $homeUrl }}" wire:navigate class="inline-block hover:opacity-80 transition-opacity">
-                    <img src="{{ $appLogo }}" alt="{{ $appName }}" class="h-10 w-auto object-contain grayscale opacity-80 hover:grayscale-0 hover:opacity-100 transition-all duration-300">
+                <a href="{{ $homeUrl }}" aria-label="{{ $appName }} · {{ __('Accueil') }}" class="inline-flex rounded-sm transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+                    <x-brand.animated-logo variant="navbar" :label="$appName" intro="none" class="h-10 w-auto max-w-48 object-contain" />
                 </a>
             </div>
 

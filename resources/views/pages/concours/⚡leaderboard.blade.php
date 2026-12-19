@@ -2,6 +2,7 @@
 
 use App\Models\Announcement;
 use App\Models\CompetitionSeason;
+use App\Support\SearchTerm;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -30,12 +31,19 @@ new #[Title('Classement de la saison | Concours GauDev')] #[Layout('layouts::mai
 
     public function mount(): void
     {
+        $this->search = SearchTerm::normalize($this->search);
+
         if (blank($this->seasonId)) {
             $this->seasonId = (string) (CompetitionSeason::query()
                 ->whereIn('status', ['active', 'finished'])
                 ->latest('starts_at')
                 ->value('id') ?? '');
         }
+    }
+
+    public function updatedSearch(string $value): void
+    {
+        $this->search = SearchTerm::normalize($value);
     }
 
     public function updatedSeasonId(): void
@@ -198,7 +206,7 @@ new #[Title('Classement de la saison | Concours GauDev')] #[Layout('layouts::mai
 
             $entries = $allRankedEntries;
 
-            $searchTerm = trim(mb_strtolower($this->search));
+            $searchTerm = mb_strtolower(SearchTerm::normalize($this->search));
             if ($searchTerm !== '') {
                 $entries = $entries->filter(
                     fn (object $entry): bool => str_contains(mb_strtolower($entry->pseudonym), $searchTerm),
@@ -521,8 +529,9 @@ new #[Title('Classement de la saison | Concours GauDev')] #[Layout('layouts::mai
                 <section aria-label="{{ __('Filtres du classement') }}"
                     class="space-y-3 rounded-sm border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815]">
                     <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(11rem,0.75fr)_minmax(9rem,0.6fr)]">
-                        <flux:input wire:model.live.debounce.250ms="search" size="sm" icon="magnifying-glass"
-                            placeholder="{{ __('Rechercher un pseudonyme…') }}" aria-label="{{ __('Rechercher un pseudonyme') }}" />
+                        <x-public-search-field id="leaderboard-search" :label="__('Rechercher un pseudonyme')"
+                            :placeholder="__('Rechercher un pseudonyme…')"
+                            target="search,announcementId,sortBy,format,gotoPage,nextPage,previousPage" />
 
                         @if ($publishedChallenges->isNotEmpty())
                             <flux:select wire:model.live="announcementId" size="sm" aria-label="{{ __('Filtrer par épreuve') }}">

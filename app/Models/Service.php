@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Concerns\HasLocalizedContent;
+use App\Support\SearchTerm;
 use App\Traits\HasComments;
 use Filament\Forms\Components\RichEditor\Models\Concerns\InteractsWithRichContent;
 use Filament\Forms\Components\RichEditor\Models\Contracts\HasRichContent;
@@ -298,7 +299,7 @@ class Service extends Model implements HasMedia, HasRichContent, Sitemapable
      */
     public function scopeSearch(Builder $query, string $term): Builder
     {
-        return $query->where('title', 'LIKE', "%{$term}%");
+        return SearchTerm::whereLike($query, 'title', $term);
     }
 
     /*

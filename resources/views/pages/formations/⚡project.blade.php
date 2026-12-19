@@ -5,10 +5,13 @@ use App\Models\FormationModule;
 use App\Models\FormationRegistration;
 use App\Models\ModuleProject;
 use App\Models\User;
+use App\Models\UserAssessmentAttempt;
 use App\Models\UserProjectSubmission;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 new #[Title('Exercice pratique')] #[Layout('layouts::app.sidebar')] class extends Component
@@ -19,6 +22,9 @@ new #[Title('Exercice pratique')] #[Layout('layouts::app.sidebar')] class extend
     #[Locked]
     public string $projectId;
 
+    #[Url(as: 'evaluation')]
+    public ?string $assessmentAttemptId = null;
+
     public string $activeTab = 'statement';
 
     public function mount(Formation $formation, ModuleProject $project): void
@@ -26,6 +32,10 @@ new #[Title('Exercice pratique')] #[Layout('layouts::app.sidebar')] class extend
         $this->formationId = (string) $formation->getKey();
         $this->projectId = (string) $project->getKey();
         $this->authorizeProjectAccess();
+
+        if (filled($this->assessmentAttemptId)) {
+            $this->activeTab = 'submission';
+        }
     }
 
     public function setTab(string $tab): void
@@ -59,6 +69,26 @@ new #[Title('Exercice pratique')] #[Layout('layouts::app.sidebar')] class extend
             ->latest('submitted_at')
             ->first();
 
+        $assessmentAttempt = filled($this->assessmentAttemptId) && Str::isUuid($this->assessmentAttemptId)
+            ? UserAssessmentAttempt::query()
+                ->with('assessment')
+                ->whereKey($this->assessmentAttemptId)
+                ->where('user_id', $user->getKey())
+                ->whereNull('competition_announcement_id')
+                ->whereIn('status', ['completed', 'graded'])
+                ->whereHas('assessment', fn ($query) => $query->where('formation_module_id', $project->formation_module_id))
+                ->first()
+            : null;
+        $remainingRequiredProjects = $assessmentAttempt
+            ? $project->module->projects()
+                ->where('is_mandatory', true)
+                ->whereDoesntHave('submissions', fn ($query) => $query
+                    ->where('user_id', $user->getKey())
+                    ->whereIn('status', [UserProjectSubmission::STATUS_SUBMITTED, UserProjectSubmission::STATUS_GRADED]))
+                ->orderBy('created_at')
+                ->get(['id', 'title', 'slug'])
+            : collect();
+
         $deadlineAt = $project->deadline_days && $registration?->created_at
             ? $registration->created_at->copy()->addDays($project->deadline_days)
             : null;
@@ -69,6 +99,8 @@ new #[Title('Exercice pratique')] #[Layout('layouts::app.sidebar')] class extend
             'module' => $project->module,
             'registration' => $registration,
             'submission' => $submission,
+            'assessmentAttempt' => $assessmentAttempt,
+            'remainingRequiredProjects' => $remainingRequiredProjects,
             'deadlineAt' => $deadlineAt,
         ];
     }
@@ -113,7 +145,12 @@ new #[Title('Exercice pratique')] #[Layout('layouts::app.sidebar')] class extend
         <header class="relative isolate flex flex-col justify-between gap-5 overflow-hidden rounded-2xl border border-emerald-950/[0.08] bg-white p-5 shadow-sm shadow-emerald-950/[0.03] dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6 lg:flex-row lg:items-end">
             <div aria-hidden="true" class="pointer-events-none absolute -right-16 -top-24 size-64 rounded-full border border-emerald-500/10"></div>
             <div class="relative min-w-0">
-                <flux:badge color="green" icon="code-bracket">{{ __('Exercice pratique · TP') }}</flux:badge>
+                <div class="flex flex-wrap items-center gap-2">
+                    <flux:badge color="green" icon="code-bracket">{{ __('Exercice pratique · TP') }}</flux:badge>
+                    <flux:badge :color="$project->is_mandatory ? 'amber' : 'zinc'" :icon="$project->is_mandatory ? 'exclamation-triangle' : 'information-circle'">
+                        {{ $project->is_mandatory ? __('Remise obligatoire') : __('Remise facultative') }}
+                    </flux:badge>
+                </div>
                 <p class="mt-4 text-xs font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ $module->localized('title') }}</p>
                 <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-3xl">{{ $project->localized('title') }}</h1>
                 <p class="mt-1.5 max-w-2xl text-sm leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Consignes, dépôt et retour du formateur au même endroit.') }}</p>
@@ -125,6 +162,56 @@ new #[Title('Exercice pratique')] #[Layout('layouts::app.sidebar')] class extend
                 @endif
             </flux:badge>
         </header>
+
+        @if ($assessmentAttempt)
+            @php
+                $projectSubmissionIsReceived = in_array($submission?->status, [UserProjectSubmission::STATUS_SUBMITTED, UserProjectSubmission::STATUS_GRADED], true);
+                $projectNeedsRevision = $submission?->status === UserProjectSubmission::STATUS_REJECTED;
+                $currentProjectNeedsSubmission = ! $projectSubmissionIsReceived;
+                $nextRequiredProject = $remainingRequiredProjects->first(fn (ModuleProject $requiredProject): bool => (string) $requiredProject->getKey() !== (string) $project->getKey());
+                $hasOtherRequiredProjects = $nextRequiredProject instanceof ModuleProject;
+                $allRequiredProjectsRemitted = $remainingRequiredProjects->isEmpty();
+            @endphp
+            <flux:callout
+                :variant="$allRequiredProjectsRemitted ? 'success' : 'warning'"
+                :icon="$allRequiredProjectsRemitted ? 'check-circle' : 'exclamation-triangle'"
+                :heading="$projectNeedsRevision ? __('Une nouvelle version est attendue') : ($currentProjectNeedsSubmission ? __('Projet obligatoire à remettre') : ($hasOtherRequiredProjects ? __('Projet remis · :count restant(s)', ['count' => $remainingRequiredProjects->count()]) : __('Remises obligatoires effectuées')))"
+                class="shadow-sm"
+            >
+                <flux:callout.text>
+                    @if ($projectNeedsRevision)
+                        {{ __('Le formateur demande une nouvelle version. Déposez-la ici pour poursuivre votre parcours.') }}
+                    @elseif ($currentProjectNeedsSubmission)
+                        {{ __('Votre évaluation est terminée. Le formateur a rendu ce projet obligatoire : transmettez votre travail depuis l’onglet « Ma soumission ».') }}
+                    @elseif ($hasOtherRequiredProjects)
+                        {{ __('Votre dépôt est enregistré. Remettez aussi les autres projets obligatoires du module pour poursuivre.') }}
+                    @else
+                        {{ __('Tous les projets obligatoires de ce module ont été transmis. Vous pouvez consulter le résultat de votre évaluation et suivre les retours du formateur.') }}
+                    @endif
+                </flux:callout.text>
+                <x-slot name="actions">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                    @if ($currentProjectNeedsSubmission)
+                        <flux:button type="button" variant="primary" color="emerald" size="sm" icon="arrow-down-tray" wire:click="setTab('submission')" class="w-fit">
+                            {{ $projectNeedsRevision ? __('Déposer une nouvelle version') : __('Accéder à la remise du projet') }}
+                        </flux:button>
+                    @endif
+                    @if ($hasOtherRequiredProjects)
+                        <a href="{{ route('formations.projects.show', ['formation' => $formation->slug, 'project' => $nextRequiredProject->slug, 'evaluation' => $assessmentAttempt->getKey()]) }}" wire:navigate class="inline-flex min-h-9 items-center gap-2 rounded-xl border border-amber-700/20 bg-white px-3.5 text-sm font-semibold text-amber-900 transition hover:border-amber-600/40 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 dark:border-amber-300/20 dark:bg-[#0c1815] dark:text-amber-200 dark:hover:bg-amber-400/10">
+                            <flux:icon.arrow-right class="size-4" aria-hidden="true" />
+                            {{ __('Projet suivant :title', ['title' => $nextRequiredProject->localized('title')]) }}
+                        </a>
+                    @endif
+                    @if ($allRequiredProjectsRemitted)
+                        <a href="{{ route('dashboard.assessments.result', ['assessment' => $assessmentAttempt->assessment, 'resultAttempt' => $assessmentAttempt]) }}" wire:navigate class="inline-flex min-h-9 items-center gap-2 rounded-xl border border-emerald-700/20 bg-white px-3.5 text-sm font-semibold text-emerald-800 transition hover:border-emerald-600/40 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-300/20 dark:bg-[#0c1815] dark:text-emerald-300 dark:hover:bg-emerald-400/10">
+                            <flux:icon.chart-bar class="size-4" aria-hidden="true" />
+                            {{ __('Consulter le résultat') }}
+                        </a>
+                    @endif
+                    </div>
+                </x-slot>
+            </flux:callout>
+        @endif
 
         <section class="rounded-2xl border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-5" aria-label="{{ __('Étapes de l’exercice') }}">
             <ol class="grid gap-3 sm:grid-cols-3">
@@ -177,7 +264,7 @@ new #[Title('Exercice pratique')] #[Layout('layouts::app.sidebar')] class extend
                     <section class="mt-5 rounded-2xl border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
                         <h2 class="text-base font-bold text-[#0b1f1a] dark:text-white">{{ __('Ma soumission') }}</h2>
                         <p class="mt-1.5 text-xs leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Un lien, un extrait de code ou un fichier suffit pour transmettre votre travail.') }}</p>
-                        <div class="mt-4"><livewire:formations.submit-module-project :project="$project" :key="'project-submission-'.$project->getKey()" /></div>
+                        <div class="mt-4"><livewire:formations.submit-module-project :project="$project" :key="'project-submission-'.$project->getKey()" @project-submitted="$refresh" /></div>
                     </section>
                 @else
                     <section class="mt-5 rounded-2xl border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">

@@ -31,7 +31,22 @@
         'learners.index' => 'Communauté des apprenants',
         'learners.show' => 'Profil apprenant',
         'contact' => 'Contact',
+        'support' => 'Contact',
         'gallery' => 'Galerie',
+        'home' => 'Accueil',
+        'about' => 'À propos',
+        'work-with-us' => 'Travaillons ensemble',
+        'help.center' => 'Centre d’aide',
+        'faq' => 'Questions fréquentes',
+        'community' => 'Communauté',
+        'concours.index' => 'Concours',
+        'concours.leaderboard' => 'Classement des concours',
+        'concours.show' => 'Détail du concours',
+        'premium.index' => 'Abonnement Premium',
+        'legal' => 'Mentions légales',
+        'privacy' => 'Politique de confidentialité',
+        'terms' => 'Conditions d’utilisation',
+        'cookies' => 'Politique relative aux cookies',
         'search' => 'Recherche',
         'assistant' => 'Assistant GauDev',
         default => null,
@@ -43,8 +58,92 @@
 
     // Description processing
     $defaultDescription = 'GauDev, le site de Gauthier Lobanga, développeur web full-stack spécialisé en Laravel, Livewire, Filament et applications modernes.';
-    $pageDescription = filled($description) ? strip_tags($description) : $defaultDescription;
+    $routeDescription = match (request()->route()?->getName()) {
+        'community' => 'Échangez avec la communauté GauDev, partagez vos connaissances et retrouvez les espaces liés aux formations.',
+        'concours.index' => 'Découvrez les concours GauDev, leurs défis, les modalités de participation et les prochaines échéances.',
+        'concours.leaderboard' => 'Consultez le classement public des concours GauDev et suivez les résultats publiés.',
+        'premium.index' => 'Découvrez les avantages de l’abonnement Premium GauDev et choisissez les services adaptés à votre parcours.',
+        'help.center' => 'Trouvez des réponses, des guides et de l’aide pour utiliser les services de la plateforme GauDev.',
+        'work-with-us' => 'Présentez votre projet et découvrez comment collaborer avec GauDev.',
+        'gallery' => 'Découvrez les réalisations, événements et moments de la communauté GauDev.',
+        'legal' => 'Consultez les informations légales relatives au site et aux services GauDev.',
+        'privacy' => 'Découvrez comment GauDev traite et protège les données personnelles.',
+        'terms' => 'Consultez les conditions d’utilisation des services et contenus GauDev.',
+        'cookies' => 'Découvrez comment GauDev utilise les cookies et comment gérer vos préférences.',
+        default => $defaultDescription,
+    };
+    $pageDescription = filled($description) ? strip_tags($description) : $routeDescription;
     $pageDescription = Str::limit($pageDescription, 160);
+
+    $isPrivateOrTransientRoute = request()->routeIs(
+        'dashboard',
+        'dashboard.*',
+        'trainer.*',
+        'notifications',
+        'notifications.*',
+        'questions.*',
+        'assessments.*',
+        'formations.registration',
+        'formations.suivi',
+        'formations.learn',
+        'formations.projects.show',
+        'formations.certificates.*',
+        'certificates.*',
+        'payments.*',
+        'events.access',
+        'events.ics',
+        'announcements.registration.*',
+        'announcements.register',
+        'newsletter.confirm',
+        'newsletter.preferences*',
+        'newsletter.track.*',
+        'newsletter.unsubscribe*',
+        'campus.group-invitations.*',
+        'campus.groups.*',
+        'community.mentions.search',
+        'concours.exam.start',
+        'concours.results',
+        'posts.preview',
+        'search',
+        'assistant',
+        'pwa.offline'
+    ) || request()->is(
+        'login',
+        'register',
+        'forgot-password',
+        'reset-password/*',
+        'email/verify*',
+        'two-factor-challenge',
+        'admin/*',
+        'certificats/*',
+        'verification*',
+        'dashboard*',
+        'trainer/*',
+        'notifications*',
+        'paiements/*',
+        'announcements/*/register/*',
+        'announcements/registration/*',
+        'events/*/access/*',
+        'events/*/ics',
+        'newsletter/confirm/*',
+        'newsletter/preferences/*',
+        'newsletter/track/*',
+        'newsletter/unsubscribe/*',
+        'search',
+        'assistant',
+        'offline',
+        'settings*',
+        'user/*',
+        'passkeys/*',
+        'filament/*',
+        'pulse*',
+        'questions-reponses'
+    );
+    $pageRobots = filled($robots)
+        ? $robots
+        : ($isPrivateOrTransientRoute
+            ? 'noindex, nofollow'
+            : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
 
     // Image processing
     try {
@@ -55,7 +154,9 @@
     $pageImage = filled($image) ? $image : $defaultImage;
 
     // URL processing
-    $pageUrl = filled($url) ? $url : request()->url();
+    $pageUrl = filled($url)
+        ? $url
+        : (request()->routeIs('support') ? route('contact') : request()->url());
 @endphp
 
 <title>{{ $pageTitle }}</title>
@@ -66,7 +167,7 @@
 <link rel="canonical" href="{{ $pageUrl }}">
 
 {{-- Advanced SEO & Crawling --}}
-<meta name="robots" content="{{ $robots ?? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' }}">
+<meta name="robots" content="{{ $pageRobots }}">
 <meta name="author" content="{{ $appName }}">
 <meta name="publisher" content="{{ $appName }}">
 <meta name="theme-color" content="#0b1712">

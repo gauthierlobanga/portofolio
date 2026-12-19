@@ -52,6 +52,30 @@ it('allows links classified as safe and reuses the cached verdict', function ():
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'threatTypes=MALWARE'));
 });
 
+it('omits private query strings and fragments from links sent to Web Risk', function (): void {
+    config([
+        'services.web_risk.enabled' => true,
+        'cache.default' => 'array',
+        'services.web_risk.runtime_api_key' => 'test-web-risk-key',
+    ]);
+    Cache::flush();
+    Http::preventStrayRequests();
+    Http::fake([
+        'webrisk.googleapis.com/*' => Http::response([]),
+    ]);
+
+    app(WebRiskUrlReputation::class)->assertContentLinksAreSafe(
+        ['messageBody' => 'Lien privé : https://example.test/dossier?token=secret#invite'],
+        omitQueryAndFragment: true,
+    );
+
+    Http::assertSent(function (Request $request): bool {
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+        return ($query['uri'] ?? null) === 'https://example.test/dossier';
+    });
+});
+
 it('blocks links that Web Risk marks as dangerous', function (): void {
     config([
         'services.web_risk.enabled' => true,

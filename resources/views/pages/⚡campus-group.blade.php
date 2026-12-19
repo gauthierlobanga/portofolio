@@ -1,9 +1,13 @@
 <?php
 
 use App\Models\CampusGroup;
+use App\Support\SearchTerm;
 use App\Models\CampusGroupConversation;
 use App\Models\CampusGroupInvitation;
 use App\Models\CampusGroupUpdate;
+use App\Models\CampusGroupMessage;
+use App\Models\CampusGroupResource;
+use App\Models\CampusGroupActivityLog;
 use App\Models\CommunityPost;
 use App\Models\CommunityModerationRule;
 use App\Models\User;
@@ -61,6 +65,12 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
     public string $eventLocation = '';
 
     public bool $inviteAllMembers = false;
+
+    public string $resourceTitle = '';
+
+    public string $resourceDescription = '';
+
+    public string $resourceUrl = '';
 
     public ?TemporaryUploadedFile $eventCover = null;
 
@@ -419,6 +429,53 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
         Flux::toast(heading: __('Contenu supprimé'), text: __('L’annonce ou l’événement a été retiré du groupe.'), variant: 'success');
     }
 
+    public function createGroupResource(): void
+    {
+        $group = $this->group();
+        $user = $this->currentUser();
+        abort_unless($group->canManage($user), 403);
+        $validated = $this->validate([
+            'resourceTitle' => ['required', 'string', 'min:3', 'max:180'],
+            'resourceDescription' => ['nullable', 'string', 'max:2000'],
+            'resourceUrl' => ['nullable', 'url', 'max:255'],
+        ]);
+
+        app(WebRiskUrlReputation::class)->assertContentLinksAreSafe([
+            'resourceTitle' => $validated['resourceTitle'],
+            'resourceDescription' => $validated['resourceDescription'] ?? null,
+            'resourceUrl' => $validated['resourceUrl'] ?? null,
+        ], omitQueryAndFragment: true);
+
+        $resource = $group->resources()->create([
+            'author_id' => $user->getKey(),
+            'title' => Str::squish($validated['resourceTitle']),
+            'description' => filled($validated['resourceDescription'] ?? null)
+                ? trim($validated['resourceDescription'])
+                : null,
+            'resource_url' => filled($validated['resourceUrl'] ?? null)
+                ? $validated['resourceUrl']
+                : null,
+        ]);
+        CampusGroupActivityLog::query()->create([
+            'campus_group_id' => $group->getKey(),
+            'actor_id' => $user->getKey(),
+            'action' => 'resource_created',
+            'subject_type' => CampusGroupResource::class,
+            'subject_id' => $resource->getKey(),
+        ]);
+
+        $this->reset('resourceTitle', 'resourceDescription', 'resourceUrl');
+        Flux::toast(heading: __('Ressource ajoutée'), text: __('Elle est maintenant disponible aux membres du groupe.'), variant: 'success');
+    }
+
+    public function toggleGroupResourcePin(string $resourceId): void
+    {
+        $group = $this->group();
+        abort_unless($group->canManage($this->currentUser()), 403);
+        $resource = $group->resources()->findOrFail($resourceId);
+        $resource->forceFill(['is_pinned' => ! $resource->is_pinned])->save();
+    }
+
     /** @return array<string, mixed> */
     public function with(): array
     {
@@ -445,20 +502,40 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             ->paginate(8, ['*'], 'groupUpdates');
 
         $members = $group->activeMembers()->with('media')->orderBy('users.name')->limit(24)->get();
+        $groupResources = $group->resources()
+            ->with('author')
+            ->orderByDesc('is_pinned')
+            ->latest()
+            ->limit(12)
+            ->get();
+        $groupActivityLogs = $group->activityLogs()
+            ->with('actor')
+            ->latest()
+            ->limit(12)
+            ->get();
+        $announcementsCount = $group->updates()
+            ->where('is_active', true)
+            ->where('type', CampusGroupUpdate::TYPE_ANNOUNCEMENT)
+            ->count();
+        $eventsCount = $group->updates()
+            ->where('is_active', true)
+            ->where('type', CampusGroupUpdate::TYPE_EVENT)
+            ->count();
+        $sentMessagesCount = CampusGroupMessage::query()
+            ->where('sender_id', $user->getKey())
+            ->whereNull('deleted_for_everyone_at')
+            ->whereHas('conversation', function (Builder $conversationQuery) use ($group): void {
+                $conversationQuery->where('campus_group_id', $group->getKey());
+            })
+            ->count();
         $canInvite = $group->is_active && ($isManager || ($group->visibility === CampusGroup::VISIBILITY_PUBLIC && $isMember));
         $inviteCandidates = collect();
 
         if ($canInvite && $this->showInviteMembersModal) {
-            $search = mb_substr(Str::squish(strip_tags($this->inviteSearch)), 0, 80);
+            $search = SearchTerm::normalize(strip_tags($this->inviteSearch), 80);
             $selectedIds = array_values(array_unique(array_map('strval', $this->selectedInviteeIds)));
             $inviteCandidates = $this->eligibleInviteesQuery($group, $user)
-                ->when($search !== '', function (Builder $query) use ($search): Builder {
-                    return $query->where(function (Builder $query) use ($search): void {
-                        $query->where('users.name', 'like', '%'.$search.'%')
-                            ->orWhere('professional_title', 'like', '%'.$search.'%')
-                            ->orWhere('campus_university', 'like', '%'.$search.'%');
-                    });
-                })
+                ->when($search !== '', fn (Builder $query): Builder => SearchTerm::whereLike($query, ['users.name', 'professional_title', 'campus_university'], $search, maxLength: 80))
                 ->when($selectedIds !== [], fn (Builder $query): Builder => $query->whereNotIn('users.id', $selectedIds))
                 ->orderBy('users.name')
                 ->limit(12)
@@ -475,6 +552,11 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             'posts' => $posts,
             'updates' => $updates,
             'members' => $members,
+            'groupResources' => $groupResources,
+            'groupActivityLogs' => $groupActivityLogs,
+            'announcementsCount' => $announcementsCount,
+            'eventsCount' => $eventsCount,
+            'sentMessagesCount' => $sentMessagesCount,
             'isManager' => $isManager,
             'isMember' => $isMember,
             'canInvite' => $canInvite,
@@ -692,68 +774,126 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
     <div class="mx-auto w-full max-w-7xl space-y-5">
         <section class="overflow-hidden border border-[#d7e4dd] bg-white dark:border-white/10 dark:bg-[#0c1815]">
             <div @class([
-                'relative isolate min-h-[18rem] overflow-hidden sm:min-h-[20rem] lg:min-h-[22rem]',
+                'relative isolate h-40 overflow-hidden bg-[#eaf4ef] sm:h-52 lg:h-60 dark:bg-[#08120e]',
                 'bg-linear-to-br from-[#e8f7ef] via-[#d8f2e8] to-[#d7f1ee] dark:from-[#06382d] dark:via-[#07584f] dark:to-[#0a3045]' => blank($group->cover_path),
             ])>
                 @if ($group->coverUrl())
                     <img src="{{ $group->coverUrl() }}"
                         alt="{{ __('Couverture du groupe :name', ['name' => $group->name]) }}"
-                        class="absolute inset-0 size-full object-cover object-center" />
-                    <div aria-hidden="true"
-                        class="absolute inset-0 bg-linear-to-t from-black/75 via-black/25 to-black/10 dark:from-[#020806]/90 dark:via-[#020806]/45 dark:to-[#020806]/20"></div>
+                        class="absolute inset-0 size-full object-contain p-2 sm:p-4" />
                 @else
                     <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
                         <span class="absolute -right-12 -top-32 size-80 rounded-full border border-emerald-950/10 bg-white/25 blur-3xl dark:border-white/10 dark:bg-emerald-200/10"></span>
                         <span class="absolute -bottom-40 left-[28%] size-96 rounded-full border border-emerald-950/10 bg-teal-300/20 blur-3xl dark:border-white/10 dark:bg-cyan-200/10"></span>
                     </div>
                 @endif
-
-                <div class="relative z-10 flex min-h-[18rem] flex-col justify-between gap-7 p-4 sm:min-h-[20rem] sm:p-7 lg:min-h-[22rem]">
-                    <div class="flex min-h-10 justify-end">
+                <section class="border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815]">
+                    <div class="flex items-center justify-between gap-3">
+                        <h2 class="font-semibold">{{ __('Ressources épinglées') }}</h2>
                         @if ($isManager)
-                            <a href="{{ route('dashboard.community.manage', ['groupe' => $group->id, 'onglet' => 'groups']) }}"
-                                wire:navigate
-                                class="inline-flex min-h-10 items-center gap-2 border border-emerald-900/10 bg-white/85 px-3 text-sm font-semibold text-[#173b2e] shadow-sm backdrop-blur-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-emerald-600 dark:border-white/15 dark:bg-[#04110e]/65 dark:text-white dark:hover:bg-[#04110e]/85">
-                                <flux:icon.adjustments-horizontal class="size-4" />{{ __('Gérer le groupe') }}
-                            </a>
+                            <flux:badge size="sm" color="emerald">{{ __('Responsable') }}</flux:badge>
                         @endif
                     </div>
+                    @if ($isManager)
+                        <form wire:submit="createGroupResource" class="mt-3 space-y-2">
+                            <flux:input wire:model="resourceTitle" :label="__('Titre')" maxlength="180" />
+                            <flux:input wire:model="resourceUrl" type="url" :label="__('Lien')" maxlength="255" />
+                            <flux:textarea wire:model="resourceDescription" :label="__('Description')" rows="2" maxlength="2000" />
+                            <flux:button type="submit" variant="outline" icon="bookmark" class="w-full">
+                                {{ __('Ajouter une ressource') }}
+                            </flux:button>
+                        </form>
+                    @endif
+                    <div class="mt-3 space-y-2">
+                        @forelse ($groupResources as $resource)
+                            <article wire:key="group-resource-{{ $resource->id }}"
+                                class="rounded-xl border border-[#dfe8e3] p-3 dark:border-white/[0.08]">
+                                <div class="flex items-start gap-2">
+                                    @if ($resource->is_pinned)
+                                        <flux:icon.bookmark class="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
+                                    @else
+                                        <flux:icon.document class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                                    @endif
+                                    <div class="min-w-0 flex-1">
+                                        @if ($resource->resource_url)
+                                            <a href="{{ $resource->resource_url }}" target="_blank" rel="noopener noreferrer"
+                                                class="break-words text-sm font-semibold underline decoration-emerald-700/30 underline-offset-2 hover:text-emerald-800 dark:hover:text-emerald-300">
+                                                {{ $resource->title }}
+                                            </a>
+                                        @else
+                                            <p class="break-words text-sm font-semibold">{{ $resource->title }}</p>
+                                        @endif
+                                        @if ($resource->description)
+                                            <p class="mt-1 line-clamp-3 text-xs leading-5 text-[#64776f] dark:text-[#91a89f]">{{ $resource->description }}</p>
+                                        @endif
+                                    </div>
+                                    @if ($isManager)
+                                        <button type="button" wire:click="toggleGroupResourcePin('{{ $resource->id }}')"
+                                            class="grid size-8 shrink-0 place-items-center rounded-lg text-[#64776f] hover:bg-emerald-50 hover:text-emerald-800 dark:text-[#91a89f] dark:hover:bg-white/[0.07]"
+                                            aria-label="{{ $resource->is_pinned ? __('Désépingler la ressource') : __('Épingler la ressource') }}">
+                                            <flux:icon.bookmark class="size-4" aria-hidden="true" />
+                                        </button>
+                                    @endif
+                                </div>
+                            </article>
+                        @empty
+                            <p class="text-xs leading-5 text-[#64776f] dark:text-[#91a89f]">{{ __('Aucune ressource partagée.') }}</p>
+                        @endforelse
+                    </div>
+                </section>
+                <section class="border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815]">
+                    <h2 class="font-semibold">{{ __('Activité récente') }}</h2>
+                    <div class="mt-3 space-y-2">
+                        @forelse ($groupActivityLogs as $activity)
+                            <div wire:key="group-activity-{{ $activity->id }}" class="border-l-2 border-emerald-600/30 pl-3">
+                                <p class="text-xs font-medium text-[#345448] dark:text-[#b8cdc4]">
+                                    {{ $activity->actor?->name ?? __('Responsable') }} · {{ __(str_replace('_', ' ', $activity->action)) }}
+                                </p>
+                                <p class="mt-0.5 text-[10px] text-[#64776f] dark:text-[#91a89f]">{{ $activity->created_at?->diffForHumans() }}</p>
+                            </div>
+                        @empty
+                            <p class="text-xs leading-5 text-[#64776f] dark:text-[#91a89f]">{{ __('Les prochaines actions du groupe apparaîtront ici.') }}</p>
+                        @endforelse
+                    </div>
+                </section>
 
-                    <div class="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-                        <div class="flex min-w-0 items-end gap-3 sm:gap-4">
+                @if ($isManager)
+                    <a href="{{ route('dashboard.community.manage', ['groupe' => $group->id, 'onglet' => 'groups']) }}"
+                        wire:navigate
+                        class="absolute right-3 top-3 inline-flex min-h-10 items-center gap-2 rounded-sm border border-emerald-900/10 bg-white/90 px-3 text-sm font-semibold text-[#173b2e] shadow-sm backdrop-blur-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-emerald-600 dark:border-white/15 dark:bg-[#04110e]/85 dark:text-white dark:hover:bg-[#04110e] sm:right-5 sm:top-5">
+                        <flux:icon.adjustments-horizontal class="size-4" />{{ __('Gérer le groupe') }}
+                    </a>
+                @endif
+            </div>
+
+            <div class="grid gap-5 border-t border-[#d7e4dd] p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center dark:border-white/10">
+                <div class="flex min-w-0 items-start gap-4">
+                    <span class="-mt-10 grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border-4 border-white bg-[#eaf4ef] p-1 shadow-md dark:border-[#0c1815] dark:bg-[#08120e] sm:-mt-12 sm:size-24">
                         @if ($group->avatarUrl())
                             <img src="{{ $group->avatarUrl() }}"
                                 alt="{{ __('Avatar du groupe :name', ['name' => $group->name]) }}"
-                                class="size-16 shrink-0 border-2 border-white object-cover shadow-lg sm:size-20" />
+                                class="size-full rounded-xl object-contain" />
                         @else
-                            <span
-                                class="grid size-16 shrink-0 place-items-center border-2 border-white bg-emerald-100 text-2xl font-bold text-emerald-900 shadow-lg dark:bg-emerald-950 dark:text-emerald-100 sm:size-20 sm:text-3xl">{{ mb_strtoupper(mb_substr($group->name, 0, 1)) }}</span>
+                            <span class="grid size-full place-items-center rounded-xl bg-emerald-100 text-3xl font-bold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">{{ mb_strtoupper(mb_substr($group->name, 0, 1)) }}</span>
                         @endif
-                            <div @class([
-                                'min-w-0',
-                                'text-white' => filled($group->cover_path),
-                                'text-[#173b2e] dark:text-[#f0faf5]' => blank($group->cover_path),
-                            ])>
-                                <div class="flex flex-wrap gap-2">
-                                    <span class="inline-flex min-h-8 items-center gap-1.5 border border-white/20 bg-white/90 px-2.5 text-xs font-semibold text-emerald-950 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-[#04110e]/70 dark:text-emerald-100">
-                                        <flux:icon :name="$group->visibility === CampusGroup::VISIBILITY_PUBLIC ? 'globe-alt' : 'lock-closed'" class="size-3.5" />
-                                        {{ $group->visibility === CampusGroup::VISIBILITY_PUBLIC ? __('Groupe public') : __('Groupe privé') }}
-                                    </span>
-                                    @if ($group->join_policy === CampusGroup::JOIN_POLICY_APPROVAL)
-                                        <span class="inline-flex min-h-8 items-center gap-1.5 border border-amber-200 bg-amber-50/95 px-2.5 text-xs font-semibold text-amber-950 shadow-sm backdrop-blur-md dark:border-amber-300/20 dark:bg-amber-300/15 dark:text-amber-100">
-                                            <flux:icon.shield-check class="size-3.5" />{{ __('Sur demande') }}
-                                        </span>
-                                    @endif
-                                </div>
-                                <h1 class="mt-3 wrap-break-word text-balance text-xl font-bold tracking-tight drop-shadow-sm sm:text-3xl lg:text-4xl">{{ $group->name }}</h1>
-                                <p @class([
-                                    'mt-1.5 text-sm font-medium',
-                                    'text-white/85' => filled($group->cover_path),
-                                    'text-[#4f6b5f] dark:text-[#b4d0c4]' => blank($group->cover_path),
-                                ])>{{ number_format($group->active_members_count) }} {{ __('membres') }}</p>
-                            </div>
+                    </span>
+                    <div class="min-w-0 pt-1">
+                        <div class="flex flex-wrap gap-2">
+                            <span class="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-emerald-700/15 bg-emerald-50 px-3 text-xs font-semibold text-emerald-900 dark:border-emerald-300/15 dark:bg-emerald-400/10 dark:text-emerald-100">
+                                <flux:icon :name="$group->visibility === CampusGroup::VISIBILITY_PUBLIC ? 'globe-alt' : 'lock-closed'" class="size-3.5" />
+                                {{ $group->visibility === CampusGroup::VISIBILITY_PUBLIC ? __('Groupe public') : __('Groupe privé') }}
+                            </span>
+                            @if ($group->join_policy === CampusGroup::JOIN_POLICY_APPROVAL)
+                                <span class="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-50 px-3 text-xs font-semibold text-amber-950 dark:border-amber-300/20 dark:bg-amber-300/10 dark:text-amber-100">
+                                    <flux:icon.shield-check class="size-3.5" />{{ __('Sur demande') }}
+                                </span>
+                            @endif
                         </div>
-                        <div class="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
+                        <h1 class="mt-2 break-words text-balance text-xl font-bold tracking-tight text-[#10231c] sm:text-3xl dark:text-white">{{ $group->name }}</h1>
+                        <p class="mt-1 text-sm font-medium text-[#4f6b5f] dark:text-[#b4d0c4]">{{ number_format($group->active_members_count) }} {{ __('membres') }}</p>
+                    </div>
+                </div>
+                <div class="flex w-full flex-wrap gap-2 lg:w-auto lg:justify-end">
                         @if ($canInvite)
                             <flux:button type="button" wire:click="openInviteModal" variant="primary"
                                 icon="user-plus" wire:loading.attr="disabled" wire:target="openInviteModal">
@@ -776,8 +916,6 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                                 class="border-emerald-900/15 bg-white/90 text-[#173b2e] shadow-sm hover:bg-white dark:border-white/20 dark:bg-[#04110e]/70 dark:text-white dark:hover:bg-[#04110e]/90">{{ __('Quitter') }}
                             </flux:button>
                         @endif
-                        </div>
-                    </div>
                 </div>
             </div>
 
@@ -791,7 +929,7 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                         <p class="text-[11px] text-[#64776f] dark:text-[#91a89f]">{{ __('posts') }}</p>
                     </div>
                     <div class="border border-[#d7e4dd] px-2 py-2 dark:border-white/10">
-                        <p class="text-lg font-bold tabular-nums">{{ number_format($group->updates_count) }}</p>
+                        <p class="text-lg font-bold tabular-nums">{{ number_format($announcementsCount) }}</p>
                         <p class="text-[11px] text-[#64776f] dark:text-[#91a89f]">{{ __('annonces') }}</p>
                     </div>
                     <div class="border border-[#d7e4dd] px-2 py-2 dark:border-white/10">
@@ -841,7 +979,23 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                     'border-transparent text-[#64776f] hover:text-[#10231c] dark:text-[#91a89f] dark:hover:text-white' =>
                         $tab !== $key,
                 ])>
-                    <flux:icon :name="$meta['icon']" class="size-4" />{{ $meta['label'] }}
+                    <flux:icon :name="$meta['icon']" class="size-4" />
+                    <span>{{ $meta['label'] }}</span>
+                    @php($tabCount = match ($key) {
+                        'posts' => $group->posts_count,
+                        'announcements' => $announcementsCount,
+                        'events' => $eventsCount,
+                        'members' => $group->active_members_count,
+                        'messages' => $sentMessagesCount,
+                        default => 0,
+                    })
+                    <span data-tab-count="{{ $key }}"
+                        aria-label="{{ __(':count élément(s)', ['count' => $tabCount]) }}"
+                        @class([
+                            'inline-grid min-w-5 h-5 place-items-center rounded-full px-1.5 text-[10px] font-bold tabular-nums',
+                            'bg-emerald-600 text-white shadow-sm dark:bg-emerald-400 dark:text-[#062118]' => $tab === $key,
+                            'bg-[#edf3ef] text-[#5c7167] dark:bg-white/[0.08] dark:text-[#b2c5bc]' => $tab !== $key,
+                        ])>{{ number_format($tabCount) }}</span>
                 </button>
             @endforeach
         </nav>
@@ -1107,7 +1261,7 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                         @if ($update->coverUrl())
                             <img src="{{ $update->coverUrl() }}"
                                 alt="{{ __('Illustration :title', ['title' => $update->title]) }}"
-                            class="h-44 w-full object-cover sm:h-full" />@else<div
+                            class="h-44 w-full bg-white object-contain dark:bg-[#0c1815] sm:h-full" />@else<div
                                 class="grid min-h-28 place-items-center bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300">
                                 <flux:icon
                                     :name="$update->type === \App\Models\CampusGroupUpdate::TYPE_EVENT ? 'calendar-days' : 'megaphone'"

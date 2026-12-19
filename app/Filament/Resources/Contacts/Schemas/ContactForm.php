@@ -83,9 +83,9 @@ class ContactForm
                                     ->multiple()
                                     ->disk('local')
                                     ->directory('contacts/attachments')
-                                    ->acceptedFileTypes(['image/*', 'application/pdf', 'text/plain', 'application/zip'])
-                                    ->maxFiles(10)
-                                    ->maxSize(20480)
+                                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'text/plain', 'application/zip'])
+                                    ->maxFiles(5)
+                                    ->maxSize(10240)
                                     ->downloadable()
                                     ->openable()
                                     ->columnSpanFull(),

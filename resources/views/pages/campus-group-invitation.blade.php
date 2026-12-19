@@ -4,7 +4,7 @@
             class="mx-auto w-full max-w-2xl overflow-hidden border border-[#d7e4dd] bg-white dark:border-white/10 dark:bg-[#0c1815]">
             @if ($group->coverUrl())
                 <img src="{{ $group->coverUrl() }}" alt="{{ __('Couverture du groupe :name', ['name' => $group->name]) }}"
-                    class="h-44 w-full object-cover sm:h-56" />
+                    class="h-44 w-full bg-white object-contain dark:bg-[#0c1815] sm:h-56" />
             @else
                 <div class="h-44 bg-linear-to-br from-emerald-700 via-teal-600 to-cyan-700 sm:h-56"></div>
             @endif
@@ -14,7 +14,7 @@
                     @if ($group->avatarUrl())
                         <img src="{{ $group->avatarUrl() }}"
                             alt="{{ __('Avatar du groupe :name', ['name' => $group->name]) }}"
-                            class="size-16 shrink-0 border-2 border-white object-cover dark:border-[#0c1815]" />
+                            class="size-16 shrink-0 border-2 border-white bg-white object-contain dark:border-[#0c1815] dark:bg-[#0c1815]" />
                     @else
                         <span
                             class="grid size-16 shrink-0 place-items-center border-2 border-white bg-emerald-100 text-2xl font-bold text-emerald-800 dark:border-[#0c1815] dark:bg-emerald-950 dark:text-emerald-200">{{ mb_strtoupper(mb_substr($group->name, 0, 1)) }}</span>

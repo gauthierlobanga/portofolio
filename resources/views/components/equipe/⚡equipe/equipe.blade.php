@@ -31,9 +31,10 @@
         </div>
 
         {{-- Barre de recherche et filtres par rôle --}}
-        <div class="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" role="search" aria-label="{{ __('Rechercher dans l’équipe') }}">
             <div class="relative w-full sm:max-w-xs">
-                <flux:input wire:model.live.debounce.250ms="search" icon="magnifying-glass" :placeholder="__('Rechercher un membre ou rôle…')" :aria-label="__('Rechercher dans l’équipe')" />
+                <x-public-search-field id="team-search" :label="__('Rechercher dans l’équipe')"
+                    :placeholder="__('Rechercher un membre ou rôle…')" target="search,selectedRole" />
             </div>
 
             @if ($this->roles->isNotEmpty())

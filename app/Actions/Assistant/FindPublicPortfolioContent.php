@@ -7,6 +7,7 @@ use App\Models\Post;
 use App\Models\Project;
 use App\Models\Service;
 use App\Models\Skill;
+use App\Support\SearchTerm;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Throwable;
@@ -115,7 +116,7 @@ class FindPublicPortfolioContent
             foreach ($terms as $term) {
                 $matches->orWhere(function (Builder $termQuery) use ($term, $columns): void {
                     foreach ($columns as $column) {
-                        $termQuery->orWhere($column, 'LIKE', '%'.$term.'%');
+                        SearchTerm::orWhereLike($termQuery, $column, $term);
                     }
                 });
             }

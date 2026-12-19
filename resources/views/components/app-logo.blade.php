@@ -14,10 +14,7 @@
 @endphp
 
 <div {{ $attributes->merge(['class' => 'inline-flex items-center gap-2 sm:gap-3']) }}>
-    @if ($animated)
-        <x-brand.animated-logo :variant="$variant" :label="$appName" :intro="$intro"
-            class="{{ $logoSize }}" />
-    @elseif (filled($lightLogoUrl) || filled($darkLogoUrl))
+    @if (filled($lightLogoUrl) || filled($darkLogoUrl))
         @if ($lightLogoUrl !== $darkLogoUrl)
             <img src="{{ $lightLogoUrl ?? $darkLogoUrl }}" alt="{{ $appName }}"
                 class="{{ $logoSize }} object-contain dark:hidden" />
@@ -26,6 +23,9 @@
         @else
             <img src="{{ $lightLogoUrl ?? $darkLogoUrl }}" alt="{{ $appName }}" class="{{ $logoSize }} object-contain" />
         @endif
+    @elseif ($animated)
+        <x-brand.animated-logo :variant="$variant" :label="$appName" :intro="$intro"
+            class="{{ $logoSize }}" />
     @else
         <x-brand.animated-logo :variant="$variant" :label="$appName" intro="none" class="{{ $logoSize }}" />
     @endif

@@ -33,7 +33,7 @@ new #[Title('Analytique des formations')] #[Layout('layouts::app.sidebar')] clas
 
 <flux:main data-no-global-animations wire:poll.60s.visible
     class="min-h-dvh bg-[#f4faf8] px-4 py-8 text-[#10231d] dark:bg-[#050d0b] dark:text-[#edf5f2] sm:px-6 lg:px-8 lg:py-10">
-    <div class="mx-auto flex w-full max-w-[1600px] flex-col gap-7">
+    <div class="mx-auto flex w-full max-w-7xl flex-col gap-7">
         <header
             class="relative isolate overflow-hidden rounded-[1.75rem] border border-[#cfe3dc]/70 bg-white p-6 dark:border-[#1a332c]/80 dark:bg-[#0c1815] sm:p-8 lg:p-10">
             <div class="pointer-events-none absolute -right-16 -top-28 -z-10 size-80 rounded-full bg-emerald-300/15 blur-3xl dark:bg-emerald-500/10"

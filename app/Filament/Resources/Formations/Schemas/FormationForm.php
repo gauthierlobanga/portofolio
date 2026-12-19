@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Formations\Schemas;
 use App\Filament\Components\LocalizedContentTranslationsSection;
 use App\Models\Formation;
 use App\Models\FormationCategory;
+use App\Models\FormationModule;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
@@ -162,9 +163,9 @@ class FormationForm
                             ->disk('public')
                             ->directory('formations/videos')
                             ->visibility('public')
-                            ->acceptedFileTypes(['video/*'])  // ✅ accepte tout type MIME vidéo
+                            ->acceptedFileTypes(FormationModule::VIDEO_MIME_TYPES)
                             ->maxSize(102400)
-                            ->helperText('Formats acceptés : tous types vidéo (MP4, WebM, OGG, MOV, AVI, MKV, etc.)')
+                            ->helperText('Formats acceptés : MP4, WebM et OGG (100 Mo maximum).')
                             ->customProperties(fn () => ['target_id' => ''])
                             ->panelLayout('list')
                             ->reorderable()

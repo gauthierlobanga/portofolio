@@ -591,30 +591,36 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
             'rejected' => __('Refuser'),
         ];
     @endphp
-    <div class="mx-auto w-full min-w-0 max-w-[1600px] space-y-6">
-        <header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <div class="mx-auto w-full min-w-0 max-w-7xl space-y-6">
+        <header class="flex flex-col justify-between gap-4 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:flex-row sm:items-end sm:p-6">
             <div class="min-w-0">
                 <p
-                    class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-[.14em] text-emerald-800 ring-1 ring-emerald-700/10 dark:bg-emerald-400/10 dark:text-emerald-300 dark:ring-emerald-300/15">
-                    <flux:icon.academic-cap class="size-4" />
+                    class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-600/20 bg-emerald-500/[0.08] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[.14em] text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">
+                    <flux:icon.academic-cap class="size-3.5" />
                     {{ __('Suivi pédagogique') }}
                 </p>
                 <h1
-                    class="mt-3 flex items-center gap-3 text-2xl font-bold tracking-tight text-[#10251d] dark:text-white sm:text-4xl">
+                    class="mt-3 flex items-center gap-3 text-2xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-3xl">
                     <span
-                        class="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-emerald-700 ring-1 ring-emerald-900/10 dark:bg-[#10211b] dark:text-emerald-300 dark:ring-white/10 sm:size-12">
-                        <flux:icon.building-library class="size-5 sm:size-6" />
+                        class="grid size-10 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                        <flux:icon.building-library class="size-5" />
                     </span>
                     {{ __('Espace Campus') }}
                 </h1>
-                <p class="mt-2 text-sm text-[#566b62] dark:text-[#a4b9b1]">
+                <p class="mt-1.5 text-sm text-[#4f6d63] dark:text-[#9cb2a9]">
                     {{ __('Vérifiez les profils, suivez les TFC et coordonnez les rendez-vous et les demandes de confidentialité.') }}
                 </p>
             </div>
-            <flux:button :href="route('dashboard.campus')" wire:navigate icon="academic-cap" variant="outline"
-                class="w-full sm:w-auto">
-                {{ __('Voir l’espace apprenant') }}
-            </flux:button>
+            <div class="flex flex-wrap gap-2">
+                <flux:button :href="route('dashboard.community.manage')" wire:navigate icon="user-group" variant="outline"
+                    class="w-full rounded-xs sm:w-auto">
+                    {{ __('Communauté') }}
+                </flux:button>
+                <flux:button :href="route('dashboard.campus')" wire:navigate icon="academic-cap" variant="primary"
+                    class="w-full rounded-xs sm:w-auto">
+                    {{ __('Voir l’espace apprenant') }}
+                </flux:button>
+            </div>
         </header>
 
         @if ($saved)
@@ -668,14 +674,14 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                         :placeholder="__('Nom, établissement ou formation')" />
                 </div>
 
-                <div class="mt-4 space-y-2.5">
+                <div class="mt-4 space-y-2">
                     @forelse ($students as $campusStudent)
                         <button type="button" wire:key="campus-student-{{ $campusStudent->id }}"
                             wire:click="selectStudent('{{ $campusStudent->id }}')" @class([
-                                'w-full min-w-0 rounded-2xl border p-3.5 text-left transition sm:p-4',
-                                'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/30 dark:border-emerald-400/70 dark:bg-emerald-950/35' =>
+                                'w-full min-w-0 rounded-sm border p-3.5 text-left transition-colors',
+                                'border-emerald-600/50 bg-emerald-500/[0.08] dark:border-emerald-400/50' =>
                                     (string) $campusStudent->id === $selectedStudentId,
-                                'border-[#d7e4dd] bg-[#f8fbf9] hover:border-emerald-500/40 dark:border-white/10 dark:bg-[#091410]' =>
+                                'border-emerald-950/[0.08] bg-[#f8fbf9] hover:border-emerald-600/35 dark:border-white/[0.08] dark:bg-[#08120e]' =>
                                     (string) $campusStudent->id !== $selectedStudentId,
                             ])>
                             <div class="flex items-center justify-between gap-2">
@@ -707,11 +713,11 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                 @else
                     @if ($student->campus_status === 'pending')
                         <section
-                            class="min-w-0 rounded-2xl border border-amber-500/30 bg-white p-5 dark:border-amber-300/20 dark:bg-[#0c1815] sm:p-8">
+                            class="min-w-0 rounded-sm border border-amber-500/30 bg-white p-5 dark:border-amber-400/25 dark:bg-[#0c1815] sm:p-6">
                             <div class="flex flex-wrap items-start justify-between gap-4">
                                 <div class="flex min-w-0 items-start gap-3.5">
                                     <span
-                                        class="grid size-11 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-600/15 dark:bg-amber-400/10 dark:text-amber-300 dark:ring-amber-300/15">
+                                        class="grid size-10 shrink-0 place-items-center rounded-xs border border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300">
                                         <flux:icon.shield-check class="size-5" />
                                     </span>
                                     <div class="min-w-0">
@@ -738,13 +744,13 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                                 @foreach ([['label' => __('Université'), 'value' => $student->campus_university, 'icon' => 'building-library'], ['label' => __('Faculté'), 'value' => $student->campus_faculty, 'icon' => 'academic-cap'], ['label' => __('Formation'), 'value' => $student->campus_program, 'icon' => 'book-open'], ['label' => __('Promotion'), 'value' => $student->campus_promotion, 'icon' => 'user-group'], ['label' => __('Adresse Campus'), 'value' => $student->campus_email, 'icon' => 'envelope'], ['label' => __('Objectif'), 'value' => $student->campus_semester_goal, 'icon' => 'flag']] as $detailIndex => $campusDetail)
                                     <div wire:key="campus-profile-detail-{{ $detailIndex }}"
                                         @class([
-                                            'group min-w-0 rounded-xl border border-[#dce9e2] bg-[#f7fbf8] p-4 transition-colors dark:border-white/10 dark:bg-[#10211b]',
+                                            'group min-w-0 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] p-3.5 transition-colors dark:border-white/[0.08] dark:bg-[#08120e]',
                                             'sm:col-span-2' => $campusDetail['label'] === __('Objectif'),
                                         ])>
                                         <dt
-                                            class="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.1em] text-[#64776f] dark:text-[#91a89f]">
+                                            class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[.1em] text-[#5c7d71] dark:text-[#8ea99e]">
                                             <span
-                                                class="grid size-7 shrink-0 place-items-center rounded-lg bg-white text-emerald-700 ring-1 ring-[#dce9e2] dark:bg-[#0b1713] dark:text-emerald-300 dark:ring-white/10">
+                                                class="grid size-6 shrink-0 place-items-center rounded-xs border border-emerald-950/[0.08] bg-white text-emerald-700 dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-emerald-300">
                                                 <flux:icon :name="$campusDetail['icon']" class="size-3.5" />
                                             </span>
                                             {{ $campusDetail['label'] }}
@@ -817,7 +823,7 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                     </flux:modal>
 
                     <section
-                        class="min-w-0 rounded-2xl border border-[#d7e4dd] bg-white p-5 dark:border-white/10 dark:bg-[#0c1815] sm:p-8">
+                        class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div class="min-w-0">
                                 <p
@@ -857,8 +863,8 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                     </section>
 
                     <section
-                        class="min-w-0 rounded-2xl border border-[#d7e4dd] bg-white p-5 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
-                        <h2 class="text-xl font-bold">{{ __('Journal partagé') }}</h2>
+                        class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
+                        <h2 class="text-lg font-bold">{{ __('Journal partagé') }}</h2>
                         <form wire:submit="addTrainerNote" novalidate class="mt-4 flex flex-col gap-3">
                             <flux:field>
                                 <flux:textarea wire:model="journalContent" rows="3" maxlength="5000"
@@ -866,11 +872,11 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                                 <flux:error name="journalContent" />
                             </flux:field>
                             <flux:button type="submit" variant="outline" icon="chat-bubble-left-right"
-                                class="w-full sm:w-fit">{{ __('Ajouter une note') }}</flux:button>
+                                class="w-full rounded-xs sm:w-fit">{{ __('Ajouter une note') }}</flux:button>
                         </form>
-                        <div class="mt-5 space-y-3">
+                        <div class="mt-5 space-y-2.5">
                             @forelse ($journal as $entry)
-                                <article class="rounded-xl bg-[#eaf5ef] p-4 dark:bg-[#10211b]">
+                                <article class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120e]">
                                     <div class="flex min-w-0 flex-wrap items-center justify-between gap-3">
                                         <div class="flex min-w-0 items-center gap-3">
                                             <x-user-avatar :user="$entry->author" size="size-10" shape="rounded-full"
@@ -896,12 +902,12 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                     </section>
 
                     <section
-                        class="min-w-0 rounded-2xl border border-[#d7e4dd] bg-white p-5 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
-                        <h2 class="text-xl font-bold">{{ __('Rendez-vous') }}</h2>
+                        class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
+                        <h2 class="text-lg font-bold">{{ __('Rendez-vous') }}</h2>
                         <div class="mt-4 space-y-3">
                             @forelse ($meetings as $meeting)
                                 <article wire:key="campus-meeting-{{ $meeting->id }}"
-                                    class="min-w-0 rounded-2xl bg-[#eaf5ef] p-4 dark:bg-[#10211b]">
+                                    class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120e]">
                                     <form wire:submit="updateMeeting" novalidate
                                         class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,.9fr)]">
                                         <input type="hidden" wire:model="meetingId" value="{{ $meeting->id }}" />
@@ -964,13 +970,13 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                     </section>
 
                     <section
-                        class="min-w-0 rounded-2xl border border-[#d7e4dd] bg-white p-5 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
-                        <h2 class="text-xl font-bold">{{ __('Confidentialité') }}</h2>
+                        class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
+                        <h2 class="text-lg font-bold">{{ __('Confidentialité') }}</h2>
                         <div class="mt-4 min-w-0">
-                            <h3 class="font-semibold">{{ __('Demandes à traiter') }}</h3>
-                            <div class="mt-3 space-y-3">
+                            <h3 class="text-sm font-semibold">{{ __('Demandes à traiter') }}</h3>
+                            <div class="mt-3 space-y-2.5">
                                 @forelse ($privacyRequests as $request)
-                                    <article class="rounded-xl bg-[#eaf5ef] p-4 dark:bg-[#10211b]">
+                                    <article class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120e]">
                                         <p class="font-semibold">
                                             {{ __('campus.privacy_request.' . $request->request_type) }} ·
                                             {{ $request->user?->name }}</p>
@@ -1015,13 +1021,13 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
         </div>
 
         <section
-            class="min-w-0 rounded-2xl border border-[#d7e4dd] bg-white p-5 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
+            class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
             <div class="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <p class="font-mono text-xs uppercase tracking-[.14em] text-emerald-700 dark:text-emerald-300">
+                    <p class="font-mono text-[11px] uppercase tracking-[.14em] text-emerald-700 dark:text-emerald-300">
                         {{ __('Communauté Campus') }}</p>
-                    <h2 class="mt-1 text-xl font-bold">{{ __('Groupes Campus') }}</h2>
-                    <p class="mt-1 max-w-2xl text-sm leading-6 text-[#566b62] dark:text-[#a4b9b1]">
+                    <h2 class="mt-1 text-lg font-bold">{{ __('Groupes Campus') }}</h2>
+                    <p class="mt-1 max-w-2xl text-xs leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">
                         {{ __('Créez et mettez à jour les groupes, leurs images et leurs prochaines rencontres.') }}
                     </p>
                 </div>
@@ -1031,7 +1037,7 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
             <div class="mt-5 grid min-w-0 gap-6 xl:grid-cols-[minmax(18rem,.72fr)_minmax(0,1.28fr)]">
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                        <h3 class="font-semibold">{{ __('Créer et modifier les groupes') }}</h3>
+                        <h3 class="text-sm font-semibold">{{ __('Créer et modifier les groupes') }}</h3>
                         @if ($editingGroupId)
                             <flux:button type="button" variant="ghost" size="sm" icon="plus"
                                 wire:click="startNewGroup">{{ __('Nouveau groupe') }}</flux:button>
@@ -1039,7 +1045,7 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                     </div>
                     @php($editingGroup = $groups->firstWhere('id', $editingGroupId))
                     <form wire:submit="saveGroup" novalidate
-                        class="mt-3 space-y-3 rounded-xl border border-[#d7e4dd] bg-[#f8fbf9] p-4 dark:border-white/10 dark:bg-[#08120f]">
+                        class="mt-3 space-y-3 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120e]">
                         <p class="text-sm font-semibold">
                             {{ $editingGroupId ? __('Modifier le groupe') : __('Créer un groupe') }}</p>
                         <flux:field>
@@ -1055,8 +1061,7 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                             <flux:error name="groupDescription" />
                         </flux:field>
                         <flux:field>
-                            <flux:label>{{ __('Prochaine rencontre (facultatif)') }}</flux:label>
-                            <flux:input type="datetime-local" wire:model="groupStartsAt" />
+                            <x-date-picker wire:model="groupStartsAt" mode="datetime" :label="__('Prochaine rencontre (facultatif)')" />
                             <flux:error name="groupStartsAt" />
                         </flux:field>
                         <div class="grid gap-3 sm:grid-cols-2">
@@ -1087,10 +1092,10 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                                 <flux:error name="groupAvatar" />
                                 @if ($groupAvatar)
                                     <img src="{{ $groupAvatar->temporaryUrl() }}"
-                                        alt="{{ __('Aperçu de l’avatar') }}" class="size-16 object-cover" />
+                                        alt="{{ __('Aperçu de l’avatar') }}" class="size-16 bg-white object-contain dark:bg-[#0c1815]" />
                                 @elseif ($editingGroup?->avatarUrl() && !$clearGroupAvatar)
                                     <div class="flex items-center gap-2"><img src="{{ $editingGroup->avatarUrl() }}"
-                                            alt="{{ __('Avatar actuel du groupe') }}" class="size-16 object-cover" />
+                                            alt="{{ __('Avatar actuel du groupe') }}" class="size-16 bg-white object-contain dark:bg-[#0c1815]" />
                                         <flux:button type="button" variant="ghost" size="sm"
                                             wire:click="removeGroupAvatar">{{ __('Retirer') }}</flux:button>
                                     </div>
@@ -1112,11 +1117,11 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                                 <flux:error name="groupCover" />
                                 @if ($groupCover)
                                     <img src="{{ $groupCover->temporaryUrl() }}"
-                                        alt="{{ __('Aperçu de la couverture') }}" class="h-16 w-full object-cover" />
+                                        alt="{{ __('Aperçu de la couverture') }}" class="h-16 w-full bg-white object-contain dark:bg-[#0c1815]" />
                                 @elseif ($editingGroup?->coverUrl() && !$clearGroupCover)
                                     <div class="space-y-2"><img src="{{ $editingGroup->coverUrl() }}"
                                             alt="{{ __('Couverture actuelle du groupe') }}"
-                                            class="h-16 w-full object-cover" />
+                                            class="h-16 w-full bg-white object-contain dark:bg-[#0c1815]" />
                                         <flux:button type="button" variant="ghost" size="sm"
                                             wire:click="removeGroupCover">{{ __('Retirer') }}</flux:button>
                                     </div>
@@ -1152,7 +1157,7 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                                 @if ($group->coverUrl())
                                     <img src="{{ $group->coverUrl() }}"
                                         alt="{{ __('Couverture du groupe :name', ['name' => $group->name]) }}"
-                                        class="h-24 w-full object-cover" />
+                                        class="aspect-[16/5] w-full bg-[#eaf4ef] object-contain p-1 dark:bg-[#08120e]" />
                                 @else
                                     <div
                                         class="h-24 bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-500 dark:from-emerald-950 dark:via-emerald-800 dark:to-teal-900">
@@ -1163,7 +1168,7 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                                         @if ($group->avatarUrl())
                                             <img src="{{ $group->avatarUrl() }}"
                                                 alt="{{ __('Avatar du groupe :name', ['name' => $group->name]) }}"
-                                                class="size-14 border-2 border-white object-cover dark:border-[#0c1815]" />
+                                                class="size-14 rounded-full border-2 border-white bg-white object-contain p-1 shadow-sm dark:border-[#0c1815] dark:bg-[#08120e]" />
                                         @else
                                             <span
                                                 class="grid size-14 place-items-center border-2 border-white bg-emerald-100 text-lg font-bold text-emerald-800 dark:border-[#0c1815] dark:bg-emerald-950 dark:text-emerald-200">{{ mb_strtoupper(mb_substr($group->name, 0, 1)) }}</span>

@@ -10,6 +10,7 @@ use App\Models\AnnouncementRegistration;
 use App\Models\Assessment;
 use App\Models\AssessmentQuestion;
 use App\Models\CodeSubmission;
+use App\Models\ModuleProject;
 use App\Models\User;
 use App\Models\UserAssessmentAnswer;
 use App\Models\UserAssessmentAttempt;
@@ -36,6 +37,12 @@ class TakeAssessment extends Component
 
     #[Locked]
     public bool $showResults = false;
+
+    #[Locked]
+    public bool $isDashboardResult = false;
+
+    #[Locked]
+    public bool $showStartToast = false;
 
     #[Url(as: 'competition')]
     public ?string $competitionId = null;
@@ -82,7 +89,7 @@ class TakeAssessment extends Component
     #[Locked]
     public int $currentQuestionIndex = 0;
 
-    public function mount(Assessment $assessment): void
+    public function mount(Assessment $assessment, ?UserAssessmentAttempt $resultAttempt = null): void
     {
         $this->assessment = $assessment->load([
             'questions.options',
@@ -94,6 +101,21 @@ class TakeAssessment extends Component
                 && Announcement::query()->where('competition_assessment_id', $assessment->getKey())->exists(),
             404,
         );
+
+        if ($resultAttempt instanceof UserAssessmentAttempt) {
+            $this->attempt = $resultAttempt;
+            $this->isDashboardResult = true;
+            $this->showResults = true;
+            $this->authorizeAssessmentResultAccess();
+
+            abort_unless($this->assessment->questions->isNotEmpty(), 404);
+
+            $this->loadAssessmentRelations();
+            $this->attempt->loadMissing('answers');
+
+            return;
+        }
+
         $this->authorizeAssessmentAccess();
 
         abort_unless($this->assessment->questions->isNotEmpty(), 404);
@@ -146,6 +168,8 @@ class TakeAssessment extends Component
                 }, attempts: 3);
             }
         }
+
+        $this->showStartToast = $this->attempt->status === 'started';
 
         $this->finalizeExpiredOrInactiveAttempt();
 
@@ -449,42 +473,13 @@ class TakeAssessment extends Component
             && $this->assessment->formation?->requires_admission_test
             && (string) $this->assessment->formation?->admission_assessment_id === (string) $this->assessment->getKey();
 
-        if ($passed && $this->assessment->module) {
-            $module = $this->assessment->module;
-            $moduleIsCompleted = UserModuleProgress::query()
-                ->where('user_id', $this->attempt->user_id)
-                ->where('formation_module_id', $module->getKey())
-                ->where('status', 'completed')
-                ->exists();
-
-            if ($moduleIsCompleted) {
-                $nextModule = $module->formation->modules()
-                    ->where('is_active', true)
-                    ->where('sort_order', '>', $module->sort_order)
-                    ->orderBy('sort_order')
-                    ->first();
-
-                if ($nextModule) {
-                    Flux::toast(heading: 'Module validé', text: 'Vous accédez maintenant au module suivant.', variant: 'success');
-                    $this->redirectRoute('formations.learn', [
-                        'formation' => $module->formation->slug,
-                        'module' => $nextModule->slug,
-                    ], navigate: true);
-
-                    return;
-                }
-            }
-        }
-
-        Flux::toast(
-            text: $passedRequiredAdmissionTest
-                ? 'Test réussi. Vous pouvez maintenant finaliser votre inscription.'
-                : 'Votre évaluation a été soumise avec succès.',
-            variant: 'success',
-        );
-
         if ($passedRequiredAdmissionTest) {
             $formation = $this->assessment->formation;
+
+            Flux::toast(
+                text: 'Test réussi. Vous pouvez maintenant finaliser votre inscription.',
+                variant: 'success',
+            );
 
             if ($this->attempt->user->hasActivePremiumSubscription()) {
                 $this->redirectRoute('formations.learn', ['formation' => $formation->slug], navigate: true);
@@ -497,7 +492,39 @@ class TakeAssessment extends Component
             return;
         }
 
-        $this->redirectRoute('assessments.take', $this->assessment, navigate: true);
+        $module = $this->assessment->module;
+        $requiredProjectToSubmit = $module?->projects()
+            ->where('is_mandatory', true)
+            ->whereDoesntHave('submissions', fn ($query) => $query
+                ->where('user_id', $this->attempt->user_id)
+                ->whereIn('status', [UserProjectSubmission::STATUS_SUBMITTED, UserProjectSubmission::STATUS_GRADED]))
+            ->orderBy('created_at')
+            ->first();
+
+        if ($requiredProjectToSubmit instanceof ModuleProject && $module?->formation) {
+            Flux::toast(
+                heading: 'Projet obligatoire à remettre',
+                text: 'Votre évaluation est terminée. Remettez le projet demandé pour poursuivre votre parcours.',
+                variant: 'warning',
+            );
+            $this->redirectRoute('formations.projects.show', [
+                'formation' => $module->formation->slug,
+                'project' => $requiredProjectToSubmit->slug,
+                'evaluation' => $this->attempt->getKey(),
+            ], navigate: true);
+
+            return;
+        }
+
+        Flux::toast(
+            text: 'Votre évaluation a été soumise avec succès.',
+            variant: 'success',
+        );
+
+        $this->redirectRoute('dashboard.assessments.result', [
+            'assessment' => $this->assessment,
+            'resultAttempt' => $this->attempt,
+        ], navigate: true);
     }
 
     #[Computed]
@@ -843,11 +870,34 @@ class TakeAssessment extends Component
         $this->flaggedQuestions = [];
         $this->currentQuestionIndex = 0;
         $this->showResults = false;
+        $this->showStartToast = true;
+
+        if ($this->isDashboardResult) {
+            $this->redirectRoute('assessments.take', $this->assessment, navigate: true);
+
+            return;
+        }
 
         foreach ($this->assessment->questions as $question) {
             $this->answers[$question->id] = $question->allows_multiple_answers ? [] : '';
             $this->justifications[$question->id] = '';
         }
+    }
+
+    private function authorizeAssessmentResultAccess(): void
+    {
+        $user = auth()->user();
+
+        abort_unless(
+            $user instanceof User
+                && $user->is_active
+                && $user->hasVerifiedEmail()
+                && (string) $this->attempt->user_id === (string) $user->getKey()
+                && (string) $this->attempt->assessment_id === (string) $this->assessment->getKey()
+                && $this->attempt->competition_announcement_id === null
+                && in_array($this->attempt->status, ['completed', 'graded'], true),
+            404,
+        );
     }
 
     private function authorizeAssessmentAccess(): void
@@ -1091,7 +1141,12 @@ class TakeAssessment extends Component
                 && $this->attempt->assessment_id === $this->assessment->getKey(),
             403,
         );
-        $this->authorizeAssessmentAccess();
+
+        if ($this->isDashboardResult) {
+            $this->authorizeAssessmentResultAccess();
+        } else {
+            $this->authorizeAssessmentAccess();
+        }
 
         $attemptNumber = 1;
         $attemptsLimit = min(2, max(1, (int) $this->assessment->attempts_limit));
@@ -1131,6 +1186,21 @@ class TakeAssessment extends Component
             $this->attempt->loadMissing(['answers.question.options', 'codeSubmissions']);
         }
 
+        $suggestedNextModule = null;
+
+        if ($this->showResults && $this->attempt->passed && $this->assessment->module && $this->moduleProgressCompleted) {
+            $module = $this->assessment->module;
+            $formation = $module->formation;
+
+            if ($formation) {
+                $suggestedNextModule = $formation->modules()
+                    ->where('is_active', true)
+                    ->where('sort_order', '>', $module->sort_order)
+                    ->orderBy('sort_order')
+                    ->first();
+            }
+        }
+
         return view('livewire.assessments.take-assessment', [
             'formation' => $this->assessment->module?->formation ?? $this->assessment->formation,
             'attemptNumber' => $attemptNumber,
@@ -1138,6 +1208,7 @@ class TakeAssessment extends Component
             'attemptsRemaining' => $attemptsRemaining,
             'isAdmissionAssessment' => $this->assessment->type === 'admission',
             'remainingSeconds' => $remainingSeconds,
+            'suggestedNextModule' => $suggestedNextModule,
         ])
             ->layout('layouts.app', ['title' => $this->assessment->title]);
     }

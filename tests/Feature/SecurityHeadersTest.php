@@ -1,18 +1,24 @@
 <?php
 
-it('keeps the content security policy on production responses', function () {
+it('keeps the content security policy in production when the referer resembles the Vite dev server', function () {
     $originalEnvironment = app()->environment();
     $originalDebug = config('app.debug');
 
-    app()->instance('env', 'production');
-    config(['app.debug' => false]);
+    app()->detectEnvironment(static fn (): string => 'production');
+    config(['app.debug' => true]);
 
     try {
-        $this->withServerVariables(['HTTP_HOST' => 'portfolio.example'])
+        $response = $this->withServerVariables([
+            'HTTP_HOST' => 'portfolio.example',
+            'HTTP_REFERER' => 'http://localhost:5173/@vite/client',
+        ])
             ->get('/')
-            ->assertHeader('Content-Security-Policy');
+            ->assertOk();
+
+        expect($response->headers->get('Content-Security-Policy'))
+            ->toContain("frame-ancestors 'self'");
     } finally {
-        app()->instance('env', $originalEnvironment);
+        app()->detectEnvironment(static fn (): string => $originalEnvironment);
         config(['app.debug' => $originalDebug]);
     }
 });

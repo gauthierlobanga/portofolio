@@ -10,10 +10,8 @@
                         class="group inline-flex items-center rounded-lg py-1.5 transition duration-300 ease-out
                               hover:-translate-x-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50
                               focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900">
-                        <div class="h-11 w-auto max-w-full shrink-0">
-                            <x-brand.animated-logo variant="footer" :label="$this->appName"
-                                class="h-10 w-auto object-contain object-left" />
-                        </div>
+                        <x-app-logo variant="footer" :animated="true" intro="inview"
+                            class="h-10 w-auto max-w-full shrink-0 object-contain object-left" />
                     </a>
                 </div>
                 @if ($footerText)

@@ -92,8 +92,8 @@ class TestimonialForm
                             ->directory('testimonials/logos')
                             ->visibility('public')
                             ->maxSize(2048)
-                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'])
-                            ->helperText('Logo de l\'entreprise. Max 2 Mo.'),
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                            ->helperText('Logo de l\'entreprise (JPEG, PNG ou WEBP). Max 2 Mo.'),
                     ]),
 
                 Section::make('Témoignage')

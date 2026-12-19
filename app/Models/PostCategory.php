@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Concerns\HasLocalizedContent;
+use App\Support\SearchTerm;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -220,10 +221,7 @@ class PostCategory extends Model implements Sitemapable
      */
     public function scopeRecherche(Builder $query, string $term): Builder
     {
-        return $query->where(function (Builder $query) use ($term): void {
-            $query->where('nom', 'like', "%{$term}%")
-                ->orWhere('description', 'like', "%{$term}%");
-        });
+        return SearchTerm::whereLike($query, ['nom', 'description'], $term);
     }
 
     // Méthodes métier

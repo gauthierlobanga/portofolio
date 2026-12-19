@@ -5,6 +5,7 @@ use App\Models\Comment;
 use App\Models\CommunityPost;
 use App\Models\User;
 use App\Services\WebRiskUrlReputation;
+use App\Support\SearchTerm;
 use Flux\Flux;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -132,7 +133,7 @@ new class extends Component
             }
         }
 
-        $needle = trim(mb_strtolower($this->search));
+        $needle = mb_strtolower(SearchTerm::normalize($this->search));
         if ($needle !== '') {
             $items = $items->filter(function (Comment $comment) use ($needle): bool {
                 $author = mb_strtolower((string) ($comment->user?->name ?? ''));

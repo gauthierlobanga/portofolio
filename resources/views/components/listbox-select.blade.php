@@ -24,6 +24,9 @@
                     'label' => (string) ($item['label'] ?? ''),
                     'description' => $item['description'] ?? null,
                     'image' => $item['image'] ?? null,
+                    'image_fit' => $item['image_fit'] ?? 'cover',
+                    'icon' => $item['icon'] ?? null,
+                    'initials' => $item['initials'] ?? null,
                 ];
             }
 
@@ -32,6 +35,9 @@
                 'label' => (string) $item,
                 'description' => null,
                 'image' => null,
+                'image_fit' => 'cover',
+                'icon' => null,
+                'initials' => null,
             ];
         })
         ->values()
@@ -82,7 +88,7 @@
                 this.search = '';
             }
         }"
-        {{ $attributes->except(['wire:model', 'wire:model.live', 'wire:model.defer', 'wire:model.blur'])->class(['relative w-full min-w-0']) }}
+        {{ $attributes->except(['wire:model', 'wire:model.live', 'wire:model.defer', 'wire:model.blur', 'aria-label'])->class(['relative w-full min-w-0']) }}
         :class="open ? 'z-[120]' : ''"
         x-on:keydown.escape.window="open = false"
         x-on:click.outside="open = false"
@@ -96,11 +102,22 @@
             x-on:click="open = !open"
             :aria-expanded="open.toString()"
             aria-haspopup="listbox"
+            @if ($attributes->has('aria-label'))
+                aria-label="{{ $attributes->get('aria-label') }}"
+            @endif
             class="flex h-10 !min-h-0 w-full min-w-0 items-center justify-between gap-2 rounded-xs border bg-white px-3.5 text-left text-sm transition focus:outline-none focus:ring-1 dark:bg-white/[0.06] dark:hover:bg-white/[0.09] {{ $hasError ? 'border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/20' : 'border-emerald-950/[0.09] hover:border-emerald-600/35 focus:border-emerald-600/60 focus:ring-emerald-500/15 dark:border-white/[0.09] dark:hover:border-white/20 dark:focus:border-emerald-400/60' }}"
         >
             <span class="flex min-w-0 flex-1 items-center gap-2.5">
                 <template x-if="selectedOption?.image">
-                    <img :src="selectedOption.image" :alt="''" class="size-6 shrink-0 rounded-full border border-emerald-950/10 object-cover dark:border-white/10" />
+                    <img :src="selectedOption.image" :alt="''" class="size-6 shrink-0 border border-emerald-950/10 dark:border-white/10" :class="selectedOption.image_fit === 'contain' ? 'rounded-md bg-white object-contain p-0.5 dark:bg-white/5' : 'rounded-full object-cover'" />
+                </template>
+                <template x-if="!selectedOption?.image && selectedOption?.icon === 'building-library'">
+                    <span class="grid size-6 shrink-0 place-items-center rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 9 9-6 9 6M4 10h16M5 10v9m4-9v9m6-9v9m4-9v9M3 20h18" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" /></svg>
+                    </span>
+                </template>
+                <template x-if="!selectedOption?.image && selectedOption?.initials">
+                    <span x-text="selectedOption.initials" class="grid size-6 shrink-0 place-items-center rounded-full border border-emerald-950/10 bg-emerald-50 text-[0.6rem] font-bold text-emerald-800 dark:border-white/10 dark:bg-emerald-400/10 dark:text-emerald-200"></span>
                 </template>
                 <span
                     class="min-w-0 flex-1 truncate"
@@ -145,7 +162,15 @@
                         <span class="min-w-0 flex-1">
                             <span class="flex min-w-0 items-center gap-2.5">
                                 <template x-if="opt.image">
-                                    <img :src="opt.image" :alt="''" class="size-7 shrink-0 rounded-full border border-emerald-950/10 object-cover dark:border-white/10" />
+                                    <img :src="opt.image" :alt="''" class="size-7 shrink-0 border border-emerald-950/10 dark:border-white/10" :class="opt.image_fit === 'contain' ? 'rounded-md bg-white object-contain p-0.5 dark:bg-white/5' : 'rounded-full object-cover'" />
+                                </template>
+                                <template x-if="!opt.image && opt.icon === 'building-library'">
+                                    <span class="grid size-7 shrink-0 place-items-center rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
+                                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 9 9-6 9 6M4 10h16M5 10v9m4-9v9m6-9v9m4-9v9M3 20h18" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" /></svg>
+                                    </span>
+                                </template>
+                                <template x-if="!opt.image && opt.initials">
+                                    <span x-text="opt.initials" class="grid size-7 shrink-0 place-items-center rounded-full border border-emerald-950/10 bg-emerald-50 text-[0.65rem] font-bold text-emerald-800 dark:border-white/10 dark:bg-emerald-400/10 dark:text-emerald-200"></span>
                                 </template>
                                 <span class="min-w-0 flex-1">
                                     <span class="block truncate" x-text="opt.label"></span>

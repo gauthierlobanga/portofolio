@@ -57,8 +57,8 @@
                 <span class="truncate text-zinc-900 dark:text-zinc-100">{{ $formation->localized('title') }}</span>
             </nav>
 
-            <div class="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(21rem,0.72fr)] lg:gap-12">
-                <div class="max-w-3xl">
+            <div class="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.72fr)] lg:gap-x-12 lg:gap-y-5">
+                <div class="order-1 max-w-3xl lg:order-none lg:col-start-1 lg:row-start-1">
                     <div class="flex flex-wrap items-center gap-2">
                         <span
                             class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-600/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-500/30 dark:text-emerald-300">
@@ -90,35 +90,14 @@
                         {{ $formation->localized('subtitle') ?: $formation->localizedPlainText('excerpt', 260) }}
                     </p>
 
-                    <div class="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                        @foreach ([['label' => 'Dates', 'value' => $formation->start_date ? $formation->start_date->translatedFormat('d/m/Y') . ($formation->end_date && !$formation->end_date->isSameDay($formation->start_date) ? ' au ' . $formation->end_date->translatedFormat('d/m/Y') : '') : 'À confirmer', 'icon' => 'calendar-days'], ['label' => 'Durée', 'value' => filled(data_get($formation->meta, 'duration_hours')) ? data_get($formation->meta, 'duration_hours') . ' heures' : ($formation->start_date ? (int) $formation->start_date->diffInDays($formation->end_date ?? $formation->start_date) + 1 . ' jour' . ((int) $formation->start_date->diffInDays($formation->end_date ?? $formation->start_date) > 0 ? 's' : '') : 'À confirmer'), 'icon' => 'clock'], ['label' => 'Lieu', 'value' => $formation->localized('location') ?: 'Communiqué après inscription', 'icon' => 'map-pin'], ['label' => 'Groupe', 'value' => $formation->capacity ? $formation->capacity . ' participants max' : 'Petit groupe', 'icon' => 'users']] as $detail)
-                            <div wire:key="session-fact-{{ $detail['label'] }}"
-                                class="flex items-start gap-3 rounded-sm border border-emerald-950/[0.08] bg-white p-3.5 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                                <span
-                                    class="grid size-9 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
-                                    @if ($detail['icon'] === 'calendar-days')
-                                        <flux:icon.calendar-days class="size-4" />
-                                    @elseif ($detail['icon'] === 'clock')
-                                        <flux:icon.clock class="size-4" />
-                                    @elseif ($detail['icon'] === 'map-pin')
-                                        <flux:icon.map-pin class="size-4" />
-                                    @else
-                                        <flux:icon.users class="size-4" />
-                                    @endif
-                                </span>
-                                <span class="min-w-0">
-                                    <span class="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{{ $detail['label'] }}</span>
-                                    <strong class="mt-0.5 block text-sm leading-5 text-zinc-900 dark:text-white">{{ $detail['value'] }}</strong>
-                                </span>
-                            </div>
-                        @endforeach
-                    </div>
                 </div>
 
                 {{-- Session Booking Card --}}
-                <aside class="mx-auto w-full max-w-xl lg:mx-0" aria-label="{{ __('Réservation de la session') }}">
+                <aside class="order-3 mx-auto w-full max-w-xl lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mx-0" aria-label="{{ __('Réservation de la session') }}">
                     <div
-                        class="rounded-sm border border-emerald-950/[0.08] bg-white p-6 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-7">
+                        class="overflow-hidden rounded-sm border border-emerald-950/[0.1] bg-white shadow-sm dark:border-white/[0.1] dark:bg-[#0c1815]">
+                        <div class="h-1 w-full bg-gradient-to-r from-emerald-600 via-teal-400 to-emerald-300 dark:from-emerald-500 dark:via-teal-400 dark:to-cyan-300"></div>
+                        <div class="p-5 sm:p-6">
                         <div class="flex items-start justify-between gap-4">
                             <div>
                                 <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
@@ -128,9 +107,8 @@
                                     {{ (float) ($formation->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'USD') : __('Gratuit') }}
                                 </p>
                             </div>
-                            <span
-                                class="rounded-xs border border-emerald-600/25 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                                {{ $formation->duration ? $formation->duration . ' h' : __('Session') }}
+                            <span class="grid size-11 shrink-0 place-items-center rounded-sm bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                                <flux:icon.building-office-2 class="size-5" />
                             </span>
                         </div>
 
@@ -220,8 +198,32 @@
                                 {{ __('Accès au cours en ligne après la session') }}
                             </li>
                         </ul>
+                        </div>
                     </div>
                 </aside>
+
+                <div role="group" aria-label="{{ __('Informations sur la session') }}" class="order-2 grid gap-3 sm:grid-cols-2 lg:order-none lg:col-start-1 lg:row-start-2">
+                    @foreach ([['label' => 'Dates', 'value' => $formation->start_date ? $formation->start_date->translatedFormat('d/m/Y') . ($formation->end_date && !$formation->end_date->isSameDay($formation->start_date) ? ' au ' . $formation->end_date->translatedFormat('d/m/Y') : '') : 'À confirmer', 'icon' => 'calendar-days'], ['label' => 'Durée', 'value' => filled(data_get($formation->meta, 'duration_hours')) ? data_get($formation->meta, 'duration_hours') . ' heures' : ($formation->start_date ? (int) $formation->start_date->diffInDays($formation->end_date ?? $formation->start_date) + 1 . ' jour' . ((int) $formation->start_date->diffInDays($formation->end_date ?? $formation->start_date) > 0 ? 's' : '') : 'À confirmer'), 'icon' => 'clock'], ['label' => 'Lieu', 'value' => $formation->localized('location') ?: 'Communiqué après inscription', 'icon' => 'map-pin'], ['label' => 'Groupe', 'value' => $formation->capacity ? $formation->capacity . ' participants max' : 'Petit groupe', 'icon' => 'users']] as $detail)
+                        <div wire:key="session-fact-{{ $detail['label'] }}"
+                            class="flex min-w-0 items-start gap-3 rounded-sm border border-emerald-950/[0.08] bg-white p-3.5 transition-colors hover:border-emerald-600/25 dark:border-white/[0.08] dark:bg-[#0c1815] dark:hover:border-emerald-500/25">
+                            <span class="grid size-9 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+                                @if ($detail['icon'] === 'calendar-days')
+                                    <flux:icon.calendar-days class="size-4" />
+                                @elseif ($detail['icon'] === 'clock')
+                                    <flux:icon.clock class="size-4" />
+                                @elseif ($detail['icon'] === 'map-pin')
+                                    <flux:icon.map-pin class="size-4" />
+                                @else
+                                    <flux:icon.users class="size-4" />
+                                @endif
+                            </span>
+                            <span class="min-w-0">
+                                <span class="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{{ $detail['label'] }}</span>
+                                <strong class="mt-0.5 block break-words text-sm leading-5 text-zinc-900 dark:text-white">{{ $detail['value'] }}</strong>
+                            </span>
+                        </div>
+                    @endforeach
+                </div>
             </div>
         </div>
     </section>

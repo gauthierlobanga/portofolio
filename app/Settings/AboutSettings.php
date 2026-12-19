@@ -157,32 +157,32 @@ class AboutSettings extends Settings
     {
         return [
             [
-                'value' => '5 000',
-                'label' => 'Ménages Agricoles Soutenus',
-                'description' => 'Producteurs et familles dont les moyens de subsistance ont été renforcés.',
+                'value' => '27',
+                'label' => __('Formations publiées'),
+                'description' => __('Des parcours en développement web, données, bureautique et cybersécurité.'),
                 'image_url' => null,
-                'icon' => 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z',
+                'icon' => 'M12 3L2 8l10 5 10-5-10-5z M6 10v5c3 2 9 2 12 0v-5 M22 8v6',
             ],
             [
-                'value' => '1 500',
-                'label' => 'Foyers Améliorés Confectionnés',
-                'description' => 'Bénéficiaires d’espaces de vie plus sains et plus résistants.',
+                'value' => '122',
+                'label' => __('Modules d’apprentissage'),
+                'description' => __('Leçons, exercices et projets structurés pour apprendre en pratiquant.'),
                 'image_url' => null,
-                'icon' => 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
+                'icon' => 'M4 19.5A2.5 2.5 0 016.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z',
             ],
             [
-                'value' => '18 ha',
-                'label' => 'Reboisés par la Communauté',
-                'description' => 'Terres replantées pour restaurer la biodiversité et capter le carbone.',
+                'value' => '154',
+                'label' => __('Évaluations et examens'),
+                'description' => __('Quiz, travaux pratiques et examens pour mesurer la progression.'),
                 'image_url' => null,
-                'icon' => 'M12 14l9-5-9-5-9 5 9 5z',
+                'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2 M9 5a3 3 0 016 0 M9 12l2 2 4-4',
             ],
             [
-                'value' => '44',
-                'label' => 'Unions Paysannes (UOP) Formées',
-                'description' => 'Coopératives structurées et capables de négocier de meilleurs prix.',
+                'value' => '3',
+                'label' => __('Modalités de formation'),
+                'description' => __('Apprenez en ligne, en présentiel ou en format hybride.'),
                 'image_url' => null,
-                'icon' => 'M12 14l9-5-9-5-9 5 9 5z',
+                'icon' => 'M3 4h18v12H3z M8 20h8m-4-4v4',
             ],
         ];
     }
@@ -463,6 +463,8 @@ class AboutSettings extends Settings
     }
 
     public ?string $about_image_url = null;
+
+    public ?string $about_technologies_label = 'Technologies';
 
     public array $about_technologies = [
         ['name' => 'Laravel', 'logo_url' => 'https://cdn.simpleicons.org/laravel/FF2D20', 'logo_file' => null],

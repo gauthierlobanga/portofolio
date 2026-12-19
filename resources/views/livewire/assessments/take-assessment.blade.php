@@ -1,7 +1,9 @@
 @php
     $formationLearningParameters = ['formation' => $formation?->slug];
-    if ($formation && $assessment->module) {
-        $formationLearningParameters['module'] = $assessment->module->slug;
+    $nextModuleSuggestion = $showResults && $attempt->passed ? $suggestedNextModule : null;
+    $learningModule = $nextModuleSuggestion ?? $assessment->module;
+    if ($formation && $learningModule) {
+        $formationLearningParameters['module'] = $learningModule->slug;
     }
     $formationLearningUrl = $formation
         ? route('formations.learn', $formationLearningParameters)
@@ -190,9 +192,12 @@
                         @endif
                     </flux:callout.text>
                     @if ($attemptsRemaining > 0)
-                        <flux:button variant="primary" size="sm" wire:click="retry" wire:loading.attr="disabled" wire:target="retry" class="mt-3">
-                            <flux:icon.arrow-path class="size-4" /> {{ __('Recommencer l’évaluation') }}
-                        </flux:button>
+                        <div class="mt-4 flex w-full flex-wrap items-center gap-3">
+                            <flux:button variant="primary" color="emerald" size="sm" icon="arrow-path" wire:click="retry" wire:target="retry" class="!w-fit shrink-0 whitespace-nowrap px-4 shadow-sm shadow-emerald-900/10 transition duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2">
+                                {{ __('Recommencer l’évaluation') }}
+                            </flux:button>
+                            <span wire:loading wire:target="retry" class="text-xs font-medium text-emerald-800 dark:text-emerald-300" role="status">{{ __('Préparation de votre nouvelle tentative…') }}</span>
+                        </div>
                     @else
                         <a href="{{ route('support') }}" class="mt-3 inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-emerald-800 underline underline-offset-4 dark:text-emerald-300">
                             {{ __('Contacter le support') }} <flux:icon.arrow-up-right class="size-4" />
@@ -201,9 +206,9 @@
                 </flux:callout>
             @endif
 
-            <div class="grid items-stretch gap-5 lg:grid-cols-[1.25fr_1fr]">
+            <div class="flex flex-col gap-5">
                 @if ($assessment->module)
-                    <section class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6" aria-labelledby="assessment-module-progress-title">
+                    <section class="order-2 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6" aria-labelledby="assessment-module-progress-title">
                         <div class="flex items-center gap-3">
                             <span class="grid size-9 shrink-0 place-items-center rounded-xs border border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300">
                                 <flux:icon.lock-closed class="size-4" />
@@ -236,8 +241,8 @@
                             <li class="flex items-start gap-3 rounded-xs border border-emerald-950/[0.06] bg-[#f8fbf9] p-3 dark:border-white/[0.06] dark:bg-[#08120e]">
                                 <span class="grid size-8 shrink-0 place-items-center rounded-xs {{ $this->moduleProgressCompleted ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-black/5 text-[#5c7d71] dark:bg-white/5 dark:text-[#8ea99e]' }}"><flux:icon :name="$this->moduleProgressCompleted ? 'check-circle' : 'lock-closed'" class="size-4" /></span>
                                 <div class="min-w-0 flex-1">
-                                    <h3 class="text-xs font-semibold text-[#0b1f1a] dark:text-white">{{ __('Module suivant') }}</h3>
-                                    <p class="mt-0.5 text-[11px] text-[#5c7d71] dark:text-[#8ea99e]">{{ $this->moduleProgressCompleted ? __('Votre parcours peut continuer depuis la formation.') : __('S’ouvrira après validation des projets et évaluations requis.') }}</p>
+                                    <h3 class="text-xs font-semibold text-[#0b1f1a] dark:text-white">{{ $nextModuleSuggestion?->localized('title') ?? __('Module suivant') }}</h3>
+                                    <p class="mt-0.5 text-[11px] text-[#5c7d71] dark:text-[#8ea99e]">{{ $nextModuleSuggestion ? __('Ce module est débloqué pour poursuivre votre parcours.') : ($this->moduleProgressCompleted ? __('Votre parcours peut continuer depuis la formation.') : __('S’ouvrira après validation des projets et évaluations requis.')) }}</p>
                                 </div>
                                 <span class="rounded-xs px-2 py-0.5 font-mono text-[10px] font-semibold {{ $this->moduleProgressCompleted ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' : 'bg-black/5 text-[#5c7d71] dark:bg-white/5 dark:text-[#8ea99e]' }}">{{ $this->moduleProgressCompleted ? __('Disponible') : __('Verrouillé') }}</span>
                             </li>
@@ -249,51 +254,54 @@
                     @php
                         $pedagogicalFeedback = $this->automatedFeedback;
                     @endphp
-                    <section class="rounded-sm border {{ $attempt->passed ? 'border-emerald-600/25 bg-emerald-50/70 dark:border-emerald-400/20 dark:bg-emerald-950/20' : 'border-amber-500/30 bg-amber-50/70 dark:border-amber-400/20 dark:bg-amber-950/15' }} p-5 sm:p-6" aria-labelledby="assessment-automated-feedback-title">
+                    <section class="order-1 rounded-sm border {{ $attempt->passed ? 'border-emerald-600/25 bg-emerald-50/70 dark:border-emerald-400/20 dark:bg-emerald-950/20' : 'border-amber-500/30 bg-amber-50/70 dark:border-amber-400/20 dark:bg-amber-950/15' }} p-5 shadow-sm shadow-emerald-950/[0.03] sm:p-6" aria-labelledby="assessment-automated-feedback-title">
                         <div class="flex items-start gap-3">
                             <span class="grid size-10 shrink-0 place-items-center rounded-xs {{ $attempt->passed ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-[#05120d]' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300' }}">
                                 <flux:icon :name="$attempt->passed ? 'sparkles' : 'light-bulb'" class="size-5" />
                             </span>
                             <div class="min-w-0 flex-1">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] {{ $attempt->passed ? 'text-emerald-800 dark:text-emerald-300' : 'text-amber-800 dark:text-amber-300' }}">{{ __('Bilan pédagogique automatique') }}</p>
-                                    <span class="rounded-xs border px-2 py-0.5 font-mono text-[10px] font-semibold {{ $attempt->passed ? 'border-emerald-600/25 text-emerald-800 dark:border-emerald-400/25 dark:text-emerald-300' : 'border-amber-600/25 text-amber-800 dark:border-amber-400/25 dark:text-amber-300' }}">{{ $attempt->passed ? __('Réussite') : __('À consolider') }}</span>
+                                    <p class="text-xs font-semibold uppercase tracking-[0.12em] {{ $attempt->passed ? 'text-emerald-800 dark:text-emerald-300' : 'text-amber-800 dark:text-amber-300' }}">{{ __('Bilan pédagogique automatique') }}</p>
+                                    <span class="rounded-xs border px-2.5 py-1 text-xs font-semibold {{ $attempt->passed ? 'border-emerald-600/25 bg-emerald-500/[0.06] text-emerald-800 dark:border-emerald-400/25 dark:text-emerald-300' : 'border-amber-600/25 bg-amber-500/[0.06] text-amber-800 dark:border-amber-400/25 dark:text-amber-300' }}">{{ $attempt->passed ? __('Réussite') : __('À consolider') }}</span>
                                 </div>
-                                <h2 id="assessment-automated-feedback-title" class="mt-1 text-lg font-semibold text-[#0b1f1a] dark:text-white">{{ $pedagogicalFeedback['headline'] }}</h2>
-                                <p class="mt-2 text-sm leading-6 text-[#345448] dark:text-[#b8cdc4]">{{ $pedagogicalFeedback['message'] }}</p>
+                                <h2 id="assessment-automated-feedback-title" class="mt-2 text-xl font-semibold tracking-tight text-[#0b1f1a] dark:text-white sm:text-2xl">{{ $pedagogicalFeedback['headline'] }}</h2>
+                                <p class="mt-2 max-w-4xl text-[15px] leading-7 text-[#345448] dark:text-[#b8cdc4]">{{ $pedagogicalFeedback['message'] }}</p>
                             </div>
                         </div>
 
-                        <dl class="mt-5 grid gap-3 border-t border-emerald-950/10 pt-4 text-xs sm:grid-cols-2 xl:grid-cols-4 dark:border-white/10">
+                        <dl class="mt-5 grid gap-2.5 text-sm sm:grid-cols-2 xl:grid-cols-5">
                             @if ($pedagogicalFeedback['formation_title'])
-                                <div><dt class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Formation') }}</dt><dd class="mt-1 font-semibold text-[#18372c] dark:text-[#e3eee9]">{{ $pedagogicalFeedback['formation_title'] }}</dd></div>
+                                <div class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white/70 px-3.5 py-3 dark:border-white/[0.08] dark:bg-black/10"><dt class="text-xs font-medium text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Formation') }}</dt><dd class="mt-1.5 font-semibold leading-snug text-[#18372c] dark:text-[#e3eee9]">{{ $pedagogicalFeedback['formation_title'] }}</dd></div>
                             @endif
                             @if ($pedagogicalFeedback['module_title'])
-                                <div><dt class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Module') }}</dt><dd class="mt-1 font-semibold text-[#18372c] dark:text-[#e3eee9]">{{ $pedagogicalFeedback['module_title'] }}</dd></div>
+                                <div class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white/70 px-3.5 py-3 dark:border-white/[0.08] dark:bg-black/10"><dt class="text-xs font-medium text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Module') }}</dt><dd class="mt-1.5 font-semibold leading-snug text-[#18372c] dark:text-[#e3eee9]">{{ $pedagogicalFeedback['module_title'] }}</dd></div>
                             @endif
-                            <div><dt class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Votre score') }}</dt><dd class="mt-1 font-semibold text-[#18372c] dark:text-[#e3eee9]">{{ number_format($pedagogicalFeedback['score'], 2, ',', ' ') }} %</dd></div>
-                            <div><dt class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Seuil de réussite') }}</dt><dd class="mt-1 font-semibold text-[#18372c] dark:text-[#e3eee9]">{{ number_format($pedagogicalFeedback['passing_score'], 2, ',', ' ') }} %</dd></div>
+                            <div class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white/70 px-3.5 py-3 dark:border-white/[0.08] dark:bg-black/10"><dt class="text-xs font-medium text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Votre score') }}</dt><dd class="mt-1.5 font-semibold tabular-nums text-[#18372c] dark:text-[#e3eee9]">{{ number_format($pedagogicalFeedback['score'], 2, ',', ' ') }} %</dd></div>
+                            <div class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white/70 px-3.5 py-3 dark:border-white/[0.08] dark:bg-black/10"><dt class="text-xs font-medium text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Seuil de réussite') }}</dt><dd class="mt-1.5 font-semibold tabular-nums text-[#18372c] dark:text-[#e3eee9]">{{ number_format($pedagogicalFeedback['passing_score'], 2, ',', ' ') }} %</dd></div>
                             @if ($pedagogicalFeedback['correct_answers'] !== null)
-                                <div><dt class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Réponses correctes') }}</dt><dd class="mt-1 font-semibold text-[#18372c] dark:text-[#e3eee9]">{{ $pedagogicalFeedback['correct_answers'] }} / {{ $pedagogicalFeedback['total_questions'] }}</dd></div>
+                                <div class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white/70 px-3.5 py-3 dark:border-white/[0.08] dark:bg-black/10"><dt class="text-xs font-medium text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Réponses correctes') }}</dt><dd class="mt-1.5 font-semibold tabular-nums text-[#18372c] dark:text-[#e3eee9]">{{ $pedagogicalFeedback['correct_answers'] }} / {{ $pedagogicalFeedback['total_questions'] }}</dd></div>
                             @endif
                         </dl>
 
                         @if (! $attempt->passed && $pedagogicalFeedback['focus_areas'] !== [])
                             <div class="mt-4 rounded-sm border border-amber-600/15 bg-white/70 p-4 dark:border-amber-400/15 dark:bg-black/10">
                                 <p class="text-xs font-semibold uppercase tracking-wide text-amber-900 dark:text-amber-200">{{ __('À retravailler en priorité') }}</p>
-                                <ul class="mt-2 space-y-2 text-sm leading-5 text-[#345448] dark:text-[#b8cdc4]">
+                                <ul class="mt-2 grid gap-2 text-sm leading-5 text-[#345448] sm:grid-cols-2 dark:text-[#b8cdc4]">
                                     @foreach ($pedagogicalFeedback['focus_areas'] as $focusArea)
-                                        <li wire:key="assessment-focus-{{ $loop->index }}" class="flex items-start gap-2"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-amber-600 dark:bg-amber-400" aria-hidden="true"></span>{{ $focusArea }}</li>
+                                        <li wire:key="assessment-focus-{{ $loop->index }}" class="flex items-start gap-2 rounded-xs bg-amber-50/70 px-3 py-2.5 dark:bg-amber-400/[0.06]"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-amber-600 dark:bg-amber-400" aria-hidden="true"></span><span>{{ $focusArea }}</span></li>
                                     @endforeach
                                 </ul>
                             </div>
                         @endif
 
-                        <p class="mt-4 border-t border-emerald-950/10 pt-4 text-sm leading-6 text-[#345448] dark:border-white/10 dark:text-[#b8cdc4]"><span class="font-semibold text-[#18372c] dark:text-[#e3eee9]">{{ __('Prochaine étape') }} :</span> {{ $pedagogicalFeedback['next_step'] }}</p>
+                        <div class="mt-4 rounded-sm border border-emerald-700/15 bg-white/75 px-4 py-3.5 dark:border-emerald-300/15 dark:bg-black/10">
+                            <p class="flex items-center gap-2 text-sm font-semibold text-[#18372c] dark:text-[#e3eee9]"><flux:icon.arrow-right class="size-4 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />{{ __('Prochaine étape') }}</p>
+                            <p class="mt-1.5 text-sm leading-6 text-[#345448] dark:text-[#b8cdc4]">{{ $pedagogicalFeedback['next_step'] }}</p>
+                        </div>
                     </section>
                 @endif
 
-                <section class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6" aria-labelledby="assessment-feedback-title">
+                <section class="order-3 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6" aria-labelledby="assessment-feedback-title">
                     <div class="flex items-center gap-3">
                         <span class="grid size-9 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
                             <flux:icon.chat-bubble-left-right class="size-4" />
@@ -424,7 +432,7 @@
                 @if ($formation)
                     <a href="{{ $formationReturnUrl }}" wire:navigate class="inline-flex h-10 items-center justify-center gap-2 rounded-xs bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#05120d]">
                         <flux:icon.arrow-left class="size-4" />
-                        {{ $assessment->type === 'admission' && $formation->requires_admission_test && $formation->admission_assessment_id === $assessment->getKey() && $attempt->passed ? __('Poursuivre vers l’inscription') : __('Retour à la formation') }}
+                        {{ $nextModuleSuggestion ? __('Commencer le module suivant') : ($assessment->type === 'admission' && $formation->requires_admission_test && $formation->admission_assessment_id === $assessment->getKey() && $attempt->passed ? __('Poursuivre vers l’inscription') : __('Retour à la formation')) }}
                     </a>
                 @endif
                 @if ($attempt->status === 'graded' && ! $attempt->passed && $attemptsRemaining > 0)
@@ -457,6 +465,7 @@
         data-finish-url="{{ route('assessments.finish-on-leave', $attempt) }}"
         x-data="{
             remainingSeconds: @js($remainingSeconds),
+            startToastVisible: @js($showStartToast),
             notifiedTimeThresholds: [],
             timerToastMessage: '',
             timerToastVisible: false,
@@ -536,8 +545,28 @@
                 $wire.previousQuestion();
             }
         ">
+        <div x-cloak x-show="startToastVisible" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="-translate-y-4 scale-95 opacity-0" x-transition:enter-end="translate-y-0 scale-100 opacity-100" class="fixed inset-x-0 top-4 z-[101] mx-auto w-[min(94vw,34rem)]" role="status" aria-live="polite" aria-atomic="true">
+            <div class="flex items-center gap-3 rounded-2xl border border-emerald-500/25 bg-white/95 px-4 py-3 text-[#12382b] shadow-xl shadow-emerald-950/15 ring-1 ring-emerald-950/[0.04] backdrop-blur-xl dark:border-emerald-400/25 dark:bg-[#10221b]/95 dark:text-[#eaf5f1] sm:gap-4 sm:px-5">
+                <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white shadow-sm shadow-emerald-900/20 dark:bg-emerald-400 dark:text-[#052016]">
+                    <flux:icon.play class="size-5" aria-hidden="true" />
+                </span>
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-bold leading-5">{{ filled($competitionId) ? __('Épreuve commencée') : __('Évaluation commencée') }}</p>
+                    <p class="mt-0.5 text-xs leading-5 text-[#587068] dark:text-[#a6b9b1]">{{ __('Le chronomètre reste visible jusqu’à la fin de l’évaluation.') }}</p>
+                </div>
+                <div class="shrink-0 rounded-xl border border-emerald-700/15 bg-emerald-50 px-3 py-2 text-right dark:border-emerald-300/15 dark:bg-emerald-400/10">
+                    <span class="block text-[9px] font-bold uppercase tracking-[0.12em] text-emerald-800/75 dark:text-emerald-200/75">{{ __('Temps restant') }}</span>
+                    @if ($remainingSeconds !== null)
+                        <time class="mt-0.5 block font-mono text-lg font-bold tabular-nums text-emerald-800 dark:text-emerald-200" role="timer" aria-live="off" x-text="formatRemainingTime()"></time>
+                    @else
+                        <span class="mt-0.5 block text-sm font-bold text-emerald-800 dark:text-emerald-200">{{ __('Sans limite') }}</span>
+                    @endif
+                </div>
+            </div>
+        </div>
+
         @if ($remainingSeconds !== null)
-            <div x-cloak x-show="timerToastVisible" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="-translate-y-2 opacity-0" x-transition:enter-end="translate-y-0 opacity-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="translate-y-0 opacity-100" x-transition:leave-end="-translate-y-2 opacity-0" class="fixed inset-x-0 top-4 z-[100] mx-auto w-[min(92vw,30rem)]" role="status" aria-live="polite" aria-atomic="true">
+            <div x-cloak x-show="timerToastVisible" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="-translate-y-2 opacity-0" x-transition:enter-end="translate-y-0 opacity-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="translate-y-0 opacity-100" x-transition:leave-end="-translate-y-2 opacity-0" class="fixed inset-x-0 z-[100] mx-auto w-[min(92vw,30rem)]" :class="startToastVisible ? 'top-24' : 'top-4'" role="status" aria-live="polite" aria-atomic="true">
                 <div class="flex items-start gap-3 rounded-xl border border-amber-300/70 bg-white/95 px-4 py-3 text-[#173d31] shadow-lg shadow-emerald-950/15 backdrop-blur dark:border-amber-400/25 dark:bg-[#12221c]/95 dark:text-[#eaf5f1]">
                     <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
                         <flux:icon.clock class="size-5" aria-hidden="true" />

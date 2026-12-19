@@ -16,19 +16,18 @@ document.addEventListener("alpine:init", () => {
 
     Alpine.data("trainerCorrectionActivityChart", (data) => ({
         renderToken: 0,
-        chartObserver: null,
         themeObserver: null,
         resizeObserver: null,
         resizeFrame: null,
+        tooltipFrame: null,
+        pointerMoveHandler: null,
+        pointerLeaveHandler: null,
+        pointerPosition: null,
         tooltip: {
             visible: false,
-            pinned: false,
             title: "",
             entries: [],
             total: 0,
-            left: 0,
-            top: 0,
-            placement: "above",
         },
 
         init() {
@@ -47,29 +46,11 @@ document.addEventListener("alpine:init", () => {
             });
         },
 
-        async render(chartData, retry = 0, isVisible = false) {
+        async render(chartData, retry = 0) {
             const token = ++this.renderToken;
             const canvas = this.$refs.canvas;
 
             if (!this.$el.isConnected || !(canvas instanceof HTMLCanvasElement)) {
-                return;
-            }
-
-            this.chartObserver?.disconnect();
-
-            if (!isVisible && "IntersectionObserver" in window) {
-                this.chartObserver = new IntersectionObserver((entries, observer) => {
-                    if (!entries.some((entry) => entry.isIntersecting)) {
-                        return;
-                    }
-
-                    observer.disconnect();
-                    this.chartObserver = null;
-                    this.render(chartData, retry, true);
-                }, { rootMargin: "180px 0px", threshold: 0.01 });
-
-                this.chartObserver.observe(canvas);
-
                 return;
             }
 
@@ -79,7 +60,7 @@ document.addEventListener("alpine:init", () => {
                 ({ default: Chart } = await loadChartModule());
             } catch {
                 if (retry < 2 && this.$el.isConnected) {
-                    window.setTimeout(() => this.render(chartData, retry + 1, true), 350 * (retry + 1));
+                    window.setTimeout(() => this.render(chartData, retry + 1), 350 * (retry + 1));
                 }
 
                 return;
@@ -124,7 +105,10 @@ document.addEventListener("alpine:init", () => {
                     responsive: true,
                     maintainAspectRatio: false,
                     normalized: true,
-                    animation: false,
+                    animation: {
+                        duration: 450,
+                        easing: "easeOutQuart",
+                    },
                     interaction: {
                         mode: "index",
                         intersect: false,
@@ -133,15 +117,10 @@ document.addEventListener("alpine:init", () => {
                         if (event.native?.target) {
                             event.native.target.style.cursor = activeElements.length ? "pointer" : "default";
                         }
-                    },
-                    onClick(event, activeElements, chart) {
-                        if (activeElements.length === 0) {
-                            component.dismissTooltip();
 
-                            return;
+                        if (event.native) {
+                            component.trackPointer(event.native);
                         }
-
-                        component.pinTooltip(activeElements[0].datasetIndex, activeElements[0].index, chart);
                     },
                     color: theme.text,
                     plugins: {
@@ -192,6 +171,11 @@ document.addEventListener("alpine:init", () => {
                 },
             });
             chartInstances.set(this.$el, chart);
+
+            this.pointerMoveHandler = (event) => this.trackPointer(event);
+            this.pointerLeaveHandler = () => this.dismissTooltip();
+            canvas.addEventListener("pointermove", this.pointerMoveHandler, { passive: true });
+            canvas.addEventListener("pointerleave", this.pointerLeaveHandler, { passive: true });
 
             window.requestAnimationFrame(() => {
                 if (token === this.renderToken) {
@@ -247,9 +231,11 @@ document.addEventListener("alpine:init", () => {
         },
 
         updateExternalTooltip({ chart, tooltip }) {
-            if (this.tooltip.pinned) return;
+            if (!tooltip || tooltip.opacity === 0 || !tooltip.dataPoints?.length) {
+                this.dismissTooltip();
 
-            if (!tooltip || tooltip.opacity === 0 || !tooltip.dataPoints?.length) return;
+                return;
+            }
 
             const entries = tooltip.dataPoints.map((point) => ({
                 label: point.dataset.label,
@@ -260,83 +246,84 @@ document.addEventListener("alpine:init", () => {
             this.presentTooltip(
                 tooltip.title[0] ?? "Détail mensuel",
                 entries,
-                chart,
-                tooltip.caretX,
-                tooltip.caretY,
-                false,
+                this.pointerPosition ?? this.chartPointToClient(chart, tooltip.caretX, tooltip.caretY),
             );
         },
 
-        pinTooltip(datasetIndex, index, chart) {
-            const entries = chart.data.datasets
-                .map((dataset, currentDatasetIndex) => ({
-                    label: dataset.label,
-                    value: Number(dataset.data[index] ?? 0),
-                    color: dataset.backgroundColor,
-                    visible: chart.isDatasetVisible(currentDatasetIndex),
-                }))
-                .filter((entry) => entry.visible);
-            const point = chart.getDatasetMeta(datasetIndex).data[index];
-
-            if (!point) return;
-
-            const position = point.getCenterPoint();
-
-            this.presentTooltip(
-                chart.data.labels[index],
-                entries,
-                chart,
-                position.x,
-                position.y,
-                true,
-            );
-        },
-
-        presentTooltip(title, entries, chart, chartX, chartY, pinned) {
-            const plot = this.$refs.canvas?.parentElement;
-
-            if (!plot) return;
-
-            const plotBounds = plot.getBoundingClientRect();
-            const canvasBounds = chart.canvas.getBoundingClientRect();
-            const scaleX = chart.width > 0 ? canvasBounds.width / chart.width : 1;
-            const scaleY = chart.height > 0 ? canvasBounds.height / chart.height : 1;
-            const x = canvasBounds.left - plotBounds.left + (chartX * scaleX);
-            const y = canvasBounds.top - plotBounds.top + (chartY * scaleY);
-            const tooltipWidth = Math.min(240, Math.max(1, plotBounds.width - 16));
-            const left = Math.max(tooltipWidth / 2 + 8, Math.min(plotBounds.width - tooltipWidth / 2 - 8, x));
-            const estimatedTooltipHeight = 142;
-            const placement = y > estimatedTooltipHeight + 12 ? "above" : "below";
-            const top = placement === "above"
-                ? Math.min(y, plotBounds.height - 8)
-                : Math.max(8, Math.min(y, plotBounds.height - estimatedTooltipHeight - 8));
+        presentTooltip(title, entries, pointerPosition = this.pointerPosition) {
             const total = entries.reduce((sum, entry) => sum + entry.value, 0);
 
             this.tooltip = {
                 visible: true,
-                pinned,
                 title,
                 entries,
                 total,
-                left,
-                top,
-                placement,
             };
+
+            if (pointerPosition) {
+                this.pointerPosition = pointerPosition;
+                this.scheduleTooltipPosition();
+            }
+        },
+
+        chartPointToClient(chart, chartX, chartY) {
+            const bounds = chart.canvas.getBoundingClientRect();
+
+            return {
+                x: bounds.left + (chart.width > 0 ? chartX * (bounds.width / chart.width) : chartX),
+                y: bounds.top + (chart.height > 0 ? chartY * (bounds.height / chart.height) : chartY),
+            };
+        },
+
+        trackPointer(event) {
+            this.pointerPosition = {
+                x: event.clientX,
+                y: event.clientY,
+            };
+
+            if (this.tooltip.visible) {
+                this.scheduleTooltipPosition();
+            }
+        },
+
+        scheduleTooltipPosition() {
+            if (this.tooltipFrame !== null) return;
+
+            this.tooltipFrame = window.requestAnimationFrame(() => {
+                this.tooltipFrame = null;
+
+                const tooltip = this.$refs.tooltip;
+                const plot = this.$refs.canvas?.parentElement;
+
+                if (!tooltip || !plot || !this.pointerPosition || !this.tooltip.visible) return;
+
+                const plotBounds = plot.getBoundingClientRect();
+                const tooltipBounds = tooltip.getBoundingClientRect();
+                const gap = 14;
+                const margin = 8;
+                const pointerX = this.pointerPosition.x - plotBounds.left;
+                const pointerY = this.pointerPosition.y - plotBounds.top;
+                let left = pointerX + gap;
+                let top = pointerY + gap;
+
+                if (left + tooltipBounds.width > plotBounds.width - margin) {
+                    left = pointerX - tooltipBounds.width - gap;
+                }
+
+                if (top + tooltipBounds.height > plotBounds.height - margin) {
+                    top = pointerY - tooltipBounds.height - gap;
+                }
+
+                left = Math.max(margin, Math.min(plotBounds.width - tooltipBounds.width - margin, left));
+                top = Math.max(margin, Math.min(plotBounds.height - tooltipBounds.height - margin, top));
+
+                tooltip.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+            });
         },
 
         dismissTooltip() {
             this.tooltip.visible = false;
-            this.tooltip.pinned = false;
-        },
-
-        tooltipStyle() {
-            return {
-                left: `${this.tooltip.left}px`,
-                top: `${this.tooltip.top}px`,
-                transform: this.tooltip.placement === "above"
-                    ? "translate(-50%, calc(-100% - 10px))"
-                    : "translate(-50%, 10px)",
-            };
+            this.pointerPosition = null;
         },
 
         isDatasetVisible(datasetIndex) {
@@ -356,11 +343,19 @@ document.addEventListener("alpine:init", () => {
 
         destroy() {
             this.renderToken++;
-            this.chartObserver?.disconnect();
             this.themeObserver?.disconnect();
             this.resizeObserver?.disconnect();
             if (this.resizeFrame !== null) {
                 window.cancelAnimationFrame(this.resizeFrame);
+            }
+            if (this.tooltipFrame !== null) {
+                window.cancelAnimationFrame(this.tooltipFrame);
+            }
+            if (this.pointerMoveHandler) {
+                this.$refs.canvas?.removeEventListener("pointermove", this.pointerMoveHandler);
+            }
+            if (this.pointerLeaveHandler) {
+                this.$refs.canvas?.removeEventListener("pointerleave", this.pointerLeaveHandler);
             }
             chartInstances.get(this.$el)?.destroy();
             chartInstances.delete(this.$el);

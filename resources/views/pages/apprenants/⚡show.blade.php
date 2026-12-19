@@ -319,10 +319,7 @@ new #[Layout('layouts::main')] #[Title('Profil apprenant')] class extends Compon
                         <p class="text-2xl font-semibold tabular-nums tracking-tight text-[#0b1f1a] dark:text-white">
                             {{ $averageProgress }}%
                         </p>
-                        <div class="h-1.5 flex-1 overflow-hidden rounded-xs bg-emerald-950/[0.08] dark:bg-white/[0.08]">
-                            <div class="h-full bg-emerald-600 transition-all duration-500 dark:bg-emerald-400"
-                                style="width: {{ $averageProgress }}%"></div>
-                        </div>
+                        <x-progress-bar :value="$averageProgress" :label="__('Progression moyenne des formations')" height="h-1.5" radius="rounded-xs" animated class="min-w-0 flex-1" />
                     </div>
                 </div>
 
@@ -413,12 +410,12 @@ new #[Layout('layouts::main')] #[Title('Profil apprenant')] class extends Compon
                                 class="grid size-9 place-items-center rounded-xs border border-emerald-600/25 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/25 dark:text-emerald-300">
                                 <flux:icon.check-badge class="size-5" />
                             </span>
-                            <div>
+                            <div class="min-w-0">
                                 <p
-                                    class="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">
+                                    class="text-[0.68rem] font-semibold leading-4 uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">
                                     {{ __('Certifications vérifiées') }}
                                 </p>
-                                <h2 class="text-base font-semibold tracking-tight text-[#0b1f1a] dark:text-white">
+                                <h2 class="mt-1 text-lg leading-6 font-semibold tracking-tight text-[#0b1f1a] dark:text-white">
                                     {{ __('Certificats obtenus') }}
                                 </h2>
                             </div>
@@ -429,11 +426,18 @@ new #[Layout('layouts::main')] #[Title('Profil apprenant')] class extends Compon
                         </span>
                     </div>
 
-                    <div class="grid gap-4 p-5 sm:grid-cols-2 sm:p-6">
+                    <div @class([
+                        'grid gap-4 p-5 sm:p-6',
+                        'grid-cols-1' => $certificates->count() === 1,
+                        'sm:grid-cols-2' => $certificates->count() > 1,
+                    ])>
                         @foreach ($certificates as $certificate)
                             <div wire:key="public-profile-cert-{{ $certificate->getKey() }}"
-                                class="flex min-w-0 flex-col justify-between rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 transition-colors hover:border-emerald-600/35 dark:border-white/[0.08] dark:bg-[#08120e] dark:hover:border-emerald-400/35">
-                                <div>
+                                @class([
+                                    'flex min-w-0 flex-col justify-between rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 transition-colors hover:border-emerald-600/35 dark:border-white/[0.08] dark:bg-[#08120e] dark:hover:border-emerald-400/35',
+                                    'sm:flex-row sm:items-center sm:gap-8' => $certificates->count() === 1,
+                                ])>
+                                <div class="min-w-0 flex-1">
                                     <div class="flex items-center justify-between gap-2">
                                         <span
                                             class="inline-flex items-center gap-1 text-[0.68rem] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
@@ -475,8 +479,10 @@ new #[Layout('layouts::main')] #[Title('Profil apprenant')] class extends Compon
                                     </div>
                                 </div>
 
-                                <div
-                                    class="mt-4 flex flex-wrap items-center gap-2 border-t border-emerald-950/[0.06] pt-3 dark:border-white/[0.06]">
+                                <div @class([
+                                    'mt-4 flex flex-wrap items-center gap-2 border-t border-emerald-950/[0.06] pt-3 dark:border-white/[0.06]',
+                                    'sm:mt-0 sm:w-72 sm:shrink-0 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0' => $certificates->count() === 1,
+                                ])>
                                     <a href="{{ route('formations.certificates.show', $certificate->certificate_number) }}"
                                         wire:navigate
                                         class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xs border border-emerald-600/30 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800 transition-colors hover:border-emerald-600 hover:bg-emerald-500/[0.06] dark:border-emerald-400/30 dark:bg-[#0c1815] dark:text-emerald-300 dark:hover:border-emerald-400">
@@ -619,13 +625,7 @@ new #[Layout('layouts::main')] #[Title('Profil apprenant')] class extends Compon
                                                                 {{ $pct }}%
                                                             </span>
                                                         </div>
-                                                        <div class="relative h-1.5 w-full overflow-hidden rounded-xs bg-emerald-950/[0.08] dark:bg-white/[0.08]"
-                                                            role="progressbar" aria-valuenow="{{ $pct }}"
-                                                            aria-valuemin="0" aria-valuemax="100"
-                                                            aria-label="{{ __('Progression de la formation') }}">
-                                                            <div class="absolute inset-y-0 left-0 bg-emerald-600 transition-all duration-500 dark:bg-emerald-400"
-                                                                style="width: {{ $pct }}%"></div>
-                                                        </div>
+                                                        <x-progress-bar :value="$pct" :label="__('Progression de la formation')" height="h-1.5" radius="rounded-xs" />
                                                     </div>
                                                 @endif
 

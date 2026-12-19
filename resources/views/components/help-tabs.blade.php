@@ -12,7 +12,7 @@
 @endphp
 
 <nav aria-label="{{ __('Pages d’aide') }}" class="border-b border-emerald-950/[0.08] bg-white/80 dark:border-white/[0.08] dark:bg-[#050d0b]">
-    <div class="mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-5 sm:px-8 lg:px-12">
+    <div class="mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-4 sm:px-6 lg:px-8">
         @foreach ($tabs as $tab)
             @php $isActive = $active === $tab['route']; @endphp
             <a

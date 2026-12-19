@@ -322,11 +322,7 @@ new #[Title('Correction de projet')] #[Layout('layouts::app.sidebar')] class ext
                                     {{ filled($formGrade) ? number_format((float) $formGrade, 1, ',', ' ') : '0' }} /
                                     {{ $submission->project->points }}</p>
                             </div>
-                            <div class="mt-4 h-2 overflow-hidden rounded-full bg-[#e5eee9] dark:bg-[#142820]" aria-hidden="true">
-                                <div class="h-full rounded-full bg-emerald-500"
-                                    style="width: {{ $submission->project->points > 0 ? min(100, max(0, ((float) $formGrade / $submission->project->points) * 100)) : 0 }}%">
-                                </div>
-                            </div>
+                            <x-progress-bar :value="(float) $formGrade" :max="$submission->project->points" :label="__('Note actuelle du projet')" height="h-2" animated class="mt-4" />
                             <flux:field class="mt-5">
                                 <flux:label>{{ __('Commentaire pour l’apprenant') }}</flux:label>
                                 <flux:textarea name="feedback" rows="5" maxlength="5000"
@@ -383,10 +379,7 @@ new #[Title('Correction de projet')] #[Layout('layouts::app.sidebar')] class ext
                     <div class="mt-4 flex justify-between gap-3 text-sm"><span
                             class="text-[#71877f] dark:text-[#8aa39c]">{{ __('Cours en ligne') }}</span><strong>Module
                             {{ $currentModuleNumber }} sur {{ $totalModules }}</strong></div>
-                    <div class="mt-2 h-2 overflow-hidden rounded-full bg-[#e5eee9] dark:bg-[#142820]">
-                        <div class="h-full rounded-full bg-emerald-500" style="width: {{ $moduleProgressPercent }}%">
-                        </div>
-                    </div>
+                    <x-progress-bar :value="$moduleProgressPercent" :label="__('Progression de l’apprenant dans la formation')" height="h-2" animated class="mt-2" />
                     @if ($latestQuizScore !== null)
                         <div class="mt-4 flex justify-between gap-3 text-sm"><span
                                 class="text-[#71877f] dark:text-[#8aa39c]">{{ __('Dernier quiz du module') }}</span><strong

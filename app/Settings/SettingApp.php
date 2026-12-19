@@ -134,7 +134,13 @@ class SettingApp extends Settings
             return $path;
         }
 
-        return Storage::disk('public')->url($path);
+        $disk = Storage::disk('public');
+
+        if (config('filesystems.disks.public.driver') === 'local' && ! $disk->exists($path)) {
+            return null;
+        }
+
+        return $disk->url($path);
     }
 
     public static function normalizeLogoPath(?string $value): ?string

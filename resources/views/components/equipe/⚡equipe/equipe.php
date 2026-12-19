@@ -2,6 +2,7 @@
 
 use App\Models\TeamMember;
 use App\Settings\AboutSettings;
+use App\Support\SearchTerm;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
@@ -27,19 +28,13 @@ new class extends Component
     #[Computed]
     public function members()
     {
-        $search = trim($this->search);
+        $search = SearchTerm::normalize($this->search);
 
         return TeamMember::query()
             ->active()
             ->with('media')
             ->when($this->selectedRole !== 'all', fn (Builder $query): Builder => $query->where('role', $this->selectedRole))
-            ->when($search !== '', function (Builder $query) use ($search): void {
-                $like = '%'.$search.'%';
-                $query->where(fn (Builder $q): Builder => $q
-                    ->where('name', 'like', $like)
-                    ->orWhere('role', 'like', $like)
-                    ->orWhere('bio', 'like', $like));
-            })
+            ->when($search !== '', fn (Builder $query): Builder => SearchTerm::whereLike($query, ['name', 'role', 'bio'], $search))
             ->orderBy('sort_order')
             ->get();
     }

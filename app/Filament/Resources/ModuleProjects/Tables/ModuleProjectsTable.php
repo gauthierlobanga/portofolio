@@ -7,7 +7,6 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -39,9 +38,12 @@ class ModuleProjectsTable
                     ->numeric()
                     ->sortable(),
 
-                IconColumn::make('is_mandatory')
-                    ->label('Obligatoire')
-                    ->boolean(),
+                TextColumn::make('is_mandatory')
+                    ->label('Exigence de remise')
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? 'Obligatoire' : 'Facultative')
+                    ->color(fn (bool $state): string => $state ? 'warning' : 'gray')
+                    ->sortable(),
             ])
             ->filters([
                 //

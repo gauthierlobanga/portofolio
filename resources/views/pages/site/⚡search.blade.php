@@ -7,6 +7,7 @@ use App\Models\Formation;
 use App\Models\Skill;
 use App\Actions\Analytics\TrackPortfolioEvent;
 use App\Actions\Assistant\SearchPortfolioSemantically;
+use App\Support\SearchTerm;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -114,7 +115,7 @@ new #[Layout('layouts::main')] class extends Component {
                         fn(Post $post): object => (object) [
                             'title' => $post->localized('title'),
                             'url' => route('posts.show', $post->slug),
-                            'image' => $post->getFirstMediaUrl('featured_image', 'thumb') ?: ($post->getFirstMediaUrl('cover', 'thumb') ?: null),
+                            'image' => $post->getFeaturedImageUrl('medium'),
                         ],
                     ),
                 'projects' => $this->applySearchTerms(Project::active()->with('media'), $termGroups, ['title', 'content', 'excerpt', 'problematic', 'solution', 'results'])
@@ -125,7 +126,7 @@ new #[Layout('layouts::main')] class extends Component {
                         fn(Project $project): object => (object) [
                             'title' => $project->localized('title'),
                             'url' => route('projects.show', $project),
-                            'image' => $project->getFirstMediaUrl('cover', 'card') ?: null,
+                            'image' => $project->getFirstMediaUrl('cover') ?: null,
                         ],
                     ),
                 'services' => $this->applySearchTerms(Service::active()->with('media'), $termGroups, ['title', 'content', 'excerpt'])
@@ -136,7 +137,7 @@ new #[Layout('layouts::main')] class extends Component {
                         fn(Service $service): object => (object) [
                             'title' => $service->localized('title'),
                             'url' => route('services.show', $service),
-                            'image' => $service->getFirstMediaUrl('service_icon') ?: ($service->getFirstMediaUrl('image') ?: null),
+                            'image' => $service->image_url,
                         ],
                     ),
                 'formations' => $this->applySearchTerms(Formation::published()->with('media'), $termGroups, ['title', 'subtitle', 'excerpt', 'content', 'location', 'niveau'])
@@ -147,7 +148,7 @@ new #[Layout('layouts::main')] class extends Component {
                         fn(Formation $formation): object => (object) [
                             'title' => $formation->localized('title'),
                             'url' => route('formations.show', $formation),
-                            'image' => $formation->getFirstMediaUrl('cover', 'thumb') ?: ($formation->getFirstMediaUrl('image') ?: null),
+                            'image' => $formation->large_url,
                         ],
                     ),
                 'skills' => $this->searchSkills($termGroups),
@@ -176,10 +177,8 @@ new #[Layout('layouts::main')] class extends Component {
     {
         return $query->where(function (Builder $variantsQuery) use ($variants, $columns): void {
             foreach ($variants as $variant) {
-                $pattern = '%' . $variant . '%';
-
                 foreach ($columns as $column) {
-                    $variantsQuery->orWhere($column, 'LIKE', $pattern);
+                    SearchTerm::orWhereLike($variantsQuery, $column, $variant);
                 }
             }
         });
@@ -259,8 +258,7 @@ new #[Layout('layouts::main')] class extends Component {
 
     private function normalizeQuery(): void
     {
-        $normalizedQuery = preg_replace('/\s+/u', ' ', trim($this->query)) ?? '';
-        $this->query = mb_substr($normalizedQuery, 0, 120);
+        $this->query = SearchTerm::normalize($this->query);
     }
 };
 ?>
@@ -345,30 +343,9 @@ new #[Layout('layouts::main')] class extends Component {
             <div
                 class="relative mt-10 rounded-[2rem] border border-zinc-200/90 bg-white/95 p-3 backdrop-blur sm:mt-12 sm:p-4 dark:border-zinc-700 dark:bg-zinc-900/90">
                 <form role="search" wire:submit.prevent="$refresh" class="flex flex-col gap-3 sm:flex-row">
-                    <label for="portfolio-search" class="sr-only">{{ __('Rechercher sur GauDev') }}</label>
-                    <div
-                        class="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 transition focus-within:border-emerald-500 focus-within:ring-4 focus-within:ring-emerald-500/10 dark:border-zinc-700 dark:bg-zinc-950">
-                        <svg class="size-5 shrink-0 text-zinc-400" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" aria-hidden="true">
-                            <circle cx="11" cy="11" r="7" stroke-width="1.8" />
-                            <path d="m16 16 4 4" stroke-width="1.8" stroke-linecap="round" />
-                        </svg>
-                        <input id="portfolio-search" type="search" wire:model.live.debounce.300ms="query"
-                            maxlength="120" autocomplete="off" placeholder="{{ __('Que souhaitez-vous trouver ?') }}"
-                            class="min-w-0 flex-1 border-0 bg-transparent py-3 text-base text-zinc-900 outline-none placeholder:text-zinc-400 focus:ring-0 dark:text-white" />
-                        <span wire:loading wire:target="query"
-                            class="size-5 shrink-0 animate-spin rounded-full border-2 border-zinc-300 border-t-emerald-600 dark:border-zinc-700 dark:border-t-emerald-400"
-                            aria-label="{{ __('Recherche en cours') }}"></span>
-                        @if (filled($query))
-                            <button type="button" wire:click="$set('query', '')"
-                                class="grid size-8 shrink-0 place-items-center rounded-lg text-zinc-400 transition hover:bg-zinc-200 hover:text-zinc-700 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800 dark:hover:text-white"
-                                aria-label="{{ __('Effacer la recherche') }}">
-                                <svg class="size-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                                    <path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.7"
-                                        stroke-linecap="round" />
-                                </svg>
-                            </button>
-                        @endif
+                    <div class="min-w-0 flex-1">
+                        <x-public-search-field id="portfolio-search" model="query" :label="__('Rechercher sur GauDev')"
+                            :placeholder="__('Que souhaitez-vous trouver ?')" target="query" />
                     </div>
                     <button type="submit" wire:loading.attr="disabled" wire:target="query"
                         class="inline-flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-wait disabled:opacity-70 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">
@@ -477,11 +454,11 @@ new #[Layout('layouts::main')] class extends Component {
                                     @foreach ($results[$group] as $item)
                                         <li>
                                             <a href="{{ $item->url }}"
-                                                class="group flex min-h-14 items-center gap-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 px-3 py-3 transition hover:border-emerald-300 hover:bg-emerald-50/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-zinc-800 dark:bg-zinc-950/60 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/30"
+                                                class="group flex min-h-14 items-center gap-3 rounded-sm border border-zinc-200/80 bg-zinc-50/70 px-3 py-3 transition hover:border-emerald-300 hover:bg-emerald-50/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-zinc-800 dark:bg-zinc-950/60 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/30"
                                                 aria-label="Découvrir {{ $item->title }}">
                                                 @if (!empty($item->image))
                                                     <img src="{{ $item->image }}" alt="" loading="lazy" decoding="async"
-                                                        class="size-8 shrink-0 rounded-lg border border-zinc-200/70 bg-white object-cover dark:border-zinc-800 dark:bg-zinc-900" />
+                                                        class="size-8 shrink-0 rounded-sm border border-zinc-200/70 bg-white object-contain dark:border-zinc-800 dark:bg-zinc-900" />
                                                 @else
                                                     <span
                                                         class="grid size-8 shrink-0 place-items-center rounded-lg border border-zinc-200/70 bg-white text-emerald-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-emerald-300">

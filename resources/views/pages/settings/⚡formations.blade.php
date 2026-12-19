@@ -775,7 +775,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                 @endphp
 
                 <article wire:key="reg-{{ $registration->id }}"
-                    class="group overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm transition-all hover:border-emerald-200 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-800">
+                    class="group overflow-hidden rounded-sm border border-zinc-200/80 bg-white shadow-sm transition-all hover:border-emerald-200 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-800">
 
                     {{-- Cover image bar --}}
                     @if ($formation->cover_url)
@@ -788,10 +788,10 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                             {{-- Infos principale --}}
                             <div class="flex items-start gap-4">
                                 {{-- Cover thumbnail --}}
-                                @if ($formation->thumb_url)
+                                @if ($formation->large_url)
                                     <div class="hidden shrink-0 sm:block">
-                                        <img src="{{ $formation->thumb_url }}" alt="{{ $formation->localized('title') }}"
-                                            class="size-16 rounded-xl border border-zinc-100 object-cover dark:border-zinc-800">
+                                        <img src="{{ $formation->large_url }}" alt="{{ $formation->localized('title') }}"
+                                            class="size-16 rounded-sm border border-zinc-100 bg-white object-contain dark:border-zinc-800 dark:bg-zinc-950">
                                     </div>
                                 @else
                                     <div
@@ -917,12 +917,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                         {{ $progressLabel ?: "{$progress}%" }}
                                     </span>
                                 </div>
-                                <div class="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-                                    <div class="h-full rounded-full transition-all duration-700
-                                        {{ $progress >= 100 ? 'bg-emerald-500' : 'bg-linear-to-r from-emerald-500 to-teal-400' }}"
-                                        style="width: {{ $progress }}%">
-                                    </div>
-                                </div>
+                                <x-progress-bar :value="$progress" :label="__('Progression temporelle de :formation', ['formation' => $registration->formation?->localized('title') ?? __('la formation')])" height="h-1.5" animated />
                             </div>
                         @endif
 

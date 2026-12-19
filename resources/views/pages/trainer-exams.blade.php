@@ -3,6 +3,7 @@
 use App\Actions\Formations\AutoGradeAssessmentAttempt;
 use App\Models\Formation;
 use App\Models\User;
+use App\Support\SearchTerm;
 use App\Models\UserAssessmentAttempt;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,6 +40,11 @@ new #[Title('Examens finaux & auto-correction')] #[Layout('layouts::app.sidebar'
     public function updatingSearch(): void
     {
         $this->resetPage();
+    }
+
+    public function updatedSearch(string $value): void
+    {
+        $this->search = SearchTerm::normalize($value);
     }
 
     public function setStatusFilter(string $status): void
@@ -96,12 +102,11 @@ new #[Title('Examens finaux & auto-correction')] #[Layout('layouts::app.sidebar'
             $attemptsQuery->where('status', 'graded')->where('passed', true);
         }
 
-        $search = trim($this->search);
+        $search = SearchTerm::normalize($this->search);
         if ($search !== '') {
-            $like = '%'.$search.'%';
-            $attemptsQuery->where(function (Builder $query) use ($like): void {
-                $query->whereHas('user', fn (Builder $u): Builder => $u->where('name', 'like', $like)->orWhere('email', 'like', $like))
-                    ->orWhereHas('assessment', fn (Builder $a): Builder => $a->where('title', 'like', $like));
+            $attemptsQuery->where(function (Builder $query) use ($search): void {
+                $query->whereHas('user', fn (Builder $u): Builder => SearchTerm::whereLike($u, ['name', 'email'], $search))
+                    ->orWhereHas('assessment', fn (Builder $a): Builder => SearchTerm::whereLike($a, 'title', $search));
             });
         }
 

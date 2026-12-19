@@ -137,8 +137,8 @@ new #[Title('Détail et correction de l’examen')] #[Layout('layouts::app.sideb
 ?>
 
 <flux:main data-no-global-animations
-    class="gaudev-shared-design min-h-dvh bg-[#f4faf8] px-4 py-7 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-10">
-    <div class="mx-auto w-full max-w-6xl space-y-6">
+    class="gaudev-shared-design min-h-dvh bg-[#f4faf8] px-3 py-6 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-7 sm:py-7 lg:px-10">
+    <div class="mx-auto w-full max-w-7xl space-y-6">
         <nav class="flex flex-wrap items-center gap-2 text-sm text-[#71877f] dark:text-[#8aa39c]"
             aria-label="{{ __('Fil d’Ariane') }}">
             <a href="{{ route('dashboard') }}" wire:navigate
@@ -147,16 +147,16 @@ new #[Title('Détail et correction de l’examen')] #[Layout('layouts::app.sideb
             <a href="{{ route('trainer.exams') }}" wire:navigate
                 class="hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Examens finaux') }}</a>
             <flux:icon.chevron-right class="size-4" />
-            <span aria-current="page" class="text-[#0b1a16] dark:text-[#e8f2ef]">{{ $attempt->user?->name }}</span>
+            <span aria-current="page" class="font-medium text-[#0b1a16] dark:text-[#e8f2ef]">{{ $attempt->user?->name }}</span>
         </nav>
 
         <header
-            class="flex flex-col justify-between gap-4 rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:flex-row sm:items-center sm:p-6">
+            class="flex flex-col justify-between gap-4 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:flex-row sm:items-center sm:p-6">
             <div class="flex items-center gap-4">
-                <x-user-avatar :user="$attempt->user" size="size-14" shape="rounded-2xl" />
+                <x-user-avatar :user="$attempt->user" size="size-13" shape="rounded-sm" />
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <h1 class="text-xl font-semibold sm:text-2xl">{{ $attempt->assessment?->title }}</h1>
+                        <h1 class="text-xl font-bold tracking-tight sm:text-2xl">{{ $attempt->assessment?->title }}</h1>
                         <flux:badge size="sm"
                             color="{{ $attempt->status === 'graded' ? ($attempt->passed ? 'emerald' : 'rose') : 'amber' }}">
                             {{ $attempt->status === 'graded' ? ($attempt->passed ? __('Réussi') : __('Non validé')) : __('À finaliser') }}
@@ -171,8 +171,8 @@ new #[Title('Détail et correction de l’examen')] #[Layout('layouts::app.sideb
 
             <div class="flex flex-wrap items-center gap-3">
                 <div
-                    class="rounded-xl border border-[#cfe3dc] bg-[#f4faf8] px-4 py-2 text-center dark:border-[#1a332c] dark:bg-[#09120f]">
-                    <p class="text-xs text-[#71877f] dark:text-[#8aa39c]">{{ __('Score actuel') }}</p>
+                    class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-4 py-2 text-center dark:border-white/[0.08] dark:bg-[#08120e]">
+                    <p class="text-[11px] font-medium text-[#71877f] dark:text-[#8aa39c]">{{ __('Score actuel') }}</p>
                     <p class="text-xl font-bold tabular-nums">
                         {{ $attempt->score !== null ? number_format((float) $attempt->score, 1, ',', ' ') . ' %' : '—' }}
                     </p>
@@ -185,19 +185,19 @@ new #[Title('Détail et correction de l’examen')] #[Layout('layouts::app.sideb
 
         <section class="grid gap-3 sm:grid-cols-3" aria-label="{{ __('Repères de correction') }}">
             <article
-                class="rounded-xl border border-[#cfe3dc] bg-white px-4 py-3 dark:border-[#1a332c] dark:bg-[#0c1815]">
+                class="rounded-sm border border-emerald-950/[0.08] bg-white px-4 py-3.5 dark:border-white/[0.08] dark:bg-[#0c1815]">
                 <p class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">{{ __('Questions de l’examen') }}</p>
                 <p class="mt-1 text-xl font-bold tabular-nums">{{ $attempt->assessment->questions->count() }}</p>
             </article>
             <article
-                class="rounded-xl border border-[#cfe3dc] bg-white px-4 py-3 dark:border-[#1a332c] dark:bg-[#0c1815]">
+                class="rounded-sm border border-emerald-950/[0.08] bg-white px-4 py-3.5 dark:border-white/[0.08] dark:bg-[#0c1815]">
                 <p class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">{{ __('Barème total') }}</p>
                 <p class="mt-1 text-xl font-bold tabular-nums">
                     {{ number_format((float) $attempt->assessment->questions->sum('points'), 1, ',', ' ') }} <span
                         class="text-sm font-semibold">{{ __('points') }}</span></p>
             </article>
             <article
-                class="flex items-center gap-3 rounded-xl border border-emerald-700/20 bg-emerald-50/70 px-4 py-3 dark:border-emerald-400/20 dark:bg-emerald-950/20">
+                class="flex items-center gap-3 rounded-sm border border-emerald-600/20 bg-emerald-500/10 px-4 py-3.5 dark:border-emerald-400/20 dark:bg-emerald-950/20">
                 <flux:icon.shield-check class="size-5 shrink-0 text-emerald-700 dark:text-emerald-400"
                     aria-hidden="true" />
                 <p class="text-xs leading-5 text-[#345448] dark:text-[#c5d9d0]">
@@ -223,7 +223,7 @@ new #[Title('Détail et correction de l’examen')] #[Layout('layouts::app.sideb
                             : null;
                 @endphp
                 <article wire:key="exam-q-{{ $question->getKey() }}"
-                    class="rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815]">
+                    class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815]">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div class="space-y-1">
                             <span class="font-mono text-xs uppercase text-emerald-700 dark:text-emerald-400">
@@ -245,8 +245,8 @@ new #[Title('Détail et correction de l’examen')] #[Layout('layouts::app.sideb
 
                     <div class="mt-4 grid gap-4 md:grid-cols-2">
                         <div
-                            class="rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3.5 text-sm dark:border-zinc-800 dark:bg-zinc-900/50">
-                            <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                            class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] p-3.5 text-sm dark:border-white/[0.08] dark:bg-[#08120e]">
+                            <p class="font-mono text-xs font-semibold uppercase tracking-wider text-[#64776f] dark:text-[#91a89f]">
                                 {{ __('Réponse de l’apprenant') }}</p>
                             @if ($selectedOption)
                                 <p class="mt-1.5 font-medium">{{ $selectedOption->option_text }}</p>
@@ -254,19 +254,19 @@ new #[Title('Détail et correction de l’examen')] #[Layout('layouts::app.sideb
                                 <p class="mt-1.5 whitespace-pre-line font-mono text-xs leading-6">
                                     {{ $answer->answer_text }}</p>
                             @else
-                                <p class="mt-1.5 italic text-zinc-400">{{ __('Aucune réponse soumise') }}</p>
+                                <p class="mt-1.5 italic text-[#91a89f]">{{ __('Aucune réponse soumise') }}</p>
                             @endif
 
                             @if ($codeSub)
-                                <p class="mt-2 text-xs text-zinc-500">Sortie Judge0 :
+                                <p class="mt-2 text-xs text-[#64776f] dark:text-[#91a89f]">Sortie Judge0 :
                                     <code>{{ $codeSub->run_output ?: '—' }}</code></p>
                             @endif
                         </div>
 
                         <div
-                            class="rounded-xl border border-emerald-500/20 bg-emerald-50/40 p-3.5 text-sm dark:bg-emerald-950/15">
+                            class="rounded-xs border border-emerald-600/20 bg-emerald-500/[0.06] p-3.5 text-sm dark:border-emerald-400/20 dark:bg-emerald-950/15">
                             <p
-                                class="text-xs font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                                class="font-mono text-xs font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
                                 {{ __('Référence & barème') }}</p>
                             @if ($correctOption)
                                 <p class="mt-1.5 font-medium text-emerald-900 dark:text-emerald-200">
@@ -277,21 +277,17 @@ new #[Title('Détail et correction de l’examen')] #[Layout('layouts::app.sideb
                                 <p class="mt-1.5 font-mono text-xs">{{ __('Sortie attendue :') }}
                                     {{ $question->expected_output }}</p>
                             @else
-                                <p class="mt-1.5 text-xs text-zinc-500">{{ __('Correction libre sur barème.') }}</p>
+                                <p class="mt-1.5 text-xs text-[#64776f] dark:text-[#91a89f]">{{ __('Correction libre sur barème.') }}</p>
                             @endif
 
-                            <div class="mt-3 flex flex-wrap items-center gap-3">
-                                <label class="text-xs font-medium">
-                                    {{ __('Points (max :max)', ['max' => $question->points]) }}
-                                    <input type="number" step="0.5" min="0" max="{{ $question->points }}"
-                                        wire:model="grades.{{ $question->getKey() }}.points"
-                                        class="mt-1 block w-24 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900">
-                                </label>
-                                <label class="inline-flex items-center gap-2 pt-4 text-xs font-medium">
-                                    <input type="checkbox" wire:model="grades.{{ $question->getKey() }}.is_correct"
-                                        class="size-4 rounded border-zinc-300 text-emerald-600">
-                                    <span>{{ __('Validée') }}</span>
-                                </label>
+                            <div class="mt-3 flex flex-wrap items-end gap-4">
+                                <flux:field class="w-32">
+                                    <flux:label>{{ __('Points (max :max)', ['max' => $question->points]) }}</flux:label>
+                                    <flux:input type="number" step="0.5" min="0" :max="$question->points" wire:model="grades.{{ $question->getKey() }}.points" />
+                                </flux:field>
+                                <div class="pb-1.5">
+                                    <flux:checkbox wire:model="grades.{{ $question->getKey() }}.is_correct" :label="__('Validée')" />
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -299,15 +295,14 @@ new #[Title('Détail et correction de l’examen')] #[Layout('layouts::app.sideb
             @endforeach
 
             <section
-                class="rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6">
+                class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
                 <flux:field>
                     <flux:label>{{ __('Appréciation globale du formateur') }}</flux:label>
                     <flux:textarea wire:model="feedback" rows="3"
                         :placeholder="__('Points forts, axes d’amélioration, félicitations…')" />
                 </flux:field>
                 <div class="mt-4 flex justify-end gap-3">
-                    <a href="{{ route('trainer.exams') }}" wire:navigate
-                        class="inline-flex min-h-10 items-center rounded-xl border border-zinc-200 px-4 text-sm font-semibold dark:border-zinc-700">{{ __('Retour') }}</a>
+                    <flux:button :href="route('trainer.exams')" wire:navigate variant="outline">{{ __('Retour') }}</flux:button>
                     <flux:button type="submit" variant="primary" icon="check-circle">
                         {{ __('Valider & Publier la note finale') }}</flux:button>
                 </div>

@@ -1,8 +1,7 @@
 <flux:main class="gaudev-shared-design community-interface min-h-dvh w-full min-w-0 overflow-x-clip bg-[#f4faf8] px-3 py-5 text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-7 sm:py-7 lg:px-10">
-    <div class="mx-auto max-w-[1600px] space-y-7">
-        <header class="relative overflow-hidden border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-8">
-            <div class="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full border border-emerald-500/10"></div>
-            <div class="pointer-events-none absolute -right-8 -top-16 size-56 rounded-full border border-emerald-500/10"></div>
+    <div class="mx-auto max-w-7xl space-y-7">
+        <header class="relative overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-8">
+            <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(16,185,129,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.035)_1px,transparent_1px)] bg-[size:28px_28px]"></div>
             <div class="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
                 <div class="max-w-3xl">
                     <p class="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[.16em] text-emerald-700 dark:text-emerald-300">
@@ -28,16 +27,16 @@
                 ['label' => __('Signalements ouverts'), 'value' => $stats['reports'], 'icon' => 'flag', 'color' => 'rose'],
                 ['label' => __('Alertes automatiques'), 'value' => $stats['alerts'], 'icon' => 'shield-exclamation', 'color' => 'rose'],
             ] as $stat)
-                <article class="min-w-0 border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815] sm:p-5">
+                <article class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-4 transition-colors hover:border-emerald-500/25 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-5">
                     <div class="flex items-center justify-between gap-3">
                         <p class="text-xs font-medium text-[#64776f] dark:text-[#91a89f]">{{ $stat['label'] }}</p>
                         <span @class([
-                            'grid size-9 shrink-0 place-items-center',
-                            'bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300' => $stat['color'] === 'emerald',
-                            'bg-sky-50 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300' => $stat['color'] === 'blue',
-                            'bg-violet-50 text-violet-700 dark:bg-violet-400/10 dark:text-violet-300' => $stat['color'] === 'violet',
-                            'bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300' => $stat['color'] === 'amber',
-                            'bg-rose-50 text-rose-700 dark:bg-rose-400/10 dark:text-rose-300' => $stat['color'] === 'rose',
+                            'grid size-9 shrink-0 place-items-center rounded-xs border',
+                            'border-emerald-600/15 bg-emerald-50/80 text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300' => $stat['color'] === 'emerald',
+                            'border-sky-600/15 bg-sky-50/80 text-sky-700 dark:border-sky-400/20 dark:bg-sky-400/10 dark:text-sky-300' => $stat['color'] === 'blue',
+                            'border-violet-600/15 bg-violet-50/80 text-violet-700 dark:border-violet-400/20 dark:bg-violet-400/10 dark:text-violet-300' => $stat['color'] === 'violet',
+                            'border-amber-600/15 bg-amber-50/80 text-amber-700 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-300' => $stat['color'] === 'amber',
+                            'border-rose-600/15 bg-rose-50/80 text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-300' => $stat['color'] === 'rose',
                         ])><flux:icon :name="$stat['icon']" class="size-4.5" /></span>
                     </div>
                     <p class="mt-3 text-2xl font-semibold tracking-tight">{{ number_format($stat['value'], 0, ',', ' ') }}</p>
@@ -45,7 +44,7 @@
             @endforeach
         </section>
 
-        <nav class="flex min-w-0 gap-1 overflow-x-auto border-b border-[#cfe3dc] dark:border-[#1a332c]" aria-label="{{ __('Sections de gestion') }}">
+        <nav class="flex min-w-0 gap-1.5 overflow-x-auto rounded-sm border border-emerald-950/[0.08] bg-white p-1.5 dark:border-white/[0.08] dark:bg-[#0c1815]" aria-label="{{ __('Sections de gestion') }}">
             @foreach ([
                 'overview' => ['label' => __('Vue d’ensemble'), 'icon' => 'squares-2x2'],
                 'posts' => ['label' => __('Publications'), 'icon' => 'chat-bubble-left-right'],
@@ -54,9 +53,9 @@
                 'reports' => ['label' => __('Signalements'), 'icon' => 'flag'],
             ] as $key => $item)
                 <button type="button" wire:click="setTab('{{ $key }}')" @class([
-                    'inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-semibold transition-colors sm:px-4',
-                    'border-emerald-600 text-emerald-800 dark:border-emerald-400 dark:text-emerald-300' => $tab === $key,
-                    'border-transparent text-[#64776f] hover:text-[#10231c] dark:text-[#91a89f] dark:hover:text-white' => $tab !== $key,
+                    'inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xs px-3 text-sm font-semibold transition-colors sm:px-3.5',
+                    'bg-emerald-600/10 text-emerald-800 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-400/12 dark:text-emerald-300 dark:ring-emerald-400/20' => $tab === $key,
+                    'text-[#64776f] hover:bg-[#f4faf8] hover:text-[#10231c] dark:text-[#91a89f] dark:hover:bg-white/[0.04] dark:hover:text-white' => $tab !== $key,
                 ])>
                     <flux:icon :name="$item['icon']" class="size-4" />
                     {{ $item['label'] }}
@@ -73,7 +72,7 @@
 
         @if ($tab === 'overview')
             <div class="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(18rem,.8fr)]">
-                <section class="min-w-0 border border-[#d7e4dd] bg-white p-5 dark:border-white/10 dark:bg-[#0c1815] sm:p-7">
+                <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-7">
                     <div class="flex flex-wrap items-end justify-between gap-3">
                         <div>
                             <p class="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-emerald-700 dark:text-emerald-300">{{ __('Activité') }}</p>
@@ -104,7 +103,7 @@
                 </section>
 
                 <div class="space-y-5">
-                    <section class="min-w-0 border border-[#d7e4dd] bg-white p-5 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
+                    <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
                         <div class="flex items-center justify-between gap-3">
                             <div>
                                 <p class="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-amber-700 dark:text-amber-300">{{ __('À traiter') }}</p>
@@ -139,7 +138,7 @@
             </div>
         @elseif ($tab === 'groups')
             <div class="grid min-w-0 gap-5 2xl:grid-cols-[minmax(19rem,.72fr)_minmax(0,1.28fr)]">
-                <section class="min-w-0 border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815] sm:p-5">
+                <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-5">
                     <div class="flex items-center justify-between gap-3">
                         <div>
                             <h2 class="text-lg font-semibold">{{ __('Groupes Campus') }}</h2>
@@ -153,18 +152,18 @@
                     <div class="mt-4 space-y-2.5">
                         @forelse ($groups as $group)
                             <article wire:key="community-managed-group-{{ $group->id }}" @class([
-                                'min-w-0 border p-3.5',
-                                'border-emerald-500/50 bg-emerald-50/60 dark:border-emerald-400/50 dark:bg-emerald-950/20' => $selectedGroup?->id === $group->id,
-                                'border-[#d7e4dd] bg-[#f8fbf9] dark:border-white/10 dark:bg-[#08120f]' => $selectedGroup?->id !== $group->id,
+                                'min-w-0 rounded-sm border p-3.5 transition-colors',
+                                'border-emerald-500/45 bg-emerald-50/60 dark:border-emerald-400/45 dark:bg-emerald-950/20' => $selectedGroup?->id === $group->id,
+                                'border-emerald-950/[0.08] bg-[#f8fbf9] dark:border-white/[0.08] dark:bg-[#08120f]' => $selectedGroup?->id !== $group->id,
                             ])>
                                 @if ($group->coverUrl())
-                                    <img src="{{ $group->coverUrl() }}" alt="{{ __('Couverture du groupe :name', ['name' => $group->name]) }}" class="mb-3 h-16 w-full object-cover" />
+                                    <img src="{{ $group->coverUrl() }}" alt="{{ __('Couverture du groupe :name', ['name' => $group->name]) }}" class="mb-3 aspect-[16/5] w-full rounded-sm bg-[#eaf4ef] object-contain p-1 dark:bg-[#08120e]" />
                                 @endif
                                 <button type="button" wire:click="selectGroup('{{ $group->id }}')" class="w-full min-w-0 text-left">
                                     <span class="flex min-w-0 items-start justify-between gap-3">
                                         <span class="flex min-w-0 items-center gap-3">
                                             @if ($group->avatarUrl())
-                                                <img src="{{ $group->avatarUrl() }}" alt="{{ __('Avatar du groupe :name', ['name' => $group->name]) }}" class="size-10 shrink-0 object-cover" />
+                                                <img src="{{ $group->avatarUrl() }}" alt="{{ __('Avatar du groupe :name', ['name' => $group->name]) }}" class="size-10 shrink-0 rounded-full border border-[#d7e4dd] bg-white object-contain p-0.5 dark:border-white/10 dark:bg-[#0c1815]" />
                                             @else
                                                 <span class="grid size-10 shrink-0 place-items-center bg-emerald-100 font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{{ mb_strtoupper(mb_substr($group->name, 0, 1)) }}</span>
                                             @endif
@@ -195,7 +194,7 @@
                 </section>
 
                 <div class="min-w-0 space-y-5">
-                    <section class="min-w-0 border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
+                    <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
                         <div class="flex flex-wrap items-start justify-between gap-3">
                             <div>
                                 <p class="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-emerald-700 dark:text-emerald-300">{{ $editingGroupId ? __('Configuration') : __('Nouveau groupe') }}</p>
@@ -225,8 +224,12 @@
                                 <flux:error name="groupJoinPolicy" />
                             </flux:field>
                             <flux:field>
-                                <flux:label>{{ __('Prochaine rencontre (facultatif)') }}</flux:label>
-                                <flux:input type="datetime-local" wire:model="groupStartsAt" />
+                                <x-date-picker
+                                    wire:model="groupStartsAt"
+                                    mode="datetime"
+                                    :label="__('Prochaine rencontre (facultatif)')"
+                                    :placeholder="__('Choisir une date et heure')"
+                                />
                                 <flux:error name="groupStartsAt" />
                             </flux:field>
                             <div class="flex items-end">
@@ -244,7 +247,7 @@
                         </form>
                     </section>
 
-                    <section class="min-w-0 border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
+                    <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
                         @if ($selectedGroup)
                             <div class="flex flex-wrap items-start justify-between gap-3">
                                 <div class="min-w-0">
@@ -259,9 +262,9 @@
                                 <div class="flex flex-wrap gap-1.5">
                                     @foreach (['pending' => __('En attente'), 'active' => __('Actifs'), 'rejected' => __('Refusés')] as $filter => $label)
                                         <button type="button" wire:click="setMemberFilter('{{ $filter }}')" @class([
-                                            'min-h-9 border px-2.5 text-xs font-semibold',
-                                            'border-emerald-600/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300' => $memberFilter === $filter,
-                                            'border-[#d7e4dd] text-[#64776f] dark:border-white/10 dark:text-[#91a89f]' => $memberFilter !== $filter,
+                                            'min-h-9 rounded-xs border px-2.5 text-xs font-semibold transition-colors',
+                                            'border-emerald-600/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300' => $memberFilter === $filter,
+                                            'border-emerald-950/[0.08] text-[#64776f] hover:border-emerald-500/25 dark:border-white/[0.08] dark:text-[#91a89f]' => $memberFilter !== $filter,
                                         ])>{{ $label }}</button>
                                     @endforeach
                                 </div>
@@ -295,7 +298,24 @@
                                             @else
                                                 <flux:badge size="sm" :color="$memberFilter === 'active' ? 'emerald' : 'zinc'">{{ $memberFilter === 'active' ? __('Membre actif') : __('Refusé') }}</flux:badge>
                                                 @if ($memberFilter === 'active')
-                                                    <flux:button type="button" wire:click="removeMember('{{ $selectedGroup->id }}', '{{ $member->id }}')" wire:confirm="{{ __('Retirer ce membre du groupe ?') }}" variant="ghost" size="sm" icon="user-minus" aria-label="{{ __('Retirer :name', ['name' => $member->name]) }}" />
+                                                    <flux:button
+                                                        type="button"
+                                                        x-on:click="$dispatch('gaudev-confirm', {
+                                                            componentId: $el.closest('[wire\\:id]')?.getAttribute('wire:id'),
+                                                            method: 'removeMember',
+                                                            params: ['{{ $selectedGroup->id }}', '{{ $member->id }}'],
+                                                            kicker: @js(__('Accès au groupe')),
+                                                            title: @js(__('Retirer ce membre du groupe ?')),
+                                                            message: @js(__(':name n’aura plus accès aux échanges de ce groupe tant qu’il ne sera pas réintégré.', ['name' => $member->name])),
+                                                            confirmLabel: @js(__('Retirer')),
+                                                            variant: 'danger',
+                                                            icon: 'user-minus',
+                                                        })"
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        icon="user-minus"
+                                                        aria-label="{{ __('Retirer :name', ['name' => $member->name]) }}"
+                                                    />
                                                 @endif
                                             @endif
                                         </div>
@@ -311,14 +331,40 @@
                 </div>
             </div>
         @elseif ($tab === 'posts')
-            <section class="min-w-0 border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
-                <div class="flex flex-wrap items-end justify-between gap-3">
-                    <div><p class="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-emerald-700 dark:text-emerald-300">{{ __('Modération éditoriale') }}</p><h2 class="mt-1 text-xl font-semibold">{{ __('Publications de la communauté') }}</h2></div>
-                    <div class="w-full sm:max-w-sm"><flux:input wire:model.live.debounce.300ms="search" type="search" icon="magnifying-glass" :placeholder="__('Titre, contenu ou auteur…')" /></div>
+            <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
+                <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                    <div>
+                        <p class="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-emerald-700 dark:text-emerald-300">{{ __('Modération éditoriale') }}</p>
+                        <h2 class="mt-1 text-xl font-semibold">{{ __('Publications de la communauté') }}</h2>
+                    </div>
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                        <div class="flex flex-wrap gap-1.5" role="group" aria-label="{{ __('Filtrer les publications') }}">
+                            @foreach ([
+                                'all' => ['label' => __('Toutes'), 'icon' => 'squares-2x2'],
+                                'pinned' => ['label' => __('Épinglées'), 'icon' => 'bookmark'],
+                                'locked' => ['label' => __('Verrouillées'), 'icon' => 'lock-closed'],
+                                'reported' => ['label' => __('Signalées'), 'icon' => 'flag'],
+                            ] as $filterKey => $filterItem)
+                                <button
+                                    type="button"
+                                    wire:click="$set('postsFilter', '{{ $filterKey }}')"
+                                    @class([
+                                        'inline-flex min-h-9 items-center gap-1.5 rounded-xs border px-2.5 text-xs font-semibold transition-colors',
+                                        'border-emerald-600/35 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/35 dark:text-emerald-300' => $postsFilter === $filterKey,
+                                        'border-emerald-950/[0.08] text-[#64776f] hover:border-emerald-500/25 dark:border-white/[0.08] dark:text-[#91a89f]' => $postsFilter !== $filterKey,
+                                    ])
+                                >
+                                    <flux:icon :name="$filterItem['icon']" class="size-3.5" />
+                                    {{ $filterItem['label'] }}
+                                </button>
+                            @endforeach
+                        </div>
+                        <div class="w-full sm:w-64"><flux:input wire:model.live.debounce.300ms="search" type="search" icon="magnifying-glass" :placeholder="__('Titre, contenu ou auteur…')" /></div>
+                    </div>
                 </div>
                 <div class="mt-5 grid min-w-0 gap-3 lg:grid-cols-2">
                     @forelse ($posts as $post)
-                        <article wire:key="managed-community-post-{{ $post->id }}" class="min-w-0 border border-[#d7e4dd] bg-[#f8fbf9] p-4 dark:border-white/10 dark:bg-[#08120f]">
+                        <article wire:key="managed-community-post-{{ $post->id }}" class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120f]">
                             <div class="flex min-w-0 items-start gap-3">
                                 <x-user-avatar :user="$post->user" size="size-10" shape="rounded-full" :alt="$post->user?->name ?? __('Membre')" />
                                 <div class="min-w-0 flex-1">
@@ -338,7 +384,23 @@
                                 <div class="flex flex-wrap gap-1">
                                     <flux:button type="button" wire:click="togglePostPin('{{ $post->id }}')" variant="ghost" size="sm" :icon="$post->is_pinned ? 'bookmark-slash' : 'bookmark'">{{ $post->is_pinned ? __('Désépingler') : __('Épingler') }}</flux:button>
                                     <flux:button type="button" wire:click="togglePostLock('{{ $post->id }}')" variant="ghost" size="sm" :icon="$post->is_locked ? 'lock-open' : 'lock-closed'">{{ $post->is_locked ? __('Déverrouiller') : __('Verrouiller') }}</flux:button>
-                                    <flux:button type="button" wire:click="removePost('{{ $post->id }}')" wire:confirm="{{ __('Masquer définitivement cette publication ?') }}" variant="danger" size="sm" icon="eye-slash">{{ __('Masquer') }}</flux:button>
+                                    <flux:button
+                                        type="button"
+                                        x-on:click="$dispatch('gaudev-confirm', {
+                                            componentId: $el.closest('[wire\\:id]')?.getAttribute('wire:id'),
+                                            method: 'removePost',
+                                            params: ['{{ $post->id }}'],
+                                            kicker: @js(__('Modération éditoriale')),
+                                            title: @js(__('Masquer définitivement cette publication ?')),
+                                            message: @js(__('Cette publication ne sera plus visible par les membres dans la communauté.')),
+                                            confirmLabel: @js(__('Masquer')),
+                                            variant: 'danger',
+                                            icon: 'eye-slash',
+                                        })"
+                                        variant="danger"
+                                        size="sm"
+                                        icon="eye-slash"
+                                    >{{ __('Masquer') }}</flux:button>
                                 </div>
                             </div>
                         </article>
@@ -350,7 +412,7 @@
             </section>
         @elseif ($tab === 'rules')
             <div class="grid min-w-0 gap-5 xl:grid-cols-[minmax(18rem,.8fr)_minmax(0,1.2fr)]">
-                <section class="min-w-0 border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
+                <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
                     <div class="flex items-start justify-between gap-3">
                         <div>
                             <p class="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-emerald-700 dark:text-emerald-300">{{ __('Prévention et modération') }}</p>
@@ -414,7 +476,7 @@
                     </form>
                 </section>
 
-                <section class="min-w-0 border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
+                <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
                     <div class="flex flex-wrap items-end justify-between gap-3">
                         <div>
                             <p class="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-emerald-700 dark:text-emerald-300">{{ __('Charte applicable') }}</p>
@@ -455,7 +517,7 @@
             </div>
         @else
             <div class="space-y-5">
-                <section class="min-w-0 border border-rose-600/15 bg-white p-4 dark:border-rose-400/15 dark:bg-[#0c1815] sm:p-6">
+                <section class="min-w-0 rounded-sm border border-rose-600/15 bg-white p-4 dark:border-rose-400/15 dark:bg-[#0c1815] sm:p-6">
                     <div class="flex flex-wrap items-end justify-between gap-3">
                         <div><p class="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-rose-700 dark:text-rose-300">{{ __('Détection automatique') }}</p><h2 class="mt-1 text-xl font-semibold">{{ __('Contenus signalés par les règles') }}</h2></div>
                         <flux:badge color="rose" icon="shield-exclamation">{{ $alerts->count() }} {{ __('à examiner') }}</flux:badge>
@@ -480,7 +542,23 @@
                                     <div class="flex shrink-0 flex-wrap gap-2">
                                         <flux:button type="button" wire:click="resolveModerationAlert('{{ $alert->id }}')" variant="outline" size="sm" icon="check">{{ __('Garder') }}</flux:button>
                                         @if ($alert->content)
-                                            <flux:button type="button" wire:click="hideModerationAlert('{{ $alert->id }}')" wire:confirm="{{ __('Masquer ce contenu et résoudre l’alerte ?') }}" variant="danger" size="sm" icon="eye-slash">{{ __('Masquer') }}</flux:button>
+                                            <flux:button
+                                                type="button"
+                                                x-on:click="$dispatch('gaudev-confirm', {
+                                                    componentId: $el.closest('[wire\\:id]')?.getAttribute('wire:id'),
+                                                    method: 'hideModerationAlert',
+                                                    params: ['{{ $alert->id }}'],
+                                                    kicker: @js(__('Détection automatique')),
+                                                    title: @js(__('Masquer ce contenu et résoudre l’alerte ?')),
+                                                    message: @js(__('Le contenu détecté sera retiré de l’affichage public et l’alerte marquée comme traitée.')),
+                                                    confirmLabel: @js(__('Masquer')),
+                                                    variant: 'danger',
+                                                    icon: 'eye-slash',
+                                                })"
+                                                variant="danger"
+                                                size="sm"
+                                                icon="eye-slash"
+                                            >{{ __('Masquer') }}</flux:button>
                                         @endif
                                         <flux:button type="button" wire:click="dismissModerationAlert('{{ $alert->id }}')" variant="ghost" size="sm">{{ __('Faux positif') }}</flux:button>
                                     </div>
@@ -492,7 +570,7 @@
                     </div>
                 </section>
 
-                <section class="min-w-0 border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
+                <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
                     <div class="flex flex-wrap items-end justify-between gap-3">
                         <div><p class="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-amber-700 dark:text-amber-300">{{ __('Revue communautaire') }}</p><h2 class="mt-1 text-xl font-semibold">{{ __('Signalements des membres') }}</h2></div>
                         <flux:badge color="amber" icon="flag">{{ $reports->count() }} {{ __('à examiner') }}</flux:badge>
@@ -517,7 +595,23 @@
                                     <div class="flex shrink-0 flex-wrap gap-2">
                                         <flux:button type="button" wire:click="resolveReport('{{ $report->id }}')" variant="outline" size="sm" icon="check">{{ __('Garder') }}</flux:button>
                                         @if ($report->communityPost || $report->comment)
-                                            <flux:button type="button" wire:click="hideReportedContent('{{ $report->id }}')" wire:confirm="{{ __('Masquer ce contenu et résoudre le signalement ?') }}" variant="danger" size="sm" icon="eye-slash">{{ __('Masquer') }}</flux:button>
+                                            <flux:button
+                                                type="button"
+                                                x-on:click="$dispatch('gaudev-confirm', {
+                                                    componentId: $el.closest('[wire\\:id]')?.getAttribute('wire:id'),
+                                                    method: 'hideReportedContent',
+                                                    params: ['{{ $report->id }}'],
+                                                    kicker: @js(__('Revue communautaire')),
+                                                    title: @js(__('Masquer ce contenu et résoudre le signalement ?')),
+                                                    message: @js(__('Le contenu signalé ne sera plus visible et le signalement sera clos.')),
+                                                    confirmLabel: @js(__('Masquer')),
+                                                    variant: 'danger',
+                                                    icon: 'eye-slash',
+                                                })"
+                                                variant="danger"
+                                                size="sm"
+                                                icon="eye-slash"
+                                            >{{ __('Masquer') }}</flux:button>
                                         @endif
                                         <flux:button type="button" wire:click="dismissReport('{{ $report->id }}')" variant="ghost" size="sm">{{ __('Écarter') }}</flux:button>
                                     </div>

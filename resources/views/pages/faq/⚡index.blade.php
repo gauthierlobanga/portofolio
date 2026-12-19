@@ -155,10 +155,9 @@ new #[Layout('layouts::main')] class extends Component
                 <p class="inline-flex items-center gap-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400"><span class="h-px w-8 bg-emerald-600 dark:bg-emerald-400" aria-hidden="true"></span>{{ __('Foire aux questions') }}</p>
                 <h1 class="mt-5 text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-zinc-950 dark:text-white sm:text-6xl">{{ __('Les réponses à') }} <span class="text-emerald-600 dark:text-emerald-400">{{ __('vos questions.') }}</span></h1>
                 <p class="mt-5 max-w-2xl text-base leading-8 text-zinc-600 dark:text-[#9aada5] sm:text-lg">{{ __('Formations, évaluations, paiements, compte : trouvez rapidement des réponses claires aux questions que vous vous posez.') }}</p>
-                <div class="relative mt-6 max-w-lg">
-                    <flux:icon.magnifying-glass aria-hidden="true" class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-zinc-400 dark:text-[#8ea39a]" />
-                    <input data-gaudev-select-search id="faq-search-input" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('Rechercher une question ou un sujet…') }}" autocomplete="off" class="h-10.5 w-full rounded-xs border border-emerald-950/12 bg-white pl-10 pr-10 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-emerald-600/60 dark:border-white/12 dark:bg-[#0c1712] dark:text-white dark:placeholder:text-[#73867e] dark:focus:border-emerald-400/55" aria-label="{{ __('Rechercher dans la FAQ') }}">
-                    <button type="button" wire:click="clearFilters" @if ($search === '' && $category === 'Toutes') hidden @endif class="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-xs text-zinc-500 transition hover:bg-zinc-200 hover:text-zinc-900 dark:text-[#9aada5] dark:hover:bg-[#1a2a23] dark:hover:text-white" aria-label="{{ __('Effacer la recherche et les filtres') }}">×</button>
+                <div class="relative mt-6 max-w-lg" role="search" aria-label="{{ __('Rechercher dans la FAQ') }}">
+                    <x-public-search-field id="faq-search-input" :label="__('Rechercher dans la FAQ')"
+                        :placeholder="__('Rechercher une question ou un sujet…')" target="search,selectCategory" />
                 </div>
             </div>
         </div>
@@ -207,6 +206,25 @@ new #[Layout('layouts::main')] class extends Component
                     <button type="button" x-data @click="$dispatch('faq-close-all')" class="rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-[#23332c] dark:bg-[#0b1511] dark:text-[#c8d8d0] dark:hover:text-emerald-300">{{ __('Tout replier') }}</button>
                 @endif
             </div>
+
+            @if (filled($search) || $category !== 'Toutes')
+                <div class="mb-5 flex flex-wrap items-center gap-2 border-b border-zinc-200 pb-4 text-xs dark:border-zinc-800" aria-label="{{ __('Filtres actifs') }}">
+                    <span class="mr-1 font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-[#91a89f]">{{ __('Filtres actifs') }}</span>
+                    @if (filled($search))
+                        <button type="button" wire:click="$set('search', '')" class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-emerald-700/20 bg-emerald-50 px-3 py-1.5 font-medium text-emerald-900 hover:border-emerald-600/45 dark:border-emerald-300/20 dark:bg-emerald-400/10 dark:text-emerald-200">
+                            <span class="truncate">{{ __('Recherche') }} · {{ $search }}</span><flux:icon.x-mark class="size-3.5 shrink-0" aria-hidden="true" />
+                        </button>
+                    @endif
+                    @if ($category !== 'Toutes')
+                        <button type="button" wire:click="selectCategory('Toutes')" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/20 bg-emerald-50 px-3 py-1.5 font-medium text-emerald-900 hover:border-emerald-600/45 dark:border-emerald-300/20 dark:bg-emerald-400/10 dark:text-emerald-200">
+                            {{ __('Thème') }} · {{ __($category) }}<flux:icon.x-mark class="size-3.5" aria-hidden="true" />
+                        </button>
+                    @endif
+                    <button type="button" wire:click="clearFilters" class="ml-auto inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold text-[#52665b] transition hover:bg-rose-50 hover:text-rose-700 dark:text-[#a8bbb1] dark:hover:bg-rose-400/10 dark:hover:text-rose-200">
+                        <flux:icon.x-mark class="size-3.5" aria-hidden="true" />{{ __('Effacer tout') }}
+                    </button>
+                </div>
+            @endif
 
             <div x-data="{ open: null }" @faq-close-all.window="open = null" class="divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
                 @forelse ($this->faqs as $faq)

@@ -2,6 +2,9 @@
 
 use App\Models\Announcement;
 use App\Models\CampusGroup;
+use App\Models\CampusGroupConversation;
+use App\Models\CampusGroupMessage;
+use App\Models\CampusGroupUpdate;
 use App\Models\CampusJournalEntry;
 use App\Models\CampusMeeting;
 use App\Models\CampusProject;
@@ -211,6 +214,55 @@ it('creates and updates Campus group details with avatar and cover images', func
         ->and(Storage::disk('public')->exists($oldAvatarPath))->toBeFalse()
         ->and(Storage::disk('public')->exists($oldCoverPath))->toBeFalse()
         ->and(Storage::disk('public')->exists((string) $group->cover_path))->toBeTrue();
+});
+
+it('shows real content counts on every Campus group tab', function (): void {
+    $sender = verifiedCampusLearner();
+    $recipient = verifiedCampusLearner();
+    $group = CampusGroup::factory()->create([
+        'created_by' => $sender->getKey(),
+        'name' => 'Groupe des badges',
+    ]);
+
+    $group->members()->attach($sender, ['status' => 'active', 'joined_at' => now()]);
+    $group->members()->attach($recipient, ['status' => 'active', 'joined_at' => now()]);
+
+    $group->updates()->create([
+        'author_id' => $sender->getKey(),
+        'type' => CampusGroupUpdate::TYPE_ANNOUNCEMENT,
+        'title' => 'Annonce badge',
+        'body' => 'Une première annonce.',
+        'is_active' => true,
+    ]);
+    $group->updates()->create([
+        'author_id' => $sender->getKey(),
+        'type' => CampusGroupUpdate::TYPE_EVENT,
+        'title' => 'Événement badge',
+        'body' => 'Une première activité.',
+        'event_starts_at' => now()->addDay(),
+        'event_format' => 'online',
+        'is_active' => true,
+    ]);
+
+    $conversation = CampusGroupConversation::query()->create([
+        'campus_group_id' => $group->getKey(),
+        'participant_one_id' => $sender->getKey(),
+        'participant_two_id' => $recipient->getKey(),
+    ]);
+    $conversation->messages()->create([
+        'sender_id' => $sender->getKey(),
+        'body' => 'Premier message privé',
+        'type' => CampusGroupMessage::TYPE_TEXT,
+    ]);
+
+    Livewire::actingAs($sender)
+        ->test('pages::campus-group', ['group' => $group])
+        ->assertSeeHtml('data-tab-count="announcements"')
+        ->assertSeeHtml('data-tab-count="events"')
+        ->assertSeeHtml('data-tab-count="members"')
+        ->assertSeeHtml('data-tab-count="messages"')
+        ->assertSeeHtml('>1</span>')
+        ->assertSeeHtml('>2</span>');
 });
 
 it('displays clear Livewire validation messages and modern Campus perks on verification form', function (): void {

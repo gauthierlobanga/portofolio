@@ -315,7 +315,7 @@
 
     @persist('toast')
         <flux:toast.group position="top center">
-            <flux:toast class="w-[min(94vw,42rem)]! max-w-[min(94vw,42rem)]! rounded!" />
+            <flux:toast class="w-[min(84vw,40rem)]! max-w-[min(84vw,40rem)]! rounded-none!" />
         </flux:toast.group>
     @endpersist
 

@@ -72,7 +72,9 @@
                 <div class="hidden lg:inline-flex">
                     <x-language-switcher />
                 </div>
-                <button x-data aria-label="{{ __('Changer le thème') }}" x-bind:aria-label="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'" x-bind:aria-pressed="$flux.dark" x-on:click="$flux.dark = !$flux.dark"
+                <button x-data aria-label="{{ __('Changer le thème') }}"
+                    x-bind:aria-label="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'"
+                    x-bind:aria-pressed="$flux.dark" x-on:click="$flux.dark = !$flux.dark"
                     class="relative flex h-9 w-9 items-center justify-center rounded-xl text-zinc-400 transition-none hover:bg-emerald-50 hover:text-emerald-600 dark:text-zinc-500 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-400">
                     <flux:icon.sun variant="mini" class="h-5 w-5 dark:hidden" />
                     <flux:icon.moon variant="mini" class="hidden h-5 w-5 dark:block" />
@@ -126,22 +128,98 @@
             <flux:sidebar.group :heading="__('Navigation')">
                 @php
                     $links = [
-                        ['route' => 'search', 'pattern' => 'search', 'label' => __('Recherche'), 'icon' => 'magnifying-glass'],
-                        ['route' => 'services.index', 'pattern' => 'services.*', 'label' => __('Services'), 'icon' => 'briefcase'],
-                        ['route' => 'projects.index', 'pattern' => 'projects.*', 'label' => __('Projets'), 'icon' => 'rectangle-stack'],
-                        ['route' => 'skill', 'pattern' => 'skill', 'label' => __('Compétences'), 'icon' => 'light-bulb'],
-                        ['route' => 'formations.index', 'pattern' => 'formations.*', 'label' => __('Formations'), 'icon' => 'academic-cap'],
-                        ['route' => 'concours.index', 'pattern' => 'concours.*', 'label' => __('Concours'), 'icon' => 'trophy'],
-                        ['route' => 'premium.index', 'pattern' => 'premium.*', 'label' => __('Premium'), 'icon' => 'sparkles', 'badge' => __('Pass')],
-                        ['route' => 'posts.index', 'pattern' => 'posts.*', 'label' => __('Articles'), 'icon' => 'newspaper'],
-                        ['route' => 'assistant', 'pattern' => 'assistant', 'label' => __('Assistant'), 'icon' => 'chat-bubble-left-right'],
+                        [
+                            'route' => 'search',
+                            'pattern' => 'search',
+                            'label' => __('Recherche'),
+                            'icon' => 'magnifying-glass',
+                        ],
+                        [
+                            'route' => 'services.index',
+                            'pattern' => 'services.*',
+                            'label' => __('Services'),
+                            'icon' => 'briefcase',
+                        ],
+                        [
+                            'route' => 'projects.index',
+                            'pattern' => 'projects.*',
+                            'label' => __('Projets'),
+                            'icon' => 'rectangle-stack',
+                        ],
+                        [
+                            'route' => 'skill',
+                            'pattern' => 'skill',
+                            'label' => __('Compétences'),
+                            'icon' => 'light-bulb',
+                        ],
+                        [
+                            'route' => 'formations.index',
+                            'pattern' => 'formations.*',
+                            'label' => __('Formations'),
+                            'icon' => 'academic-cap',
+                        ],
+                        [
+                            'route' => 'concours.index',
+                            'pattern' => 'concours.*',
+                            'label' => __('Concours'),
+                            'icon' => 'trophy',
+                        ],
+                        [
+                            'route' => 'premium.index',
+                            'pattern' => 'premium.*',
+                            'label' => __('Premium'),
+                            'icon' => 'sparkles',
+                            'badge' => __('Pass'),
+                        ],
+                        [
+                            'route' => 'posts.index',
+                            'pattern' => 'posts.*',
+                            'label' => __('Articles'),
+                            'icon' => 'newspaper',
+                        ],
+                        [
+                            'route' => 'assistant',
+                            'pattern' => 'assistant',
+                            'label' => __('Assistant'),
+                            'icon' => 'chat-bubble-left-right',
+                        ],
                         ['route' => 'gallery', 'pattern' => 'gallery', 'label' => __('Galerie'), 'icon' => 'photo'],
-                        ['route' => 'about', 'pattern' => 'about', 'label' => __('À propos'), 'icon' => 'information-circle'],
-                        ['route' => 'help.center', 'pattern' => 'help.center', 'label' => __('Centre d’aide'), 'icon' => 'lifebuoy'],
-                        ['route' => 'faq', 'pattern' => 'faq', 'label' => __('Questions fréquentes'), 'icon' => 'question-mark-circle'],
-                        ['route' => 'support', 'pattern' => 'support', 'label' => __('Support'), 'icon' => 'chat-bubble-left-right'],
-                        ['route' => 'community', 'pattern' => 'community', 'label' => __('Communauté'), 'icon' => 'user-group'],
-                        ['route' => 'work-with-us', 'pattern' => 'work-with-us', 'label' => __('Travaillons ensemble'), 'icon' => 'user-group'],
+                        [
+                            'route' => 'about',
+                            'pattern' => 'about',
+                            'label' => __('À propos'),
+                            'icon' => 'information-circle',
+                        ],
+                        [
+                            'route' => 'help.center',
+                            'pattern' => 'help.center',
+                            'label' => __('Centre d’aide'),
+                            'icon' => 'lifebuoy',
+                        ],
+                        [
+                            'route' => 'faq',
+                            'pattern' => 'faq',
+                            'label' => __('Questions fréquentes'),
+                            'icon' => 'question-mark-circle',
+                        ],
+                        [
+                            'route' => 'support',
+                            'pattern' => 'support',
+                            'label' => __('Support'),
+                            'icon' => 'chat-bubble-left-right',
+                        ],
+                        [
+                            'route' => 'community',
+                            'pattern' => 'community',
+                            'label' => __('Communauté'),
+                            'icon' => 'user-group',
+                        ],
+                        [
+                            'route' => 'work-with-us',
+                            'pattern' => 'work-with-us',
+                            'label' => __('Travaillons ensemble'),
+                            'icon' => 'user-group',
+                        ],
                         ['route' => 'contact', 'pattern' => 'contact', 'label' => __('Contact'), 'icon' => 'envelope'],
                     ];
                 @endphp
@@ -151,13 +229,14 @@
                         :badge="$link['badge'] ?? null" badge:color="emerald"
                         :current="request()->routeIs($link['pattern'])" :accent="false" wire:navigate
                         class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-700 dark:!text-zinc-300 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-300 data-current:!bg-emerald-50 data-current:!text-emerald-700 dark:data-current:!bg-emerald-900/20 dark:data-current:!text-emerald-300 !transition-colors !duration-200 !rounded-lg">
-                            {{ $link['label'] }}
+                        {{ $link['label'] }}
                     </flux:sidebar.item>
                 @endforeach
             </flux:sidebar.group>
         </flux:sidebar.nav>
 
-        <flux:sidebar.nav class="shrink-0 border-t border-zinc-200 pt-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] dark:border-zinc-700">
+        <flux:sidebar.nav
+            class="shrink-0 border-t border-zinc-200 pt-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] dark:border-zinc-700">
             <flux:sidebar.group class="grid">
                 <div
                     class="flex items-center justify-between gap-3 rounded-lg border border-zinc-200/70 bg-white/70 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950/50 mb-2">
@@ -205,7 +284,7 @@
 
     @persist('toast')
         <flux:toast.group position="top center">
-            <flux:toast class="w-[min(94vw,42rem)]! max-w-[min(94vw,42rem)]! rounded!" />
+            <flux:toast class="w-[min(84vw,40rem)]! max-w-[min(84vw,40rem)]! rounded-none!" />
         </flux:toast.group>
     @endpersist
 

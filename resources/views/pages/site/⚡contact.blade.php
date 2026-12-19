@@ -366,23 +366,23 @@ new #[Layout('layouts::main')] class extends Component
 
 <div>
     {{-- ==================== HERO CONTACT ==================== --}}
-    <section class="relative isolate overflow-hidden border-b {{ $supportMode ? 'border-[#cfe3dc] bg-[#f4faf8] dark:border-[#1a332c] dark:bg-[#050d0b]' : 'border-zinc-200 bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950' }}">
+    <section class="relative isolate overflow-hidden border-b border-[#d7e4dd] bg-[#edf5f1] dark:border-white/[0.07] dark:bg-[#07100d]">
         <div aria-hidden="true" class="pointer-events-none absolute inset-0">
-            <div class="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:48px_48px]"></div>
+            <div class="absolute inset-0 bg-[linear-gradient(to_right,rgba(16,55,39,.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,55,39,.035)_1px,transparent_1px)] bg-[size:52px_52px] dark:bg-[linear-gradient(to_right,rgba(148,163,184,.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,.045)_1px,transparent_1px)]"></div>
             <div class="absolute -right-48 -top-52 size-[42rem] rounded-full border-[5rem] border-emerald-500/[0.06]"></div>
-            <div class="absolute -right-16 top-1/2 hidden size-[27rem] -translate-y-1/2 rounded-full border border-emerald-700/15 dark:border-emerald-300/15 lg:block"></div>
-            <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_15%_30%,rgba(16,185,129,.08),transparent_48%)] dark:bg-[radial-gradient(ellipse_at_15%_30%,rgba(16,185,129,.12),transparent_48%)]"></div>
+            <div class="absolute -right-16 top-1/2 hidden size-[27rem] -translate-y-1/2 rounded-full border border-emerald-700/10 dark:border-emerald-300/15 lg:block"></div>
+            <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_15%_30%,rgba(16,185,129,.09),transparent_48%)] dark:bg-[radial-gradient(ellipse_at_15%_30%,rgba(16,185,129,.12),transparent_48%)]"></div>
         </div>
 
-        <div class="relative z-10 mx-auto max-w-7xl px-5 pb-16 pt-12 sm:px-8 sm:pb-20 sm:pt-16 lg:px-12 lg:pb-24">
-            <nav aria-label="{{ __('Fil d’Ariane') }}" class="flex items-center gap-3 text-sm text-zinc-500 dark:text-zinc-400 {{ $supportMode ? 'mb-8 sm:mb-10' : 'mb-14' }}">
+        <div class="relative z-10 mx-auto max-w-7xl px-5 pb-14 pt-9 sm:px-8 sm:pb-16 sm:pt-11 lg:px-12 lg:pb-20">
+            <nav aria-label="{{ __('Fil d’Ariane') }}" class="mb-8 flex items-center gap-3 text-sm text-[#62786d] sm:mb-10 dark:text-[#91a89f]">
                 <a href="{{ route('home') }}" wire:navigate class="transition hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Accueil') }}</a>
                 <span aria-hidden="true">/</span>
-                <span aria-current="page" class="font-medium text-zinc-900 dark:text-zinc-100">{{ $supportMode ? 'Support' : 'Contact' }}</span>
+                <span aria-current="page" class="font-medium text-[#10231c] dark:text-white">{{ $supportMode ? 'Support' : 'Contact' }}</span>
             </nav>
 
-            <div class="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
-                <div class="max-w-3xl {{ $supportMode ? 'lg:col-span-7' : 'lg:col-span-8' }}" @if (! $supportMode) x-data="{ shown: false }" x-intersect.once="shown = true" @endif>
+            <div class="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+                <div class="max-w-3xl lg:col-span-7" @if (! $supportMode) x-data="{ shown: false }" x-intersect.once="shown = true" @endif>
                     @if ($supportMode)
                         <span class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-emerald-900 shadow-sm dark:border-emerald-900/70 dark:bg-[#0c1815] dark:text-emerald-200">
                             <flux:icon.lifebuoy class="size-4 text-emerald-700 dark:text-emerald-300" />
@@ -408,21 +408,32 @@ new #[Layout('layouts::main')] class extends Component
                     </p>
 
                     @if ($settings->contact_hero_title)
-                        <h1 class="mt-6 text-balance text-4xl font-bold leading-[1.08] tracking-tight text-zinc-950 transition-all duration-500 dark:text-white sm:text-5xl lg:text-6xl"
+                        <h1 class="mt-5 text-balance text-4xl font-bold leading-[1.08] tracking-tight text-[#10231c] transition-all duration-500 dark:text-white sm:text-5xl lg:text-6xl"
                             :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'">
                             {{ $settings->contact_hero_title }}
                         </h1>
                     @else
-                        <h1 class="mt-6 text-balance text-4xl font-bold leading-[1.08] tracking-tight text-zinc-950 transition-all duration-500 dark:text-white sm:text-5xl lg:text-6xl"
+                        <h1 class="mt-5 text-balance text-4xl font-bold leading-[1.08] tracking-tight text-[#10231c] transition-all duration-500 dark:text-white sm:text-5xl lg:text-6xl"
                             :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'">
                             {{ __('Parlons de') }} <span class="text-emerald-700 dark:text-emerald-400">{{ __('votre projet.') }}</span>
                         </h1>
                     @endif
 
-                    <p class="mt-6 max-w-3xl text-base leading-8 text-zinc-600 transition-all delay-100 duration-500 dark:text-zinc-300 sm:text-lg"
+                    <p class="mt-5 max-w-2xl text-base leading-7 text-[#526b60] transition-all delay-100 duration-500 dark:text-[#b8c9c2] sm:text-lg sm:leading-8"
                         :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'">
-                        {{ $settings->contact_hero_subtitle ?: 'Une question, un projet à construire ou une formation à suivre ? Écrivez-moi, je vous réponds dès que possible.' }}
+                        {{ $settings->contact_hero_subtitle ?: 'Un projet web, une question sur les formations GauDev ou besoin d’un accompagnement ? Présentez votre objectif ; nous vous répondrons avec les prochaines étapes.' }}
                     </p>
+                    <div class="mt-7 flex flex-wrap items-center gap-3 transition-all delay-150 duration-500"
+                        :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'">
+                        <a href="#support-request-form" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white shadow-[0_10px_24px_-14px_rgba(4,120,87,.8)] transition hover:-translate-y-0.5 hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-400 dark:text-[#07110d] dark:hover:bg-emerald-300 dark:focus-visible:ring-offset-[#07100d]">
+                            {{ __('Écrire un message') }}
+                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                        </a>
+                        <span class="inline-flex items-center gap-2 px-2 text-xs font-medium text-[#62786d] dark:text-[#91a89f]">
+                            <span class="size-2 rounded-full bg-emerald-500 ring-4 ring-emerald-500/10" aria-hidden="true"></span>
+                            {{ __('Réponse par e-mail') }}
+                        </span>
+                    </div>
                     @endif
                 </div>
 
@@ -449,11 +460,27 @@ new #[Layout('layouts::main')] class extends Component
                         </a>
                     </aside>
                 @else
-                    <x-editorial-hero-art class="lg:col-span-4">
-                        <svg class="size-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h6m-1 8-4-3H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5l-4 3Z" />
-                        </svg>
-                    </x-editorial-hero-art>
+                    <aside class="relative overflow-hidden rounded-2xl border border-[#d7e4dd] bg-white/90 p-5 shadow-[0_24px_60px_-48px_rgba(16,55,39,.6)] backdrop-blur sm:p-6 lg:col-span-5 dark:border-white/[0.08] dark:bg-[#0c1914]/90 dark:shadow-black/20">
+                        <div aria-hidden="true" class="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full border-[2.5rem] border-emerald-500/[0.06] dark:border-emerald-400/[0.06]"></div>
+                        <div class="relative flex items-start gap-4">
+                            <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-emerald-700 text-white shadow-lg shadow-emerald-950/10 dark:bg-emerald-400 dark:text-[#07110d]">
+                                <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" /></svg>
+                            </span>
+                            <div class="min-w-0 flex-1 pt-0.5">
+                                <p class="font-mono text-[10px] font-semibold uppercase tracking-[.16em] text-emerald-800 dark:text-emerald-300">{{ __('Espace contact') }}</p>
+                                <h2 class="mt-1 text-lg font-semibold tracking-tight text-[#10231c] dark:text-white">{{ __('Un premier échange, simplement') }}</h2>
+                                <p class="mt-1 text-sm leading-6 text-[#62786d] dark:text-[#a9c0b5]">{{ __('Quelques repères pour nous aider à comprendre votre demande.') }}</p>
+                            </div>
+                        </div>
+                        <ol class="relative mt-5 space-y-3 border-t border-[#d7e4dd] pt-4 dark:border-white/[0.08]">
+                            @foreach ([__('Choisissez le sujet qui correspond à votre besoin.'), __('Décrivez le contexte et le résultat souhaité.'), __('Nous vous répondons par e-mail avec la suite à donner.')] as $contactStepIndex => $contactStep)
+                                <li class="flex items-start gap-3">
+                                    <span class="grid size-7 shrink-0 place-items-center rounded-lg border border-emerald-700/15 bg-emerald-50 font-mono text-[10px] font-semibold text-emerald-800 dark:border-emerald-300/15 dark:bg-emerald-400/[0.08] dark:text-emerald-300">{{ str_pad((string) ($contactStepIndex + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                                    <span class="pt-1 text-sm leading-5 text-[#526b60] dark:text-[#b8c9c2]">{{ $contactStep }}</span>
+                                </li>
+                            @endforeach
+                        </ol>
+                    </aside>
                 @endif
             </div>
         </div>
