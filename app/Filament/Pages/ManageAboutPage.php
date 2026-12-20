@@ -357,12 +357,12 @@ class ManageAboutPage extends SettingsPage
                                         TextInput::make('service_title')
                                             ->label('Titre section Services')
                                             ->maxLength(255)
-                                            ->placeholder(__('ex. Mes services'))
+                                            ->placeholder(__('ex. Vos idées web, du concept à la mise en ligne.'))
                                             ->helperText(__('Titre affiché en haut de la section Services.')),
                                         TextInput::make('service_subtitle')
                                             ->label('Sous-titre section Services')
                                             ->maxLength(255)
-                                            ->placeholder(__('ex. Ce que je propose pour vous accompagner.'))
+                                            ->placeholder(__('ex. Sites web, applications et accompagnement technique adaptés à vos objectifs.'))
                                             ->helperText(__('Phrase d’introduction sous le titre Services.')),
                                     ]),
                             ]),
@@ -410,17 +410,17 @@ class ManageAboutPage extends SettingsPage
                                         TextInput::make('project_hero_badge')
                                             ->label('Badge')
                                             ->maxLength(100)
-                                            ->placeholder(__('ex. Réalisations'))
+                                            ->placeholder(__('ex. Projets GauDev'))
                                             ->helperText(__('Badge affiché dans le hero de la page Projets.')),
                                         TextInput::make('project_hero_title')
                                             ->label('Titre hero')
                                             ->maxLength(255)
-                                            ->placeholder(__('ex. Mes projets'))
+                                            ->placeholder(__('ex. Des projets qui donnent vie aux idées.'))
                                             ->helperText(__('Titre principal de la page Projets.')),
                                         TextInput::make('project_hero_subtitle')
                                             ->label('Sous-titre hero')
                                             ->maxLength(255)
-                                            ->placeholder(__('ex. Une sélection de réalisations récentes.'))
+                                            ->placeholder(__('ex. Découvrez les projets web créés par la communauté GauDev.'))
                                             ->helperText(__('Phrase d’accroche sous le titre Projets.')),
                                     ]),
                                 Group::make()
@@ -467,17 +467,17 @@ class ManageAboutPage extends SettingsPage
                                         TextInput::make('blog_hero_badge')
                                             ->label('Badge')
                                             ->maxLength(100)
-                                            ->placeholder(__('ex. Blog'))
+                                            ->placeholder(__('ex. Blog GauDev'))
                                             ->helperText(__('Badge affiché dans le hero de la page Blog.')),
                                         TextInput::make('blog_hero_title')
                                             ->label('Titre hero')
                                             ->maxLength(255)
-                                            ->placeholder(__('ex. Le blog'))
+                                            ->placeholder(__('ex. Apprenez, explorez, construisez.'))
                                             ->helperText(__('Titre principal de la page Blog.')),
                                         TextInput::make('blog_hero_subtitle')
                                             ->label('Sous-titre hero')
                                             ->maxLength(255)
-                                            ->placeholder(__('ex. Articles, tutoriels et retours d’expérience.'))
+                                            ->placeholder(__('ex. Tutoriels et actualités pour progresser en développement web.'))
                                             ->helperText(__('Phrase d’accroche sous le titre Blog.')),
                                     ]),
                                 Group::make()
@@ -536,15 +536,15 @@ class ManageAboutPage extends SettingsPage
                                     ->columns(2)
                                     ->schema([
                                         TextInput::make('formation_banner_title')
-                                            ->label('Titre bannière')
+                                            ->label('Titre du hero')
                                             ->maxLength(255)
-                                            ->placeholder(__('ex. Prêt à vous former ?'))
-                                            ->helperText(__('Titre de la bannière d’appel à l’action Formations.')),
+                                            ->placeholder(__('ex. Apprenez à créer avec le numérique.'))
+                                            ->helperText(__('Titre principal du hero de la page Formations.')),
                                         TextInput::make('formation_banner_subtitle')
-                                            ->label('Sous-titre bannière')
+                                            ->label('Sous-titre du hero')
                                             ->maxLength(255)
-                                            ->placeholder(__('ex. Découvrez notre catalogue complet.'))
-                                            ->helperText(__('Sous-titre de la bannière Formations.')),
+                                            ->placeholder(__('ex. Progressez avec des parcours pratiques en développement web.'))
+                                            ->helperText(__('Phrase d’accroche sous le titre de la page Formations.')),
                                     ]),
                             ]),
 

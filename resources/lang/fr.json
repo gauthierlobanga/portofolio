@@ -32,5 +32,12 @@
     "Settings": "Paramètres",
     "Manage your profile and account settings": "Gérez votre profil et les paramètres de votre compte.",
     "validation.phone": "Veuillez saisir un numéro de téléphone valide.",
-    "validation.string": "Ce champ doit contenir du texte ou un objet JSON valide."
+    "validation.string": "Ce champ doit contenir du texte ou un objet JSON valide.",
+    "Action completed": "Action effectuée",
+    "Attention required": "Vérification requise",
+    "Action could not be completed": "Action impossible",
+    "The operation was completed successfully.": "L’opération a été effectuée avec succès.",
+    "The operation needs your attention before you continue.": "L’opération nécessite votre attention avant de continuer.",
+    "The operation could not be completed. Check the information and try again.": "L’opération n’a pas pu aboutir. Vérifiez les informations, puis réessayez.",
+    "Your request has been received.": "Votre demande a bien été prise en compte."
 }

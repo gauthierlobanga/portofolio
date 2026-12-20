@@ -1,12 +1,11 @@
-@props(['stats' => [], 'about' => null])
+@props(['about' => null])
 
 @php
-    $projectTitle = $about?->project_hero_title ?: $about?->project_banner_title ?: 'Galerie de projets';
+    $projectTitle = $about?->project_hero_title ?: 'Des projets qui donnent vie aux idées.';
     $projectSubtitle =
         $about?->project_hero_subtitle ?:
-        $about?->project_banner_subtitle ?:
-        'Un aperçu des projets, des idées et du travail réalisés sur le terrain.';
-    $projectBadge = $about?->project_hero_badge ?: 'Réalisations';
+        'Explorez les réalisations de la communauté GauDev, des interfaces web aux applications complètes.';
+    $projectBadge = $about?->project_hero_badge ?: 'Projets GauDev';
     $projectWords = preg_split('/\s+/u', trim($projectTitle)) ?: [];
     $projectAccent = count($projectWords) > 1 ? array_pop($projectWords) : null;
 @endphp
@@ -57,61 +56,7 @@
                 </div>
             </div>
 
-            <div class="relative mx-auto h-64 w-full max-w-xl lg:col-span-5 lg:h-80" aria-hidden="true">
-                <div
-                    class="absolute inset-x-4 bottom-3 top-5 rotate-[-5deg] rounded-[2rem] border border-emerald-950/10 bg-white/70 p-3 shadow-2xl shadow-emerald-950/10 backdrop-blur-sm dark:border-white/10 dark:bg-zinc-900/70 dark:shadow-black/30">
-                    <div
-                        class="flex h-full flex-col overflow-hidden rounded-[1.35rem] border border-slate-200/80 bg-white dark:border-zinc-700 dark:bg-zinc-950">
-                        <div
-                            class="flex h-9 items-center gap-1.5 border-b border-slate-200/80 px-4 dark:border-zinc-800">
-                            <span class="size-2 rounded-full bg-slate-300 dark:bg-zinc-700"></span>
-                            <span class="size-2 rounded-full bg-slate-300 dark:bg-zinc-700"></span>
-                            <span class="size-2 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
-                            <span class="ml-auto h-1.5 w-16 rounded-full bg-slate-100 dark:bg-zinc-800"></span>
-                        </div>
-                        <div class="grid flex-1 grid-cols-[1.25fr_.75fr] gap-3 p-3 sm:p-4">
-                            <div
-                                class="relative overflow-hidden rounded-xl bg-gradient-to-br from-emerald-200 via-teal-100 to-slate-100 dark:from-emerald-950 dark:via-teal-950 dark:to-zinc-900">
-                                <div
-                                    class="absolute -right-7 -top-8 size-36 rounded-full border border-emerald-900/15 dark:border-emerald-200/15">
-                                </div>
-                                <div
-                                    class="absolute -right-1 top-5 size-24 rounded-full border border-emerald-900/20 dark:border-emerald-200/20">
-                                </div>
-                                <div
-                                    class="absolute inset-x-3 bottom-3 h-1/3 rounded-lg border border-white/70 bg-white/45 backdrop-blur-sm dark:border-white/10 dark:bg-black/20">
-                                </div>
-                            </div>
-                            <div class="flex flex-col gap-2.5">
-                                <div
-                                    class="h-[48%] rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-zinc-800 dark:bg-zinc-900">
-                                    <div class="h-2 w-2/3 rounded-full bg-emerald-700/70 dark:bg-emerald-400/70"></div>
-                                    <div class="mt-3 h-1.5 w-full rounded-full bg-slate-200 dark:bg-zinc-700"></div>
-                                    <div class="mt-1.5 h-1.5 w-3/4 rounded-full bg-slate-200 dark:bg-zinc-700"></div>
-                                </div>
-                                <div
-                                    class="flex flex-1 items-end rounded-xl border border-slate-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
-                                    <div class="flex w-full items-end gap-1.5">
-                                        <span class="h-6 flex-1 rounded-t bg-emerald-200 dark:bg-emerald-900"></span>
-                                        <span class="h-10 flex-1 rounded-t bg-emerald-400 dark:bg-emerald-700"></span>
-                                        <span class="h-8 flex-1 rounded-t bg-emerald-300 dark:bg-emerald-800"></span>
-                                        <span class="h-12 flex-1 rounded-t bg-emerald-700 dark:bg-emerald-400"></span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div
-                    class="absolute -bottom-1 right-0 flex items-center gap-3 rounded-2xl border border-emerald-900/10 bg-white px-4 py-3 shadow-xl shadow-emerald-950/10 dark:border-white/10 dark:bg-zinc-900 dark:shadow-black/30">
-                    <span
-                        class="grid size-9 place-items-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300"><flux:icon.rectangle-stack
-                            class="size-5" /></span>
-                    <span
-                        class="text-xs font-semibold uppercase tracking-[0.16em] text-slate-600 dark:text-slate-300">{{ __('Idées
-                        en action') }}</span>
-                </div>
-            </div>
+            <x-index-hero-visual type="projects" class="lg:col-span-5" />
         </div>
     </div>
 </section>

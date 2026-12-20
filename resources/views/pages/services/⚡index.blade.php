@@ -29,26 +29,18 @@ new #[Layout('layouts::main')] class extends Component
     {
         $view->title('Services');
         $view->layoutData([
-            'seoDescription' => $this->about->service_subtitle ?: 'Des services de développement web, d’applications et de formation, conçus pour vos besoins.',
+            'seoDescription' => $this->about->service_subtitle ?: 'GauDev accompagne vos projets avec des sites web, des applications et des solutions numériques conçues selon vos besoins.',
         ]);
     }
 };
 ?>
 
 @php
-    $serviceHeroTitle = $this->about->service_title ?: 'Des services web, de l’idée à la mise en ligne.';
-    $serviceHeroDescription = $this->about->service_subtitle ?: 'Back-end, interfaces, applications monopages et formation : une approche full-stack pour livrer des produits fiables, rapides et faciles à maintenir.';
-    $serviceHeroAccent = 'de l’idée à la mise en ligne.';
+    $serviceHeroTitle = $this->about->service_title ?: 'Vos idées web, du concept à la mise en ligne.';
+    $serviceHeroDescription = $this->about->service_subtitle ?: 'Conception de sites et d’applications web, développement sur mesure et accompagnement technique adaptés à vos objectifs.';
+    $serviceHeroAccent = 'du concept à la mise en ligne.';
     $serviceHeroAccentOffset = mb_stripos($serviceHeroTitle, $serviceHeroAccent);
     $servicesCollection = $this->services;
-    $totalServicesCount = $servicesCollection->count();
-    $totalExpertisesCount = $servicesCollection->sum(function (Service $service): int {
-        $items = is_array($service->expertises)
-            ? collect($service->expertises)->filter(fn (mixed $item): bool => is_array($item) && filled($item['label'] ?? null))->count()
-            : 0;
-
-        return $items > 0 ? $items : $service->tags->count();
-    });
     $resolveExpertiseIcon = static fn (?string $icon): string => match ($icon) {
         'cpu-chip' => 'cpu-chip',
         'shield-check' => 'shield-check',
@@ -81,8 +73,8 @@ new #[Layout('layouts::main')] class extends Component
                 <span aria-current="page" class="font-semibold text-[#0b1f1a] dark:text-white">{{ __('Services') }}</span>
             </nav>
 
-            <div class="grid items-end gap-8 lg:grid-cols-12">
-                <div class="min-w-0 lg:col-span-8">
+            <div class="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
+                <div class="min-w-0 lg:col-span-7">
                     <span class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-600/20 bg-emerald-500/[0.07] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
                         <flux:icon.wrench-screwdriver class="size-3.5" aria-hidden="true" />
                         {{ __('Services & Ingénierie') }}
@@ -110,23 +102,7 @@ new #[Layout('layouts::main')] class extends Component
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 lg:col-span-4 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                    <div class="rounded-xs border border-emerald-950/[0.06] bg-white p-3 dark:border-white/[0.06] dark:bg-[#08120e]">
-                        <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Prestations') }}</p>
-                        <p class="mt-1 font-mono text-2xl font-bold tabular-nums text-[#0b1f1a] dark:text-white">{{ str_pad((string) $totalServicesCount, 2, '0', STR_PAD_LEFT) }}</p>
-                    </div>
-                    <div class="rounded-xs border border-emerald-950/[0.06] bg-white p-3 dark:border-white/[0.06] dark:bg-[#08120e]">
-                        <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Expertises') }}</p>
-                        <p class="mt-1 font-mono text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{{ str_pad((string) $totalExpertisesCount, 2, '0', STR_PAD_LEFT) }}</p>
-                    </div>
-                    <div class="col-span-2 flex items-center justify-between gap-3 rounded-xs border border-emerald-950/[0.06] bg-white px-3 py-2.5 text-xs dark:border-white/[0.06] dark:bg-[#08120e]">
-                        <span class="inline-flex items-center gap-1.5 font-medium text-[#3d5c50] dark:text-[#b8cdc4]">
-                            <span class="size-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
-                            {{ __('Code propriétaire & suivi clair') }}
-                        </span>
-                        <a href="{{ route('contact') }}" wire:navigate class="font-semibold text-emerald-700 hover:underline dark:text-emerald-400">{{ __('Devis') }}</a>
-                    </div>
-                </div>
+                <x-index-hero-visual type="services" class="lg:col-span-5" />
             </div>
         </div>
     </section>

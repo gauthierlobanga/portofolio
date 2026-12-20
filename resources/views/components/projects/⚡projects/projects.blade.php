@@ -12,14 +12,14 @@
         <div class="mb-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
             <div class="min-w-0 flex-1">
                 <p class="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">
-                    {{ $this->about->project_hero_badge ?: __('Projets') }}
+                    {{ $this->about->project_hero_badge ?: __('Projets GauDev') }}
                 </p>
 
                 <h2 class="mt-2.5 text-balance text-3xl font-bold tracking-tight text-[#10231c] sm:text-4xl dark:text-white">
-                    {{ $this->about->project_hero_title ?: __('Des projets qui parlent d’eux-mêmes') }}
+                    {{ $this->about->project_hero_title ?: __('Des projets qui donnent vie aux idées.') }}
                 </h2>
                 <p class="mt-3 max-w-3xl text-base leading-7 text-[#566b62] dark:text-[#a4b9b1]">
-                    {{ $this->about->project_hero_subtitle ?: __('De la conception à la mise en ligne, chaque réalisation illustre mon expertise en développement web full‑stack.') }}
+                    {{ $this->about->project_hero_subtitle ?: __('Explorez les réalisations de la communauté GauDev, des interfaces web aux applications complètes.') }}
                 </p>
             </div>
             @if ($this->projects->isNotEmpty())

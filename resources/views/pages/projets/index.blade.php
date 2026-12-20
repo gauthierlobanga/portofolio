@@ -497,15 +497,10 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component
 
 @placeholder
     @php
-        $stats = [
-            'projets'   => \App\Models\Project::active()->count(),
-            'en_cours'  => \App\Models\Project::active()->where('status', 'ongoing')->count(),
-            'termines'  => \App\Models\Project::active()->where('status', 'completed')->count(),
-        ];
         $about = app(\App\Settings\AboutSettings::class);
     @endphp
     <div class="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-        <x-projects-banner :stats="$stats" :about="$about" />
+        <x-projects-banner :about="$about" />
 
         {{-- Skeleton filtres + grille --}}
         <section class="px-5 py-8 xs:px-8 md:p-10 mx-auto max-w-7xl lg:px-12 animate-pulse">

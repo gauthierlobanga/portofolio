@@ -8,8 +8,8 @@ return new class extends SettingsMigration
     {
         $properties = [
             // Home page section titles and dynamic content
-            'about.service_title' => 'Des solutions durables pour chaque besoin',
-            'about.service_subtitle' => 'À travers notre approche 4B (Bonne cuisson, Bonne alimentation, Bonne planification familiale pour la Bonne santé), nous développons des solutions durables.',
+            'about.service_title' => 'Vos idées web, du concept à la mise en ligne.',
+            'about.service_subtitle' => 'Conception de sites et d’applications web, développement sur mesure et accompagnement technique adaptés à vos objectifs.',
             'about.formation_title' => 'Plongez au cœur de mes formations',
             'about.formation_subtitle' => 'En présentiel ou à distance, je vous accompagne dans la maîtrise du développement web moderne.',
             'about.skill_title' => 'Compétences',
@@ -19,17 +19,17 @@ return new class extends SettingsMigration
             'about.team_title' => 'Notre équipe',
             'about.team_subtitle' => 'Nous réunissons des talents passionnés, animés par l’envie de créer de la valeur et d’accompagner nos clients vers le succès.',
 
-            'about.project_hero_badge' => 'Projets',
-            'about.project_hero_title' => 'Des projets qui parlent d’eux-mêmes',
-            'about.project_hero_subtitle' => 'De la conception à la mise en ligne, chaque réalisation illustre mon expertise en développement web full‑stack.',
+            'about.project_hero_badge' => 'Projets GauDev',
+            'about.project_hero_title' => 'Des projets qui donnent vie aux idées.',
+            'about.project_hero_subtitle' => 'Explorez les réalisations de la communauté GauDev, des interfaces web aux applications complètes.',
             'about.project_content_title' => 'Nos réalisations',
             'about.project_content_subtitle' => 'Applications modernes, API robustes et interfaces soignées : voici un aperçu de notre savoir-faire.',
             'about.project_banner_title' => 'Projets sélectionnés',
             'about.project_banner_subtitle' => 'Des cas concrets qui mettent en lumière des solutions pensées pour le terrain.',
 
-            'about.blog_hero_badge' => 'Blog & Actualités',
-            'about.blog_hero_title' => 'Le pouls de GauDev',
-            'about.blog_hero_subtitle' => 'Retrouvez des articles, des nouvelles et des ressources pour mieux comprendre nos actions et nos engagements.',
+            'about.blog_hero_badge' => 'Blog GauDev',
+            'about.blog_hero_title' => 'Apprenez, explorez, construisez.',
+            'about.blog_hero_subtitle' => 'Des articles et tutoriels pratiques pour progresser en développement web, découvrir les outils et transformer vos idées en projets.',
             'about.blog_content_title' => 'Actualités et savoir-faire',
             'about.blog_content_subtitle' => 'Des contenus pensés pour partager nos retours d’expérience et nos apprentissages.',
             'about.blog_banner_title' => 'Ressources utiles',

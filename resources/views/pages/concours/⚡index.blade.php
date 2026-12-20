@@ -89,14 +89,14 @@ new #[Title('Concours de programmation | GauDev')] #[Layout('layouts::main')] cl
             <div class="min-w-0 lg:col-span-7">
                 <p class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-600/20 bg-emerald-500/[0.07] px-2.5 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
                     <flux:icon.trophy class="size-3.5" aria-hidden="true" />
-                    {{ __('Challenges & hackathons') }}
+                    {{ __('Concours de programmation') }}
                 </p>
                 <h1 class="mt-4 max-w-3xl text-balance text-3xl font-bold tracking-tight sm:text-4xl lg:text-[2.65rem] lg:leading-[1.12]">
                     {{ __('Progressez par le défi.') }}
                     <span class="text-emerald-700 dark:text-emerald-400">{{ __('Construisez la suite.') }}</span>
                 </h1>
                 <p class="mt-3 max-w-2xl text-sm leading-relaxed text-[#4f6d63] dark:text-[#9cb2a9] sm:text-base">
-                    {{ __('Rejoignez des défis de code, des ligues et des hackathons conçus pour vous faire pratiquer. Consultez le format, le calendrier et les critères avant de vous lancer.') }}
+                    {{ __('Mettez vos compétences à l’épreuve dans des concours de programmation et des hackathons, et progressez aux côtés de la communauté GauDev.') }}
                 </p>
                 <div class="mt-6 flex flex-wrap items-center gap-2.5 text-xs text-[#4f6d63] dark:text-[#9cb2a9]">
                     <span class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2.5 py-2 dark:border-white/[0.08] dark:bg-[#0c1815]">
@@ -120,31 +120,7 @@ new #[Title('Concours de programmation | GauDev')] #[Layout('layouts::main')] cl
                 </div>
             </div>
 
-            <div class="relative overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-5 lg:col-span-5">
-                <div class="flex items-start justify-between gap-4">
-                    <div>
-                        <p class="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Espace compétition') }}</p>
-                        <h2 class="mt-1 text-lg font-semibold tracking-tight">{{ __('Un terrain pour progresser') }}</h2>
-                    </div>
-                    <span class="grid size-10 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/[0.08] text-emerald-700 dark:border-emerald-400/20 dark:text-emerald-300">
-                        <flux:icon.code-bracket-square class="size-5" aria-hidden="true" />
-                    </span>
-                </div>
-                <div class="mt-4 grid grid-cols-2 gap-2.5">
-                    <div class="rounded-xs border border-emerald-950/[0.08] bg-white p-3 dark:border-white/[0.08] dark:bg-[#08120e]">
-                        <p class="text-[0.68rem] font-semibold uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Défis trouvés') }}</p>
-                        <p class="mt-1 text-2xl font-bold tabular-nums">{{ number_format($competitions->total()) }}</p>
-                    </div>
-                    <div class="rounded-xs border border-emerald-950/[0.08] bg-white p-3 dark:border-white/[0.08] dark:bg-[#08120e]">
-                        <p class="text-[0.68rem] font-semibold uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Formats') }}</p>
-                        <p class="mt-1 text-2xl font-bold tabular-nums">{{ count($formats) }}</p>
-                    </div>
-                </div>
-                <div class="mt-3 flex items-start gap-2.5 border-t border-emerald-950/[0.08] pt-3 text-xs leading-5 text-[#4f6d63] dark:border-white/[0.08] dark:text-[#9cb2a9]">
-                    <flux:icon.shield-check class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                    <p>{{ __('Chaque fiche détaille les règles, les dates et les modalités de participation pour vous aider à choisir en toute clarté.') }}</p>
-                </div>
-            </div>
+            <x-index-hero-visual type="competitions" class="lg:col-span-5" />
         </div>
     </section>
 

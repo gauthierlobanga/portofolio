@@ -77,7 +77,25 @@ it('opens floating Assistant GauDev for newly created users, detects paused acti
 
     Livewire::test('assistant.floating-coach')
         ->assertSet('isOpen', false)
-        ->call('toggleCoach')
+        ->call('openCoach')
+        ->assertSet('isOpen', true);
+});
+
+it('opens the floating assistant without opening its discussion sidebar', function (): void {
+    actingAs(User::factory()->create());
+
+    Livewire::test('assistant.floating-coach')
+        ->assertSeeHtml('--assistant-panel-width')
+        ->assertSet('showSidebar', false)
+        ->set('isOpen', false)
+        ->call('openCoach')
+        ->assertSet('isOpen', true)
+        ->assertSet('showSidebar', false)
+        ->call('toggleSidebar')
+        ->assertSet('showSidebar', true)
+        ->assertSet('isOpen', true)
+        ->call('toggleExpanded')
+        ->assertSet('isExpanded', true)
         ->assertSet('isOpen', true);
 });
 

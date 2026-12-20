@@ -4,7 +4,7 @@ it('publishes a complete installable PWA manifest and service worker', function 
     $manifest = json_decode((string) file_get_contents(public_path('manifest.webmanifest')), true, 512, JSON_THROW_ON_ERROR);
     $serviceWorker = (string) file_get_contents(public_path('sw.js'));
 
-    expect($manifest['name'])->toBe('GauDev Academy & Portfolio')
+    expect($manifest['name'])->toBe('GauDev')
         ->and($manifest['start_url'])->toBe('/dashboard')
         ->and($manifest['display'])->toBe('standalone')
         ->and($manifest['icons'])->not->toBeEmpty()

@@ -1,4 +1,4 @@
-@props(['stats' => [], 'about' => null])
+@props(['about' => null])
 
 <section class="relative isolate overflow-hidden border-b border-emerald-950/[0.08] bg-[#f4faf8] dark:border-white/[0.08] dark:bg-[#050d0b]">
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
@@ -14,27 +14,16 @@
                 </p>
 
                 <h1 class="max-w-3xl text-pretty text-3xl font-bold leading-[1.1] tracking-tight text-[#10231c] sm:text-4xl lg:text-[3.25rem] dark:text-white">
-                    @if (filled($about?->blog_banner_title))
-                        {{ $about->blog_banner_title }}
+                    @if (filled($about?->blog_hero_title))
+                        {{ $about->blog_hero_title }}
                     @else
-                        {{ __('Ressources utiles') }}
+                        {{ __('Apprenez, explorez, construisez.') }}
                     @endif
                 </h1>
 
                 <p class="mt-4 max-w-2xl text-base leading-7 text-[#566b62] sm:text-lg sm:leading-8 dark:text-[#a4b9b1]">
-                    {{ $about?->blog_banner_subtitle ?: __('Des billets et des guides pour appuyer vos projets de développement et d’agriculture durable.') }}
+                    {{ $about?->blog_hero_subtitle ?: __('Des articles et tutoriels pratiques pour progresser en développement web, découvrir les outils et transformer vos idées en projets.') }}
                 </p>
-
-                @if (count($stats) > 0)
-                    <div class="mt-7 grid max-w-xl grid-cols-3 gap-3 border-t border-emerald-950/[0.08] pt-5 dark:border-white/[0.08]">
-                        @foreach ($stats as $label => $value)
-                            <div class="rounded-xs border border-emerald-950/[0.08] bg-white px-3.5 py-2.5 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                                <p class="text-xl font-bold tabular-nums tracking-tight text-[#10231c] dark:text-white">{{ number_format((int) $value, 0, ',', ' ') }}</p>
-                                <p class="mt-0.5 text-xs font-medium text-[#64776f] dark:text-[#91a89f]">{{ $label }}</p>
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
 
                 <div class="mt-7 flex flex-wrap gap-2.5">
                     <a href="#scroll-to-reference" class="inline-flex min-h-10 items-center gap-2 rounded-xs bg-emerald-700 px-4 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#05120d] dark:hover:bg-emerald-400">
@@ -48,9 +37,7 @@
                 </div>
             </div>
 
-            <x-editorial-hero-art class="lg:col-span-5">
-                <flux:icon.document-text class="size-9" />
-            </x-editorial-hero-art>
+            <x-index-hero-visual type="blog" class="lg:col-span-5" />
         </div>
     </div>
 </section>

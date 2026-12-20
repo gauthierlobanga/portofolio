@@ -1,6 +1,6 @@
 @props([
     'variant' => 'navbar',
-    'label' => 'Gaudev',
+    'label' => 'GauDev',
     'intro' => null,
 ])
 

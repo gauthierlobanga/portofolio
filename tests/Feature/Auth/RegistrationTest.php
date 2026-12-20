@@ -27,3 +27,13 @@ test('new users can register', function () {
 
     $this->assertAuthenticated();
 });
+
+test('registration displays clear French validation messages', function () {
+    $response = $this->withSession(['locale' => 'fr'])->post(route('register.store'), []);
+
+    $response->assertInvalid([
+        'name' => 'Le champ nom est obligatoire.',
+        'email' => 'Le champ adresse e-mail est obligatoire.',
+        'password' => 'Le champ mot de passe est obligatoire.',
+    ]);
+});

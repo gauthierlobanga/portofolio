@@ -27,8 +27,10 @@ use App\Support\RuntimeIntegrationSettings;
 use Carbon\CarbonImmutable;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Livewire\Notifications;
+use Filament\Notifications\Notification;
 use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\VerticalAlignment;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Auth\Events\Login;
@@ -125,6 +127,52 @@ class AppServiceProvider extends ServiceProvider
 
         Notifications::alignment(Alignment::Center);
         Notifications::verticalAlignment(VerticalAlignment::Start);
+
+        Notification::configureUsing(static function (Notification $notification): void {
+            if (blank($notification->getStatus())) {
+                $notification->info();
+            }
+
+            if (blank($notification->getTitle())) {
+                $notification->title(fn (): string => __(
+                    match ($notification->getStatus()) {
+                        'success' => 'Action completed',
+                        'warning' => 'Attention required',
+                        'danger' => 'Action could not be completed',
+                        default => 'Information',
+                    },
+                ));
+            }
+
+            if (blank($notification->getBody())) {
+                $notification->body(fn (): string => __(
+                    match ($notification->getStatus()) {
+                        'success' => 'The operation was completed successfully.',
+                        'warning' => 'The operation needs your attention before you continue.',
+                        'danger' => 'The operation could not be completed. Check the information and try again.',
+                        default => 'Your request has been received.',
+                    },
+                ));
+            }
+
+            if (blank($notification->getIcon())) {
+                $notification->icon(fn (): Heroicon => match ($notification->getStatus()) {
+                    'success' => Heroicon::OutlinedCheckCircle,
+                    'warning' => Heroicon::OutlinedExclamationCircle,
+                    'danger' => Heroicon::OutlinedXCircle,
+                    default => Heroicon::OutlinedInformationCircle,
+                });
+            }
+
+            if (blank($notification->getIconColor())) {
+                $notification->iconColor(fn (): string => match ($notification->getStatus()) {
+                    'success' => 'success',
+                    'warning' => 'warning',
+                    'danger' => 'danger',
+                    default => 'info',
+                });
+            }
+        });
 
         Select::configureUsing(static function (Select $select): void {
             $select->native(false);

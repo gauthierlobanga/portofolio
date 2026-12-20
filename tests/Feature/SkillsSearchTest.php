@@ -25,6 +25,23 @@ it('keeps skill category cards dark while hovering in dark mode', function (): v
         ->assertSeeHtml('dark:hover:bg-[#102019]');
 });
 
+it('omits mastery percentages from skill domain cards while retaining the documented count', function (): void {
+    $category = SkillCategory::query()->create([
+        'name' => 'Outils',
+        'sort_order' => 1,
+    ]);
+    Skill::query()->create([
+        'name' => 'PHP',
+        'level' => 83,
+        'skill_category_id' => $category->getKey(),
+    ]);
+
+    Livewire::test('pages::skills.index')
+        ->assertSee('PHP')
+        ->assertSee('documentées')
+        ->assertDontSeeHtml('83%</span>');
+});
+
 it('normalizes skill search and filter state from the url', function () {
     Livewire::test('pages::skills.index', [
         'search' => '   '.str_repeat('Laravel ', 20).'   ',

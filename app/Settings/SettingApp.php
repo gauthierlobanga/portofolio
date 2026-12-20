@@ -38,6 +38,8 @@ class SettingApp extends Settings
 
     public string $email = '';
 
+    public bool $filament_language_switcher_enabled = true;
+
     public ?string $contact_hero_badge = null;
 
     public ?string $contact_hero_title = null;

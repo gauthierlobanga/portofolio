@@ -9,11 +9,11 @@
                     <p class="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">{{ __('Services & Expertise') }}</p>
                     <h2 class="mt-2.5 text-balance text-3xl sm:text-4xl font-bold tracking-tight text-[#10231c] dark:text-white transition-all duration-300 delay-100 ease-out"
                         :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'">
-                        {{ $this->about->service_title ?: __('Des solutions durables pour chaque besoin') }}
+                        {{ $this->about->service_title ?: __('Vos idées web, du concept à la mise en ligne.') }}
                     </h2>
                     <p class="mt-3 max-w-3xl text-base leading-7 text-[#566b62] dark:text-[#a4b9b1] transition-all duration-300 delay-200 ease-out"
                         :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'">
-                        {{ $this->about->service_subtitle ?: __('À travers notre approche 4B (Bonne cuisson, Bonne alimentation, Bonne planification familiale pour la Bonne santé), nous développons des solutions durables.') }}
+                        {{ $this->about->service_subtitle ?: __('Conception de sites et d’applications web, développement sur mesure et accompagnement technique adaptés à vos objectifs.') }}
                     </p>
                 </div>
                 <a href="{{ route('services.index') }}" wire:navigate class="inline-flex h-10 w-fit shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xs border border-emerald-950/[0.12] bg-white px-4 text-sm font-semibold text-emerald-800 transition-colors hover:border-emerald-600/40 hover:bg-emerald-50/70 sm:ml-auto dark:border-white/[0.12] dark:bg-[#0c1815] dark:text-emerald-300 dark:hover:border-emerald-400/40 dark:hover:bg-emerald-400/10">

@@ -7,28 +7,28 @@ use App\Models\Post;
 use App\Models\Project;
 use App\Models\Service;
 use App\Models\Skill;
+use App\Support\PortfolioEmbeddingConfiguration;
 use DateTimeInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Laravel\Ai\Embeddings;
-use Laravel\Ai\Enums\Lab;
 use RuntimeException;
 
 class BuildPortfolioSemanticIndex
 {
-    public const CACHE_KEY = 'portfolio.semantic_index.v1';
-
-    private const DIMENSIONS = 1536;
-
-    private const MODEL = 'text-embedding-3-small';
+    public const CACHE_KEY = 'portfolio.semantic_index.v2';
 
     private const BATCH_SIZE = 100;
 
+    public function __construct(private readonly PortfolioEmbeddingConfiguration $embeddingConfiguration) {}
+
     public function execute(): int
     {
-        if (! $this->isConfigured()) {
-            throw new RuntimeException('Le fournisseur OpenAI doit être configuré pour indexer la recherche sémantique.');
+        $embeddingConfiguration = $this->embeddingConfiguration->resolve();
+
+        if ($embeddingConfiguration === null) {
+            throw new RuntimeException('Un fournisseur d’embeddings compatible doit être configuré pour indexer la recherche sémantique.');
         }
 
         $documents = $this->publicDocuments();
@@ -37,8 +37,7 @@ class BuildPortfolioSemanticIndex
         foreach ($documents->chunk(self::BATCH_SIZE) as $batch) {
             $texts = $batch->map(fn (array $document): string => $document['text'])->all();
             $response = Embeddings::for($texts)
-                ->dimensions(self::DIMENSIONS)
-                ->generate(Lab::OpenAI, self::MODEL);
+                ->generate($embeddingConfiguration['provider'], $embeddingConfiguration['model']);
 
             if (count($response->embeddings) !== count($batch)) {
                 throw new RuntimeException('Le fournisseur d’embeddings a retourné un nombre inattendu de vecteurs.');
@@ -59,7 +58,8 @@ class BuildPortfolioSemanticIndex
         }
 
         Cache::put(self::CACHE_KEY, [
-            'model' => self::MODEL,
+            'provider' => $embeddingConfiguration['provider']->value,
+            'model' => $embeddingConfiguration['model'],
             'generated_at' => now()->toIso8601String(),
             'documents' => $indexedDocuments,
         ], now()->addDays(2));
@@ -69,9 +69,7 @@ class BuildPortfolioSemanticIndex
 
     public function isConfigured(): bool
     {
-        $apiKey = config('ai.providers.openai.key');
-
-        return is_string($apiKey) && trim($apiKey) !== '';
+        return $this->embeddingConfiguration->resolve() !== null;
     }
 
     /**

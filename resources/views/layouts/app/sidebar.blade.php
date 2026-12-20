@@ -191,10 +191,12 @@
             </flux:sidebar.item>
         </flux:sidebar.nav>
 
-        <div class="flex shrink-0 items-center justify-between gap-3 px-3 py-1">
-            <span class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">{{ __('Langue') }}</span>
-            <x-language-switcher />
-        </div>
+        @if ($settings->filament_language_switcher_enabled)
+            <div class="flex shrink-0 items-center justify-between gap-3 px-3 py-1">
+                <span class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">{{ __('Langue') }}</span>
+                <x-language-switcher />
+            </div>
+        @endif
 
         <x-desktop-user-menu />
     </flux:sidebar>

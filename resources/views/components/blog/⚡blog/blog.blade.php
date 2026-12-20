@@ -12,14 +12,14 @@
         <div class="mb-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
             <div class="min-w-0 flex-1">
                 <p class="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">
-                    {{ $this->about->blog_hero_badge ?: __('Blog & Actualités') }}
+                    {{ $this->about->blog_hero_badge ?: __('Blog GauDev') }}
                 </p>
 
                 <h2 class="mt-2.5 text-balance text-3xl font-bold tracking-tight text-[#10231c] sm:text-4xl dark:text-white">
-                    {{ $this->about->blog_hero_title ?: __('Blog & Actualités') }}
+                    {{ $this->about->blog_hero_title ?: __('Apprenez, explorez, construisez.') }}
                 </h2>
                 <p class="mt-3 max-w-3xl text-base leading-7 text-[#566b62] dark:text-[#a4b9b1]">
-                    {{ $this->about->blog_hero_subtitle ?: __('Retrouvez des articles, des nouvelles et des ressources sur le développement web moderne.') }}
+                    {{ $this->about->blog_hero_subtitle ?: __('Des articles et tutoriels pratiques pour progresser en développement web, découvrir les outils et transformer vos idées en projets.') }}
                 </p>
             </div>
             @if ($this->posts->isNotEmpty())

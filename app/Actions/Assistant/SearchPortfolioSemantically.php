@@ -7,25 +7,25 @@ use App\Models\Post;
 use App\Models\Project;
 use App\Models\Service;
 use App\Models\Skill;
+use App\Support\PortfolioEmbeddingConfiguration;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Laravel\Ai\Embeddings;
-use Laravel\Ai\Enums\Lab;
 
 class SearchPortfolioSemantically
 {
-    private const DIMENSIONS = 1536;
-
-    private const MODEL = 'text-embedding-3-small';
+    public function __construct(private readonly PortfolioEmbeddingConfiguration $embeddingConfiguration) {}
 
     public function isAvailable(): bool
     {
         $index = Cache::get(BuildPortfolioSemanticIndex::CACHE_KEY);
+        $embeddingConfiguration = $this->embeddingConfiguration->resolve();
 
-        return $this->isConfigured()
+        return $embeddingConfiguration !== null
             && is_array($index)
-            && ($index['model'] ?? null) === self::MODEL
+            && ($index['provider'] ?? null) === $embeddingConfiguration['provider']->value
+            && ($index['model'] ?? null) === $embeddingConfiguration['model']
             && is_array($index['documents'] ?? null)
             && collect($index['documents'])->contains(fn (mixed $document): bool => is_array($document)
                 && is_string($document['embedding'] ?? null)
@@ -40,19 +40,20 @@ class SearchPortfolioSemantically
         $query = Str::of($query)->squish()->limit(120, '')->toString();
 
         $index = Cache::get(BuildPortfolioSemanticIndex::CACHE_KEY);
+        $embeddingConfiguration = $this->embeddingConfiguration->resolve();
 
         if ($query === ''
-            || ! $this->isConfigured()
+            || $embeddingConfiguration === null
             || ! is_array($index)
-            || ($index['model'] ?? null) !== self::MODEL
+            || ($index['provider'] ?? null) !== $embeddingConfiguration['provider']->value
+            || ($index['model'] ?? null) !== $embeddingConfiguration['model']
             || ! is_array($index['documents'] ?? null)
             || $index['documents'] === []) {
             return collect();
         }
 
         $response = Embeddings::for([$query])
-            ->dimensions(self::DIMENSIONS)
-            ->generate(Lab::OpenAI, self::MODEL);
+            ->generate($embeddingConfiguration['provider'], $embeddingConfiguration['model']);
         $queryEmbedding = $response->embeddings[0] ?? [];
 
         if (! is_array($queryEmbedding) || $queryEmbedding === []) {
@@ -220,12 +221,5 @@ class SearchPortfolioSemantically
             'skill' => 'Compétence',
             default => 'Contenu',
         };
-    }
-
-    private function isConfigured(): bool
-    {
-        $apiKey = config('ai.providers.openai.key');
-
-        return is_string($apiKey) && trim($apiKey) !== '';
     }
 }

@@ -105,7 +105,7 @@ final class BuildCareerRoadmap
             $recommendedFormations = Formation::published()
                 ->latest('published_at')
                 ->limit(3)
-                ->get(['title', 'slug'])
+                ->get(['id', 'title', 'slug'])
                 ->map(fn (Formation $formation): array => [
                     'title' => $formation->title,
                     'url' => route('formations.show', $formation->slug),

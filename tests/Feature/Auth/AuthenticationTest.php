@@ -42,6 +42,21 @@ test('users can not authenticate with invalid password', function () {
     $this->assertGuest();
 });
 
+test('invalid login displays a clear French error message', function () {
+    $user = User::factory()->create();
+
+    $this->withSession(['locale' => 'fr'])->get(route('login'));
+
+    $response = $this->withSession(['locale' => 'fr'])->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'wrong-password',
+    ]);
+
+    $response->assertInvalid([
+        'email' => 'L’adresse e-mail ou le mot de passe est incorrect. Vérifiez vos identifiants et réessayez.',
+    ]);
+});
+
 test('users with two factor enabled are redirected to two factor challenge', function () {
     $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
 

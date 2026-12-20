@@ -161,14 +161,15 @@ new #[Layout('layouts::main')] class extends Component {
             $heroAccentOffset = mb_stripos($heroTitle, $heroAccent);
             $formationBrand = filled($this->about->formation_banner_brand)
                 ? $this->about->formation_banner_brand
-                : 'Gaudev Academy';
+                : 'GauDev';
             $formationBrandLogo = $this->about->imageUrl($this->about->formation_banner_logo);
         @endphp
 
         <div aria-hidden="true"
             class="pointer-events-none absolute inset-0 opacity-[0.045] bg-[linear-gradient(rgba(16,185,129,.45)_1px,transparent_1px),linear-gradient(90deg,rgba(16,185,129,.45)_1px,transparent_1px)] bg-[size:40px_40px] dark:opacity-[0.08]">
         </div>
-        <div class="relative mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-x-8 md:grid-cols-[minmax(0,1.02fr)_minmax(0,.98fr)] md:py-8 lg:min-h-[46rem] lg:gap-x-10 lg:py-0">
+        <div
+            class="relative mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-x-8 md:grid-cols-[minmax(0,1.02fr)_minmax(0,.98fr)] md:py-8 lg:min-h-[46rem] lg:gap-x-10 lg:py-0">
             {{-- Texte --}}
             <div
                 class="flex min-w-0 w-full items-center justify-center px-5 py-12 sm:px-8 md:justify-start md:px-3 md:py-8 lg:px-5 lg:py-16">
@@ -179,7 +180,7 @@ new #[Layout('layouts::main')] class extends Component {
                         {{ $this->about->hero_badge ?: 'GauDev · Développement web & formations' }}
                     </p>
                     <h1 x-ref="title"
-                        class="max-w-[14ch] text-balance text-4xl font-bold leading-[1.04] tracking-[-0.04em] text-[#10231c] sm:text-5xl md:text-[clamp(2.6rem,4vw,3.6rem)] lg:text-[clamp(3rem,4vw,4.5rem)] dark:text-white">
+                        class="w-full max-w-none text-balance text-4xl font-bold leading-[1.04] tracking-[-0.04em] text-[#10231c] sm:text-5xl md:text-[clamp(2.6rem,4vw,3.6rem)] lg:text-[clamp(3rem,4vw,4.5rem)] dark:text-white">
                         @if ($heroAccentOffset === false)
                             {{ $heroTitle }}
                         @else
@@ -202,7 +203,8 @@ new #[Layout('layouts::main')] class extends Component {
                     </p>
 
                     {{-- Boutons CTA modernes --}}
-                    <div x-ref="buttons" class="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                    <div x-ref="buttons"
+                        class="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                         <div x-data="buttonAnimation">
                             <a href="{{ route('projects.index') }}" wire:navigate
                                 class="group inline-flex min-h-11 w-full items-center justify-between gap-3 rounded-xs bg-emerald-700 py-1.5 pl-4 pr-1.5 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:w-auto dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">
@@ -378,7 +380,8 @@ new #[Layout('layouts::main')] class extends Component {
                                     class="mt-0.5 block truncate text-sm font-semibold text-[#10231c] dark:text-white">{{ $formationBrand }}</span>
                             </div>
                         </div>
-                        <span class="shrink-0 rounded-xs border border-emerald-600/20 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">{{ __('Actif') }}</span>
+                        <span
+                            class="shrink-0 rounded-xs border border-emerald-600/20 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">{{ __('Actif') }}</span>
                     </div>
 
                     <div
@@ -392,7 +395,8 @@ new #[Layout('layouts::main')] class extends Component {
                                 class="ml-2 font-mono text-xs tracking-wide text-[#64776f] dark:text-[#91a89f]">GauDev.php</span>
                         </div>
                         <div class="overflow-hidden px-5 py-5 sm:px-6 sm:py-6">
-                            <pre class="overflow-hidden font-mono text-[0.68rem] leading-[1.85] text-[#345448] sm:text-xs lg:text-sm dark:text-[#b8cdc4]"><span class="text-slate-400 dark:text-slate-500">01</span>  <span class="text-violet-700 dark:text-violet-300">&lt;?php</span>
+                            <pre
+                                class="overflow-hidden font-mono text-[0.68rem] leading-[1.85] text-[#345448] sm:text-xs lg:text-sm dark:text-[#b8cdc4]"><span class="text-slate-400 dark:text-slate-500">01</span>  <span class="text-violet-700 dark:text-violet-300">&lt;?php</span>
 <span class="text-slate-400 dark:text-slate-500">02</span>
 <span class="text-slate-400 dark:text-slate-500">03</span>  <span class="text-emerald-700 dark:text-emerald-400">class</span> <span class="text-sky-700 dark:text-sky-300">GauDev</span> <span class="text-emerald-700 dark:text-emerald-400">extends</span> Component
 <span class="text-slate-400 dark:text-slate-500">04</span>  {
@@ -430,17 +434,21 @@ new #[Layout('layouts::main')] class extends Component {
             ['name' => 'Inertia.js', 'role' => __('Pont SPA'), 'si' => 'inertia', 'color' => '#9553E9'],
         ];
     @endphp
-    <div class="home-stack-strip relative border-b border-emerald-950/[0.08] bg-gradient-to-b from-[#f4faf8] to-white dark:border-white/[0.08] dark:from-[#06110e] dark:to-[#08120e]" aria-label="{{ __('Stack technique principale') }}">
+    <div class="home-stack-strip relative border-b border-emerald-950/[0.08] bg-gradient-to-b from-[#f4faf8] to-white dark:border-white/[0.08] dark:from-[#06110e] dark:to-[#08120e]"
+        aria-label="{{ __('Stack technique principale') }}">
         <div class="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
             <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-6">
-                <div class="flex shrink-0 items-center justify-between gap-4 lg:border-r lg:border-emerald-950/[0.08] lg:pr-6 dark:lg:border-white/[0.08]">
+                <div
+                    class="flex shrink-0 items-center justify-between gap-4 lg:border-r lg:border-emerald-950/[0.08] lg:pr-6 dark:lg:border-white/[0.08]">
                     <div class="flex items-center gap-2.5">
                         <span class="relative flex size-2 shrink-0" aria-hidden="true">
                             <span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
                         </span>
-                        <span class="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-800 dark:text-emerald-400">{{ __('Ma stack') }}</span>
+                        <span
+                            class="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-800 dark:text-emerald-400">{{ __('Ma stack') }}</span>
                     </div>
-                    <a href="{{ route('skill') }}" wire:navigate class="inline-flex items-center gap-1 text-xs font-semibold text-[#566b62] transition-colors hover:text-emerald-700 lg:hidden dark:text-[#9cb2a9] dark:hover:text-emerald-300">
+                    <a href="{{ route('skill') }}" wire:navigate
+                        class="inline-flex items-center gap-1 text-xs font-semibold text-[#566b62] transition-colors hover:text-emerald-700 lg:hidden dark:text-[#9cb2a9] dark:hover:text-emerald-300">
                         <span>{{ __('Explorer') }}</span>
                         <flux:icon.arrow-right class="size-3.5" aria-hidden="true" />
                     </a>
@@ -451,19 +459,24 @@ new #[Layout('layouts::main')] class extends Component {
                         <li>
                             <a href="{{ route('skill', ['q' => $stackItem['name']]) }}" wire:navigate
                                 class="group flex h-full items-center gap-2.5 rounded-xs border border-emerald-950/[0.07] bg-white px-3 py-2 transition-colors hover:border-emerald-600/35 hover:bg-emerald-50/50 dark:border-white/[0.07] dark:bg-[#0c1815] dark:hover:border-emerald-400/35 dark:hover:bg-[#10221c]">
-                                <span class="grid size-7 shrink-0 place-items-center rounded-xs bg-[#f4faf8] ring-1 ring-emerald-950/[0.06] transition-transform duration-200 group-hover:scale-105 dark:bg-[#08120e] dark:ring-white/[0.08]">
-                                    <x-dynamic-component :component="'si-' . $stackItem['si']" class="size-4" style="color: {{ $stackItem['color'] }}" aria-hidden="true" />
+                                <span
+                                    class="grid size-7 shrink-0 place-items-center rounded-xs bg-[#f4faf8] ring-1 ring-emerald-950/[0.06] transition-transform duration-200 group-hover:scale-105 dark:bg-[#08120e] dark:ring-white/[0.08]">
+                                    <x-dynamic-component :component="'si-' . $stackItem['si']" class="size-4"
+                                        style="color: {{ $stackItem['color'] }}" aria-hidden="true" />
                                 </span>
                                 <span class="min-w-0">
-                                    <span class="block truncate text-xs font-semibold leading-tight text-[#10231c] transition-colors group-hover:text-emerald-800 dark:text-white dark:group-hover:text-emerald-300">{{ $stackItem['name'] }}</span>
-                                    <span class="hidden truncate font-mono text-[10px] leading-tight text-[#5c7d71] xl:block dark:text-[#8ea99e]">{{ $stackItem['role'] }}</span>
+                                    <span
+                                        class="block truncate text-xs font-semibold leading-tight text-[#10231c] transition-colors group-hover:text-emerald-800 dark:text-white dark:group-hover:text-emerald-300">{{ $stackItem['name'] }}</span>
+                                    <span
+                                        class="hidden truncate font-mono text-[10px] leading-tight text-[#5c7d71] xl:block dark:text-[#8ea99e]">{{ $stackItem['role'] }}</span>
                                 </span>
                             </a>
                         </li>
                     @endforeach
                 </ul>
 
-                <a href="{{ route('skill') }}" wire:navigate class="hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xs border border-emerald-950/[0.1] bg-white px-3 text-xs font-semibold text-emerald-800 transition-colors hover:border-emerald-600/35 hover:bg-emerald-50/70 lg:inline-flex dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-emerald-300 dark:hover:border-emerald-400/35 dark:hover:bg-emerald-400/10">
+                <a href="{{ route('skill') }}" wire:navigate
+                    class="hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xs border border-emerald-950/[0.1] bg-white px-3 text-xs font-semibold text-emerald-800 transition-colors hover:border-emerald-600/35 hover:bg-emerald-50/70 lg:inline-flex dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-emerald-300 dark:hover:border-emerald-400/35 dark:hover:bg-emerald-400/10">
                     <span>{{ __('Compétences') }}</span>
                     <flux:icon.arrow-right class="size-3.5" aria-hidden="true" />
                 </a>
@@ -488,15 +501,23 @@ new #[Layout('layouts::main')] class extends Component {
     @endif
 
     {{-- ========== COMMUNAUTÉ CAMPUS ========== --}}
-    <section class="relative isolate overflow-hidden border-y border-emerald-950/[0.08] bg-[#f4faf8] py-16 sm:py-20 dark:border-white/[0.08] dark:bg-[#050d0b]">
+    <section
+        class="relative isolate overflow-hidden border-y border-emerald-950/[0.08] bg-[#f4faf8] py-16 sm:py-20 dark:border-white/[0.08] dark:bg-[#050d0b]">
         <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
                 <div class="min-w-0 flex-1">
-                    <p class="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">{{ __('Communauté GauDev') }}</p>
-                    <h2 class="mt-2.5 text-balance text-3xl font-bold tracking-tight text-[#10231c] sm:text-4xl dark:text-white">{{ __('Apprendre ensemble, progresser ensemble') }}</h2>
-                    <p class="mt-3 max-w-3xl text-base leading-7 text-[#566b62] dark:text-[#a4b9b1]">{{ __('Rejoignez des groupes publics, échangez autour de vos projets et retrouvez les annonces et événements de votre communauté.') }}</p>
+                    <p
+                        class="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">
+                        {{ __('Communauté GauDev') }}</p>
+                    <h2
+                        class="mt-2.5 text-balance text-3xl font-bold tracking-tight text-[#10231c] sm:text-4xl dark:text-white">
+                        {{ __('Apprendre ensemble, progresser ensemble') }}</h2>
+                    <p class="mt-3 max-w-3xl text-base leading-7 text-[#566b62] dark:text-[#a4b9b1]">
+                        {{ __('Rejoignez des groupes publics, échangez autour de vos projets et retrouvez les annonces et événements de votre communauté.') }}
+                    </p>
                 </div>
-                <a href="{{ route('community') }}" wire:navigate class="inline-flex h-10 w-fit shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xs border border-emerald-950/[0.12] bg-white px-4 text-sm font-semibold text-emerald-800 transition-colors hover:border-emerald-600/40 hover:bg-emerald-50/70 sm:ml-auto dark:border-white/[0.12] dark:bg-[#0c1815] dark:text-emerald-300 dark:hover:border-emerald-400/40 dark:hover:bg-emerald-400/10">
+                <a href="{{ route('community') }}" wire:navigate
+                    class="inline-flex h-10 w-fit shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xs border border-emerald-950/[0.12] bg-white px-4 text-sm font-semibold text-emerald-800 transition-colors hover:border-emerald-600/40 hover:bg-emerald-50/70 sm:ml-auto dark:border-white/[0.12] dark:bg-[#0c1815] dark:text-emerald-300 dark:hover:border-emerald-400/40 dark:hover:bg-emerald-400/10">
                     <span>{{ __('Explorer la communauté') }}</span>
                     <flux:icon.arrow-up-right class="size-4 shrink-0" aria-hidden="true" />
                 </a>
@@ -505,39 +526,64 @@ new #[Layout('layouts::main')] class extends Component {
             @if ($this->publicCampusGroups->isNotEmpty())
                 <div class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     @foreach ($this->publicCampusGroups as $group)
-                        <article wire:key="home-campus-group-{{ $group->getKey() }}" class="home-campus-card overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white transition-colors hover:border-emerald-500/30 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                            <a href="{{ route('dashboard.community.groups.show', ['group' => $group]) }}" wire:navigate class="group block focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-emerald-600">
+                        <article wire:key="home-campus-group-{{ $group->getKey() }}"
+                            class="home-campus-card overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white transition-colors hover:border-emerald-500/30 dark:border-white/[0.08] dark:bg-[#0c1815]">
+                            <a href="{{ route('dashboard.community.groups.show', ['group' => $group]) }}"
+                                wire:navigate
+                                class="group block focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-emerald-600">
                                 <div class="relative h-36 overflow-hidden bg-[#eaf4ef] dark:bg-[#08120e] sm:h-40">
                                     @if (filled($group->cover_path))
-                                        <img src="{{ $group->coverUrl() }}" alt="" loading="lazy" class="size-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02]">
+                                        <img src="{{ $group->coverUrl() }}" alt="" loading="lazy"
+                                            class="size-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02]">
                                     @else
-                                        <div aria-hidden="true" class="absolute inset-0 bg-[linear-gradient(to_right,rgba(16,185,129,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.08)_1px,transparent_1px)] bg-[size:20px_20px]"></div>
-                                        <flux:icon.user-group class="absolute bottom-4 right-5 size-14 text-emerald-400/25" aria-hidden="true" />
+                                        <div aria-hidden="true"
+                                            class="absolute inset-0 bg-[linear-gradient(to_right,rgba(16,185,129,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.08)_1px,transparent_1px)] bg-[size:20px_20px]">
+                                        </div>
+                                        <flux:icon.user-group
+                                            class="absolute bottom-4 right-5 size-14 text-emerald-400/25"
+                                            aria-hidden="true" />
                                     @endif
-                                    <span class="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-xs border border-white/20 bg-zinc-950/65 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+                                    <span
+                                        class="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-xs border border-white/20 bg-zinc-950/65 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm">
                                         <flux:icon.globe-alt class="size-3.5" aria-hidden="true" />
                                         {{ __('Groupe public') }}
                                     </span>
                                 </div>
                                 <div class="p-4 sm:p-5">
                                     <div class="flex items-center justify-between gap-3">
-                                        <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border border-emerald-600/20 bg-white p-1 text-emerald-700 dark:border-emerald-400/20 dark:bg-[#08120e] dark:text-emerald-300">
+                                        <span
+                                            class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border border-emerald-600/20 bg-white p-1 text-emerald-700 dark:border-emerald-400/20 dark:bg-[#08120e] dark:text-emerald-300">
                                             @if (filled($group->avatar_path))
-                                                <img src="{{ $group->avatarUrl() }}" alt="" loading="lazy" class="size-full object-contain">
+                                                <img src="{{ $group->avatarUrl() }}" alt="" loading="lazy"
+                                                    class="size-full object-contain">
                                             @else
                                                 <flux:icon.user-group class="size-5" aria-hidden="true" />
                                             @endif
                                         </span>
-                                        <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#64776f] dark:text-[#91a89f]">
+                                        <span
+                                            class="inline-flex items-center gap-1.5 text-xs font-medium text-[#64776f] dark:text-[#91a89f]">
                                             <flux:icon.users class="size-4" aria-hidden="true" />
-                                            {{ number_format($group->active_members_count) }} {{ $group->active_members_count === 1 ? __('membre') : __('membres') }}
+                                            {{ number_format($group->active_members_count) }}
+                                            {{ $group->active_members_count === 1 ? __('membre') : __('membres') }}
                                         </span>
                                     </div>
-                                    <h3 class="mt-4 line-clamp-2 text-lg font-semibold leading-6 text-[#10231c] group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">{{ $group->name }}</h3>
-                                    <p class="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-[#566b62] dark:text-[#a4b9b1]">{{ filled($group->description) ? $group->description : __('Un espace public pour échanger, s’entraider et avancer ensemble.') }}</p>
-                                    <div class="mt-4 flex items-center justify-between gap-3 border-t border-emerald-950/[0.08] pt-3 text-xs text-[#64776f] dark:border-white/[0.08] dark:text-[#91a89f]">
-                                        <span class="inline-flex items-center gap-1.5"><flux:icon.chat-bubble-left-right class="size-4" aria-hidden="true" />{{ number_format($group->posts_count) }} {{ $group->posts_count === 1 ? __('discussion') : __('discussions') }}</span>
-                                        <span class="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-300">{{ __('Découvrir') }}<flux:icon.arrow-right class="size-3.5" aria-hidden="true" /></span>
+                                    <h3
+                                        class="mt-4 line-clamp-2 text-lg font-semibold leading-6 text-[#10231c] group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">
+                                        {{ $group->name }}</h3>
+                                    <p
+                                        class="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-[#566b62] dark:text-[#a4b9b1]">
+                                        {{ filled($group->description) ? $group->description : __('Un espace public pour échanger, s’entraider et avancer ensemble.') }}
+                                    </p>
+                                    <div
+                                        class="mt-4 flex items-center justify-between gap-3 border-t border-emerald-950/[0.08] pt-3 text-xs text-[#64776f] dark:border-white/[0.08] dark:text-[#91a89f]">
+                                        <span
+                                            class="inline-flex items-center gap-1.5"><flux:icon.chat-bubble-left-right
+                                                class="size-4"
+                                                aria-hidden="true" />{{ number_format($group->posts_count) }}
+                                            {{ $group->posts_count === 1 ? __('discussion') : __('discussions') }}</span>
+                                        <span
+                                            class="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-300">{{ __('Découvrir') }}<flux:icon.arrow-right
+                                                class="size-3.5" aria-hidden="true" /></span>
                                     </div>
                                 </div>
                             </a>
@@ -545,15 +591,22 @@ new #[Layout('layouts::main')] class extends Component {
                     @endforeach
                 </div>
             @else
-                <div class="mt-8 flex flex-col gap-4 rounded-sm border border-emerald-950/[0.08] bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 dark:border-white/[0.08] dark:bg-[#0c1815]">
+                <div
+                    class="mt-8 flex flex-col gap-4 rounded-sm border border-emerald-950/[0.08] bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 dark:border-white/[0.08] dark:bg-[#0c1815]">
                     <div class="flex items-start gap-3">
-                        <span class="grid size-10 shrink-0 place-items-center rounded-xs bg-emerald-500/12 text-emerald-800 dark:text-emerald-300"><flux:icon.user-group class="size-5" aria-hidden="true" /></span>
+                        <span
+                            class="grid size-10 shrink-0 place-items-center rounded-xs bg-emerald-500/12 text-emerald-800 dark:text-emerald-300"><flux:icon.user-group
+                                class="size-5" aria-hidden="true" /></span>
                         <div>
-                            <h3 class="font-semibold text-[#10231c] dark:text-white">{{ __('La communauté vous attend') }}</h3>
-                            <p class="mt-1 text-sm leading-6 text-[#566b62] dark:text-[#a4b9b1]">{{ __('Explorez les discussions et retrouvez les groupes publics disponibles.') }}</p>
+                            <h3 class="font-semibold text-[#10231c] dark:text-white">
+                                {{ __('La communauté vous attend') }}</h3>
+                            <p class="mt-1 text-sm leading-6 text-[#566b62] dark:text-[#a4b9b1]">
+                                {{ __('Explorez les discussions et retrouvez les groupes publics disponibles.') }}</p>
                         </div>
                     </div>
-                    <a href="{{ route('community') }}" wire:navigate class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xs bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">{{ __('Ouvrir la communauté') }}<flux:icon.arrow-up-right class="size-4" aria-hidden="true" /></a>
+                    <a href="{{ route('community') }}" wire:navigate
+                        class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xs bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">{{ __('Ouvrir la communauté') }}<flux:icon.arrow-up-right
+                            class="size-4" aria-hidden="true" /></a>
                 </div>
             @endif
         </div>
@@ -571,14 +624,19 @@ new #[Layout('layouts::main')] class extends Component {
 
     <section class="relative isolate overflow-hidden bg-white py-12 sm:py-16 dark:bg-[#08120e]">
         <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-            <div class="absolute inset-0 opacity-40 [background-image:radial-gradient(rgba(16,185,129,0.12)_1px,transparent_1px)] [background-size:28px_28px] [mask-image:linear-gradient(to_bottom,black,transparent_90%)] dark:opacity-25"></div>
+            <div
+                class="absolute inset-0 opacity-40 [background-image:radial-gradient(rgba(16,185,129,0.12)_1px,transparent_1px)] [background-size:28px_28px] [mask-image:linear-gradient(to_bottom,black,transparent_90%)] dark:opacity-25">
+            </div>
         </div>
 
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="home-contact-cta relative isolate overflow-hidden rounded-sm border border-emerald-500/20 bg-gradient-to-br from-[#081f18] via-[#0b2a20] to-[#061812] px-6 py-10 text-white sm:px-10 sm:py-12 lg:px-12 lg:py-14">
+            <div
+                class="home-contact-cta relative isolate overflow-hidden rounded-sm border border-emerald-500/20 bg-gradient-to-br from-[#081f18] via-[#0b2a20] to-[#061812] px-6 py-10 text-white sm:px-10 sm:py-12 lg:px-12 lg:py-14">
                 {{-- Modern subtle blueprint & glow background --}}
                 <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-                    <div class="absolute inset-0 opacity-30 [background-image:linear-gradient(to_right,rgba(52,211,153,0.18)_1px,transparent_1px),linear-gradient(to_bottom,rgba(52,211,153,0.18)_1px,transparent_1px)] [background-size:36px_36px] [mask-image:radial-gradient(ellipse_at_top_right,black_10%,transparent_75%)]"></div>
+                    <div
+                        class="absolute inset-0 opacity-30 [background-image:linear-gradient(to_right,rgba(52,211,153,0.18)_1px,transparent_1px),linear-gradient(to_bottom,rgba(52,211,153,0.18)_1px,transparent_1px)] [background-size:36px_36px] [mask-image:radial-gradient(ellipse_at_top_right,black_10%,transparent_75%)]">
+                    </div>
                     <div class="absolute -right-24 -top-24 size-80 rounded-full bg-emerald-400/20 blur-3xl"></div>
                     <div class="absolute -bottom-28 left-1/4 size-72 rounded-full bg-teal-400/15 blur-3xl"></div>
                     <div class="absolute -right-12 -bottom-16 size-64 rounded-full border border-emerald-300/15"></div>
@@ -587,17 +645,20 @@ new #[Layout('layouts::main')] class extends Component {
 
                 <div class="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
                     <div class="min-w-0 max-w-xl">
-                        <p class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-300">
+                        <p
+                            class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-300">
                             <flux:icon.sparkles class="size-3.5 shrink-0" aria-hidden="true" />
                             {{ __('Un projet en tête ?') }}
                         </p>
-                        <h2 class="mt-4 text-balance text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.6rem]">
+                        <h2
+                            class="mt-4 text-balance text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.6rem]">
                             {{ __('Parlons-en.') }}
                         </h2>
                         <p class="mt-3 text-sm leading-7 text-emerald-100/80 sm:text-base">
                             {{ __('Décrivez votre besoin, nous trouverons ensemble la meilleure approche pour le réaliser.') }}
                         </p>
-                        <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-emerald-200/80">
+                        <div
+                            class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-emerald-200/80">
                             <span class="inline-flex items-center gap-1.5">
                                 <flux:icon.check-circle class="size-4 text-emerald-400" aria-hidden="true" />
                                 {{ __('Réponse rapide') }}
@@ -609,7 +670,8 @@ new #[Layout('layouts::main')] class extends Component {
                         </div>
                     </div>
 
-                    <div class="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:flex-wrap lg:flex-nowrap lg:items-center">
+                    <div
+                        class="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:flex-wrap lg:flex-nowrap lg:items-center">
                         <a href="{{ route('work-with-us') }}" wire:navigate
                             class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xs bg-emerald-500 px-5 text-sm font-semibold text-[#04120c] transition-colors hover:bg-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">
                             <span>{{ __('Travaillons ensemble') }}</span>

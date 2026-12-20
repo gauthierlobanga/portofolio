@@ -132,15 +132,6 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
         $this->resetPage();
     }
 
-    public function getStatsProperty(): array
-    {
-        return [
-            'Articles' => Post::published()->count(),
-            'Catégories' => PostCategory::count(),
-            'Auteurs' => Post::published()->distinct('user_id')->count('user_id'),
-        ];
-    }
-
     public function getAboutProperty(): AboutSettings
     {
         return app(AboutSettings::class);
@@ -150,7 +141,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
 
 <div class="gaudev-shared-design min-h-screen bg-[#f4faf8] text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef]">
     {{-- ========== HEADER ========== --}}
-    <x-posts-banner :stats="$this->stats" :about="$this->about" />
+    <x-posts-banner :about="$this->about" />
 
     @if ($featuredPost)
         <section wire:key="posts-featured-{{ $featuredPost->id }}"
@@ -521,15 +512,10 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
 
 @placeholder
     @php
-        $stats = [
-            'Articles' => \App\Models\Post::published()->count(),
-            'Catégories' => \App\Models\PostCategory::count(),
-            'Auteurs' => \App\Models\Post::published()->distinct('user_id')->count('user_id'),
-        ];
         $about = app(\App\Settings\AboutSettings::class);
     @endphp
     <div class="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-        <x-posts-banner :stats="$stats" :about="$about" />
+        <x-posts-banner :about="$about" />
 
         {{-- Skeleton pour la zone Filtres + Liste --}}
         <section class="px-5 py-8 xs:px-8 md:p-10 mx-auto max-w-7xl lg:px-12 animate-pulse">

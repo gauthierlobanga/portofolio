@@ -33,7 +33,7 @@
             'certificate' => $certificate->certificate_number,
             'theme' => 'dark',
         ]);
-        $applicationHost = parse_url(config('app.url'), PHP_URL_HOST) ?: config('app.name', 'Gaudev');
+        $applicationHost = parse_url(config('app.url'), PHP_URL_HOST) ?: config('app.name', 'GauDev');
         $trainerName = $certificate->formation?->user?->name ?: __('Direction GauDev');
         $issuedFormatted = $certificate->issued_at?->translatedFormat('d/m/Y') ?: now()->translatedFormat('d/m/Y');
         $startedFormatted = $certificate->registration?->created_at?->format('d/m/Y') ?: $issuedFormatted;

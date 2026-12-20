@@ -92,10 +92,14 @@ document.addEventListener("alpine:init", () => {
         offline: !navigator.onLine,
         installAvailable: false,
         iosInstallAvailable: false,
+        installDialogOpen: false,
+        installError: false,
+        isInstalled: false,
         updateAvailable: false,
         installPrompt: null,
         waitingWorker: null,
         init() {
+            this.isInstalled = this.isStandalone();
             this.updateIosInstallState();
             window.addEventListener("online", () => {
                 this.offline = false;
@@ -105,15 +109,16 @@ document.addEventListener("alpine:init", () => {
             });
             window.addEventListener("beforeinstallprompt", (event) => {
                 event.preventDefault();
-                if (window.localStorage.getItem("gaudev-pwa-install-dismissed") === "true") return;
+                if (this.isInstalled) return;
                 this.installPrompt = event;
                 this.installAvailable = true;
             });
             window.addEventListener("appinstalled", () => {
+                this.isInstalled = true;
                 this.installAvailable = false;
                 this.iosInstallAvailable = false;
                 this.installPrompt = null;
-                window.localStorage.setItem("gaudev-pwa-installed", "true");
+                this.closeInstallDialog();
             });
 
             if ("serviceWorker" in navigator) {
@@ -134,34 +139,69 @@ document.addEventListener("alpine:init", () => {
                             });
                         });
                     })
-                    .catch(() => {});
+                    .catch((error) => {
+                        console.error("GauDev PWA: service worker registration failed.", error);
+                    });
 
                 navigator.serviceWorker.addEventListener("controllerchange", () => {
                     window.location.reload();
                 });
             }
         },
+        isStandalone() {
+            return window.matchMedia("(display-mode: standalone)").matches
+                || window.navigator.standalone === true;
+        },
         updateIosInstallState() {
             const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-            const isStandalone =
-                window.matchMedia("(display-mode: standalone)").matches
-                || window.navigator.standalone === true;
             this.iosInstallAvailable =
                 isIos
-                && !isStandalone
-                && window.localStorage.getItem("gaudev-pwa-install-dismissed") !== "true";
+                && !this.isInstalled;
+        },
+        openInstallDialog() {
+            this.installError = false;
+            this.installDialogOpen = true;
+            this.$nextTick(() => {
+                const dialog = this.$refs.installDialog;
+
+                if (dialog && !dialog.open && typeof dialog.showModal === "function") {
+                    dialog.showModal();
+                }
+            });
+        },
+        closeInstallDialog() {
+            const dialog = this.$refs.installDialog;
+
+            if (dialog?.open && typeof dialog.close === "function") {
+                dialog.close();
+            }
+
+            this.installDialogOpen = false;
         },
         async installApplication() {
-            if (!this.installPrompt) return;
-            await this.installPrompt.prompt();
-            await this.installPrompt.userChoice;
-            this.installAvailable = false;
+            if (!this.installPrompt) {
+                this.installError = true;
+
+                return;
+            }
+
+            const installPrompt = this.installPrompt;
             this.installPrompt = null;
+
+            try {
+                await installPrompt.prompt();
+                await installPrompt.userChoice;
+                this.installAvailable = false;
+                this.closeInstallDialog();
+            } catch (error) {
+                console.error("GauDev PWA: unable to open the browser installation prompt.", error);
+                this.installAvailable = false;
+                this.installError = true;
+            }
         },
         dismissInstall() {
             this.installAvailable = false;
             this.iosInstallAvailable = false;
-            window.localStorage.setItem("gaudev-pwa-install-dismissed", "true");
         },
         applyUpdate() {
             if (!this.waitingWorker) {

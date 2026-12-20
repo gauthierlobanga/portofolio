@@ -11,7 +11,7 @@
     } catch (\Throwable) {
         $appName = null;
     }
-    $appName = $appName ?: config('app.name', 'Gaudev');
+    $appName = $appName ?: config('app.name', 'GauDev');
     $homeUrl = url('/');
     $refreshUrl = request()->fullUrl();
     $previousUrl = url()->previous();

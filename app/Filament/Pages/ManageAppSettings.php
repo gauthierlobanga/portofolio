@@ -10,6 +10,8 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Pages\SettingsPage;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
@@ -103,6 +105,7 @@ class ManageAppSettings extends SettingsPage
             is_string($data['phone'] ?? null) ? $data['phone'] : null,
             is_string($data['phone_country'] ?? null) ? $data['phone_country'] : null,
         ) ?? '';
+        $data['address'] = is_string($data['address'] ?? null) ? $data['address'] : '';
         unset($data['phone_country']);
 
         return $data;
@@ -112,6 +115,29 @@ class ManageAppSettings extends SettingsPage
     {
         return $schema
             ->components([
+                Section::make('Langue de la plateforme')
+                    ->icon(Heroicon::OutlinedLanguage)
+                    ->description('Le choix de langue reste individuel pour chaque utilisateur.')
+                    ->columnSpanFull()
+                    ->schema([
+                        Toggle::make('filament_language_switcher_enabled')
+                            ->label('Afficher le sélecteur de langue sur la plateforme')
+                            ->helperText('Contrôle global : ce réglage affiche ou masque le sélecteur sur le site, les espaces utilisateurs, les pages d’authentification et Filament.')
+                            ->live()
+                            ->afterStateUpdated(function (?bool $state): void {
+                                $settings = app(SettingApp::class);
+                                $settings->filament_language_switcher_enabled = (bool) $state;
+                                $settings->save();
+
+                                Notification::make()
+                                    ->success()
+                                    ->title($state
+                                        ? 'Le sélecteur de langue est activé globalement.'
+                                        : 'Le sélecteur de langue est désactivé globalement.')
+                                    ->send();
+                            }),
+                    ]),
+
                 // Colonne de gauche
                 Section::make('Identité de l’entreprise')
                     ->icon('heroicon-o-building-office')
@@ -144,7 +170,6 @@ class ManageAppSettings extends SettingsPage
                             ->schema([
                                 TextInput::make('address')
                                     ->label('Adresse principale')
-                                    ->required()
                                     ->maxLength(255),
                                 PhoneInput::make('phone')
                                     ->label('Téléphone')

@@ -137,7 +137,7 @@ new #[Layout('layouts::main')] class extends Component
     <section class="relative isolate overflow-hidden border-b border-emerald-950/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#08120e]">
         <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
             <div class="absolute inset-0 opacity-45 [background-image:linear-gradient(to_right,rgba(16,185,129,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.06)_1px,transparent_1px)] [background-size:40px_40px] [mask-image:linear-gradient(to_bottom,black,transparent_88%)] dark:opacity-30"></div>
-            <div class="absolute left-1/2 top-0 size-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-400/[0.10] blur-3xl dark:bg-emerald-500/[0.08]"></div>
+            <div class="absolute left-1/2 top-0 size-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-950/[0.025] blur-3xl dark:bg-white/[0.02]"></div>
         </div>
 
         <div class="mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-10 lg:px-8">
@@ -147,7 +147,7 @@ new #[Layout('layouts::main')] class extends Component
                 <span aria-current="page" class="font-semibold text-[#0b1f1a] dark:text-white">{{ __('Assistant GauDev') }}</span>
             </nav>
 
-            <div class="grid items-end gap-8 lg:grid-cols-12">
+            <div class="grid items-center gap-8 lg:grid-cols-12">
                 <div class="min-w-0 lg:col-span-8">
                     <span class="inline-flex items-center gap-2 rounded-xs border border-emerald-600/20 bg-emerald-500/[0.07] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
                         <span class="size-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
@@ -160,23 +160,97 @@ new #[Layout('layouts::main')] class extends Component
                     <p class="mt-4 max-w-2xl text-sm leading-7 text-[#4f6d63] sm:text-base dark:text-[#9cb2a9]">
                         {{ __('Pose une question sur les formations, projets, articles, services ou compétences. Les réponses s’appuient sur les contenus publics de GauDev et renvoient vers leurs sources.') }}
                     </p>
+
+                    <div class="mt-6 flex flex-col gap-4 border-t border-emerald-950/[0.08] pt-5 sm:flex-row sm:items-center sm:justify-between dark:border-white/[0.08]">
+                        <div class="flex items-start gap-3">
+                            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-700 ring-1 ring-emerald-700/10 dark:bg-emerald-400/10 dark:text-emerald-300 dark:ring-emerald-300/15">
+                                <flux:icon.shield-check class="size-5" aria-hidden="true" />
+                            </span>
+                            <div>
+                                <p class="text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ __('Sources publiques vérifiées') }}</p>
+                                <p class="mt-0.5 text-xs leading-5 text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Des réponses reliées aux contenus publiés sur GauDev.') }}</p>
+                            </div>
+                        </div>
+
+                        <a href="#career-roadmap-title" class="group inline-flex min-h-12 items-center justify-between gap-5 rounded-xl border border-emerald-700/15 bg-emerald-600 px-4 py-2.5 text-white shadow-sm shadow-emerald-950/10 transition hover:-translate-y-0.5 hover:bg-emerald-700 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:border-emerald-300/15 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:focus-visible:ring-offset-[#08120e]">
+                            <span class="text-sm font-semibold">{{ __('Feuille de route') }}</span>
+                            <flux:icon.arrow-up-right class="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+                        </a>
+                    </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2.5 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-3.5 lg:col-span-4 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                    <div class="rounded-xs border border-emerald-950/[0.06] bg-white p-3 dark:border-white/[0.06] dark:bg-[#08120e]">
-                        <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Quota / min') }}</p>
-                        <p class="mt-1 font-mono text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{{ $remainingQuestions }}<span class="text-sm font-medium text-[#5c7d71] dark:text-[#8ea99e]">/5</span></p>
-                    </div>
-                    <div class="rounded-xs border border-emerald-950/[0.06] bg-white p-3 dark:border-white/[0.06] dark:bg-[#08120e]">
-                        <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Sources liées') }}</p>
-                        <p class="mt-1 font-mono text-2xl font-bold tabular-nums text-[#0b1f1a] dark:text-white">{{ str_pad((string) count($sources), 2, '0', STR_PAD_LEFT) }}</p>
-                    </div>
-                    <div class="col-span-2 flex items-center justify-between gap-2 rounded-xs border border-emerald-950/[0.06] bg-white px-3 py-2 text-xs dark:border-white/[0.06] dark:bg-[#08120e]">
-                        <span class="inline-flex items-center gap-1.5 text-[#4f6d63] dark:text-[#9cb2a9]">
-                            <flux:icon.shield-check class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                            {{ __('Sources publiques vérifiées') }}
-                        </span>
-                        <a href="#career-roadmap-title" class="font-semibold text-emerald-700 hover:underline dark:text-emerald-400">{{ __('Feuille de route') }}</a>
+                <div class="lg:col-span-4">
+                    <div class="relative mx-auto w-full max-w-[30rem]">
+                        <div aria-hidden="true" class="pointer-events-none absolute inset-8 rounded-full bg-emerald-950/[0.025] blur-3xl dark:bg-white/[0.02]"></div>
+                        <svg class="relative block h-auto w-full overflow-visible" viewBox="0 0 640 420" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <defs>
+                                <linearGradient id="assistant-hero-panel" x1="140" y1="48" x2="470" y2="370" gradientUnits="userSpaceOnUse">
+                                    <stop stop-color="#FFFFFF" />
+                                    <stop offset="1" stop-color="#E9F8F1" />
+                                </linearGradient>
+                                <linearGradient id="assistant-hero-message" x1="250" y1="112" x2="464" y2="164" gradientUnits="userSpaceOnUse">
+                                    <stop stop-color="#059669" />
+                                    <stop offset="1" stop-color="#10B981" />
+                                </linearGradient>
+                                <linearGradient id="assistant-hero-orbit" x1="68" y1="72" x2="586" y2="356" gradientUnits="userSpaceOnUse">
+                                    <stop stop-color="#34D399" />
+                                    <stop offset="1" stop-color="#059669" />
+                                </linearGradient>
+                                <filter id="assistant-hero-shadow" x="48" y="12" width="552" height="414" filterUnits="userSpaceOnUse">
+                                    <feGaussianBlur in="SourceAlpha" stdDeviation="12" />
+                                    <feOffset dy="14" />
+                                    <feColorMatrix values="0 0 0 0 0.02 0 0 0 0 0.15 0 0 0 0 0.1 0 0 0 0.16 0" />
+                                    <feBlend in2="SourceGraphic" result="shape" />
+                                </filter>
+                            </defs>
+
+                            <circle cx="322" cy="210" r="187" stroke="#94A3B8" stroke-opacity=".08" stroke-dasharray="3 9" />
+                            <circle cx="322" cy="210" r="213" stroke="#94A3B8" stroke-opacity=".05" />
+
+                            <g filter="url(#assistant-hero-shadow)">
+                                <rect x="107" y="42" width="408" height="326" rx="24" fill="url(#assistant-hero-panel)" stroke="#A7F3D0" stroke-width="2" />
+                                <path d="M131 42h360a24 24 0 0 1 24 24v36H107V66a24 24 0 0 1 24-24Z" fill="#F0FBF6" />
+                                <path d="M107 102h408" stroke="#D8EEE3" />
+                                <rect x="128" y="64" width="34" height="34" rx="11" fill="#059669" />
+                                <path d="m145 72 2.8 7.1 7.2 2.9-7.2 2.8-2.8 7.2-2.9-7.2-7.1-2.8 7.1-2.9L145 72Z" fill="#ECFDF5" />
+                                <rect x="174" y="69" width="82" height="7" rx="3.5" fill="#14532D" fill-opacity=".8" />
+                                <rect x="174" y="83" width="54" height="5" rx="2.5" fill="#64748B" fill-opacity=".35" />
+                                <circle cx="469" cy="81" r="3" fill="#10B981" />
+                                <circle cx="484" cy="81" r="3" fill="#A7F3D0" />
+
+                                <rect x="269" y="120" width="216" height="48" rx="15" fill="url(#assistant-hero-message)" />
+                                <rect x="289" y="137" width="143" height="5" rx="2.5" fill="#ECFDF5" fill-opacity=".92" />
+                                <rect x="289" y="148" width="104" height="4" rx="2" fill="#D1FAE5" fill-opacity=".78" />
+
+                                <rect x="130" y="184" width="300" height="106" rx="16" fill="#FFFFFF" stroke="#DDEDE4" />
+                                <circle cx="153" cy="207" r="10" fill="#D1FAE5" />
+                                <path d="m153 201 1.7 4.3 4.3 1.7-4.3 1.7L153 213l-1.7-4.3-4.3-1.7 4.3-1.7L153 201Z" fill="#059669" />
+                                <rect x="171" y="204" width="114" height="6" rx="3" fill="#0F3D2D" fill-opacity=".72" />
+                                <rect x="148" y="229" width="250" height="5" rx="2.5" fill="#64748B" fill-opacity=".3" />
+                                <rect x="148" y="242" width="221" height="5" rx="2.5" fill="#64748B" fill-opacity=".22" />
+                                <rect x="148" y="255" width="179" height="5" rx="2.5" fill="#64748B" fill-opacity=".22" />
+                                <rect x="148" y="273" width="92" height="7" rx="3.5" fill="#10B981" fill-opacity=".3" />
+
+                                <rect x="130" y="307" width="260" height="38" rx="12" fill="#F8FCFA" stroke="#DDEDE4" />
+                                <rect x="149" y="323" width="137" height="5" rx="2.5" fill="#64748B" fill-opacity=".28" />
+                                <circle cx="366" cy="326" r="13" fill="#059669" />
+                                <path d="m362 326 3 3 5-6" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+
+                                <rect x="419" y="218" width="145" height="90" rx="16" fill="#FFFFFF" stroke="#D1FAE5" stroke-width="2" />
+                                <circle cx="439" cy="240" r="8" fill="#D1FAE5" />
+                                <path d="m439 235 1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4 1.4-3.6Z" fill="#059669" />
+                                <rect x="454" y="237" width="81" height="5" rx="2.5" fill="#14532D" fill-opacity=".72" />
+                                <rect x="434" y="259" width="110" height="5" rx="2.5" fill="#64748B" fill-opacity=".28" />
+                                <rect x="434" y="272" width="82" height="5" rx="2.5" fill="#64748B" fill-opacity=".2" />
+                                <rect x="434" y="287" width="57" height="6" rx="3" fill="#10B981" fill-opacity=".42" />
+                            </g>
+
+                            <circle cx="87" cy="140" r="5" fill="#10B981" />
+                            <circle cx="548" cy="144" r="4" fill="#34D399" />
+                            <circle cx="82" cy="278" r="4" fill="#A7F3D0" />
+                            <circle cx="578" cy="327" r="5" fill="#059669" fill-opacity=".72" />
+                            <path d="m67 174 8 8m-8 0 8-8M569 193l8 8m-8 0 8-8" stroke="#059669" stroke-opacity=".55" stroke-width="2" stroke-linecap="round" />
+                        </svg>
                     </div>
                 </div>
             </div>
@@ -485,8 +559,8 @@ new #[Layout('layouts::main')] class extends Component
                                 @endforelse
                             </ul>
                         </div>
-                        <flux:button :href="$this->careerRoadmap['next_action']['url']" wire:navigate variant="primary" size="sm" class="w-full rounded-xs">
-                            {{ $this->careerRoadmap['next_action']['label'] }}
+                        <flux:button :href="$this->careerRoadmap['next_action']['url']" wire:navigate variant="primary" size="sm" class="h-auto! min-h-8 w-full rounded-xs px-3 py-2 text-center leading-5 whitespace-normal!">
+                            <span class="min-w-0 whitespace-normal break-words">{{ $this->careerRoadmap['next_action']['label'] }}</span>
                         </flux:button>
                     </div>
                 </div>

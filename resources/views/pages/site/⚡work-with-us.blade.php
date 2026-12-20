@@ -265,33 +265,24 @@ new #[Layout('layouts::main')] class extends Component {
                     </div>
                 </div>
 
-                {{-- Mini Blueprint Metrics Preview Card (Google-soft adaptive light/dark) --}}
-                <div
-                    class="rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-5 dark:border-white/[0.08] dark:bg-[#08120e]">
-                    <div
-                        class="flex items-center justify-between border-b border-emerald-950/[0.07] pb-3 dark:border-white/[0.08]">
-                        <span
-                            class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ __('Méthode en 4 temps') }}</span>
-                        <flux:icon.sparkles class="size-4 text-emerald-600 dark:text-emerald-400" />
-                    </div>
-                    <ol class="mt-4 divide-y divide-emerald-950/[0.06] text-xs dark:divide-white/[0.06]">
-                        @foreach ([['step' => '01', 'title' => __('Configuration interactive'), 'sub' => __('Scope, options & estimation immédiate')], ['step' => '02', 'title' => __('Appel de cadrage (30 min)'), 'sub' => __('Validation technique & planning')], ['step' => '03', 'title' => __('Sprints hebdomadaires'), 'sub' => __('Démos continues & accès staging')], ['step' => '04', 'title' => __('Mise en production & support'), 'sub' => __('Code propriétaire & passation équipe')]] as $item)
-                            <li class="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
-                                <span
-                                    class="grid size-6 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/[0.08] font-mono text-[11px] font-semibold text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
-                                    {{ $item['step'] }}
-                                </span>
-                                <div class="min-w-0">
-                                    <p class="font-semibold text-zinc-950 dark:text-white">{{ $item['title'] }}</p>
-                                    <p class="mt-0.5 text-[11px] text-zinc-500 dark:text-[#91a89f]">{{ $item['sub'] }}
-                                    </p>
-                                </div>
-                            </li>
-                        @endforeach
-                    </ol>
-                </div>
+                <x-index-hero-visual type="work" />
             </div>
         </header>
+
+        <ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="{{ __('Méthode en 4 temps') }}">
+            @foreach ([['step' => '01', 'title' => __('Configuration interactive'), 'sub' => __('Scope, options & estimation immédiate')], ['step' => '02', 'title' => __('Appel de cadrage (30 min)'), 'sub' => __('Validation technique & planning')], ['step' => '03', 'title' => __('Sprints hebdomadaires'), 'sub' => __('Démos continues & accès staging')], ['step' => '04', 'title' => __('Mise en production & support'), 'sub' => __('Code propriétaire & passation équipe')]] as $item)
+                <li class="flex items-start gap-3 border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815]">
+                    <span
+                        class="grid size-7 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/[0.08] font-mono text-[11px] font-semibold text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
+                        {{ $item['step'] }}
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-zinc-950 dark:text-white">{{ $item['title'] }}</p>
+                        <p class="mt-1 text-[11px] leading-4 text-zinc-500 dark:text-[#91a89f]">{{ $item['sub'] }}</p>
+                    </div>
+                </li>
+            @endforeach
+        </ol>
 
         @if ($submitted)
             <div

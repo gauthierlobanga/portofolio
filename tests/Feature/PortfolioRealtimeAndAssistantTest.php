@@ -79,6 +79,25 @@ it('answers assistant questions with citations to public source links', function
         && ! $prompt->contains($draftPost->title));
 });
 
+it('answers questions with Gemini when no public source matches without inventing GauDev facts', function (): void {
+    config([
+        'ai.default' => 'gemini',
+        'ai.providers.gemini.key' => 'test-key',
+    ]);
+    PortfolioAssistantAgent::fake(['Je ne trouve pas de formation GauDev vérifiable sur ce sujet. Voici un parcours général pour apprendre Laravel.']);
+
+    $response = app(AnswerPortfolioQuestion::class)->executeConversation(
+        'Quelle formation choisir pour apprendre Laravel ?',
+        [],
+    );
+
+    expect($response['answer'])->toContain('parcours général')
+        ->and($response['available'])->toBeTrue();
+
+    PortfolioAssistantAgent::assertPrompted(fn ($prompt): bool => $prompt->contains('Aucune source publique pertinente')
+        && $prompt->contains('Quelle formation choisir pour apprendre Laravel'));
+});
+
 it('limits public assistant questions per session to protect paid AI services', function (): void {
     Post::factory()->published()->create([
         'title' => 'Ressource Laravel publique',
@@ -111,7 +130,10 @@ it('prevents the browser from changing assistant source links', function (): voi
 });
 
 it('uses public source cards when no AI provider key is configured', function (): void {
-    config(['ai.providers.openai.key' => null]);
+    config([
+        'ai.default' => 'openai',
+        'ai.providers.openai.key' => null,
+    ]);
 
     $answer = app(AnswerPortfolioQuestion::class)->execute('Question', [[
         'type' => 'Projet',
@@ -121,6 +143,22 @@ it('uses public source cards when no AI provider key is configured', function ()
     ]]);
 
     expect($answer)->toContain('pas encore configuré');
+});
+
+it('explains when no AI provider or public source is available', function (): void {
+    config([
+        'ai.default' => 'gemini',
+        'ai.providers.gemini.key' => null,
+    ]);
+    PortfolioAssistantAgent::fake()->preventStrayPrompts();
+
+    $response = app(AnswerPortfolioQuestion::class)->executeConversation('Question sans source', []);
+
+    expect($response['answer'])->toContain('pas encore configuré')
+        ->toContain('Aucune source publique pertinente')
+        ->and($response['available'])->toBeFalse();
+
+    PortfolioAssistantAgent::assertNeverPrompted();
 });
 
 it('indexes and searches only current public portfolio content semantically', function (): void {
@@ -167,6 +205,30 @@ it('indexes and searches only current public portfolio content semantically', fu
     $relevantPost->forceFill(['status' => 'draft', 'published_at' => null])->save();
 
     expect(app(SearchPortfolioSemantically::class)->execute('développer un outil web'))->toBeEmpty();
+});
+
+it('indexes and searches with Gemini embeddings when OpenAI is not configured', function (): void {
+    $publicPost = Post::factory()->published()->create([
+        'title' => 'Formation Laravel sur GauDev',
+        'content' => 'Un parcours pour apprendre le framework Laravel.',
+    ]);
+
+    config([
+        'ai.default' => 'gemini',
+        'ai.default_for_embeddings' => 'openai',
+        'ai.providers.openai.key' => null,
+        'ai.providers.gemini.key' => 'test-key',
+    ]);
+    Cache::forget(BuildPortfolioSemanticIndex::CACHE_KEY);
+    Embeddings::fake(fn (EmbeddingsPrompt $prompt): array => array_map(
+        fn (string $input): array => str_contains($input, 'Laravel') ? [1.0, 0.0] : [0.0, 1.0],
+        $prompt->inputs,
+    ));
+
+    expect(app(BuildPortfolioSemanticIndex::class)->execute())->toBe(1)
+        ->and(Cache::get(BuildPortfolioSemanticIndex::CACHE_KEY)['provider'])->toBe('gemini')
+        ->and(app(SearchPortfolioSemantically::class)->execute('Laravel')->pluck('title')->all())
+        ->toBe([$publicPost->title]);
 });
 
 it('records consented page views without saving visitor ip addresses', function (): void {

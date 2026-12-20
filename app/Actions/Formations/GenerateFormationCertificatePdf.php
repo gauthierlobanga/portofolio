@@ -19,7 +19,7 @@ class GenerateFormationCertificatePdf
     {
         $certificate->loadMissing(['formation', 'registration', 'user']);
 
-        $applicationName = trim((string) config('app.name', 'Gaudev')) ?: 'Gaudev';
+        $applicationName = trim((string) config('app.name', 'GauDev')) ?: 'GauDev';
         $formationTitle = $certificate->formation?->title ?: 'Formation';
         $learnerName = $certificate->user?->name ?: 'Apprenant';
         $issuedAt = $certificate->issued_at?->translatedFormat('d F Y') ?: 'Date indisponible';
@@ -87,7 +87,7 @@ class GenerateFormationCertificatePdf
 
         $commands[] = $this->line(302, 128, 820, 128, $palette['border'], 0.7);
         $commands[] = $this->text(302, 92, 'Direction Pédagogique', 8.5, 'F2', false, $palette['foreground']);
-        $commands[] = $this->text(302, 75, $applicationName.' — GauDev', 8, 'F1', false, $palette['muted']);
+        $commands[] = $this->text(302, 75, $applicationName, 8, 'F1', false, $palette['muted']);
         $commands[] = $this->text(302, 58, 'Émetteur du certificat', 7, 'F1', false, $palette['muted']);
         $commands[] = $this->text(530, 101, 'SCANNER POUR TÉLÉCHARGER LE PDF', 6.2, 'F2', false, $palette['muted']);
         $commands[] = $this->text(530, 86, $downloadUrl, 5.2, 'F1', false, $palette['accent']);
@@ -379,7 +379,7 @@ class GenerateFormationCertificatePdf
         $publicUrl = config('services.formation_certificates.public_url') ?: config('app.url');
         $host = parse_url((string) $publicUrl, PHP_URL_HOST);
 
-        return is_string($host) && $host !== '' ? $host : (string) config('app.name', 'Gaudev');
+        return is_string($host) && $host !== '' ? $host : (string) config('app.name', 'GauDev');
     }
 
     private function encodeText(string $value): string

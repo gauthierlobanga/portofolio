@@ -824,11 +824,6 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
 
 @placeholder
     @php
-        $stats = [
-            'Formations' => \App\Models\Formation::published()->count(),
-            'Catégories' => \App\Models\FormationCategory::count(),
-            'Niveaux' => \App\Models\Formation::published()->distinct()->count(),
-        ];
         $about = app(\App\Settings\AboutSettings::class);
     @endphp
     <div class="min-h-screen bg-zinc-50 dark:bg-zinc-950">

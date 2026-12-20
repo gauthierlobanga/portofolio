@@ -61,6 +61,12 @@ class AdminPanelProvider extends PanelProvider
                 Js::make('portfolio-analytics-charts', Vite::asset('resources/js/portfolio-analytics-charts.js'))->module(),
             ])
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => app('flux')->scripts())
+            ->renderHook(
+                PanelsRenderHook::TOPBAR_END,
+                fn (): string => app(SettingApp::class)->filament_language_switcher_enabled
+                    ? view('components.language-switcher')->render()
+                    : '',
+            )
             ->colors([
                 'danger' => Color::Rose,
                 'gray' => [

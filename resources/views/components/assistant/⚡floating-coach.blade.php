@@ -31,7 +31,7 @@ new class extends Component {
 
     public bool $isOpen = false;
 
-    public bool $showSidebar = true;
+    public bool $showSidebar = false;
 
     public bool $isExpanded = false;
 
@@ -84,13 +84,10 @@ new class extends Component {
         }
     }
 
-    public function toggleCoach(): void
+    public function openCoach(): void
     {
-        $this->isOpen = !$this->isOpen;
-
-        if ($this->isOpen) {
-            $this->showSidebar = true;
-        }
+        $this->isOpen = true;
+        $this->showSidebar = false;
     }
 
     public function closeCoach(): void
@@ -518,7 +515,9 @@ new class extends Component {
     @auth
         <div data-assistant-floating-trigger class="pointer-events-none fixed bottom-4 left-4 z-40 sm:bottom-auto sm:left-auto sm:right-0 sm:top-1/2 sm:-translate-y-1/2 print:hidden">
             @if (!$isOpen)
-                <button type="button" x-data="assistantRobotMotion" wire:click="toggleCoach" aria-haspopup="dialog"
+                <button type="button" x-data="assistantRobotMotion"
+                    x-on:click="$dispatch('modal-show', { name: 'floating-assistant-gaudev' }); $wire.openCoach()"
+                    aria-haspopup="dialog"
                     aria-label="{{ __('Ouvrir Assistant GauDev') }}"
                     class="group pointer-events-auto relative flex items-center rounded-sm border border-emerald-600/30 bg-white/95 p-1.5 text-xs font-semibold text-emerald-950 backdrop-blur-md transition-colors duration-200 hover:border-emerald-600/60 hover:bg-emerald-50/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 motion-reduce:transition-none sm:rounded-r-none sm:rounded-l-sm sm:border-r-0 dark:border-emerald-400/25 dark:bg-[#0c1815]/95 dark:text-emerald-100 dark:hover:border-emerald-400/55 dark:hover:bg-[#10221c]">
                     <span
@@ -540,7 +539,9 @@ new class extends Component {
         </div>
 
         <flux:modal wire:model="isOpen" name="floating-assistant-gaudev" flyout :closable="false" @close="closeCoach"
-            style="width: min({{ $isExpanded ? '72rem' : '56rem' }}, calc(100vw - 1rem)); max-width: min({{ $isExpanded ? '72rem' : '56rem' }}, calc(100vw - 1rem)); min-width: 0;"
+            x-data
+            x-bind:style="$wire.isExpanded ? '--assistant-panel-width: min(72rem, calc(100vw - 1rem))' : '--assistant-panel-width: min(48rem, calc(100vw - 1rem))'"
+            style="width: var(--assistant-panel-width, min(48rem, calc(100vw - 1rem))); max-width: var(--assistant-panel-width, min(48rem, calc(100vw - 1rem))); min-width: 0; --flux-flyout-translate: translateX(1rem);"
             class="h-[calc(100dvh-0.5rem)]! max-w-none! overflow-hidden! rounded-sm! border! border-emerald-950/[0.09]! bg-white! p-0! shadow-none! dark:border-white/[0.09]! dark:bg-[#08120e]!">
             @php
                 $lastAssistantMessage = collect($messages)->reverse()->first(fn (array $message): bool => $message['role'] === 'assistant');
@@ -711,7 +712,10 @@ new class extends Component {
                                 <flux:tooltip content="{{ __('Lire la dernière réponse') }}"><button type="button" x-on:click="speak(@js($lastAssistantMessage['content']))" aria-label="{{ __('Lire la dernière réponse') }}" class="grid size-8 place-items-center rounded-xs text-[#566b62] hover:bg-[#f4faf8] hover:text-[#10231c] dark:text-[#91a89f] dark:hover:bg-white/[0.05]"><flux:icon.speaker-wave class="size-4" /></button></flux:tooltip>
                             @endif
                             <flux:tooltip content="{{ $isExpanded ? __('Réduire la fenêtre') : __('Agrandir la fenêtre') }}"><button type="button" wire:click="toggleExpanded" aria-label="{{ $isExpanded ? __('Réduire') : __('Agrandir') }}" class="grid size-8 place-items-center rounded-xs text-[#566b62] hover:bg-[#f4faf8] hover:text-[#10231c] dark:text-[#91a89f] dark:hover:bg-white/[0.05]">@if ($isExpanded)<flux:icon.arrows-pointing-in class="size-4" />@else<flux:icon.arrows-pointing-out class="size-4" />@endif</button></flux:tooltip>
-                            <button type="button" wire:click="closeCoach" aria-label="{{ __('Fermer Assistant GauDev') }}" class="grid size-8 place-items-center rounded-xs text-[#566b62] hover:bg-rose-500/10 hover:text-rose-600 dark:text-[#91a89f] dark:hover:bg-rose-500/10 dark:hover:text-rose-300"><flux:icon.x-mark class="size-4" /></button>
+                            <button type="button"
+                                x-on:click="$dispatch('modal-close', { name: 'floating-assistant-gaudev' })"
+                                aria-label="{{ __('Fermer Assistant GauDev') }}"
+                                class="grid size-8 place-items-center rounded-xs text-[#566b62] hover:bg-rose-500/10 hover:text-rose-600 dark:text-[#91a89f] dark:hover:bg-rose-500/10 dark:hover:text-rose-300"><flux:icon.x-mark class="size-4" /></button>
                         </div>
                     </header>
 
@@ -728,46 +732,23 @@ new class extends Component {
                         @endif
 
                         @if ($messages === [])
-                            <div class="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center gap-5 py-3">
-                                <section x-data="assistantRobotMotion" class="relative overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
-                                    <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(16,185,129,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.035)_1px,transparent_1px)] bg-[size:24px_24px]"></div>
-                                    <div class="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                                        <div class="min-w-0 max-w-lg">
-                                            <span class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-600/20 bg-emerald-500/[0.08] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">
-                                                <flux:icon.sparkles class="size-3" />
-                                                {{ __('Assistant GauDev · votre copilote') }}
-                                            </span>
-                                            <h1 class="mt-3 text-balance text-xl font-bold tracking-tight text-[#10231c] sm:text-2xl dark:text-white">{{ __('Bonjour :name, on avance ensemble ?', ['name' => auth()->user()->first_name ?: auth()->user()->name]) }}</h1>
-                                            <p class="mt-2 text-sm leading-6 text-[#566b62] dark:text-[#a4b9b1]">{{ __('Débloquez une leçon, clarifiez un concept, faites avancer un projet ou trouvez la bonne ressource sur GauDev.') }}</p>
-                                            <div class="mt-4 flex flex-wrap gap-1.5">
-                                                @foreach ([['academic-cap', __('Formations')], ['code-bracket', __('Code & concepts')], ['folder', __('Projets GauDev')]] as [$icon, $label])
-                                                    <span wire:key="assistant-capability-{{ $loop->index }}" class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2 py-1 text-[11px] font-medium text-[#345448] dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#b8cdc4]"><flux:icon :name="$icon" class="size-3.5 text-emerald-600 dark:text-emerald-400" />{{ $label }}</span>
-                                                @endforeach
-                                            </div>
-                                        </div>
-
-                                        <div class="flex shrink-0 flex-col items-center gap-2 sm:items-end" aria-hidden="true">
-                                            <span class="grid size-20 place-items-center rounded-sm border border-emerald-600/20 bg-emerald-500/[0.08] text-emerald-600 dark:border-emerald-400/20 dark:text-emerald-300">
-                                                <x-assistant.robot-mark data-robot-idle class="size-14 overflow-visible" />
-                                            </span>
-                                            <span class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-emerald-300"><span class="size-1.5 rounded-full bg-emerald-500"></span>{{ __('Prêt à vous accompagner') }}</span>
-                                        </div>
-                                    </div>
+                            <div class="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center gap-5 py-6">
+                                <section class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-7">
+                                    <span class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                                        <flux:icon.sparkles class="size-4" />
+                                        {{ __('Assistant GauDev') }}
+                                    </span>
+                                    <h1 class="mt-3 text-balance text-xl font-semibold tracking-tight text-[#10231c] sm:text-2xl dark:text-white">{{ __('Bonjour :name, comment puis-je vous aider ?', ['name' => auth()->user()->first_name ?: auth()->user()->name]) }}</h1>
+                                    <p class="mt-2 max-w-xl text-sm leading-6 text-[#566b62] dark:text-[#a4b9b1]">{{ __('Posez une question sur vos formations, vos projets ou les ressources GauDev.') }}</p>
                                 </section>
 
                                 <div>
-                                    <div class="mb-2.5 flex flex-wrap items-end justify-between gap-2">
-                                        <div>
-                                            <h2 class="text-xs font-semibold uppercase tracking-[0.12em] text-[#10231c] dark:text-white">{{ __('Par quoi souhaitez-vous commencer ?') }}</h2>
-                                            <p class="mt-0.5 text-xs text-[#64776f] dark:text-[#91a89f]">{{ __('Choisissez une piste ou écrivez votre propre question.') }}</p>
-                                        </div>
-                                        <span class="hidden items-center gap-1.5 text-[10px] text-[#64776f] sm:inline-flex dark:text-[#91a89f]"><kbd class="rounded-xs border border-emerald-950/10 bg-white px-1.5 py-0.5 font-mono dark:border-white/10 dark:bg-white/5">↵</kbd>{{ __('Entrée pour envoyer') }}</span>
-                                    </div>
-                                    <div class="grid w-full gap-2.5 sm:grid-cols-2">
-                                        @foreach ([['academic-cap', __('Comment reprendre ma formation ?'), __('Mon parcours')], ['light-bulb', __('Aidez-moi à comprendre un concept Laravel'), __('Apprendre')], ['folder', __('Comment rejoindre un projet ?'), __('Mes projets')], ['magnifying-glass', __('Quelles ressources me conseillez-vous ?'), __('Explorer GauDev')]] as [$icon, $suggestion, $category])
-                                            <button wire:key="assistant-prompt-{{ $loop->index }}" type="button" wire:click="$set('quickQuestion', @js($suggestion))" x-on:click="$nextTick(() => document.getElementById('floating-coach-q')?.focus())" class="group flex min-h-14 items-center gap-3 rounded-sm border border-emerald-950/[0.08] bg-white px-3.5 py-2.5 text-left transition-colors hover:border-emerald-600/35 hover:bg-emerald-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/[0.08] dark:bg-[#0c1815] dark:hover:border-emerald-400/30 dark:hover:bg-emerald-400/[0.05]">
-                                                <span class="grid size-8 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/[0.08] text-emerald-700 transition-colors group-hover:bg-emerald-600 group-hover:text-white dark:border-emerald-400/20 dark:text-emerald-300 dark:group-hover:bg-emerald-500 dark:group-hover:text-[#04120c]"><flux:icon :name="$icon" class="size-4" /></span>
-                                                <span class="min-w-0 flex-1"><span class="block font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-emerald-700/80 dark:text-emerald-300/80">{{ $category }}</span><span class="mt-0.5 block text-xs font-medium leading-4.5 text-[#10231c] dark:text-[#d2e2da]">{{ $suggestion }}</span></span>
+                                    <h2 class="mb-2 text-xs font-semibold text-[#64776f] dark:text-[#91a89f]">{{ __('Pour commencer') }}</h2>
+                                    <div class="grid gap-2 sm:grid-cols-3">
+                                        @foreach ([['academic-cap', __('Reprendre ma formation'), __('Comment reprendre ma formation ?')], ['light-bulb', __('Comprendre un concept'), __('Aidez-moi à comprendre un concept Laravel')], ['folder', __('Faire avancer un projet'), __('Comment rejoindre un projet ?')]] as [$icon, $label, $suggestion])
+                                            <button wire:key="assistant-prompt-{{ $loop->index }}" type="button" wire:click="$set('quickQuestion', @js($suggestion))" x-on:click="$nextTick(() => document.getElementById('floating-coach-q')?.focus())" class="group flex min-h-12 items-center gap-2.5 rounded-sm border border-emerald-950/[0.08] bg-white px-3 py-2.5 text-left text-xs font-medium text-[#345448] transition-colors hover:border-emerald-600/35 hover:bg-emerald-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#d2e2da] dark:hover:border-emerald-400/30 dark:hover:bg-emerald-400/[0.05]">
+                                                <flux:icon :name="$icon" class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                                <span class="min-w-0 flex-1">{{ $label }}</span>
                                                 <flux:icon.arrow-up-right class="size-3.5 shrink-0 text-[#64776f] transition-colors group-hover:text-emerald-700 dark:text-[#91a89f] dark:group-hover:text-emerald-300" />
                                             </button>
                                         @endforeach

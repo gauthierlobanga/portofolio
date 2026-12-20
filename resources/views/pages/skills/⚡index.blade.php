@@ -432,7 +432,6 @@ new #[Layout('layouts::main')] class extends Component {
                                 'pedagogie' => 'Concevoir des cours clairs et accompagner les apprenants.',
                                 default => 'Technologies et méthodes utilisées dans mes projets et mes formations.',
                             };
-                            $avgCategoryLevel = (int) round((float) $category->skills->avg('level'));
                         @endphp
                         <article wire:key="skill-domain-{{ $category->id }}" class="group relative flex h-full flex-col overflow-hidden rounded-sm border border-emerald-950/[0.09] bg-[#f8fbf9] p-5 transition-colors hover:border-emerald-600/35 hover:bg-white sm:p-6 dark:border-white/[0.09] dark:bg-[#0c1815] dark:hover:border-emerald-400/35 dark:hover:bg-[#102019]">
                             <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/75 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"></div>
@@ -451,7 +450,6 @@ new #[Layout('layouts::main')] class extends Component {
                                         <p class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">{{ trans_choice(':count outil|:count outils', $category->count, ['count' => $category->count]) }}</p>
                                     </div>
                                 </div>
-                                <span class="shrink-0 rounded-xs border border-emerald-950/[0.07] bg-white px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-emerald-800 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-emerald-300">{{ $avgCategoryLevel }}%</span>
                             </div>
 
                             <p class="mt-3.5 text-sm leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">{{ $domainDescription }}</p>

@@ -974,43 +974,7 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
                     </div>
                 </div>
 
-                <div class="relative min-h-[14rem] overflow-hidden border border-emerald-400/20 bg-gradient-to-br from-[#0b2c22] via-[#0d4534] to-[#08734d] p-4 text-white shadow-xl shadow-emerald-950/10 sm:min-h-[19rem] sm:p-6 lg:col-span-5 lg:min-h-[22rem] lg:p-7">
-                    <div aria-hidden="true" class="absolute -right-12 -top-16 size-64 rounded-full border border-white/10"></div>
-                    <div aria-hidden="true" class="absolute -bottom-28 -left-8 size-72 rounded-full border border-white/10"></div>
-                    <div class="relative flex h-full flex-col justify-between gap-8">
-                        <div class="flex items-center justify-between gap-3">
-                            <span class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-100/80">
-                                <span class="size-2 rounded-full bg-emerald-300 shadow-[0_0_0_5px_rgba(110,231,183,0.12)]"></span>
-                                {{ __('Le savoir circule') }}
-                            </span>
-                            <flux:icon.user-group class="size-5 text-emerald-100/80" aria-hidden="true" />
-                        </div>
-
-                        <div class="space-y-3">
-                            <div class="max-w-sm border border-white/15 bg-[#071a15]/75 p-4 backdrop-blur-sm">
-                                <div class="flex items-start gap-3">
-                                    <span class="grid size-9 shrink-0 place-items-center bg-emerald-400/15 text-emerald-200">
-                                        <flux:icon.chat-bubble-left-right class="size-4" aria-hidden="true" />
-                                    </span>
-                                    <div>
-                                        <p class="text-sm font-semibold">{{ __('Une question, une idée ?') }}</p>
-                                        <p class="mt-1 text-xs leading-5 text-emerald-50/70">{{ __('La communauté vous aide à transformer un blocage en prochaine étape.') }}</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="ml-auto grid max-w-sm grid-cols-3 gap-2">
-                                @foreach ([['lifebuoy', __('Entraide')], ['rocket-launch', __('Projets')], ['book-open', __('Ressources')]] as [$icon, $label])
-                                    <div class="border border-white/10 bg-white/[0.08] px-2 py-2.5 text-center backdrop-blur-sm">
-                                        <flux:icon :name="$icon" class="mx-auto size-4 text-emerald-200" aria-hidden="true" />
-                                        <span class="mt-1 block text-[10px] font-medium text-emerald-50/85">{{ $label }}</span>
-                                    </div>
-                                @endforeach
-                            </div>
-                        </div>
-
-                        <p class="text-xs text-emerald-50/65">{{ __('Un espace pour apprendre les uns des autres.') }}</p>
-                    </div>
-                </div>
+                <x-index-hero-visual type="community" class="lg:col-span-5" />
             </div>
 
             <div class="mt-8 grid grid-cols-2 gap-2.5 sm:mt-9 sm:grid-cols-4 sm:gap-3">

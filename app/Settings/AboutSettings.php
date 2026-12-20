@@ -13,9 +13,9 @@ class AboutSettings extends Settings
 
     public ?string $hero_badge = 'GauDev · Développement web & formations';
 
-    public ?string $service_title = '';
+    public ?string $service_title = 'Vos idées web, du concept à la mise en ligne.';
 
-    public ?string $service_subtitle = '';
+    public ?string $service_subtitle = 'Conception de sites et d’applications web, développement sur mesure et accompagnement technique adaptés à vos objectifs.';
 
     public ?string $formation_title = '';
 
@@ -35,11 +35,11 @@ class AboutSettings extends Settings
 
     public ?string $team_subtitle = '';
 
-    public ?string $project_hero_badge = '';
+    public ?string $project_hero_badge = 'Projets GauDev';
 
-    public ?string $project_hero_title = '';
+    public ?string $project_hero_title = 'Des projets qui donnent vie aux idées.';
 
-    public ?string $project_hero_subtitle = '';
+    public ?string $project_hero_subtitle = 'Explorez les réalisations de la communauté GauDev, des interfaces web aux applications complètes.';
 
     public ?string $project_content_title = '';
 
@@ -49,11 +49,11 @@ class AboutSettings extends Settings
 
     public ?string $project_banner_subtitle = '';
 
-    public ?string $blog_hero_badge = '';
+    public ?string $blog_hero_badge = 'Blog GauDev';
 
-    public ?string $blog_hero_title = '';
+    public ?string $blog_hero_title = 'Apprenez, explorez, construisez.';
 
-    public ?string $blog_hero_subtitle = '';
+    public ?string $blog_hero_subtitle = 'Des articles et tutoriels pratiques pour progresser en développement web, découvrir les outils et transformer vos idées en projets.';
 
     public ?string $blog_content_title = '';
 
@@ -63,11 +63,11 @@ class AboutSettings extends Settings
 
     public ?string $blog_banner_subtitle = '';
 
-    public ?string $formation_banner_title = '';
+    public ?string $formation_banner_title = 'Apprenez à créer avec le numérique.';
 
-    public ?string $formation_banner_subtitle = '';
+    public ?string $formation_banner_subtitle = 'Des formations progressives pour acquérir les compétences web et construire des projets concrets, à votre rythme.';
 
-    public ?string $formation_banner_brand = 'Gaudev Academy';
+    public ?string $formation_banner_brand = 'GauDev';
 
     public ?string $formation_banner_logo = null;
 

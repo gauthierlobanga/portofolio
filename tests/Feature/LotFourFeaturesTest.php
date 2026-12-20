@@ -125,6 +125,22 @@ it('builds a contextual career roadmap and practical project plan on the assista
         ->assertSee('Fintech RDC');
 });
 
+it('renders published formation recommendations for assistant visitors', function (): void {
+    $formation = Formation::factory()->create([
+        'is_active' => true,
+        'published_at' => now()->subDay(),
+    ]);
+
+    Livewire::test('pages::assistant')
+        ->assertOk()
+        ->assertSee($formation->title)
+        ->assertSee(route('formations.show', $formation->slug), false)
+        ->assertSee('Sources publiques vérifiées')
+        ->assertSee('Feuille de route')
+        ->assertDontSee('Quota / min')
+        ->assertDontSee('Sources liées');
+});
+
 it('sends configurable weekly learning digests and serves pwa offline assets', function (): void {
     Notification::fake();
 

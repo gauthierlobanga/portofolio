@@ -54,7 +54,7 @@
                 await wire.$call(this.method, ...this.params);
                 this.closeConfirm();
             } catch (e) {
-                console.error('Gaudev confirmation action failed.', e);
+                console.error('GauDev confirmation action failed.', e);
                 this.errorMessage = @js(__('Une erreur est survenue lors de l’exécution de cette action.'));
             } finally {
                 this.submitting = false;
