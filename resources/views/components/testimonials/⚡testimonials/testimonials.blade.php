@@ -15,37 +15,8 @@
             </h2>
         </div>
 
-        {{-- Résultats chiffrés & Logos clients --}}
-        <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            @foreach ($this->impactMetrics as $metric)
-                <div class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-4 py-4 dark:border-white/[0.08] dark:bg-[#08120e]">
-                    <p class="text-2xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400 sm:text-3xl">{{ $metric['value'] }}</p>
-                    <p class="mt-1 text-xs font-medium text-[#64776f] dark:text-[#91a89f]">{{ $metric['label'] }}</p>
-                </div>
-            @endforeach
-        </div>
-
-        @php
-            $partnerLogos = $this->testimonials->filter(fn ($item): bool => filled($item->company) || filled($item->companyLogoUrl()));
-        @endphp
-        @if ($partnerLogos->isNotEmpty())
-            <div class="mt-5 flex flex-wrap items-center gap-3 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-4 py-3 dark:border-white/[0.08] dark:bg-[#08120e]">
-                <span class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#64776f] dark:text-[#91a89f]">{{ __('Ils nous ont fait confiance') }}</span>
-                @foreach ($partnerLogos->take(6) as $partner)
-                    <div class="inline-flex items-center gap-2 rounded-xs border border-emerald-950/[0.08] bg-white px-3 py-1 text-xs font-semibold text-[#10231c] dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-zinc-300">
-                        @if ($partner->companyLogoUrl())
-                            <img src="{{ $partner->companyLogoUrl() }}" alt="{{ $partner->company ?? $partner->name }}" class="h-4 w-auto object-contain" loading="lazy" />
-                        @endif
-                        @if (filled($partner->company))
-                            <span>{{ $partner->company }}</span>
-                        @endif
-                    </div>
-                @endforeach
-            </div>
-        @endif
-
         {{-- Grille des Témoignages --}}
-        <div class="relative mt-6">
+        <div class="relative mt-8">
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 @forelse($this->testimonials as $testimonial)
                     <article
@@ -69,9 +40,7 @@
                                         {{ $testimonial->name }}
                                     </cite>
                                     <p class="truncate text-xs text-[#64776f] dark:text-[#91a89f]">
-                                        {{ $testimonial->localized('role') }} @if ($testimonial->company)
-                                            · {{ $testimonial->company }}
-                                        @endif
+                                        {{ $testimonial->localized('role') }}
                                     </p>
                                 </div>
                             </div>
@@ -84,17 +53,12 @@
                             {!! str($testimonial->localized('content'))->sanitizeHtml() !!}
                         </blockquote>
 
-                        @if (filled($testimonial->localized('impact_metric')) || $testimonial->safeVideoUrl() || $testimonial->rating)
+                        @if (filled($testimonial->localized('impact_metric')) || $testimonial->safeVideoUrl())
                             <footer class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-emerald-950/[0.08] pt-3 text-xs dark:border-white/[0.08]">
                                 <div class="flex flex-wrap items-center gap-2">
                                     @if (filled($testimonial->localized('impact_metric')))
                                         <span class="inline-flex items-center gap-1 rounded-xs border border-emerald-600/20 bg-emerald-500/10 px-2 py-0.5 font-semibold text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">
                                             {{ $testimonial->localized('impact_metric') }}
-                                        </span>
-                                    @endif
-                                    @if ($testimonial->rating)
-                                        <span class="inline-flex items-center gap-1 rounded-xs border border-amber-600/20 bg-amber-500/10 px-2 py-0.5 font-semibold text-amber-800 dark:border-amber-400/20 dark:text-amber-300">
-                                            ★ {{ $testimonial->rating }}/5
                                         </span>
                                     @endif
                                 </div>

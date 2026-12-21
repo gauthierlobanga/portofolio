@@ -372,8 +372,8 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
         <header class="relative isolate overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white p-6 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-8">
             <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(16,185,129,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.035)_1px,transparent_1px)] bg-[size:28px_28px]"></div>
 
-            <div class="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                <div class="max-w-2xl">
+            <div class="relative flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between">
+                <div class="min-w-0 max-w-2xl flex-1">
                     <flux:badge color="green" icon="clipboard-document-check">{{ __('Espace formateur') }}</flux:badge>
                     <h1 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{{ __('Remises de projets') }}</h1>
                     <p class="mt-2.5 text-sm leading-6 text-[#587068] dark:text-[#a4b8b0] sm:text-base">
@@ -381,7 +381,7 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2.5">
+                <div class="flex flex-wrap items-center gap-2.5 xl:shrink-0 xl:flex-nowrap">
                     <div class="flex items-center gap-3 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-3 py-2 dark:border-white/[0.08] dark:bg-[#08120e]">
                         <x-user-avatar :user="$trainer" size="size-9" />
                         <span class="min-w-0">
@@ -390,11 +390,11 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                         </span>
                     </div>
 
-                    <a href="#reviewed-filter-panel" class="inline-flex min-h-10 items-center gap-2 rounded-xs border border-emerald-950/[0.08] bg-white px-4 text-sm font-semibold text-emerald-800 transition-colors hover:border-emerald-600/35 hover:bg-[#f4faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-emerald-300 dark:hover:bg-emerald-950/30">
+                    <a href="#reviewed-filter-panel" class="inline-flex min-h-10 items-center gap-2 rounded-xs border border-emerald-950/[0.08] bg-white px-3 text-xs font-semibold text-emerald-800 transition-colors hover:border-emerald-600/35 hover:bg-[#f4faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-emerald-300 dark:hover:bg-emerald-950/30 sm:text-sm">
                         <flux:icon.magnifying-glass class="size-4" aria-hidden="true" />
                         {{ __('Rechercher une remise') }}
                     </a>
-                    <flux:button :href="route('dashboard')" variant="outline" icon="arrow-left" wire:navigate>
+                    <flux:button :href="route('dashboard')" variant="outline" size="sm" icon="arrow-left" wire:navigate class="whitespace-nowrap">
                         {{ __('Retour à l’espace formateur') }}
                     </flux:button>
                 </div>

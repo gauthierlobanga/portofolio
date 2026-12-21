@@ -14,6 +14,7 @@ import "./submission-code-viewer";
 import "./rich-code-blocks";
 import "./google-analytics";
 import { registerAssistantRobotMotion } from "./assistant-robot-motion";
+import { registerHeroSvgMotion } from "./hero-svg-motion";
 
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
@@ -87,11 +88,16 @@ document.addEventListener("alpine:init", () => {
     // Plugin Intersect (x-intersect)
     Alpine.plugin(intersect);
     registerAssistantRobotMotion(Alpine, gsap);
+    registerHeroSvgMotion(Alpine, gsap);
 
     Alpine.data("pwaStatus", () => ({
         offline: !navigator.onLine,
         installAvailable: false,
         iosInstallAvailable: false,
+        installCardVisible: false,
+        installCardTimer: null,
+        displayModeQuery: null,
+        displayModeChangeHandler: null,
         installDialogOpen: false,
         installError: false,
         isInstalled: false,
@@ -101,6 +107,12 @@ document.addEventListener("alpine:init", () => {
         init() {
             this.isInstalled = this.isStandalone();
             this.updateIosInstallState();
+            this.displayModeQuery = window.matchMedia("(display-mode: standalone)");
+            this.displayModeChangeHandler = (event) => {
+                if (event.matches) this.markInstalled();
+            };
+            this.displayModeQuery.addEventListener?.("change", this.displayModeChangeHandler);
+            if (this.iosInstallAvailable) this.scheduleInstallCard();
             window.addEventListener("online", () => {
                 this.offline = false;
             });
@@ -109,16 +121,17 @@ document.addEventListener("alpine:init", () => {
             });
             window.addEventListener("beforeinstallprompt", (event) => {
                 event.preventDefault();
-                if (this.isInstalled) return;
+                if (this.isInstalled || this.isStandalone()) {
+                    this.markInstalled();
+                    return;
+                }
                 this.installPrompt = event;
+                this.iosInstallAvailable = false;
                 this.installAvailable = true;
+                this.scheduleInstallCard();
             });
             window.addEventListener("appinstalled", () => {
-                this.isInstalled = true;
-                this.installAvailable = false;
-                this.iosInstallAvailable = false;
-                this.installPrompt = null;
-                this.closeInstallDialog();
+                this.markInstalled();
             });
 
             if ("serviceWorker" in navigator) {
@@ -148,17 +161,54 @@ document.addEventListener("alpine:init", () => {
                 });
             }
         },
+        destroy() {
+            this.clearInstallCardTimer();
+            this.displayModeQuery?.removeEventListener?.("change", this.displayModeChangeHandler);
+        },
         isStandalone() {
-            return window.matchMedia("(display-mode: standalone)").matches
+            return window.matchMedia?.("(display-mode: standalone)").matches === true
                 || window.navigator.standalone === true;
+        },
+        markInstalled() {
+            this.isInstalled = true;
+            this.installAvailable = false;
+            this.iosInstallAvailable = false;
+            this.installCardVisible = false;
+            this.installPrompt = null;
+            this.clearInstallCardTimer();
+            this.closeInstallDialog();
         },
         updateIosInstallState() {
             const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
             this.iosInstallAvailable =
                 isIos
-                && !this.isInstalled;
+                && !this.installAvailable
+                && !this.isInstalled
+                && !this.isStandalone();
+        },
+        scheduleInstallCard() {
+            this.clearInstallCardTimer();
+            this.installCardVisible = false;
+            this.installCardTimer = window.setTimeout(() => {
+                this.installCardVisible = !this.isInstalled
+                    && !this.isStandalone()
+                    && (this.installAvailable || this.iosInstallAvailable);
+                if (this.isStandalone()) this.markInstalled();
+                this.installCardTimer = null;
+            }, 2200);
+        },
+        clearInstallCardTimer() {
+            if (this.installCardTimer === null) return;
+
+            window.clearTimeout(this.installCardTimer);
+            this.installCardTimer = null;
         },
         openInstallDialog() {
+            if (this.isInstalled || this.isStandalone()) {
+                this.markInstalled();
+                return;
+            }
+
             this.installError = false;
             this.installDialogOpen = true;
             this.$nextTick(() => {
@@ -179,6 +229,11 @@ document.addEventListener("alpine:init", () => {
             this.installDialogOpen = false;
         },
         async installApplication() {
+            if (this.isInstalled || this.isStandalone()) {
+                this.markInstalled();
+                return;
+            }
+
             if (!this.installPrompt) {
                 this.installError = true;
 
@@ -200,6 +255,8 @@ document.addEventListener("alpine:init", () => {
             }
         },
         dismissInstall() {
+            this.clearInstallCardTimer();
+            this.installCardVisible = false;
             this.installAvailable = false;
             this.iosInstallAvailable = false;
         },

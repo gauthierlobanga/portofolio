@@ -940,12 +940,12 @@ new #[Title('Communauté')] #[Layout('layouts::main')] class extends Component
                         {{ __('Communauté GauDev') }}
                     </span>
 
-                    <h1 class="mt-4 max-w-3xl text-balance text-3xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-4xl lg:text-5xl lg:leading-[1.08]">
+                    <h1 class="site-public-hero-title mt-4 max-w-3xl text-balance font-bold tracking-tight text-[#0b1f1a] dark:text-white">
                         {{ __('Apprenez, partagez et') }}
                         <span class="text-emerald-700 dark:text-emerald-400">{{ __('avancez ensemble.') }}</span>
                     </h1>
 
-                    <p class="mt-4 max-w-2xl text-sm leading-relaxed text-[#4f6d63] dark:text-[#9cb2a9] sm:text-base sm:leading-7">
+                    <p class="site-public-hero-subtitle mt-4 max-w-2xl text-[#4f6d63] dark:text-[#9cb2a9]">
                         {{ __('Posez vos questions, trouvez de l’entraide, partagez vos projets et gardez les meilleures ressources à portée de main.') }}
                     </p>
 

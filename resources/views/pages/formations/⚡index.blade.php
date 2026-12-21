@@ -746,74 +746,82 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
             </div>
         </section>
 
-        <section class="px-5 py-16 sm:px-8 sm:py-20 lg:px-12" aria-labelledby="learner-login-heading">
+        <section class="bg-[#f4faf8] px-4 py-8 dark:bg-[#050d0b] sm:px-8 sm:py-10 lg:px-12" aria-labelledby="learner-login-heading">
             <div
-                class="relative mx-auto grid max-w-7xl overflow-hidden rounded-3xl border border-zinc-200 bg-white px-6 py-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:px-10 sm:py-12 lg:grid-cols-2 lg:items-center lg:gap-12 lg:px-14 lg:py-14">
-                <div aria-hidden="true"
-                    class="pointer-events-none absolute -bottom-56 -left-40 size-120 rounded-full border border-emerald-700/10 dark:border-emerald-400/10">
-                </div>
+                class="relative isolate mx-auto grid max-w-6xl gap-6 overflow-hidden rounded-xl border border-emerald-950/[0.08] bg-white p-5 shadow-sm shadow-emerald-950/[0.03] dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-7 lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] lg:items-center lg:gap-9 lg:p-8">
+                <div aria-hidden="true" class="pointer-events-none absolute -right-16 -top-20 size-52 rounded-full border border-emerald-700/[0.07] dark:border-emerald-400/[0.07]"></div>
                 <div class="relative z-10">
                     <p
-                        class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-emerald-800 dark:text-emerald-400">
-                        <span class="h-px w-8 bg-emerald-600 dark:bg-emerald-400" aria-hidden="true"></span>
+                        class="inline-flex items-center gap-2 rounded-xs border border-emerald-600/20 bg-emerald-500/[0.07] px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/[0.08] dark:text-emerald-300">
+                        <flux:icon.academic-cap class="size-4 shrink-0" aria-hidden="true" />
                         {{ __('Espace apprenant') }}
                     </p>
                     <h2 id="learner-login-heading"
-                        class="mt-3 max-w-xl text-3xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
+                        class="mt-4 max-w-lg text-2xl font-bold leading-[1.12] tracking-tight text-[#0b1f1a] dark:text-white sm:text-3xl">
                         {{ __('Déjà inscrit ?') }} <span
-                            class="text-emerald-700 dark:text-emerald-400">{{ __('Reprenez vos cours.') }}</span>
+                            class="text-emerald-700 dark:text-emerald-300">{{ __('Reprenez vos cours.') }}</span>
                     </h2>
-                    <p class="mt-4 max-w-xl text-base leading-7 text-zinc-600 dark:text-zinc-300">
+                    <p class="mt-3 max-w-md text-sm leading-6 text-[#4f6d63] dark:text-[#9cb2a9] sm:text-base sm:leading-7">
                         {{ __('Connectez-vous pour retrouver vos formations, votre progression et vos exercices.') }}
                     </p>
                 </div>
 
-                <div class="relative z-10 mt-8 lg:mt-0">
+                <div class="relative z-10 min-w-0 lg:ml-auto lg:w-full lg:max-w-2xl">
                     @auth
                         <a href="{{ route('learners.index') }}" wire:navigate
-                            class="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-700 px-5 py-3 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">
+                            class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xs bg-emerald-700 px-5 py-3 font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#05120d] dark:hover:bg-emerald-400">
+                            <flux:icon.arrow-right class="size-4" aria-hidden="true" />
                             {{ __('Accéder à mon espace apprenant') }}
                         </a>
                     @else
-                        <form method="POST" action="{{ route('login.store') }}" class="space-y-4">
-                            @csrf
-                            <div>
-                                <label for="learner-email"
-                                    class="mb-2 block text-sm font-semibold text-zinc-800 dark:text-zinc-200">{{ __('Adresse
-                                                                        e-mail') }}</label>
-                                <input id="learner-email" type="email" name="email" value="{{ old('email') }}"
-                                    autocomplete="username" required
-                                    class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3.5 text-base text-zinc-900 placeholder:text-zinc-400 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/15">
-                                @error('email')
-                                    <p class="mt-2 text-sm text-rose-600 dark:text-rose-400">{{ $message }}</p>
-                                @enderror
+                        <div class="rounded-lg border border-emerald-950/[0.08] bg-[#f7fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120e] sm:p-5">
+                            <div class="mb-4 flex items-center gap-3 border-b border-emerald-950/[0.08] pb-3.5 dark:border-white/[0.08]">
+                                <span class="grid size-9 shrink-0 place-items-center rounded-md bg-emerald-600/[0.08] text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300" aria-hidden="true">
+                                    <flux:icon.lock-closed class="size-4" />
+                                </span>
+                                <div>
+                                    <h3 class="text-base font-semibold tracking-tight text-[#0b1f1a] dark:text-white">{{ __('Connexion') }}</h3>
+                                    <p class="mt-0.5 text-xs text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Retrouvez votre espace apprenant.') }}</p>
+                                </div>
                             </div>
-                            <div>
-                                <label for="learner-password"
-                                    class="mb-2 block text-sm font-semibold text-zinc-800 dark:text-zinc-200">{{ __('Mot de
-                                                                        passe') }}</label>
-                                <input id="learner-password" type="password" name="password"
-                                    autocomplete="current-password" required
-                                    class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3.5 text-base text-zinc-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:focus:border-emerald-400 dark:focus:ring-emerald-400/15">
-                                @error('password')
-                                    <p class="mt-2 text-sm text-rose-600 dark:text-rose-400">{{ $message }}</p>
-                                @enderror
-                            </div>
-                            <div class="flex justify-end">
-                                <a href="{{ route('password.request') }}"
-                                    class="text-sm font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300">{{ __('Mot
-                                                                        de passe oublié ?') }}</a>
-                            </div>
-                            <button type="submit"
-                                class="min-h-12 w-full rounded-xl bg-emerald-700 px-5 py-3 font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">
-                                {{ __('Se connecter') }}
-                            </button>
-                            <p class="pt-1 text-center text-sm text-zinc-600 dark:text-zinc-400">
-                                {{ __('Pas encore de compte ?') }} <a href="{{ route('register') }}" wire:navigate
-                                    class="font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300">{{ __('Créer
-                                                                        un compte') }}</a>
-                            </p>
-                        </form>
+                            <form method="POST" action="{{ route('login.store') }}" class="space-y-3.5">
+                                @csrf
+                                <div>
+                                    <label for="learner-email"
+                                        class="mb-2 block text-sm font-semibold text-[#0b1f1a] dark:text-[#d5e7df]">{{ __('Adresse e-mail') }}</label>
+                                    <input id="learner-email" type="email" name="email" value="{{ old('email') }}"
+                                        autocomplete="username" placeholder="nom@exemple.com" required
+                                        @error('email') aria-invalid="true" aria-describedby="learner-email-error" @enderror
+                                        class="min-h-11 w-full rounded-md border border-emerald-950/[0.1] bg-white px-3.5 py-2.5 text-sm text-[#0b1f1a] placeholder:text-[#7d9388] outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-white dark:placeholder:text-[#799087] dark:focus:border-emerald-400 dark:focus:ring-emerald-400/15">
+                                    @error('email')
+                                        <p id="learner-email-error" class="mt-2 text-sm text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                                <div>
+                                    <div class="mb-2 flex items-center justify-between gap-3">
+                                        <label for="learner-password" class="block text-sm font-semibold text-[#0b1f1a] dark:text-[#d5e7df]">{{ __('Mot de passe') }}</label>
+                                        <a href="{{ route('password.request') }}"
+                                            class="text-sm font-semibold text-emerald-700 underline-offset-4 hover:text-emerald-800 hover:underline dark:text-emerald-300 dark:hover:text-emerald-200">{{ __('Mot de passe oublié ?') }}</a>
+                                    </div>
+                                    <input id="learner-password" type="password" name="password"
+                                        autocomplete="current-password" placeholder="••••••••" required
+                                        @error('password') aria-invalid="true" aria-describedby="learner-password-error" @enderror
+                                        class="min-h-11 w-full rounded-md border border-emerald-950/[0.1] bg-white px-3.5 py-2.5 text-sm text-[#0b1f1a] placeholder:text-[#7d9388] outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-white dark:placeholder:text-[#799087] dark:focus:border-emerald-400 dark:focus:ring-emerald-400/15">
+                                    @error('password')
+                                        <p id="learner-password-error" class="mt-2 text-sm text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                                <button type="submit"
+                                    class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f7fbf9] dark:bg-emerald-500 dark:text-[#05120d] dark:hover:bg-emerald-400 dark:focus-visible:ring-offset-[#08120e]">
+                                    {{ __('Se connecter') }}
+                                    <flux:icon.arrow-right class="size-4" aria-hidden="true" />
+                                </button>
+                                <p class="border-t border-emerald-950/[0.08] pt-4 text-center text-sm text-[#4f6d63] dark:border-white/[0.08] dark:text-[#9cb2a9]">
+                                    {{ __('Pas encore de compte ?') }} <a href="{{ route('register') }}" wire:navigate
+                                        class="font-semibold text-emerald-700 underline-offset-4 hover:text-emerald-800 hover:underline dark:text-emerald-300 dark:hover:text-emerald-200">{{ __('Créer un compte') }}</a>
+                                </p>
+                            </form>
+                        </div>
                     @endauth
                 </div>
             </div>

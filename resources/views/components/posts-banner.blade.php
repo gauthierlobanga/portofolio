@@ -13,7 +13,7 @@
                     {{ filled($about?->blog_hero_badge) ? $about->blog_hero_badge : __('Blog & Actualités') }}
                 </p>
 
-                <h1 class="max-w-3xl text-pretty text-3xl font-bold leading-[1.1] tracking-tight text-[#10231c] sm:text-4xl lg:text-[3.25rem] dark:text-white">
+                <h1 class="site-public-hero-title max-w-3xl text-pretty font-bold tracking-tight text-[#10231c] dark:text-white">
                     @if (filled($about?->blog_hero_title))
                         {{ $about->blog_hero_title }}
                     @else
@@ -21,7 +21,7 @@
                     @endif
                 </h1>
 
-                <p class="mt-4 max-w-2xl text-base leading-7 text-[#566b62] sm:text-lg sm:leading-8 dark:text-[#a4b9b1]">
+                <p class="site-public-hero-subtitle mt-4 max-w-2xl text-[#566b62] dark:text-[#a4b9b1]">
                     {{ $about?->blog_hero_subtitle ?: __('Des articles et tutoriels pratiques pour progresser en développement web, découvrir les outils et transformer vos idées en projets.') }}
                 </p>
 

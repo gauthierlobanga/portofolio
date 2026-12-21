@@ -57,10 +57,10 @@ new #[Layout('layouts::main')] class extends Component
                         <flux:icon.lifebuoy class="size-3.5" aria-hidden="true" />
                         {{ __('Centre d’aide') }}
                     </span>
-                    <h1 class="mt-4 text-balance text-3xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-5xl">
+                    <h1 class="site-public-hero-title mt-4 text-balance font-bold tracking-tight text-[#0b1f1a] dark:text-white">
                         {{ __('Comment pouvons-nous') }} <span class="text-emerald-700 dark:text-emerald-400">{{ __('vous aider ?') }}</span>
                     </h1>
-                    <p class="mt-3.5 max-w-2xl text-sm leading-relaxed text-[#4f6d63] dark:text-[#9cb2a9] sm:text-base">
+                    <p class="site-public-hero-subtitle mt-3.5 max-w-2xl text-[#4f6d63] dark:text-[#9cb2a9]">
                         {{ __('Consultez nos guides et les réponses aux questions fréquentes, ou contactez directement notre équipe.') }}
                     </p>
 

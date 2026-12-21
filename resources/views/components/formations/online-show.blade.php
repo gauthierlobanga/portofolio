@@ -110,14 +110,14 @@
                     </div>
 
                     <h1 id="formation-title"
-                        class="mt-4 text-balance text-3xl font-bold leading-[1.12] tracking-tight text-[#0b1f1a] dark:text-white sm:text-4xl lg:text-[2.75rem]">
+                        class="site-public-hero-title mt-4 text-balance font-bold tracking-tight text-[#0b1f1a] dark:text-white">
                         {{ trim($titleParts[0]) }}@if (isset($titleParts[1]))
                             : <span class="text-emerald-700 dark:text-emerald-400">{{ trim($titleParts[1]) }}</span>
                         @endif
                     </h1>
 
                     @if (filled($formation->localized('subtitle')) || filled($excerpt))
-                        <p class="mt-4 max-w-2xl text-sm leading-relaxed text-[#4f6d63] dark:text-[#9cb2a9] sm:text-base">
+                        <p class="site-public-hero-subtitle mt-4 max-w-2xl text-[#4f6d63] dark:text-[#9cb2a9]">
                             {{ $formation->localized('subtitle') ?: $excerpt }}
                         </p>
                     @endif

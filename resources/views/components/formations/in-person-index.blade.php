@@ -65,11 +65,11 @@
                         {{ __('Formations en présentiel') }}
                     </p>
                     <h1
-                        class="mt-5 text-4xl font-bold leading-[1.08] tracking-tight text-zinc-950 dark:text-white sm:text-5xl lg:text-6xl">
+                        class="site-public-hero-title mt-5 font-bold tracking-tight text-zinc-950 dark:text-white">
                         {{ __('Apprenez en salle,') }}<br><span class="text-emerald-700 dark:text-emerald-400">{{ __('avec un formateur à
                             vos côtés.') }}</span>
                     </h1>
-                    <p class="mt-6 max-w-2xl text-lg leading-8 text-zinc-600 dark:text-zinc-300 sm:text-xl">
+                    <p class="site-public-hero-subtitle mt-6 max-w-2xl text-zinc-600 dark:text-zinc-300">
                         {{ __('Des sessions pratiques en petit groupe pour maîtriser Laravel, Livewire, React et Inertia.js :
                         vous codez, vous posez vos questions, vous repartez avec un vrai projet.') }}
                     </p>

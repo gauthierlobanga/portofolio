@@ -24,11 +24,11 @@
 
                 <flux:badge color="blue" class="mb-6 rounded-full px-4 py-1.5 text-sm shadow-sm">{{ $settings->hero_badge ?: 'Données Personnelles' }}</flux:badge>
                 
-                <h1 class="text-balance text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-4xl lg:text-5xl">
+                <h1 class="site-public-hero-title text-balance font-semibold tracking-tight text-zinc-950 dark:text-white">
                     {{ $settings->hero_title ?: 'Politique de Confidentialité' }}
                 </h1>
                 
-                <p class="mt-4 max-w-2xl text-base leading-7 text-zinc-600 dark:text-zinc-400 sm:text-lg">
+                <p class="site-public-hero-subtitle mt-4 max-w-2xl text-zinc-600 dark:text-zinc-400">
                     {{ $settings->hero_subtitle ?: 'Nous accordons une importance primordiale à la protection et au respect de vos données personnelles.' }}
                 </p>
             </div>

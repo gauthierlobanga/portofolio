@@ -288,7 +288,9 @@
 
     @unless ($isPrivateMessages)
         @auth
-            <livewire:assistant.floating-coach />
+            @if (app(\App\Settings\SettingApp::class)->canShowFloatingAssistantTo(auth()->user()))
+                <livewire:assistant.floating-coach />
+            @endif
         @endauth
         <livewire:scroll-to-top />
     @endunless

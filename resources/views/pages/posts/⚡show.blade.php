@@ -235,7 +235,7 @@ new #[Layout('layouts::main')] class extends Component
                     </span>
                 @endif
 
-                <h1 class="max-w-4xl text-balance text-3xl font-bold leading-[1.1] tracking-tight text-[#10231c] sm:text-4xl lg:text-5xl dark:text-white">
+                <h1 class="site-public-hero-title max-w-4xl text-balance font-bold tracking-tight text-[#10231c] dark:text-white">
                     {{ $post->localized('title') }}
                 </h1>
 

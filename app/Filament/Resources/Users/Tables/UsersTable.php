@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Filament\Resources\Users\Schemas\UserForm;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -207,7 +208,10 @@ class UsersTable
 
                     EditAction::make()
                         ->label('Modifier')
-                        ->icon('heroicon-m-pencil-square'),
+                        ->icon('heroicon-m-pencil-square')
+                        ->mutateRecordDataUsing(
+                            fn (array $data, User $record): array => UserForm::mergeHiddenCampusAttributes($data, $record),
+                        ),
 
                     Action::make('activate')
                         ->label('Activer')

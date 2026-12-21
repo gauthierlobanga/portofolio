@@ -119,7 +119,7 @@ new #[Layout('layouts::main')] class extends Component
                     <flux:icon.briefcase class="size-3.5 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
                     Expertise &amp; accompagnement
                 </p>
-                <h1 class="text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-zinc-950 sm:text-5xl lg:text-[3.5rem] dark:text-white">
+                <h1 class="site-public-hero-title text-balance font-semibold tracking-tight text-zinc-950 dark:text-white">
                     {{ $service->localized('title') }}
                 </h1>
                 <div class="mt-4 max-w-2xl">
@@ -128,7 +128,7 @@ new #[Layout('layouts::main')] class extends Component
                             {!! $service->renderLocalizedRichContent('excerpt') !!}
                         </div>
                     @else
-                        <p class="text-base leading-7 text-zinc-700 sm:text-lg dark:text-zinc-300">{{ __('Une expertise conçue pour répondre à vos besoins avec une approche claire, durable et adaptée à votre contexte.') }}</p>
+                        <p class="site-public-hero-subtitle text-zinc-700 dark:text-zinc-300">{{ __('Une expertise conçue pour répondre à vos besoins avec une approche claire, durable et adaptée à votre contexte.') }}</p>
                     @endif
                 </div>
                 <div class="mt-6 flex flex-wrap items-center gap-3">

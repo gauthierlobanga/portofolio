@@ -302,11 +302,11 @@ new #[Layout('layouts::main')] class extends Component {
                         {{ __('Recherche GauDev') }}
                     </p>
                     <h1
-                        class="mt-5 text-pretty text-4xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-5xl lg:text-6xl">
+                        class="site-public-hero-title mt-5 text-pretty font-bold tracking-tight text-zinc-950 dark:text-white">
                         {{ __('Trouvez le bon contenu') }} <span class="block text-emerald-700 dark:text-emerald-400">{{ __('sur GauDev.') }}</span>
                     </h1>
                     <p
-                        class="mt-5 max-w-2xl text-base leading-7 text-zinc-600 dark:text-zinc-300 sm:text-lg sm:leading-8">
+                        class="site-public-hero-subtitle mt-5 max-w-2xl text-zinc-600 dark:text-zinc-300">
                         {{ __('Articles, projets, formations et expertises : explorez tous les contenus de GauDev depuis une seule recherche.') }}
                     </p>
                 </div>

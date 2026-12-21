@@ -2,6 +2,7 @@
 
 namespace App\Settings;
 
+use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\LaravelSettings\Settings;
@@ -39,6 +40,10 @@ class SettingApp extends Settings
     public string $email = '';
 
     public bool $filament_language_switcher_enabled = true;
+
+    public bool $floating_assistant_enabled = true;
+
+    public string $floating_assistant_audience = 'super_admin';
 
     public ?string $contact_hero_badge = null;
 
@@ -122,6 +127,19 @@ class SettingApp extends Settings
     public function faviconSvgUrl(): string
     {
         return static::publicLogoUrl($this->favicon_svg_url) ?: asset('favicon.svg');
+    }
+
+    public function canShowFloatingAssistantTo(?User $user): bool
+    {
+        if (! $this->floating_assistant_enabled || ! ($user instanceof User)) {
+            return false;
+        }
+
+        return match ($this->floating_assistant_audience) {
+            'super_admin' => $user->hasRole('super_admin'),
+            'all' => true,
+            default => false,
+        };
     }
 
     public static function publicLogoUrl(?string $value): ?string

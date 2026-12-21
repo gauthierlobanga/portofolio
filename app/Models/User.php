@@ -205,14 +205,19 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
      */
     public function getNameAttribute(): string
     {
+        $storedName = trim((string) ($this->attributes['name'] ?? ''));
+
+        if ($storedName !== '') {
+            return $storedName;
+        }
+
         $fullName = trim(($this->first_name ?? '').' '.($this->last_name ?? ''));
 
         if (! empty($fullName)) {
             return $fullName;
         }
 
-        // Fallback vers la colonne 'name' si les prénom/nom sont vides
-        return $this->attributes['name'] ?? '';
+        return '';
     }
 
     /**

@@ -234,7 +234,7 @@ new #[Layout('layouts::main')] class extends Component {
                     </div>
 
                     <h1
-                        class="mt-5 text-balance text-3xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl lg:text-5xl">
+                        class="site-public-hero-title mt-5 text-balance font-bold tracking-tight text-zinc-950 dark:text-white">
                         {{ __('Travaillons ensemble') }}
                         <span
                             class="block bg-gradient-to-r from-emerald-700 via-teal-600 to-cyan-600 bg-clip-text text-transparent dark:from-emerald-400 dark:via-teal-300 dark:to-cyan-300">
@@ -242,7 +242,7 @@ new #[Layout('layouts::main')] class extends Component {
                         </span>
                     </h1>
 
-                    <p class="mt-4 max-w-2xl text-base leading-7 text-zinc-600 dark:text-zinc-300">
+                    <p class="site-public-hero-subtitle mt-4 max-w-2xl text-zinc-600 dark:text-zinc-300">
                         {{ __('Configurez l’architecture de votre projet web, SaaS, e-learning ou IA, visualisez une fourchette budgétaire transparente en temps réel et bloquez votre appel de cadrage avec Gauthier Lobanga.') }}
                     </p>
 

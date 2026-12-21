@@ -332,10 +332,10 @@ new #[Title('Classement de la saison | Concours GauDev')] #[Layout('layouts::mai
                         @endif
                     </div>
 
-                    <h1 class="mt-3.5 text-3xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-4xl lg:text-[2.5rem]">
+                    <h1 class="site-public-hero-title mt-3.5 max-w-4xl text-balance font-bold tracking-tight text-[#0b1f1a] dark:text-white">
                         {{ $season?->title ?? __('Classement des concours') }}
                     </h1>
-                    <p class="mt-2.5 max-w-2xl text-sm leading-relaxed text-[#4f6d63] dark:text-[#9cb2a9]">
+                    <p class="site-public-hero-subtitle mt-2.5 max-w-2xl text-[#4f6d63] dark:text-[#9cb2a9]">
                         {{ filled($season?->description) ? $season->description : __('Les points obtenus sur chaque concours publié de la saison s’additionnent. Seuls les participants ayant donné leur accord apparaissent publiquement.') }}
                     </p>
 

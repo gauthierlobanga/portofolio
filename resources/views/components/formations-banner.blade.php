@@ -25,7 +25,7 @@
                 </span>
 
                 <h1
-                    class="mt-4 max-w-3xl text-pretty text-3xl font-bold leading-[1.08] tracking-tight text-[#0b1f1a] dark:text-white sm:text-5xl">
+                    class="site-public-hero-title mt-4 max-w-3xl text-pretty font-bold tracking-tight text-[#0b1f1a] dark:text-white">
                     @if (filled($about?->formation_banner_title))
                         {{ $about->formation_banner_title }}
                     @else
@@ -33,7 +33,7 @@
                     @endif
                 </h1>
 
-                <p class="mt-4 max-w-2xl text-sm leading-relaxed text-[#4f6d63] dark:text-[#9cb2a9] sm:text-base">
+                <p class="site-public-hero-subtitle mt-4 max-w-2xl text-[#4f6d63] dark:text-[#9cb2a9]">
                     {{ $about?->formation_banner_subtitle ?: __('Des formations progressives pour acquérir les compétences web et construire des projets concrets, à votre rythme.') }}
                 </p>
 

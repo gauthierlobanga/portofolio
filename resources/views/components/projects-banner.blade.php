@@ -37,7 +37,7 @@
             <div class="max-w-3xl lg:col-span-7">
                 <p class="site-eyebrow mb-5">{{ $projectBadge }}</p>
                 <h1
-                    class="max-w-4xl text-pretty text-4xl font-bold leading-[1.08] tracking-tight text-slate-950 sm:text-5xl lg:text-6xl xl:text-7xl dark:text-white">
+                    class="site-public-hero-title max-w-4xl text-pretty font-bold tracking-tight text-slate-950 dark:text-white">
                     @if ($projectAccent)
                         {{ implode(' ', $projectWords) }} <span
                             class="text-emerald-800 dark:text-emerald-400">{{ $projectAccent }}</span>
@@ -46,7 +46,7 @@
                     @endif
                 </h1>
                 <p
-                    class="mt-6 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8 dark:text-slate-300">
+                    class="site-public-hero-subtitle mt-6 max-w-2xl text-slate-600 dark:text-slate-300">
                     {{ $projectSubtitle }}</p>
                 <div class="mt-8 flex flex-col gap-3 sm:flex-row">
                     <a href="#scroll-to-reference" class="site-button-primary">{{ __('Parcourir les projets') }}

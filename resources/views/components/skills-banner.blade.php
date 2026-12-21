@@ -21,11 +21,11 @@
                     <flux:icon.cpu-chip class="size-3.5 shrink-0" aria-hidden="true" />
                     {{ __('Compétences & Stack') }}
                 </p>
-                <h1 class="mt-4 text-balance text-3xl font-bold leading-[1.08] tracking-tight text-[#0b1f1a] sm:text-5xl lg:text-6xl dark:text-white">
+                <h1 class="site-public-hero-title mt-4 text-balance font-bold tracking-tight text-[#0b1f1a] dark:text-white">
                     {{ __('Une stack moderne,') }}
                     <span class="block text-emerald-700 dark:text-emerald-400">{{ __('maîtrisée de bout en bout.') }}</span>
                 </h1>
-                <p class="mt-4 max-w-2xl text-sm leading-7 text-[#4f6d63] sm:text-base dark:text-[#9cb2a9]">
+                <p class="site-public-hero-subtitle mt-4 max-w-2xl text-[#4f6d63] dark:text-[#9cb2a9]">
                     {{ __('Du serveur à l’interface, voici les technologies que j’utilise au quotidien et que j’enseigne dans mes formations.') }}
                 </p>
             </div>

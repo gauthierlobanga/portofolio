@@ -388,10 +388,10 @@ new #[Layout('layouts::main')] class extends Component
                             <flux:icon.lifebuoy class="size-4 text-emerald-700 dark:text-emerald-300" />
                             {{ __('Centre d’assistance GauDev') }}
                         </span>
-                        <h1 class="mt-5 text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-[#0b1a16] sm:text-5xl lg:text-6xl dark:text-white">
+                        <h1 class="site-public-hero-title mt-5 text-balance font-semibold tracking-tight text-[#0b1a16] dark:text-white">
                             {{ __('Un souci ?') }} <span class="text-emerald-700 dark:text-emerald-400">{{ __('On avance ensemble.') }}</span>
                         </h1>
-                        <p class="mt-5 max-w-2xl text-base leading-7 text-[#587068] sm:text-lg sm:leading-8 dark:text-[#a6b9b1]">
+                        <p class="site-public-hero-subtitle mt-5 max-w-2xl text-[#587068] dark:text-[#a6b9b1]">
                             {{ __('Décrivez votre demande et notre équipe vous guidera. Gardez votre numéro de ticket pour retrouver facilement son avancement.') }}
                         </p>
                         <div class="mt-6 flex flex-wrap gap-2" aria-label="{{ __('Sujets pris en charge') }}">
@@ -408,18 +408,18 @@ new #[Layout('layouts::main')] class extends Component
                     </p>
 
                     @if ($settings->contact_hero_title)
-                        <h1 class="mt-5 text-balance text-4xl font-bold leading-[1.08] tracking-tight text-[#10231c] transition-all duration-500 dark:text-white sm:text-5xl lg:text-6xl"
+                        <h1 class="site-public-hero-title mt-5 text-balance font-bold tracking-tight text-[#10231c] transition-all duration-500 dark:text-white"
                             :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'">
                             {{ $settings->contact_hero_title }}
                         </h1>
                     @else
-                        <h1 class="mt-5 text-balance text-4xl font-bold leading-[1.08] tracking-tight text-[#10231c] transition-all duration-500 dark:text-white sm:text-5xl lg:text-6xl"
+                        <h1 class="site-public-hero-title mt-5 text-balance font-bold tracking-tight text-[#10231c] transition-all duration-500 dark:text-white"
                             :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'">
                             {{ __('Parlons de') }} <span class="text-emerald-700 dark:text-emerald-400">{{ __('votre projet.') }}</span>
                         </h1>
                     @endif
 
-                    <p class="mt-5 max-w-2xl text-base leading-7 text-[#526b60] transition-all delay-100 duration-500 dark:text-[#b8c9c2] sm:text-lg sm:leading-8"
+                    <p class="site-public-hero-subtitle mt-5 max-w-2xl text-[#526b60] transition-all delay-100 duration-500 dark:text-[#b8c9c2]"
                         :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'">
                         {{ $settings->contact_hero_subtitle ?: 'Un projet web, une question sur les formations GauDev ou besoin d’un accompagnement ? Présentez votre objectif ; nous vous répondrons avec les prochaines étapes.' }}
                     </p>

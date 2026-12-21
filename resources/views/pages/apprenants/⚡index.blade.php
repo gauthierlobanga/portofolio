@@ -245,12 +245,12 @@ new #[Layout('layouts::main')] #[Title('Communauté des apprenants')] class exte
                         </span>
                     </div>
 
-                    <h1 class="mt-5 text-balance text-3xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl lg:text-[2.85rem] lg:leading-[1.1]">
+                    <h1 class="site-public-hero-title mt-5 text-balance font-bold tracking-tight text-zinc-950 dark:text-white">
                         {{ __('Des parcours réels,') }}
                         <span class="text-emerald-700 dark:text-emerald-400">{{ __('des compétences prouvées.') }}</span>
                     </h1>
 
-                    <p class="mt-4 max-w-2xl text-base leading-7 text-zinc-600 dark:text-[#9cb2a9]">
+                    <p class="site-public-hero-subtitle mt-4 max-w-2xl text-zinc-600 dark:text-[#9cb2a9]">
                         {{ __('Explorez les portfolios publics de nos apprenants : formations complétées, certificats vérifiables en ligne et projets techniques épinglés.') }}
                     </p>
 

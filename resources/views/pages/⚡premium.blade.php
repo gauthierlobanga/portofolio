@@ -323,10 +323,10 @@ new #[Layout('layouts::main')] #[Title('Abonnement Premium — GauDev')] class e
                 <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                     <flux:icon.sparkles class="size-4" /> {{ __('GauDev Premium') }}
                 </span>
-                <h1 class="text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
+                <h1 class="site-public-hero-title text-balance font-semibold tracking-tight text-zinc-950 dark:text-white">
                     {{ __('Un seul pass pour accéder à toutes nos formations sans blocage') }}
                 </h1>
-                <p class="text-base leading-7 text-zinc-600 dark:text-zinc-400">
+                <p class="site-public-hero-subtitle text-zinc-600 dark:text-zinc-400">
                     {{ __('Débloquez immédiatement chaque formation payante, les modules avancés, les supports PDF et les évaluations certificatives. Paiement flexible via Mobile Money RDC ou Stripe.') }}
                 </p>
             </div>

@@ -21,17 +21,15 @@
             {{ $this->about->partner_title ?: 'Partenaires' }}
         </p>
 
-        <h1 class="mt-5 max-w-3xl text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-zinc-900 dark:text-white"
+        <h1 class="site-public-hero-title mt-5 max-w-3xl font-semibold tracking-tight text-zinc-900 transition-all delay-200 duration-300 ease-out dark:text-white"
             x-data="cspState" x-intersect="shown = true"
-            :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'"
-            class="transition-all duration-300 delay-200 ease-out">
+            :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'">
             {{ $this->about->partner_subtitle ?: 'Ensemble pour un impact durable' }}
         </h1>
 
-        <p class="mt-4 max-w-2xl text-pretty text-lg leading-relaxed text-zinc-600 dark:text-zinc-300"
+        <p class="site-public-hero-subtitle mt-4 max-w-2xl text-pretty text-zinc-600 transition-all delay-300 duration-300 ease-out dark:text-zinc-300"
             x-data="cspState" x-intersect="shown = true"
-            :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'"
-            class="transition-all duration-300 delay-300 ease-out">
+            :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'">
             {{ __('C’est grâce à leur confiance et à leur engagement à nos côtés que GauDev peut concrétiser ses projets
             de développement rural et de sécurité alimentaire au cœur des communautés.') }}
         </p>    </header>

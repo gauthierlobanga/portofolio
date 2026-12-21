@@ -41,6 +41,7 @@ new #[Layout('layouts::main')] class extends Component
     $serviceHeroAccent = 'du concept à la mise en ligne.';
     $serviceHeroAccentOffset = mb_stripos($serviceHeroTitle, $serviceHeroAccent);
     $servicesCollection = $this->services;
+    $totalServicesCount = $servicesCollection->count();
     $resolveExpertiseIcon = static fn (?string $icon): string => match ($icon) {
         'cpu-chip' => 'cpu-chip',
         'shield-check' => 'shield-check',
@@ -80,7 +81,7 @@ new #[Layout('layouts::main')] class extends Component
                         {{ __('Services & Ingénierie') }}
                     </span>
 
-                    <h1 class="mt-4 text-balance text-3xl font-bold leading-[1.08] tracking-tight text-[#0b1f1a] sm:text-5xl lg:text-6xl dark:text-white">
+                    <h1 class="site-public-hero-title mt-4 text-balance font-bold tracking-tight text-[#0b1f1a] dark:text-white">
                         @if ($serviceHeroAccentOffset === false)
                             {{ $serviceHeroTitle }}
                         @else
@@ -88,7 +89,7 @@ new #[Layout('layouts::main')] class extends Component
                         @endif
                     </h1>
 
-                    <p class="mt-4 max-w-2xl text-sm leading-7 text-[#4f6d63] sm:text-base dark:text-[#9cb2a9]">{{ $serviceHeroDescription }}</p>
+                    <p class="site-public-hero-subtitle mt-4 max-w-2xl text-[#4f6d63] dark:text-[#9cb2a9]">{{ $serviceHeroDescription }}</p>
 
                     <div class="mt-7 flex flex-col gap-2.5 sm:flex-row">
                         <a href="{{ route('work-with-us') }}" wire:navigate class="inline-flex h-10 items-center justify-center gap-2 rounded-xs bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#05120d] dark:hover:bg-emerald-400">

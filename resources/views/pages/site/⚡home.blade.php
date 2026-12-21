@@ -80,18 +80,14 @@ new #[Layout('layouts::main')] class extends Component {
     }
 
     #[Computed]
-    public function stats()
+    public function stats(): array
     {
-        return Cache::remember(
-            'home_stats',
-            7200,
-            fn() => [
-                'projects' => Project::active()->count(),
-                'posts' => Post::published()->count(),
-                'testimonials' => Testimonial::active()->count(),
-                'services' => Service::active()->count(),
-            ],
-        );
+        return [
+            'projects' => Project::active()->count(),
+            'posts' => Post::published()->count(),
+            'testimonials' => Testimonial::active()->count(),
+            'services' => Service::active()->count(),
+        ];
     }
 
     public function rendering(\Illuminate\View\View $view): void
@@ -159,46 +155,42 @@ new #[Layout('layouts::main')] class extends Component {
                 : 'Je construis le web moderne et je vous apprends à le maîtriser';
             $heroAccent = 'je vous apprends à le maîtriser';
             $heroAccentOffset = mb_stripos($heroTitle, $heroAccent);
-            $formationBrand = filled($this->about->formation_banner_brand)
-                ? $this->about->formation_banner_brand
-                : 'GauDev';
-            $formationBrandLogo = $this->about->imageUrl($this->about->formation_banner_logo);
         @endphp
 
         <div aria-hidden="true"
             class="pointer-events-none absolute inset-0 opacity-[0.045] bg-[linear-gradient(rgba(16,185,129,.45)_1px,transparent_1px),linear-gradient(90deg,rgba(16,185,129,.45)_1px,transparent_1px)] bg-[size:40px_40px] dark:opacity-[0.08]">
         </div>
         <div
-            class="relative mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-x-8 md:grid-cols-[minmax(0,1.02fr)_minmax(0,.98fr)] md:py-8 lg:min-h-[46rem] lg:gap-x-10 lg:py-0">
+            class="relative mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-x-8 py-4 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,.92fr)] xl:min-h-[46rem] xl:gap-x-10 xl:py-0">
             {{-- Texte --}}
             <div
-                class="flex min-w-0 w-full items-center justify-center px-5 py-12 sm:px-8 md:justify-start md:px-3 md:py-8 lg:px-5 lg:py-16">
-                <div class="w-full max-w-2xl">
+                class="flex min-w-0 w-full items-center justify-center px-4 py-12 sm:px-8 md:justify-start md:px-3 md:py-8 lg:px-5 lg:py-16">
+                <div class="w-full max-w-3xl">
                     <p
                         class="mb-5 inline-flex items-center gap-2 rounded-xs border border-emerald-600/20 bg-emerald-500/10 px-3.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
                         <flux:icon.code-bracket class="size-4 shrink-0" aria-hidden="true" />
                         {{ $this->about->hero_badge ?: 'GauDev · Développement web & formations' }}
                     </p>
                     <h1 x-ref="title"
-                        class="w-full max-w-none text-balance text-4xl font-bold leading-[1.04] tracking-[-0.04em] text-[#10231c] sm:text-5xl md:text-[clamp(2.6rem,4vw,3.6rem)] lg:text-[clamp(3rem,4vw,4.5rem)] dark:text-white">
+                        class="w-full max-w-none text-pretty text-[clamp(2rem,8vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em] text-[#14213a] sm:text-5xl md:text-[clamp(2.6rem,4vw,3.6rem)] lg:text-[clamp(3rem,4vw,4.5rem)] dark:text-[#f1f5f9]">
                         @if ($heroAccentOffset === false)
                             {{ $heroTitle }}
                         @else
                             {{ mb_substr($heroTitle, 0, $heroAccentOffset) }}<span
-                                class="text-emerald-700 dark:text-emerald-400">{{ mb_substr($heroTitle, $heroAccentOffset) }}</span>
+                                class="text-[#0f7a5f] dark:text-[#34d399]">{{ mb_substr($heroTitle, $heroAccentOffset) }}</span>
                         @endif
                     </h1>
 
-                    <div x-ref="author" class="mt-5 flex items-center gap-3">
+                    <div x-ref="author" class="mt-5 flex w-full min-w-0 items-center gap-3">
                         <div class="h-px w-8 bg-emerald-600 dark:bg-emerald-400"></div>
                         <p
-                            class="text-sm font-semibold tracking-wide text-emerald-800 sm:text-base dark:text-emerald-300">
+                            class="min-w-0 text-sm font-semibold tracking-wide text-[#4b5a70] sm:text-base dark:text-[#a3b8b0]">
                             {{ $this->about->author_home ?: 'Full-Stack Web Developer' }}
                         </p>
                     </div>
 
                     <p x-ref="subtitle"
-                        class="mt-4 max-w-xl text-base leading-7 text-[#566b62] sm:text-lg sm:leading-8 dark:text-[#a4b9b1]">
+                        class="mt-4 w-full max-w-none text-pretty text-base leading-7 text-[#4b5a70] sm:text-lg sm:leading-8 dark:text-[#a3b8b0]">
                         {{ $this->about->hero_subtitle }}
                     </p>
 
@@ -227,19 +219,6 @@ new #[Layout('layouts::main')] class extends Component {
                             </a>
                         </div>
                     </div>
-
-                    <ul class="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-[#566b62] dark:text-[#a4b9b1]"
-                        aria-label="{{ __('Votre parcours avec GauDev') }}">
-                        <li class="inline-flex items-center gap-1.5"><flux:icon.check-circle
-                                class="size-4 text-emerald-700 dark:text-emerald-400"
-                                aria-hidden="true" />{{ __('Projets concrets') }}</li>
-                        <li class="inline-flex items-center gap-1.5"><flux:icon.check-circle
-                                class="size-4 text-emerald-700 dark:text-emerald-400"
-                                aria-hidden="true" />{{ __('Parcours guidés') }}</li>
-                        <li class="inline-flex items-center gap-1.5"><flux:icon.check-circle
-                                class="size-4 text-emerald-700 dark:text-emerald-400"
-                                aria-hidden="true" />{{ __('Retours de formateur') }}</li>
-                    </ul>
 
                     {{-- Liens sociaux horizontaux – label + flèche vers le bas (animation conservée) --}}
                     <div wire:cloak x-data="{}" class="block">
@@ -360,129 +339,58 @@ new #[Layout('layouts::main')] class extends Component {
 
             <div
                 class="relative flex min-w-0 w-full items-center justify-center px-5 pb-12 sm:px-8 md:px-3 md:py-8 lg:px-5 lg:py-16">
-                <div class="relative isolate mx-auto w-full max-w-xl space-y-3">
-                    <div
-                        class="flex items-center justify-between gap-3 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] px-4 py-3 dark:border-white/[0.08] dark:bg-[#08120e]">
-                        <div class="flex min-w-0 items-center gap-3">
-                            <span
-                                class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xs border border-emerald-600/20 bg-emerald-500/10 p-1.5 text-emerald-700 dark:border-emerald-400/20 dark:text-emerald-300">
-                                @if (filled($formationBrandLogo))
-                                    <img src="{{ $formationBrandLogo }}" alt=""
-                                        class="max-h-full max-w-full object-contain" loading="eager" />
-                                @else
-                                    <flux:icon.academic-cap class="size-5" aria-hidden="true" />
-                                @endif
-                            </span>
-                            <div class="min-w-0">
-                                <span
-                                    class="block font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400">{{ __('Formation & Accompagnement') }}</span>
-                                <span
-                                    class="mt-0.5 block truncate text-sm font-semibold text-[#10231c] dark:text-white">{{ $formationBrand }}</span>
-                            </div>
-                        </div>
-                        <span
-                            class="shrink-0 rounded-xs border border-emerald-600/20 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">{{ __('Actif') }}</span>
-                    </div>
-
-                    <div
-                        class="overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#08120e]">
-                        <div
-                            class="flex h-11 items-center gap-2 border-b border-emerald-950/[0.08] bg-[#f8fbf9] px-4 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                            <span class="size-2 rounded-full bg-emerald-500/50"></span>
-                            <span class="size-2 rounded-full bg-amber-500/40"></span>
-                            <flux:icon.sparkles class="ml-1 size-3.5 text-emerald-500" aria-hidden="true" />
-                            <span
-                                class="ml-2 font-mono text-xs tracking-wide text-[#64776f] dark:text-[#91a89f]">GauDev.php</span>
-                        </div>
-                        <div class="overflow-hidden px-5 py-5 sm:px-6 sm:py-6">
-                            <pre
-                                class="overflow-hidden font-mono text-[0.68rem] leading-[1.85] text-[#345448] sm:text-xs lg:text-sm dark:text-[#b8cdc4]"><span class="text-slate-400 dark:text-slate-500">01</span>  <span class="text-violet-700 dark:text-violet-300">&lt;?php</span>
-<span class="text-slate-400 dark:text-slate-500">02</span>
-<span class="text-slate-400 dark:text-slate-500">03</span>  <span class="text-emerald-700 dark:text-emerald-400">class</span> <span class="text-sky-700 dark:text-sky-300">GauDev</span> <span class="text-emerald-700 dark:text-emerald-400">extends</span> Component
-<span class="text-slate-400 dark:text-slate-500">04</span>  {
-<span class="text-slate-400 dark:text-slate-500">05</span>      <span class="text-emerald-700 dark:text-emerald-400">public array</span> $stack = [
-<span class="text-slate-400 dark:text-slate-500">06</span>          <span class="text-amber-700 dark:text-amber-300">'Laravel'</span>, <span class="text-amber-700 dark:text-amber-300">'Livewire'</span>,
-<span class="text-slate-400 dark:text-slate-500">07</span>          <span class="text-amber-700 dark:text-amber-300">'Tailwind CSS'</span>, <span class="text-amber-700 dark:text-amber-300">'Alpine.js'</span>,
-<span class="text-slate-400 dark:text-slate-500">08</span>      ];
-<span class="text-slate-400 dark:text-slate-500">09</span>
-<span class="text-slate-400 dark:text-slate-500">10</span>      <span class="text-emerald-700 dark:text-emerald-400">public function</span> <span class="text-sky-700 dark:text-sky-300">build</span>()
-<span class="text-slate-400 dark:text-slate-500">11</span>      {
-<span class="text-slate-400 dark:text-slate-500">12</span>          <span class="text-violet-700 dark:text-violet-300">return</span> view(<span class="text-amber-700 dark:text-amber-300">'home'</span>);
-<span class="text-slate-400 dark:text-slate-500">13</span>      }
-<span class="text-slate-400 dark:text-slate-500">14</span>  }</pre>
-                        </div>
-                    </div>
-
-                    <div
-                        class="rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] px-4 py-3 dark:border-white/[0.08] dark:bg-[#08120e]">
-                        <p class="font-mono text-[11px] text-emerald-700 dark:text-emerald-400">$ php artisan serve</p>
-                        <p class="mt-0.5 font-mono text-xs leading-5 text-[#566b62] dark:text-[#91a89f]">INFO&nbsp;
-                            {{ __('Développer, apprendre et livrer des solutions utiles.') }}</p>
-                    </div>
+                <div
+                    class="home-hero-visual-stage relative isolate mx-auto flex w-full max-w-xl items-center justify-center">
+                    <x-index-hero-visual type="home" class="home-hero-art relative z-10 w-full" />
                 </div>
             </div>
+        </div>
+
+        <div class="home-hero-benefits mx-auto w-full max-w-7xl px-5 pb-10 sm:px-8 sm:pb-12 lg:px-5 xl:pb-14">
+            <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 xl:gap-4"
+                aria-label="{{ __('Votre parcours avec GauDev') }}">
+                <li
+                    class="flex min-w-0 items-start gap-4 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-5 dark:border-white/[0.08] dark:bg-[#08120e]">
+                    <span
+                        class="grid size-11 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
+                        <flux:icon.code-bracket class="size-5" aria-hidden="true" />
+                    </span>
+                    <div class="min-w-0 pt-0.5">
+                        <h2 class="text-lg font-semibold tracking-tight text-[#0b1f1a] dark:text-white">
+                            {{ __('Projets concrets') }}</h2>
+                        <p class="mt-1.5 text-sm leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">
+                            {{ __('Des réalisations à explorer, de l’interface à l’API.') }}</p>
+                    </div>
+                </li>
+                <li
+                    class="flex min-w-0 items-start gap-4 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-5 dark:border-white/[0.08] dark:bg-[#08120e]">
+                    <span
+                        class="grid size-11 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
+                        <flux:icon.academic-cap class="size-5" aria-hidden="true" />
+                    </span>
+                    <div class="min-w-0 pt-0.5">
+                        <h2 class="text-lg font-semibold tracking-tight text-[#0b1f1a] dark:text-white">
+                            {{ __('Parcours guidés') }}</h2>
+                        <p class="mt-1.5 text-sm leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">
+                            {{ __('Une progression claire, étape par étape.') }}</p>
+                    </div>
+                </li>
+                <li
+                    class="flex min-w-0 items-start gap-4 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-5 dark:border-white/[0.08] dark:bg-[#08120e] sm:col-span-2 sm:w-[calc(50%_-_0.375rem)] sm:justify-self-center xl:col-span-1 xl:w-full">
+                    <span
+                        class="grid size-11 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
+                        <flux:icon.chat-bubble-left-right class="size-5" aria-hidden="true" />
+                    </span>
+                    <div class="min-w-0 pt-0.5">
+                        <h2 class="text-lg font-semibold tracking-tight text-[#0b1f1a] dark:text-white">
+                            {{ __('Retours de formateur') }}</h2>
+                        <p class="mt-1.5 text-sm leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">
+                            {{ __('Des conseils sur votre propre code.') }}</p>
+                    </div>
+                </li>
+            </ul>
         </div>
     </section>
-
-    @php
-        $homeStackItems = [
-            ['name' => 'Laravel', 'role' => __('Backend & API'), 'si' => 'laravel', 'color' => '#FF2D20'],
-            ['name' => 'Livewire', 'role' => __('Full-stack PHP'), 'si' => 'livewire', 'color' => '#FB70A9'],
-            ['name' => 'Alpine.js', 'role' => __('Interactivité'), 'si' => 'alpinedotjs', 'color' => '#0F766E'],
-            ['name' => 'Tailwind CSS', 'role' => __('Design System'), 'si' => 'tailwindcss', 'color' => '#06B6D4'],
-            ['name' => 'React', 'role' => __('SPA Moderne'), 'si' => 'react', 'color' => '#0EA5E9'],
-            ['name' => 'Inertia.js', 'role' => __('Pont SPA'), 'si' => 'inertia', 'color' => '#9553E9'],
-        ];
-    @endphp
-    <div class="home-stack-strip relative border-b border-emerald-950/[0.08] bg-gradient-to-b from-[#f4faf8] to-white dark:border-white/[0.08] dark:from-[#06110e] dark:to-[#08120e]"
-        aria-label="{{ __('Stack technique principale') }}">
-        <div class="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
-            <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-6">
-                <div
-                    class="flex shrink-0 items-center justify-between gap-4 lg:border-r lg:border-emerald-950/[0.08] lg:pr-6 dark:lg:border-white/[0.08]">
-                    <div class="flex items-center gap-2.5">
-                        <span class="relative flex size-2 shrink-0" aria-hidden="true">
-                            <span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
-                        </span>
-                        <span
-                            class="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-800 dark:text-emerald-400">{{ __('Ma stack') }}</span>
-                    </div>
-                    <a href="{{ route('skill') }}" wire:navigate
-                        class="inline-flex items-center gap-1 text-xs font-semibold text-[#566b62] transition-colors hover:text-emerald-700 lg:hidden dark:text-[#9cb2a9] dark:hover:text-emerald-300">
-                        <span>{{ __('Explorer') }}</span>
-                        <flux:icon.arrow-right class="size-3.5" aria-hidden="true" />
-                    </a>
-                </div>
-
-                <ul class="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 lg:gap-2.5">
-                    @foreach ($homeStackItems as $stackItem)
-                        <li>
-                            <a href="{{ route('skill', ['q' => $stackItem['name']]) }}" wire:navigate
-                                class="group flex h-full items-center gap-2.5 rounded-xs border border-emerald-950/[0.07] bg-white px-3 py-2 transition-colors hover:border-emerald-600/35 hover:bg-emerald-50/50 dark:border-white/[0.07] dark:bg-[#0c1815] dark:hover:border-emerald-400/35 dark:hover:bg-[#10221c]">
-                                <span
-                                    class="grid size-7 shrink-0 place-items-center rounded-xs bg-[#f4faf8] ring-1 ring-emerald-950/[0.06] transition-transform duration-200 group-hover:scale-105 dark:bg-[#08120e] dark:ring-white/[0.08]">
-                                    <x-dynamic-component :component="'si-' . $stackItem['si']" class="size-4"
-                                        style="color: {{ $stackItem['color'] }}" aria-hidden="true" />
-                                </span>
-                                <span class="min-w-0">
-                                    <span
-                                        class="block truncate text-xs font-semibold leading-tight text-[#10231c] transition-colors group-hover:text-emerald-800 dark:text-white dark:group-hover:text-emerald-300">{{ $stackItem['name'] }}</span>
-                                    <span
-                                        class="hidden truncate font-mono text-[10px] leading-tight text-[#5c7d71] xl:block dark:text-[#8ea99e]">{{ $stackItem['role'] }}</span>
-                                </span>
-                            </a>
-                        </li>
-                    @endforeach
-                </ul>
-
-                <a href="{{ route('skill') }}" wire:navigate
-                    class="hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xs border border-emerald-950/[0.1] bg-white px-3 text-xs font-semibold text-emerald-800 transition-colors hover:border-emerald-600/35 hover:bg-emerald-50/70 lg:inline-flex dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-emerald-300 dark:hover:border-emerald-400/35 dark:hover:bg-emerald-400/10">
-                    <span>{{ __('Compétences') }}</span>
-                    <flux:icon.arrow-right class="size-3.5" aria-hidden="true" />
-                </a>
-            </div>
-        </div>
-    </div>
 
     {{-- ========== SERVICES ========== --}}
     @if ($this->stats['services'] > 0)
@@ -498,6 +406,11 @@ new #[Layout('layouts::main')] class extends Component {
     @php $formationCount = \App\Models\Formation::where('is_active', true)->count(); @endphp
     @if ($formationCount > 0)
         <livewire:formation />
+    @endif
+
+    {{-- ========== Blog ========== --}}
+    @if ($this->stats['posts'] > 0)
+        <livewire:blog.blog />
     @endif
 
     {{-- ========== COMMUNAUTÉ CAMPUS ========== --}}
@@ -615,11 +528,6 @@ new #[Layout('layouts::main')] class extends Component {
     {{-- ========== TESTIMONIALS ========== --}}
     @if ($this->stats['testimonials'] > 0)
         <livewire:testimonials.testimonials />
-    @endif
-
-    {{-- ========== Blog ========== --}}
-    @if ($this->stats['posts'] > 0)
-        <livewire:blog.blog />
     @endif
 
     <section class="relative isolate overflow-hidden bg-white py-12 sm:py-16 dark:bg-[#08120e]">

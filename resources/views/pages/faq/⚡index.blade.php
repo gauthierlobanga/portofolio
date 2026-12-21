@@ -153,8 +153,8 @@ new #[Layout('layouts::main')] class extends Component
             </nav>
             <div class="max-w-3xl">
                 <p class="inline-flex items-center gap-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400"><span class="h-px w-8 bg-emerald-600 dark:bg-emerald-400" aria-hidden="true"></span>{{ __('Foire aux questions') }}</p>
-                <h1 class="mt-5 text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-zinc-950 dark:text-white sm:text-6xl">{{ __('Les réponses à') }} <span class="text-emerald-600 dark:text-emerald-400">{{ __('vos questions.') }}</span></h1>
-                <p class="mt-5 max-w-2xl text-base leading-8 text-zinc-600 dark:text-[#9aada5] sm:text-lg">{{ __('Formations, évaluations, paiements, compte : trouvez rapidement des réponses claires aux questions que vous vous posez.') }}</p>
+                <h1 class="site-public-hero-title mt-5 text-balance font-semibold tracking-tight text-zinc-950 dark:text-white">{{ __('Les réponses à') }} <span class="text-emerald-600 dark:text-emerald-400">{{ __('vos questions.') }}</span></h1>
+                <p class="site-public-hero-subtitle mt-5 max-w-2xl text-zinc-600 dark:text-[#9aada5]">{{ __('Formations, évaluations, paiements, compte : trouvez rapidement des réponses claires aux questions que vous vous posez.') }}</p>
                 <div class="relative mt-6 max-w-lg" role="search" aria-label="{{ __('Rechercher dans la FAQ') }}">
                     <x-public-search-field id="faq-search-input" :label="__('Rechercher dans la FAQ')"
                         :placeholder="__('Rechercher une question ou un sujet…')" target="search,selectCategory" />

@@ -9,6 +9,7 @@ use App\Settings\SettingApp;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -134,6 +135,58 @@ class ManageAppSettings extends SettingsPage
                                     ->title($state
                                         ? 'Le sélecteur de langue est activé globalement.'
                                         : 'Le sélecteur de langue est désactivé globalement.')
+                                    ->send();
+                            }),
+                    ]),
+
+                Section::make('Assistant GauDev')
+                    ->icon(Heroicon::OutlinedCpuChip)
+                    ->description('Testez l’assistant en privé avec le super administrateur, puis ouvrez-le à tous les utilisateurs.')
+                    ->columnSpanFull()
+                    ->schema([
+                        Toggle::make('floating_assistant_enabled')
+                            ->label('Afficher le bouton flottant de l’Assistant GauDev')
+                            ->helperText('Désactivé, le bouton et le panneau de l’assistant ne sont plus chargés dans les espaces utilisateurs.')
+                            ->live()
+                            ->afterStateUpdated(function (?bool $state): void {
+                                $settings = app(SettingApp::class);
+                                $settings->floating_assistant_enabled = (bool) $state;
+                                $settings->save();
+
+                                Notification::make()
+                                    ->success()
+                                    ->title($state
+                                        ? 'Le bouton de l’Assistant GauDev est activé.'
+                                        : 'Le bouton de l’Assistant GauDev est désactivé.')
+                                    ->send();
+                            }),
+                        Select::make('floating_assistant_audience')
+                            ->label('Disponibilité de l’assistant')
+                            ->options([
+                                'super_admin' => 'Super admin uniquement · phase de test',
+                                'all' => 'Tous les utilisateurs · publication',
+                            ])
+                            ->default('super_admin')
+                            ->native(false)
+                            ->required()
+                            ->rules(['in:super_admin,all'])
+                            ->disabled(fn (Get $get): bool => ! (bool) $get('floating_assistant_enabled'))
+                            ->helperText('Gardez « Super admin uniquement » pendant les essais, puis choisissez « Tous les utilisateurs » pour publier le bouton.')
+                            ->live()
+                            ->afterStateUpdated(function (?string $state): void {
+                                if (! in_array($state, ['super_admin', 'all'], true)) {
+                                    return;
+                                }
+
+                                $settings = app(SettingApp::class);
+                                $settings->floating_assistant_audience = $state;
+                                $settings->save();
+
+                                Notification::make()
+                                    ->success()
+                                    ->title($state === 'super_admin'
+                                        ? 'L’assistant est réservé aux super administrateurs.'
+                                        : 'L’assistant est disponible pour tous les utilisateurs.')
                                     ->send();
                             }),
                     ]),

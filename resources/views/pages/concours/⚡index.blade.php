@@ -91,11 +91,11 @@ new #[Title('Concours de programmation | GauDev')] #[Layout('layouts::main')] cl
                     <flux:icon.trophy class="size-3.5" aria-hidden="true" />
                     {{ __('Concours de programmation') }}
                 </p>
-                <h1 class="mt-4 max-w-3xl text-balance text-3xl font-bold tracking-tight sm:text-4xl lg:text-[2.65rem] lg:leading-[1.12]">
+                <h1 class="site-public-hero-title mt-4 max-w-3xl text-balance font-bold tracking-tight">
                     {{ __('Progressez par le défi.') }}
                     <span class="text-emerald-700 dark:text-emerald-400">{{ __('Construisez la suite.') }}</span>
                 </h1>
-                <p class="mt-3 max-w-2xl text-sm leading-relaxed text-[#4f6d63] dark:text-[#9cb2a9] sm:text-base">
+                <p class="site-public-hero-subtitle mt-3 max-w-2xl text-[#4f6d63] dark:text-[#9cb2a9]">
                     {{ __('Mettez vos compétences à l’épreuve dans des concours de programmation et des hackathons, et progressez aux côtés de la communauté GauDev.') }}
                 </p>
                 <div class="mt-6 flex flex-wrap items-center gap-2.5 text-xs text-[#4f6d63] dark:text-[#9cb2a9]">

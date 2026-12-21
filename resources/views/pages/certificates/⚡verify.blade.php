@@ -78,11 +78,11 @@ new #[Layout('layouts::main')] class extends Component
                     <span class="h-px w-6 bg-emerald-400"></span>
                     {{ __('Vérification') }}
                 </p>
-                <h1 class="text-balance text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+                <h1 class="site-public-hero-title text-balance font-extrabold tracking-tight text-white">
                     {{ __('Vérifiez l’authenticité d’une') }}
                     <span class="block text-emerald-400">{{ __('attestation.') }}</span>
                 </h1>
-                <p class="max-w-2xl text-sm leading-6 text-zinc-400 sm:text-base">
+                <p class="site-public-hero-subtitle max-w-2xl text-zinc-400">
                     {{ __('Saisissez le numéro figurant en bas de l’attestation, ou scannez son QR code, pour confirmer qu’elle a bien été délivrée par GauDev.') }}
                 </p>
             </div>

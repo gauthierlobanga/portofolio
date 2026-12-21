@@ -231,15 +231,15 @@ new #[Layout('layouts::main')] class extends Component
                         @endif
                     </div>
 
-                    <h1 class="mt-4 text-balance text-3xl font-bold leading-[1.08] tracking-tight text-[#0b1f1a] sm:text-4xl lg:text-[2.85rem] dark:text-white">
+                    <h1 class="site-public-hero-title mt-4 text-balance font-bold tracking-tight text-[#0b1f1a] dark:text-white">
                         {{ $project->localized('title') }}
                     </h1>
 
                     <div class="mt-4 max-w-2xl">
                         @if ($project->localized('excerpt'))
-                            <div class="fi-prose text-sm leading-7 text-[#4f6d63] sm:text-base dark:text-[#a4b9b1]">{!! $project->renderLocalizedRichContent('excerpt') !!}</div>
+                            <div class="site-public-hero-subtitle fi-prose text-[#4f6d63] dark:text-[#a4b9b1]">{!! $project->renderLocalizedRichContent('excerpt') !!}</div>
                         @else
-                            <p class="text-sm leading-7 text-[#4f6d63] sm:text-base dark:text-[#a4b9b1]">{{ __('Une réalisation pensée pour transformer un besoin concret en une solution utile, fiable et pérenne.') }}</p>
+                            <p class="site-public-hero-subtitle text-[#4f6d63] dark:text-[#a4b9b1]">{{ __('Une réalisation pensée pour transformer un besoin concret en une solution utile, fiable et pérenne.') }}</p>
                         @endif
                     </div>
 

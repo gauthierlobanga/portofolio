@@ -258,8 +258,8 @@ new #[Title('Détail du concours | GauDev')] #[Layout('layouts::main')] class ex
                         @endif
                     </div>
 
-                    <h1 class="mt-5 max-w-4xl text-balance text-3xl font-bold leading-[1.08] tracking-[-0.025em] text-[#0c2018] dark:text-white sm:text-5xl">{{ $competition->title }}</h1>
-                    <p class="mt-4 max-w-3xl whitespace-pre-line text-base leading-7 text-[#486155] dark:text-[#a4b9b1] sm:text-lg">{{ $competition->message }}</p>
+                    <h1 class="site-public-hero-title mt-5 max-w-4xl text-balance font-bold tracking-[-0.025em] text-[#0c2018] dark:text-white">{{ $competition->title }}</h1>
+                    <p class="site-public-hero-subtitle mt-4 max-w-3xl whitespace-pre-line text-[#486155] dark:text-[#a4b9b1]">{{ $competition->message }}</p>
 
                     {{-- Repères essentiels du concours --}}
                     <dl class="mt-7 grid overflow-hidden rounded-2xl border border-emerald-950/[0.06] bg-white divide-y divide-emerald-950/[0.05] dark:border-white/[0.06] dark:bg-[#091410] dark:divide-white/[0.05] sm:grid-cols-3 sm:divide-x sm:divide-y-0">

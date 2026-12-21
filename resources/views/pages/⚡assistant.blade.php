@@ -153,11 +153,11 @@ new #[Layout('layouts::main')] class extends Component
                         <span class="size-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
                         {{ __('Assistant GauDev · Copilote IA') }}
                     </span>
-                    <h1 class="mt-4 text-balance text-3xl font-bold leading-[1.08] tracking-tight text-[#0b1f1a] sm:text-5xl lg:text-6xl dark:text-white">
+                    <h1 class="site-public-hero-title mt-4 text-balance font-bold tracking-tight text-[#0b1f1a] dark:text-white">
                         {{ __('Trouve le bon parcours') }}
                         <span class="text-emerald-700 dark:text-emerald-400">{{ __('instantanément.') }}</span>
                     </h1>
-                    <p class="mt-4 max-w-2xl text-sm leading-7 text-[#4f6d63] sm:text-base dark:text-[#9cb2a9]">
+                    <p class="site-public-hero-subtitle mt-4 max-w-2xl text-[#4f6d63] dark:text-[#9cb2a9]">
                         {{ __('Pose une question sur les formations, projets, articles, services ou compétences. Les réponses s’appuient sur les contenus publics de GauDev et renvoient vers leurs sources.') }}
                     </p>
 
@@ -180,9 +180,9 @@ new #[Layout('layouts::main')] class extends Component
                 </div>
 
                 <div class="lg:col-span-4">
-                    <div class="relative mx-auto w-full max-w-[30rem]">
+                    <div class="relative mx-auto w-full max-w-[30rem]" data-hero-svg-motion x-data="heroSvgMotion">
                         <div aria-hidden="true" class="pointer-events-none absolute inset-8 rounded-full bg-emerald-950/[0.025] blur-3xl dark:bg-white/[0.02]"></div>
-                        <svg class="relative block h-auto w-full overflow-visible" viewBox="0 0 640 420" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <svg data-hero-svg class="relative block h-auto w-full overflow-visible" viewBox="0 0 640 420" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                             <defs>
                                 <linearGradient id="assistant-hero-panel" x1="140" y1="48" x2="470" y2="370" gradientUnits="userSpaceOnUse">
                                     <stop stop-color="#FFFFFF" />
@@ -204,10 +204,10 @@ new #[Layout('layouts::main')] class extends Component
                                 </filter>
                             </defs>
 
-                            <circle cx="322" cy="210" r="187" stroke="#94A3B8" stroke-opacity=".08" stroke-dasharray="3 9" />
+                            <circle data-hero-orbit cx="322" cy="210" r="187" stroke="url(#assistant-hero-orbit)" stroke-opacity=".25" stroke-dasharray="3 12" />
                             <circle cx="322" cy="210" r="213" stroke="#94A3B8" stroke-opacity=".05" />
 
-                            <g filter="url(#assistant-hero-shadow)">
+                            <g data-hero-core filter="url(#assistant-hero-shadow)">
                                 <rect x="107" y="42" width="408" height="326" rx="24" fill="url(#assistant-hero-panel)" stroke="#A7F3D0" stroke-width="2" />
                                 <path d="M131 42h360a24 24 0 0 1 24 24v36H107V66a24 24 0 0 1 24-24Z" fill="#F0FBF6" />
                                 <path d="M107 102h408" stroke="#D8EEE3" />
@@ -236,20 +236,22 @@ new #[Layout('layouts::main')] class extends Component
                                 <circle cx="366" cy="326" r="13" fill="#059669" />
                                 <path d="m362 326 3 3 5-6" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
 
-                                <rect x="419" y="218" width="145" height="90" rx="16" fill="#FFFFFF" stroke="#D1FAE5" stroke-width="2" />
-                                <circle cx="439" cy="240" r="8" fill="#D1FAE5" />
-                                <path d="m439 235 1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4 1.4-3.6Z" fill="#059669" />
-                                <rect x="454" y="237" width="81" height="5" rx="2.5" fill="#14532D" fill-opacity=".72" />
-                                <rect x="434" y="259" width="110" height="5" rx="2.5" fill="#64748B" fill-opacity=".28" />
-                                <rect x="434" y="272" width="82" height="5" rx="2.5" fill="#64748B" fill-opacity=".2" />
-                                <rect x="434" y="287" width="57" height="6" rx="3" fill="#10B981" fill-opacity=".42" />
+                                <g data-hero-float>
+                                    <rect x="419" y="218" width="145" height="90" rx="16" fill="#FFFFFF" stroke="#D1FAE5" stroke-width="2" />
+                                    <circle cx="439" cy="240" r="8" fill="#D1FAE5" />
+                                    <path d="m439 235 1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4 1.4-3.6Z" fill="#059669" />
+                                    <rect x="454" y="237" width="81" height="5" rx="2.5" fill="#14532D" fill-opacity=".72" />
+                                    <rect x="434" y="259" width="110" height="5" rx="2.5" fill="#64748B" fill-opacity=".28" />
+                                    <rect x="434" y="272" width="82" height="5" rx="2.5" fill="#64748B" fill-opacity=".2" />
+                                    <rect x="434" y="287" width="57" height="6" rx="3" fill="#10B981" fill-opacity=".42" />
+                                </g>
                             </g>
 
-                            <circle cx="87" cy="140" r="5" fill="#10B981" />
-                            <circle cx="548" cy="144" r="4" fill="#34D399" />
-                            <circle cx="82" cy="278" r="4" fill="#A7F3D0" />
-                            <circle cx="578" cy="327" r="5" fill="#059669" fill-opacity=".72" />
-                            <path d="m67 174 8 8m-8 0 8-8M569 193l8 8m-8 0 8-8" stroke="#059669" stroke-opacity=".55" stroke-width="2" stroke-linecap="round" />
+                            <circle data-hero-node cx="87" cy="140" r="5" fill="#10B981" />
+                            <circle data-hero-node cx="548" cy="144" r="4" fill="#34D399" />
+                            <circle data-hero-node cx="82" cy="278" r="4" fill="#A7F3D0" />
+                            <circle data-hero-node cx="578" cy="327" r="5" fill="#059669" fill-opacity=".72" />
+                            <path data-hero-trace d="m67 174 8 8m-8 0 8-8M569 193l8 8m-8 0 8-8" stroke="#059669" stroke-opacity=".55" stroke-width="2" stroke-linecap="round" />
                         </svg>
                     </div>
                 </div>

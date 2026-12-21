@@ -80,13 +80,13 @@
                     </div>
 
                     <h1
-                        class="mt-5 text-3xl font-bold leading-[1.12] tracking-tight text-zinc-950 dark:text-white sm:text-4xl lg:text-5xl">
+                        class="site-public-hero-title mt-5 font-bold tracking-tight text-zinc-950 dark:text-white">
                         {{ $titleParts[0] }}@if (isset($titleParts[1]))
                             <span class="text-emerald-700 dark:text-emerald-400">, {{ $titleParts[1] }}</span>
                         @endif
                     </h1>
 
-                    <p class="mt-4 max-w-3xl text-base leading-7 text-zinc-600 dark:text-zinc-300 sm:text-lg">
+                    <p class="site-public-hero-subtitle mt-4 max-w-3xl text-zinc-600 dark:text-zinc-300">
                         {{ $formation->localized('subtitle') ?: $formation->localizedPlainText('excerpt', 260) }}
                     </p>
 

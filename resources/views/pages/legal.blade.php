@@ -27,11 +27,11 @@
 
                 <flux:badge color="zinc" class="mb-6 rounded-full px-4 py-1.5 text-sm shadow-sm">{{ $settings->hero_badge ?: 'Informations Juridiques' }}</flux:badge>
                 
-                <h1 class="text-balance text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-4xl lg:text-5xl">
+                <h1 class="site-public-hero-title text-balance font-semibold tracking-tight text-zinc-950 dark:text-white">
                     {{ $settings->hero_title ?: 'Mentions Légales' }}
                 </h1>
                 
-                <p class="mt-4 max-w-2xl text-base leading-7 text-zinc-600 dark:text-zinc-400 sm:text-lg">
+                <p class="site-public-hero-subtitle mt-4 max-w-2xl text-zinc-600 dark:text-zinc-400">
                     {{ $settings->hero_subtitle ?: 'Transparence et conformité concernant l\'édition et l\'hébergement de la plateforme.' }}
                 </p>
             </div>

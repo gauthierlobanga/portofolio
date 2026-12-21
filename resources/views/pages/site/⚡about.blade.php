@@ -140,12 +140,12 @@ new #[Layout('layouts::main')] class extends Component {
                 <div class="max-w-3xl lg:col-span-8">
                     <p class="site-eyebrow mb-5">{{ __('À propos') }}</p>
                     <h1
-                        class="max-w-4xl text-pretty text-4xl font-bold leading-[1.08] tracking-tight text-slate-950 sm:text-5xl lg:text-6xl xl:text-7xl dark:text-white">
+                        class="site-public-hero-title max-w-4xl text-pretty font-bold tracking-tight text-slate-950 dark:text-white">
                         {{ __('Développeur full-stack, formateur et bâtisseur de') }} <span
                             class="text-emerald-800 dark:text-emerald-400">{{ __('produits web.') }}</span>
                     </h1>
                     <p
-                        class="mt-6 max-w-3xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8 dark:text-slate-300">
+                        class="site-public-hero-subtitle mt-6 max-w-3xl text-slate-600 dark:text-slate-300">
                         {{ $this->about->hero_subtitle ?: 'Je conçois des applications web solides avec Laravel, la TALL stack, React et Inertia.js, et je partage mon expérience à travers des formations pratiques.' }}
                     </p>
                     <div class="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -367,7 +367,7 @@ new #[Layout('layouts::main')] class extends Component {
                         {{ __('Profil professionnel') }}
                     </p>
                     <h1 x-ref="title"
-                        class="text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-[3.35rem]">
+                        class="site-public-hero-title text-balance font-semibold tracking-tight text-white">
                         {{ $this->about->hero_title ?: 'À propos de moi' }}
                     </h1>
 
@@ -380,7 +380,7 @@ new #[Layout('layouts::main')] class extends Component {
                     </div>
 
                     <p x-ref="subtitle"
-                        class="mx-auto mt-5 max-w-xl text-base leading-7 text-slate-300 sm:text-lg lg:mx-0">
+                        class="site-public-hero-subtitle mx-auto mt-5 max-w-xl text-slate-300 lg:mx-0">
                         {{ $this->about->hero_subtitle ?: 'Développeur web passionné, spécialisé TALL stack, React, Inertia.js et Filament.' }}
                     </p>
 

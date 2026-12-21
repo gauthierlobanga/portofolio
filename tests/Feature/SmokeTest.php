@@ -1,11 +1,43 @@
 <?php
 
+use App\Models\Project;
+use App\Models\Service;
 use App\Settings\AboutSettings;
+use Illuminate\Support\Facades\Cache;
 
 use function Pest\Laravel\get;
 
 it('loads the home page', function () {
     get('/')->assertOk();
+});
+
+it('renders active home services and projects when the previous section counts are stale', function () {
+    Service::factory()->create([
+        'title' => 'Service visible sur l’accueil',
+        'slug' => 'service-visible-accueil',
+        'is_active' => true,
+    ]);
+
+    Project::factory()->create([
+        'title' => 'Projet visible sur l’accueil',
+        'slug' => 'projet-visible-accueil',
+        'status' => 'completed',
+        'is_active' => true,
+    ]);
+
+    Cache::put('home_stats', [
+        'projects' => 0,
+        'posts' => 0,
+        'testimonials' => 0,
+        'services' => 0,
+    ], now()->addHour());
+
+    get('/')
+        ->assertOk()
+        ->assertSee('data-home-section="services"', false)
+        ->assertSee('Service visible sur l’accueil')
+        ->assertSee('data-home-section="projects"', false)
+        ->assertSee('Projet visible sur l’accueil');
 });
 
 it('loads the about page', function () {
@@ -36,8 +68,16 @@ it('loads the gallery page', function () {
     get('/gallery')->assertOk();
 });
 
-it('loads the services page', function () {
-    get('/services')->assertOk();
+it('loads the services page with active services', function () {
+    Service::factory()->create([
+        'title' => 'Service visible sur la page services',
+        'slug' => 'service-visible-page-services',
+        'is_active' => true,
+    ]);
+
+    get('/services')
+        ->assertOk()
+        ->assertSee('Service visible sur la page services');
 });
 
 it('loads the projects page', function () {

@@ -19,11 +19,34 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
-use Propaganistas\LaravelPhone\Rules\Phone;
 
 class UserForm
 {
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function mergeHiddenCampusAttributes(array $data, Model $record): array
+    {
+        foreach ([
+            'campus_university',
+            'campus_faculty',
+            'campus_program',
+            'campus_promotion',
+            'campus_email',
+            'campus_status',
+            'campus_semester_goal',
+            'campus_consent_at',
+            'campus_verified_at',
+        ] as $attribute) {
+            $data[$attribute] = $record->getAttribute($attribute);
+        }
+
+        return $data;
+    }
+
     public static function configure(Schema $schema): Schema
     {
         return $schema
@@ -60,17 +83,21 @@ class UserForm
                                         PhoneInput::make('telephone')
                                             ->label('Téléphone')
                                             ->countryField('telephone_country')
-                                            ->rules(fn(Get $get): array => [
-                                                'nullable',
-                                                (new Phone)->country(app(PhoneInputService::class)->defaultCountry(
-                                                    is_string($get('telephone_country')) ? $get('telephone_country') : null,
-                                                )),
-                                            ]),
+                                            ->helperText(function (PhoneInput $component, Get $get): string {
+                                                $selectedCountry = $get($component->getCountryStatePath(), true);
+                                                $country = app(PhoneInputService::class)->defaultCountry(
+                                                    is_string($selectedCountry) ? $selectedCountry : null,
+                                                );
+
+                                                return $country === 'CD'
+                                                    ? 'Pour la RDC, saisissez les 9 chiffres du numéro après +243 (ex. 990 255 901).'
+                                                    : 'Saisissez le numéro complet du pays sélectionné.';
+                                            })
+                                            ->validatePhone(),
 
                                         Hidden::make('telephone_country')
-                                            ->default(fn(): string => app(PhoneInputService::class)
+                                            ->default(fn (): string => app(PhoneInputService::class)
                                                 ->defaultCountry(session('country')))
-                                            ->rules(app(PhoneInputService::class)->countryRules('telephone'))
                                             ->dehydrated(false),
 
                                     ]),
@@ -141,7 +168,7 @@ class UserForm
                                         $set('preferences_types', self::preferenceValueTypes($preferences));
                                         $component->state(self::formatPreferenceValues($preferences));
                                     })
-                                    ->dehydrateStateUsing(fn(mixed $state, Get $get): array => self::restorePreferenceValues(
+                                    ->dehydrateStateUsing(fn (mixed $state, Get $get): array => self::restorePreferenceValues(
                                         is_array($state) ? $state : [],
                                         $get('preferences_types'),
                                     ))
@@ -164,9 +191,9 @@ class UserForm
                                     ->revealable()
                                     ->minLength(8)
                                     ->same('passwordConfirmation')
-                                    ->dehydrated(fn($state) => filled($state))
-                                    ->dehydrateStateUsing(fn($state) => Hash::make($state))
-                                    ->required(fn(string $operation): bool => $operation === 'create')
+                                    ->dehydrated(fn ($state) => filled($state))
+                                    ->dehydrateStateUsing(fn ($state) => Hash::make($state))
+                                    ->required(fn (string $operation): bool => $operation === 'create')
                                     ->placeholder('••••••••'),
 
                                 TextInput::make('passwordConfirmation')
@@ -174,7 +201,7 @@ class UserForm
                                     ->password()
                                     ->revealable()
                                     ->dehydrated(false)
-                                    ->required(fn(string $operation): bool => $operation === 'create'),
+                                    ->required(fn (string $operation): bool => $operation === 'create'),
                             ]),
 
                         Section::make('Statut du compte')
