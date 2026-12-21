@@ -391,7 +391,7 @@ it('renders full-width video stage on formation learn page and modernized VIP pa
         ->assertSee('Réserver une place');
 });
 
-it('renders certificate suite templates, transcript annex, and public verification portal', function (): void {
+it('renders the official PDF-aligned certificate and evaluation transcript with public verification', function (): void {
     $trainer = User::factory()->create(['name' => 'Gauthier Formateur']);
     $trainer->assignRole(Role::findOrCreate('formateur', 'web'));
 
@@ -474,11 +474,14 @@ it('renders certificate suite templates, transcript annex, and public verificati
         ->assertOk()
         ->assertSee('Clarisse Mbongo')
         ->assertSee('Laravel de A à Z')
-        ->assertSee('Classique officiel')
-        ->assertSee('Moderne émeraude')
-        ->assertSee('Édition sombre')
-        ->assertSee('Relevé de résultats et de compétences')
-        ->assertSee('Eloquent ORM et bases de données');
+        ->assertSee('Certificat officiel')
+        ->assertSee('Relevé de résultats des évaluations')
+        ->assertSee('Eloquent ORM et bases de données')
+        ->assertSee('Examen final')
+        ->assertSee('88 %')
+        ->assertDontSee('Moderne émeraude')
+        ->assertDontSee('Édition sombre')
+        ->assertDontSee('Compétences validées');
 
     get(route('certificates.verify', ['code' => $certificate->certificate_number]))
         ->assertOk()

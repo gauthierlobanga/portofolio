@@ -106,7 +106,7 @@ it('renders visitor-friendly notices when assistant connection fails', function 
     );
 
     expect($answer)
-        ->toContain('momentanément indisponible')
+        ->toContain('Consulte les ressources publiques pertinentes affichées ci-dessous.')
         ->not->toContain('openai')
         ->not->toContain('127.0.0.1');
 

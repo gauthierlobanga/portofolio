@@ -4,9 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Actions\Formations\GenerateFormationCertificatePdf;
 use App\Actions\Formations\GenerateFormationCertificateQrCode;
+use App\Models\Formation;
 use App\Models\FormationCertificate;
 use App\Models\UserAssessmentAttempt;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -19,26 +20,37 @@ class FormationCertificateController extends Controller
     ): View {
         $certificate->load([
             'formation.user',
-            'formation.modules' => fn (HasMany $modules): HasMany => $modules
-                ->without('projects')
-                ->where('is_active', true)
-                ->orderBy('sort_order')
-                ->with([
-                    'skills',
-                    'assessments' => fn (HasMany $assessments): HasMany => $assessments->where('is_active', true),
-                ]),
+            'formation.modules' => function (Relation $modules): void {
+                $modules
+                    ->without('projects')
+                    ->where('is_active', true)
+                    ->orderBy('sort_order')
+                    ->with([
+                        'assessments' => function (Relation $assessments): void {
+                            $assessments->where('is_active', true);
+                        },
+                    ]);
+            },
             'registration',
             'user',
         ]);
         abort_unless($certificate->published_at !== null, 404);
+        abort_unless($certificate->formation instanceof Formation, 404);
 
         $isValid = $certificate->isValid();
         $downloadQrCode = $qrCodeGenerator->generateDownload($certificate);
         $verificationUrl = route('certificates.verify', ['code' => $certificate->certificate_number]);
 
-        $modules = $certificate->formation?->modules ?? collect();
+        $formation = $certificate->formation;
+        $modules = $formation->modules;
+        $finalExams = $formation->assessments()
+            ->whereNull('formation_module_id')
+            ->where('type', 'exam')
+            ->where('is_active', true)
+            ->get(['id', 'title', 'type', 'passing_score']);
         $assessmentIds = $modules
             ->flatMap(fn ($module) => $module->assessments->pluck('id'))
+            ->merge($finalExams->pluck('id'))
             ->unique()
             ->values();
 
@@ -53,7 +65,7 @@ class FormationCertificateController extends Controller
                 ->map(fn ($attempts) => $attempts->first())
             : collect();
 
-        $transcriptRows = $modules->values()->map(function ($module, int $index) use ($bestAttemptsByAssessment): array {
+        $moduleTranscriptRows = $modules->values()->map(function ($module, int $index) use ($bestAttemptsByAssessment): array {
             $assessments = $module->assessments;
             $scores = $assessments
                 ->map(fn ($assessment) => $bestAttemptsByAssessment->get($assessment->getKey())?->score)
@@ -73,6 +85,20 @@ class FormationCertificateController extends Controller
             ];
         });
 
+        $examTranscriptRows = $finalExams->values()->map(function ($exam, int $index) use ($bestAttemptsByAssessment, $modules): array {
+            $attempt = $bestAttemptsByAssessment->get($exam->getKey());
+
+            return [
+                'number' => str_pad((string) ($modules->count() + $index + 1), 2, '0', STR_PAD_LEFT),
+                'title' => $exam->localized('title'),
+                'evaluation' => __('Examen final'),
+                'score' => $attempt?->score,
+                'passing_score' => round((float) $exam->passing_score, 0),
+            ];
+        });
+
+        $transcriptRows = $moduleTranscriptRows->concat($examTranscriptRows)->values();
+
         $gradedRows = $transcriptRows->filter(fn (array $row): bool => $row['score'] !== null);
         $finalScore = $gradedRows->isNotEmpty() ? round((float) $gradedRows->avg('score'), 1) : 100.0;
         $passingThreshold = $transcriptRows->isNotEmpty()
@@ -86,11 +112,6 @@ class FormationCertificateController extends Controller
             default => __('Validé'),
         };
 
-        $validatedSkills = $modules
-            ->flatMap(fn ($module) => $module->skills)
-            ->unique('id')
-            ->values();
-
         return view('formations.certificate', compact(
             'certificate',
             'isValid',
@@ -100,7 +121,6 @@ class FormationCertificateController extends Controller
             'finalScore',
             'passingThreshold',
             'mention',
-            'validatedSkills',
         ));
     }
 

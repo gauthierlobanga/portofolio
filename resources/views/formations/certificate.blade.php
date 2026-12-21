@@ -6,7 +6,6 @@
         }
 
         @media print {
-
             html,
             body {
                 background: #fff !important;
@@ -14,11 +13,10 @@
                 -webkit-print-color-adjust: exact;
             }
 
-            header:not(.certificate-header),
+            header:not(.certificate-document-header),
             nav,
             .site-footer,
-            .certificate-toolbar,
-            .certificate-note {
+            .certificate-toolbar {
                 display: none !important;
             }
         }
@@ -26,76 +24,74 @@
 
     @php
         $certificateModules = $certificate->formation?->modules ?? collect();
-        $downloadLightUrl = route('formations.certificates.download', [
+        $downloadCertificateUrl = route('formations.certificates.download', [
             'certificate' => $certificate->certificate_number,
-        ]);
-        $downloadDarkUrl = route('formations.certificates.download', [
-            'certificate' => $certificate->certificate_number,
-            'theme' => 'dark',
         ]);
         $applicationHost = parse_url(config('app.url'), PHP_URL_HOST) ?: config('app.name', 'GauDev');
-        $trainerName = $certificate->formation?->user?->name ?: __('Direction GauDev');
         $issuedFormatted = $certificate->issued_at?->translatedFormat('d/m/Y') ?: now()->translatedFormat('d/m/Y');
+        $certificateDateFormatted = $certificate->issued_at?->translatedFormat('d F Y') ?: now()->translatedFormat('d F Y');
         $startedFormatted = $certificate->registration?->created_at?->format('d/m/Y') ?: $issuedFormatted;
         $deliveryLabel = $certificate->formation?->delivery_mode_label ?: __('En ligne');
-        $durationLabel = $certificate->formation?->duration ?: __('Parcours complet');
-        $formationLevel = $certificate->formation?->niveau ? __($certificate->formation->niveau) : __('Professionnel');
         $shortCode = strtoupper(substr($certificate->certificate_number, 0, 12));
     @endphp
 
     <main class="mx-auto w-full min-w-0 max-w-7xl overflow-x-clip px-3 py-6 sm:px-6 sm:py-8 lg:px-8 print:max-w-none print:px-0 print:py-0"
-        x-data="{ activeSheet: @js(in_array(request('sheet'), ['classic', 'emerald', 'dark', 'transcript'], true) ? request('sheet') : 'classic') }">
-
-        {{-- Toolbar & Sélecteur de suite certificat --}}
-        <section
-            class="certificate-toolbar mb-6 space-y-4 rounded-2xl border border-[#dce9e4] bg-white p-4 shadow-sm dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-5">
-            <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800 dark:text-emerald-300">
-                        {{ __('Suite Officielle & Vérification') }}</p>
-                    <h1 class="mt-1 text-lg font-semibold text-[#0b1a16] dark:text-[#e8f2ef]">
-                        {{ __('Certificat de formation') }} · <span
-                            class="font-mono text-sm text-emerald-700 dark:text-emerald-400">{{ $certificate->certificate_number }}</span>
+        x-data="{ activeSheet: @js(in_array(request('sheet'), ['certificate', 'transcript'], true) ? request('sheet') : 'certificate') }">
+        <section class="certificate-toolbar mb-5 border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-5">
+            <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+                <div class="min-w-0">
+                    <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">
+                        {{ __('Documents de certification') }}
+                    </p>
+                    <h1 class="mt-1 text-xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-2xl">
+                        {{ __('Certification GauDev') }}
                     </h1>
-                    <p class="mt-1 text-sm text-[#587068] dark:text-[#a6b9b1]">
-                        {{ __('Choisissez le modèle visuel ou consultez le relevé détaillé des résultats et compétences.') }}
+                    <p class="mt-1 max-w-2xl text-sm leading-6 text-[#5c7d71] dark:text-[#9bb2a8]">
+                        {{ __('Consultez le certificat officiel conforme au PDF et le relevé des résultats de vos évaluations.') }}
                     </p>
                 </div>
+
                 <div class="flex flex-wrap gap-2">
                     <a href="{{ $verificationUrl }}" wire:navigate
-                        class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-300">
-                        <flux:icon.shield-check class="size-4" /> {{ __('Page de vérification') }}
+                        class="inline-flex min-h-10 items-center justify-center gap-2 border border-emerald-950/[0.1] bg-[#f8fbf9] px-3.5 text-xs font-semibold text-[#345448] transition-colors hover:border-emerald-600/35 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#b8cdc4] dark:hover:text-emerald-300">
+                        <flux:icon.shield-check class="size-4" />
+                        {{ __('Vérifier le certificat') }}
                     </a>
-                    <a href="{{ $downloadLightUrl }}" download
-                        class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#050d0b] dark:hover:bg-emerald-400">
-                        <flux:icon.arrow-down-tray class="size-4" /> {{ __('PDF clair') }}
-                    </a>
-                    <a href="{{ $downloadDarkUrl }}" download
-                        class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#b7d1c7] px-4 py-2 text-sm font-semibold text-[#24483b] transition hover:border-emerald-700 hover:bg-emerald-50 dark:border-[#315447] dark:text-[#c8ded5] dark:hover:border-emerald-400 dark:hover:bg-[#10231c]">
-                        <flux:icon.moon class="size-4" /> {{ __('PDF sombre') }}
+                    <a href="{{ $downloadCertificateUrl }}" download
+                        class="inline-flex min-h-10 items-center justify-center gap-2 bg-emerald-600 px-4 text-xs font-semibold text-[#04140d] transition-colors hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:hover:bg-emerald-400">
+                        <flux:icon.arrow-down-tray class="size-4" />
+                        {{ __('Télécharger le PDF officiel') }}
                     </a>
                     <button type="button" x-on:click="window.print()"
-                        class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#dce9e4] px-4 py-2 text-sm font-semibold text-[#405e54] transition hover:bg-[#f4faf8] dark:border-[#203a32] dark:text-[#b8c9c2] dark:hover:bg-[#12201b]">
-                        <flux:icon.printer class="size-4" /> {{ __('Imprimer') }}
+                        class="inline-flex min-h-10 items-center justify-center gap-2 border border-emerald-950/[0.1] bg-white px-3.5 text-xs font-semibold text-[#345448] transition-colors hover:border-emerald-600/35 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-[#b8cdc4] dark:hover:text-emerald-300">
+                        <flux:icon.printer class="size-4" />
+                        {{ __('Imprimer le document') }}
                     </button>
                 </div>
             </div>
 
-            {{-- Onglets des 4 documents de la suite --}}
-            <div class="flex flex-nowrap gap-2 overflow-x-auto border-t border-[#e5eee9] pt-4 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0 dark:border-[#1a332c]" role="tablist"
-                aria-label="{{ __('Modèles de certificat et annexe') }}">
-                @foreach ([['id' => 'classic', 'label' => __('Classique officiel'), 'icon' => 'document-check'], ['id' => 'emerald', 'label' => __('Moderne émeraude'), 'icon' => 'sparkles'], ['id' => 'dark', 'label' => __('Édition sombre'), 'icon' => 'moon'], ['id' => 'transcript', 'label' => __('Relevé de résultats & compétences'), 'icon' => 'table-cells']] as $tab)
-                    <button type="button" role="tab" x-on:click="activeSheet = '{{ $tab['id'] }}'"
-                        x-bind:aria-selected="(activeSheet === '{{ $tab['id'] }}').toString()"
-                        x-bind:class="activeSheet === '{{ $tab['id'] }}'
-                            ?
-                            'border-emerald-600 bg-emerald-600 text-white shadow-xs dark:border-emerald-400 dark:bg-emerald-400 dark:text-zinc-950' :
-                            'border-[#dce9e4] bg-[#f7fbf9] text-[#405e54] hover:border-emerald-400 dark:border-[#1a332c] dark:bg-[#08120e] dark:text-[#a6b9b1]'"
-                        class="inline-flex min-h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition">
-                        <flux:icon :name="$tab['icon']" class="size-3.5" />
-                        <span>{{ $tab['label'] }}</span>
-                    </button>
-                @endforeach
+            <div class="mt-4 flex flex-wrap gap-2 border-t border-emerald-950/[0.07] pt-4 dark:border-white/[0.07]" role="tablist"
+                aria-label="{{ __('Documents de certification') }}">
+                <button type="button" role="tab" id="certificate-tab" aria-controls="certificate-panel" x-ref="certificateTab"
+                    x-on:click="activeSheet = 'certificate'"
+                    x-on:keydown.right.prevent="activeSheet = 'transcript'; $refs.transcriptTab.focus()"
+                    x-bind:aria-selected="(activeSheet === 'certificate').toString()"
+                    x-bind:tabindex="activeSheet === 'certificate' ? 0 : -1"
+                    x-bind:class="activeSheet === 'certificate' ? 'border-emerald-600 bg-emerald-600 text-[#04140d] dark:border-emerald-400 dark:bg-emerald-400' : 'border-emerald-950/[0.1] bg-[#f8fbf9] text-[#587068] hover:border-emerald-600/35 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#a6b9b1]'"
+                    class="inline-flex min-h-10 items-center gap-2 border px-3.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+                    <flux:icon.document-check class="size-4" />
+                    {{ __('Certificat officiel') }}
+                </button>
+                <button type="button" role="tab" id="transcript-tab" aria-controls="transcript-panel" x-ref="transcriptTab"
+                    x-on:click="activeSheet = 'transcript'"
+                    x-on:keydown.left.prevent="activeSheet = 'certificate'; $refs.certificateTab.focus()"
+                    x-bind:aria-selected="(activeSheet === 'transcript').toString()"
+                    x-bind:tabindex="activeSheet === 'transcript' ? 0 : -1"
+                    x-bind:class="activeSheet === 'transcript' ? 'border-emerald-600 bg-emerald-600 text-[#04140d] dark:border-emerald-400 dark:bg-emerald-400' : 'border-emerald-950/[0.1] bg-[#f8fbf9] text-[#587068] hover:border-emerald-600/35 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#a6b9b1]'"
+                    class="inline-flex min-h-10 items-center gap-2 border px-3.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+                    <flux:icon.chart-bar class="size-4" />
+                    {{ __('Relevé des évaluations') }}
+                </button>
             </div>
         </section>
 
@@ -111,439 +107,246 @@
             </flux:callout>
         @endif
 
-        {{-- 1. CLASSIQUE OFFICIEL (Maquette 384d4a3e) --}}
-        <article x-show="activeSheet === 'classic'" x-cloak
-            class="relative mx-auto flex w-full flex-col justify-between overflow-hidden rounded-2xl border border-[#cfe0d9] bg-white p-5 text-[#0b1a16] shadow-xl shadow-emerald-950/5 sm:p-10 lg:min-h-[680px] lg:p-12 print:min-h-[210mm] print:w-[297mm] print:rounded-none print:shadow-none">
-            <div aria-hidden="true"
-                class="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600">
-            </div>
+        <article x-show="activeSheet === 'certificate'" x-cloak id="certificate-panel" role="tabpanel" aria-labelledby="certificate-tab"
+            class="certificate-document relative mx-auto w-full max-w-6xl overflow-hidden border border-[#c9ded4] bg-[#fdfefc] text-[#0a1a14] print:min-h-[210mm] print:w-[297mm] print:max-w-none print:border-0">
+            <div class="grid min-h-[56rem] md:min-h-0 md:aspect-[842/595] md:grid-cols-[minmax(255px,28.5%)_minmax(0,1fr)] print:min-h-[210mm] print:aspect-auto print:grid-cols-[28.5%_minmax(0,1fr)]">
+                <aside class="flex min-w-0 flex-col border-b border-[#c9ded4] bg-[#eff6f1] px-5 py-6 sm:px-7 md:border-b-0 md:border-r md:px-6 md:py-7 print:border-b-0 print:border-r print:px-5 print:py-5">
+                    <header class="certificate-document-header flex items-center gap-3">
+                        <span class="grid size-10 shrink-0 place-items-center border border-emerald-950/10 bg-[#07110d] text-lg font-black text-white">
+                            G<span class="text-emerald-400">.</span>
+                        </span>
+                        <div class="min-w-0">
+                            <p class="truncate text-sm font-bold tracking-tight text-[#10231c]">{{ config('app.name', 'GauDev') }}</p>
+                            <p class="text-[10px] leading-4 text-[#60766b]">{{ __('Formation professionnelle') }}</p>
+                        </div>
+                    </header>
 
-            {{-- En-tête officiel --}}
-            <header class="certificate-header flex flex-wrap items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <span
-                        class="grid size-11 place-items-center rounded-xl bg-zinc-950 text-lg font-black text-white">G</span>
-                    <div>
-                        <p class="text-base font-bold text-zinc-950">{{ config('app.name', 'GauDev') }}</p>
-                        <p class="text-xs text-zinc-500">{{ __('Organisme de formation en informatique') }}</p>
+                    <div class="mt-6 flex flex-col items-center border-b border-[#c9ded4] pb-5 text-center md:mt-5 print:mt-4">
+                        <svg viewBox="0 0 120 120" class="size-24" role="img" aria-label="{{ $isValid ? __('Certificat validé') : __('Certificat non valide') }}">
+                            <defs>
+                                <path id="certificate-seal-top" d="M 18,60 A 42,42 0 0,1 102,60" />
+                                <path id="certificate-seal-bottom" d="M 102,60 A 42,42 0 0,1 18,60" />
+                            </defs>
+                            <circle cx="60" cy="60" r="54" fill="#f7fcf8" stroke="#a8c9b8" stroke-width="1.5" />
+                            <circle cx="60" cy="60" r="47" fill="none" stroke="#059669" stroke-width="1.5" />
+                            <circle cx="60" cy="60" r="34" fill="#07110d" stroke="#c9ded4" stroke-width="1" />
+                            <text fill="#345448" font-size="6.2" font-weight="700" letter-spacing="1.1">
+                                <textPath href="#certificate-seal-top" startOffset="50%" text-anchor="middle">PROFESSIONAL CERTIFICATE</textPath>
+                            </text>
+                            <text fill="#047857" font-size="6.2" font-weight="700" letter-spacing="1.2">
+                                <textPath href="#certificate-seal-bottom" startOffset="50%" text-anchor="middle">GAUDEV CERTIFIED</textPath>
+                            </text>
+                            <text x="60" y="70" text-anchor="middle" fill="#f5faf7" font-size="32" font-weight="800">G</text>
+                            <rect x="65" y="42" width="12" height="4" fill="#059669" />
+                        </svg>
+                        <p class="mt-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-800">
+                            {{ $certificateModules->count() }} {{ __('MODULES VALIDÉS') }}
+                        </p>
                     </div>
-                </div>
-                <span
-                    class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-emerald-800">
-                    <flux:icon.check-circle class="size-4" />
-                    {{ $isValid ? __('Certificat vérifiable en ligne') : __('Statut suspendu') }}
-                </span>
-            </header>
 
-            {{-- Corps principal + Sceau & QR colonne droite --}}
-            <div class="my-auto grid items-center gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_15rem]">
-                <div>
-                    <p class="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">
-                        {{ __('Certificat de formation professionnelle') }}</p>
-                    <p class="mt-4 text-sm text-zinc-600">
-                        {{ __(':app certifie que', ['app' => config('app.name', 'GauDev')]) }}</p>
-                    <h2 class="mt-1 break-words text-3xl font-extrabold tracking-tight text-zinc-950 sm:text-5xl">
-                        {{ $certificate->user->name }}</h2>
-                    <p class="mt-4 text-sm text-zinc-600">{{ __('a suivi et validé avec succès la formation') }}</p>
-                    <h3 class="mt-1 break-words text-2xl font-bold text-emerald-700 sm:text-3xl">
-                        {{ $certificate->formation->title }}</h3>
-                    <p class="mt-2 text-xs text-zinc-500">
-                        {{ __('Formation professionnelle (:mode) · du :start au :end', ['mode' => $deliveryLabel, 'start' => $startedFormatted, 'end' => $issuedFormatted]) }}
-                    </p>
+                    <div class="mt-5 min-w-0 flex-1">
+                        <p class="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[#60766b]">
+                            {{ __('Programme et modules validés') }}
+                        </p>
+                        <ol class="mt-3 space-y-2">
+                            @forelse ($certificateModules->take(12) as $index => $module)
+                                <li class="flex min-w-0 items-start gap-2.5 text-[10px] leading-4 text-[#203a2e]">
+                                    <span class="grid size-4 shrink-0 place-items-center bg-emerald-700 font-mono text-[8px] font-bold text-white">{{ $index + 1 }}</span>
+                                    <span class="line-clamp-2 min-w-0">{{ $module->localized('title') }}</span>
+                                </li>
+                            @empty
+                                <li class="text-xs text-[#60766b]">{{ __('Parcours complet validé') }}</li>
+                            @endforelse
+                        </ol>
+                        @if ($certificateModules->count() > 12)
+                            <p class="mt-2 pl-6 font-mono text-[9px] font-semibold text-emerald-800">
+                                + {{ $certificateModules->count() - 12 }} {{ __('autres modules validés') }}
+                            </p>
+                        @endif
+                    </div>
 
-                    <div class="mt-8 grid grid-cols-1 gap-4 border-t border-zinc-200 pt-5 sm:flex sm:flex-wrap sm:gap-8">
+                    <footer class="mt-5 flex items-center justify-between gap-3 border-t border-[#c9ded4] pt-3 font-mono text-[9px] text-[#60766b]">
+                        <span class="truncate">{{ $applicationHost }}</span>
+                        <span class="shrink-0 font-semibold {{ $isValid ? 'text-emerald-800' : 'text-rose-700' }}">
+                            {{ $isValid ? __('CERTIFIÉ') : __('NON VALIDE') }}
+                        </span>
+                    </footer>
+                </aside>
+
+                <section class="relative flex min-w-0 flex-col justify-between overflow-hidden px-5 py-6 sm:px-7 md:px-8 md:py-7 lg:px-10 print:px-8 print:py-7">
+                    <div aria-hidden="true" class="pointer-events-none absolute right-3 top-6 hidden select-none font-black leading-none text-[#f2f7f3] md:block md:text-[15rem] print:right-0 print:top-0 print:block print:text-[14rem]">G</div>
+                    <header class="certificate-document-header relative z-10 flex flex-wrap items-start justify-between gap-3 border-b border-[#dce8e0] pb-4">
+                        <div class="flex min-w-0 items-center gap-2.5">
+                            <span class="grid size-8 shrink-0 place-items-center bg-[#07110d] text-sm font-black text-white">G<span class="text-emerald-400">.</span></span>
+                            <div class="min-w-0">
+                                <p class="text-sm font-bold text-[#10231c]">{{ config('app.name', 'GauDev') }}</p>
+                                <p class="text-[9px] text-[#60766b]">{{ __('Applications web, logiciels métier et ERP sur mesure.') }}</p>
+                            </div>
+                        </div>
+                        <div class="text-left sm:text-right">
+                            <p class="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-emerald-800">
+                                {{ __('Certificat de formation professionnelle') }}
+                            </p>
+                            <p class="mt-1 font-mono text-[10px] text-[#60766b]">{{ $certificateDateFormatted }}</p>
+                        </div>
+                    </header>
+
+                    <div class="relative z-10 my-8 min-w-0 flex-1 py-1 md:my-5 print:my-5">
+                        <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#60766b]">
+                            {{ __('Certificat de formation professionnelle') }}
+                        </p>
+                        <h2 class="mt-3 break-words text-3xl font-bold leading-tight tracking-tight text-[#10231c] sm:text-4xl lg:text-5xl print:text-4xl">
+                            {{ $certificate->user->name }}
+                        </h2>
+                        <p class="mt-4 max-w-2xl text-xs leading-5 text-[#60766b] sm:text-sm">
+                            {{ __('a complété avec succès le programme de spécialisation professionnelle') }}
+                        </p>
+                        <h3 class="mt-2 break-words text-xl font-bold leading-snug text-emerald-800 sm:text-2xl print:text-xl">
+                            {{ $certificate->formation->title }}
+                        </h3>
+                        <div class="mt-4 h-0.5 w-12 bg-emerald-600"></div>
+                        <p class="mt-4 max-w-2xl text-xs leading-5 text-[#60766b] sm:text-sm">
+                            {{ __('Ce certificat atteste que le titulaire a validé avec succès l’ensemble des modules théoriques et pratiques dispensés par :app.', ['app' => config('app.name', 'GauDev')]) }}
+                        </p>
+                    </div>
+
+                    <footer class="certificate-document-header relative z-10 flex flex-col gap-4 border-t border-[#dce8e0] pt-4 sm:flex-row sm:items-end sm:justify-between">
                         <div>
-                            <p class="text-[11px] font-medium text-zinc-500">{{ __('Durée') }}</p>
-                            <p class="mt-0.5 text-base font-bold text-zinc-950">{{ $durationLabel }}</p>
+                            <p class="text-xs font-semibold text-[#10231c]">{{ __('Direction pédagogique') }}</p>
+                            <p class="mt-1 text-[10px] text-[#60766b]">{{ config('app.name', 'GauDev') }} · {{ __('Émetteur du certificat') }}</p>
                         </div>
-                        <div class="sm:border-l sm:border-zinc-200 sm:pl-8">
-                            <p class="text-[11px] font-medium text-zinc-500">{{ __('Résultat final') }}</p>
-                            <p class="mt-0.5 text-base font-bold tabular-nums text-zinc-950">
-                                {{ number_format($finalScore, 0) }} %</p>
+                        <div class="flex min-w-0 items-end gap-3">
+                            <div class="min-w-0 text-left sm:text-right">
+                                <p class="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-[#60766b]">
+                                    {{ __('Scanner pour télécharger le PDF') }}
+                                </p>
+                                <a href="{{ $downloadCertificateUrl }}" class="mt-1 block truncate font-mono text-[9px] font-semibold text-emerald-800 underline-offset-2 hover:underline">
+                                    {{ $downloadCertificateUrl }}
+                                </a>
+                                <p class="mt-1 truncate font-mono text-[8px] text-[#60766b]">
+                                    {{ __('Vérification') }} · {{ $verificationUrl }}
+                                </p>
+                                <p class="mt-1 truncate font-mono text-[8px] text-[#60766b]">ID · {{ $certificate->certificate_number }}</p>
+                            </div>
+                            <img src="{{ $downloadQrCode }}" alt="{{ __('QR code de téléchargement du certificat') }}"
+                                class="size-16 shrink-0 border border-[#c9ded4] bg-white p-1">
                         </div>
-                        <div class="sm:border-l sm:border-zinc-200 sm:pl-8">
-                            <p class="text-[11px] font-medium text-zinc-500">{{ __('Mention') }}</p>
-                            <p class="mt-0.5 text-base font-bold text-emerald-700">{{ $mention }}</p>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Cachet VALIDÉ + QR Code --}}
-                <div class="flex flex-col items-center border-zinc-200 text-center lg:border-l lg:pl-8">
-                    <svg viewBox="0 0 120 120" class="size-28" role="img" aria-label="{{ __('Cachet Validé') }}">
-                        <circle cx="60" cy="60" r="54" fill="#ecfdf5" stroke="#10b981" stroke-width="2" />
-                        <circle cx="60" cy="60" r="46" fill="none" stroke="#10b981" stroke-width="2"
-                            stroke-dasharray="3 4" />
-                        <path d="M44 58 L54 68 L76 46" fill="none" stroke="#059669" stroke-width="5"
-                            stroke-linecap="round" stroke-linejoin="round" />
-                        <text x="60" y="90" text-anchor="middle" fill="#065f46" font-size="10" font-weight="800"
-                            letter-spacing="1.8">{{ $isValid ? 'VALIDÉ' : 'SUSPENDU' }}</text>
-                    </svg>
-                    <img src="{{ $downloadQrCode }}" alt="{{ __('QR code de téléchargement') }}"
-                        class="mt-5 size-24 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-xs">
-                    <p class="mt-2 text-[11px] text-zinc-500">{{ __('Scannez pour vérifier') }}</p>
-                    <p class="mt-1 font-mono text-[10px] font-semibold text-zinc-700">N° {{ $shortCode }}</p>
-                </div>
+                    </footer>
+                </section>
             </div>
-
-            {{-- Signatures & Pied légal --}}
-            <footer
-                class="certificate-footer flex flex-col justify-between gap-6 border-t border-zinc-200 pt-5 sm:flex-row sm:items-end">
-                <div class="flex flex-wrap gap-10">
-                    <div>
-                        <p class="font-serif text-lg italic text-zinc-800">{{ $trainerName }}</p>
-                        <div class="mt-1 w-40 border-t border-zinc-300 pt-1">
-                            <p class="text-xs font-bold text-zinc-950">{{ $trainerName }}</p>
-                            <p class="text-[11px] text-zinc-500">{{ __('Formateur') }}</p>
-                        </div>
-                    </div>
-                    <div>
-                        <p class="font-serif text-lg italic text-zinc-800">Gauthier Lobanga</p>
-                        <div class="mt-1 w-40 border-t border-zinc-300 pt-1">
-                            <p class="text-xs font-bold text-zinc-950">{{ __('Direction GauDev') }}</p>
-                            <p class="text-[11px] text-zinc-500">{{ __('N-xotech') }}</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="max-w-xs text-left text-[10px] leading-4 text-zinc-500 sm:text-right">
-                    <p>{{ __('Délivré le :date · Authentification sur :host/verification', ['date' => $issuedFormatted, 'host' => $applicationHost]) }}
-                    </p>
-                    <p class="mt-1">
-                        {{ __('Attestation de réussite professionnelle — ID :id', ['id' => $certificate->certificate_number]) }}
-                    </p>
-                </div>
-            </footer>
         </article>
 
-        {{-- 2. MODERNE ÉMERAUDE (Maquette 27c00f8f) --}}
-        <article x-show="activeSheet === 'emerald'" x-cloak
-            class="relative mx-auto grid w-full overflow-hidden rounded-2xl border border-[#cfe0d9] bg-white text-[#0b1a16] shadow-xl lg:min-h-[680px] lg:grid-cols-[31%_minmax(0,1fr)] print:min-h-[210mm] print:w-[297mm] print:grid-cols-[31%_minmax(0,1fr)] print:rounded-none print:shadow-none">
-            <aside class="relative flex flex-col justify-between overflow-hidden bg-[#064e3b] p-7 text-white sm:p-9">
-                <div aria-hidden="true"
-                    class="pointer-events-none absolute -right-12 -top-12 size-44 rounded-full border-[20px] border-emerald-400/20">
-                </div>
-                <div aria-hidden="true"
-                    class="pointer-events-none absolute -bottom-16 -left-10 size-52 rounded-full bg-emerald-400/20">
-                </div>
-
-                <div class="relative flex items-center gap-3">
-                    <span
-                        class="grid size-9 place-items-center rounded-xl bg-emerald-500 font-black text-white">G</span>
-                    <span class="text-lg font-bold tracking-tight">{{ config('app.name', 'GauDev') }}</span>
-                </div>
-
-                <div class="relative my-10 flex items-center gap-4">
-                    <div class="size-16 rotate-6 rounded-2xl bg-lime-300 shadow-lg"></div>
-                    <div class="size-16 rounded-full border-[7px] border-emerald-200/80"></div>
-                </div>
-
-                <div class="relative space-y-2">
-                    <p class="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-200">
-                        {{ __('Formation professionnelle') }}</p>
-                    <p class="text-base font-bold leading-6 text-white">
-                        {{ __('Des compétences concrètes, validées par l’évaluation.') }}
-                    </p>
-                </div>
-            </aside>
-
-            <section class="relative flex flex-col justify-between p-7 sm:p-11">
-                <div
-                    class="hidden size-20 place-items-center rounded-full border-2 border-emerald-500 bg-white shadow-lg lg:grid lg:absolute lg:-left-10 lg:top-1/2 lg:-translate-y-1/2">
-                    <div
-                        class="grid size-16 place-items-center rounded-full border border-dashed border-emerald-500 text-center">
-                        <flux:icon.check class="size-6 text-emerald-600" />
-                        <span
-                            class="text-[8px] font-extrabold uppercase tracking-wider text-emerald-700">{{ __('VALIDÉ') }}</span>
+        <article x-show="activeSheet === 'transcript'" x-cloak id="transcript-panel" role="tabpanel" aria-labelledby="transcript-tab"
+            class="certificate-document relative mx-auto mt-5 w-full max-w-6xl overflow-hidden border border-emerald-950/[0.08] bg-white p-4 text-[#0b1f1a] dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#e8f2ef] sm:p-6 lg:p-8 print:mt-0 print:max-w-none print:border-0 print:bg-white print:p-8 print:text-zinc-950">
+            <div class="flex flex-wrap items-start justify-between gap-4 border-b border-emerald-950/[0.08] pb-5 dark:border-white/[0.08] print:border-zinc-200">
+                <div class="flex min-w-0 items-center gap-3">
+                    <span class="grid size-10 shrink-0 place-items-center bg-[#07110d] text-lg font-black text-white">G<span class="text-emerald-400">.</span></span>
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold text-[#10231c] dark:text-white print:text-zinc-950">{{ config('app.name', 'GauDev') }}</p>
+                        <p class="text-[10px] text-[#60766b] dark:text-[#91a89f] print:text-zinc-500">{{ __('Relevé des évaluations') }}</p>
                     </div>
                 </div>
-
-                <div class="lg:pl-6">
-                    <p class="font-mono text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">
-                        {{ __('Certificat professionnel') }}</p>
-                    <h2 class="mt-2 break-words text-3xl font-extrabold tracking-tight text-zinc-950 sm:text-4xl">
-                        {{ $certificate->formation->title }}</h2>
-                    <p class="mt-1.5 text-sm text-zinc-500">
-                        {{ __('Formation professionnelle (:mode) · :duration', ['mode' => $deliveryLabel, 'duration' => $durationLabel]) }}
+                <div class="text-left sm:text-right">
+                    <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300 print:text-emerald-800">
+                        {{ __('Annexe au certificat') }}
                     </p>
-
-                    <p class="mt-7 text-xs font-medium text-zinc-500">{{ __('Décerné à') }}</p>
-                    <h3 class="mt-1 break-words text-3xl font-bold text-zinc-950">{{ $certificate->user->name }}</h3>
-                    <p class="mt-3 max-w-xl text-sm leading-6 text-zinc-600">
-                        {{ __('a validé l’ensemble des modules, des évaluations pratiques et l’examen final de cette formation dispensée par :app, avec un résultat de :score %.', ['app' => config('app.name', 'GauDev'), 'score' => number_format($finalScore, 0)]) }}
-                    </p>
-
-                    @if ($validatedSkills->isNotEmpty() || $certificateModules->isNotEmpty())
-                        <div class="mt-7">
-                            <p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-500">
-                                {{ __('Compétences validées') }}</p>
-                            <div class="mt-2.5 flex flex-wrap gap-2">
-                                @foreach ($validatedSkills->isNotEmpty() ? $validatedSkills->pluck('title') : $certificateModules->take(6)->pluck('title') as $tag)
-                                    <span
-                                        class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-900">{{ $tag }}</span>
-                                @endforeach
-                            </div>
-                        </div>
-                    @endif
+                    <p class="mt-1 font-mono text-xs font-semibold text-[#60766b] dark:text-[#91a89f] print:text-zinc-600">N° {{ $shortCode }}</p>
                 </div>
-
-                <footer
-                    class="mt-10 flex flex-wrap items-end justify-between gap-6 border-t border-zinc-200 pt-5 lg:pl-6">
-                    <div>
-                        <p class="font-serif text-lg italic text-zinc-800">{{ $trainerName }}</p>
-                        <div class="mt-1 w-44 border-t border-zinc-300 pt-1">
-                            <p class="text-xs font-bold text-zinc-950">{{ $trainerName }}</p>
-                            <p class="text-[11px] text-zinc-500">{{ __('Formateur') }} ·
-                                {{ config('app.name', 'GauDev') }}</p>
-                        </div>
-                    </div>
-                    <div class="flex items-end gap-4">
-                        <div class="text-right font-mono text-[10px] leading-5 text-zinc-500">
-                            <p>N° {{ $shortCode }}</p>
-                            <p>{{ __('Délivré le :date', ['date' => $issuedFormatted]) }}</p>
-                            <a href="{{ $verificationUrl }}"
-                                class="font-semibold text-emerald-700 hover:underline">{{ $applicationHost }}/verification</a>
-                        </div>
-                        <img src="{{ $downloadQrCode }}" alt="{{ __('QR code certificat') }}"
-                            class="size-16 rounded-lg border border-zinc-200 p-1">
-                    </div>
-                </footer>
-            </section>
-        </article>
-
-        {{-- 3. ÉDITION SOMBRE NUMÉRIQUE (Maquette 59170d54) --}}
-        <article x-show="activeSheet === 'dark'" x-cloak
-            class="relative mx-auto grid min-h-[680px] w-full overflow-hidden rounded-2xl border border-emerald-500/25 bg-[#06110d] text-white shadow-2xl lg:grid-cols-[29%_minmax(0,1fr)] print:min-h-[210mm] print:w-[297mm] print:grid-cols-[29%_minmax(0,1fr)] print:rounded-none">
-            <div aria-hidden="true"
-                class="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-emerald-500/15 blur-3xl">
             </div>
 
-            <aside
-                class="flex flex-col items-center justify-center border-b border-white/10 p-8 text-center lg:border-b-0 lg:border-r">
-                <div class="relative grid size-44 place-items-center">
-                    <svg viewBox="0 0 180 180" class="size-full">
-                        <polygon points="90,8 164,50 164,130 90,172 16,130 16,50" fill="#071a13" stroke="#10b981"
-                            stroke-width="2" />
-                        <polygon points="90,22 152,58 152,122 90,158 28,122 28,58" fill="none" stroke="#10b981"
-                            stroke-opacity="0.35" stroke-dasharray="3 3" />
-                    </svg>
-                    <div class="absolute inset-0 flex flex-col items-center justify-center">
-                        <span class="text-5xl font-black tracking-tight text-white">G<span
-                                class="text-emerald-400">.</span></span>
-                        <span
-                            class="mt-2 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-300">{{ $isValid ? 'CERTIFIÉ' : 'INVALIDE' }}</span>
-                    </div>
-                </div>
-                <p class="mt-5 text-[11px] text-zinc-400">{{ __('Niveau') }}</p>
-                <p class="mt-0.5 text-sm font-bold text-white">{{ $formationLevel }}</p>
-            </aside>
-
-            <section class="relative flex flex-col justify-between p-7 sm:p-11">
-                <header class="flex flex-wrap items-center justify-between gap-4">
-                    <div class="flex items-center gap-2.5">
-                        <span
-                            class="grid size-8 place-items-center rounded-lg bg-emerald-500 font-black text-zinc-950">G</span>
-                        <span class="text-base font-bold">{{ config('app.name', 'GauDev') }}</span>
-                    </div>
-                    <span
-                        class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-300">
-                        <flux:icon.check-circle class="size-4" />
-                        {{ __('Certificat numérique vérifiable') }}
-                    </span>
-                </header>
-
-                <div class="my-auto py-8">
-                    <p class="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-emerald-400">
-                        {{ __('Certificat de formation professionnelle') }}</p>
-                    <p class="mt-3 text-xs text-zinc-400">
-                        {{ __(':app atteste que', ['app' => config('app.name', 'GauDev')]) }}</p>
-                    <h2 class="mt-1 break-words text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-                        {{ $certificate->user->name }}</h2>
-                    <p class="mt-3 text-sm text-zinc-300">{{ __('a validé avec succès la formation') }}</p>
-                    <h3 class="mt-1 break-words text-2xl font-bold text-emerald-400">
-                        {{ $certificate->formation->title }}</h3>
-
-                    @if ($validatedSkills->isNotEmpty() || $certificateModules->isNotEmpty())
-                        <div class="mt-6 flex flex-wrap gap-2">
-                            @foreach ($validatedSkills->isNotEmpty() ? $validatedSkills->pluck('title') : $certificateModules->take(6)->pluck('title') as $tag)
-                                <span
-                                    class="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-zinc-200">{{ $tag }}</span>
-                            @endforeach
-                        </div>
-                    @endif
-                </div>
-
-                <footer class="space-y-4">
-                    <div class="flex flex-wrap items-end justify-between gap-4">
-                        <div class="grid flex-1 gap-3 sm:grid-cols-3">
-                            <div class="rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
-                                <p class="text-[10px] text-zinc-400">{{ __('Délivré le') }}</p>
-                                <p class="mt-1 font-mono text-sm font-bold text-white">{{ $issuedFormatted }}</p>
-                            </div>
-                            <div class="rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
-                                <p class="text-[10px] text-zinc-400">{{ __('Durée · Résultat') }}</p>
-                                <p class="mt-1 font-mono text-sm font-bold text-white">{{ $durationLabel }} ·
-                                    {{ number_format($finalScore, 0) }} %</p>
-                            </div>
-                            <div class="rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
-                                <p class="text-[10px] text-zinc-400">{{ __('Validité') }}</p>
-                                <p class="mt-1 font-mono text-sm font-bold text-emerald-300">
-                                    {{ $isValid ? __('Illimitée · Authentique') : __('Révoqué') }}</p>
-                            </div>
-                        </div>
-                        <img src="{{ $downloadQrCode }}" alt="{{ __('QR code de vérification') }}"
-                            class="size-20 shrink-0 rounded-xl bg-white p-1.5">
-                    </div>
-                    <p class="font-mono text-[10px] text-zinc-400">
-                        {{ __('Vérifier l’authenticité :') }} <a href="{{ $verificationUrl }}"
-                            class="text-emerald-400 hover:underline">{{ $applicationHost }}/verification</a> · N°
-                        {{ $certificate->certificate_number }}
-                    </p>
-                </footer>
-            </section>
-        </article>
-
-        {{-- 4. RELEVÉ DE RÉSULTATS ET DE COMPÉTENCES — ANNEXE (Maquette 82654e1a) --}}
-        <article x-show="activeSheet === 'transcript'" x-cloak
-            class="relative mx-auto w-full max-w-4xl overflow-hidden rounded-2xl border border-[#cfe0d9] bg-white p-6 text-[#0b1a16] shadow-xl sm:p-10 print:max-w-none print:rounded-none print:shadow-none">
-            <div aria-hidden="true"
-                class="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-emerald-600 via-teal-400 to-emerald-500">
+            <div class="mt-5">
+                <h2 class="text-xl font-bold tracking-tight text-[#10231c] dark:text-white sm:text-2xl print:text-zinc-950">
+                    {{ __('Relevé de résultats des évaluations') }}
+                </h2>
+                <p class="mt-1 text-sm text-[#60766b] dark:text-[#a6b9b1] print:text-zinc-600">
+                    {{ __('Résultats obtenus par :name dans la formation :formation.', ['name' => $certificate->user->name, 'formation' => $certificate->formation->title]) }}
+                </p>
             </div>
 
-            <header class="flex flex-wrap items-start justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <span class="grid size-10 place-items-center rounded-xl bg-zinc-950 font-black text-white">G</span>
-                    <div>
-                        <p class="text-sm font-bold text-zinc-950">{{ config('app.name', 'GauDev') }}</p>
-                        <p class="text-xs text-zinc-500">{{ __('Organisme de formation en informatique') }}</p>
-                    </div>
+            <dl class="mt-5 grid gap-3 border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 text-xs dark:border-white/[0.08] dark:bg-[#08120e] sm:grid-cols-2 lg:grid-cols-4 print:border-zinc-200 print:bg-zinc-50">
+                <div class="min-w-0">
+                    <dt class="text-[#60766b] dark:text-[#91a89f] print:text-zinc-500">{{ __('Titulaire') }}</dt>
+                    <dd class="mt-1 break-words font-semibold text-[#10231c] dark:text-white print:text-zinc-950">{{ $certificate->user->name }}</dd>
                 </div>
-                <div class="text-right">
-                    <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500">
-                        {{ __('Annexe au certificat') }}</p>
-                    <p class="mt-0.5 font-mono text-sm font-bold text-zinc-950">N° {{ $shortCode }}</p>
-                </div>
-            </header>
-
-            <div class="mt-7">
-                <h2 class="text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
-                    {{ __('Relevé de résultats et de compétences') }}</h2>
-                <p class="mt-1 text-sm text-zinc-500">
-                    {{ __('Détail du parcours suivi à :app.', ['app' => config('app.name', 'GauDev')]) }}</p>
-            </div>
-
-            <dl class="mt-6 grid gap-4 rounded-2xl border border-zinc-200 p-4 text-xs sm:grid-cols-4">
-                <div>
-                    <dt class="text-zinc-500">{{ __('Titulaire') }}</dt>
-                    <dd class="mt-1 font-bold text-zinc-950">{{ $certificate->user->name }}</dd>
+                <div class="min-w-0">
+                    <dt class="text-[#60766b] dark:text-[#91a89f] print:text-zinc-500">{{ __('Formation') }}</dt>
+                    <dd class="mt-1 break-words font-semibold text-[#10231c] dark:text-white print:text-zinc-950">{{ $certificate->formation->title }}</dd>
                 </div>
                 <div>
-                    <dt class="text-zinc-500">{{ __('Formation') }}</dt>
-                    <dd class="mt-1 font-bold text-zinc-950">{{ $certificate->formation->title }}</dd>
+                    <dt class="text-[#60766b] dark:text-[#91a89f] print:text-zinc-500">{{ __('Période') }}</dt>
+                    <dd class="mt-1 font-semibold tabular-nums text-[#10231c] dark:text-white print:text-zinc-950">{{ $startedFormatted }} – {{ $issuedFormatted }}</dd>
                 </div>
                 <div>
-                    <dt class="text-zinc-500">{{ __('Période') }}</dt>
-                    <dd class="mt-1 font-bold tabular-nums text-zinc-950">{{ $startedFormatted }} –
-                        {{ $issuedFormatted }}</dd>
-                </div>
-                <div>
-                    <dt class="text-zinc-500">{{ __('Mode') }}</dt>
-                    <dd class="mt-1 font-bold text-zinc-950">{{ $deliveryLabel }}</dd>
+                    <dt class="text-[#60766b] dark:text-[#91a89f] print:text-zinc-500">{{ __('Mode') }}</dt>
+                    <dd class="mt-1 font-semibold text-[#10231c] dark:text-white print:text-zinc-950">{{ $deliveryLabel }}</dd>
                 </div>
             </dl>
 
-            {{-- Tableau détaillé des modules --}}
-            <div class="mt-6 overflow-x-auto rounded-2xl border border-zinc-200">
-                <table class="w-full border-collapse text-left text-xs sm:text-sm">
-                    <thead class="bg-[#f4f8f6] font-mono text-[10px] uppercase tracking-wider text-zinc-600">
+            <div class="mt-5 overflow-x-auto border border-emerald-950/[0.08] dark:border-white/[0.08] print:overflow-visible print:border-zinc-200">
+                <table class="w-full min-w-[38rem] border-collapse text-left text-xs sm:text-sm">
+                    <thead class="bg-[#f0f6f2] font-mono text-[9px] uppercase tracking-[0.1em] text-[#536b5f] dark:bg-[#08120e] dark:text-[#a6b9b1] print:bg-zinc-100 print:text-zinc-600">
                         <tr>
-                            <th class="px-4 py-3">{{ __('N°') }}</th>
-                            <th class="px-4 py-3">{{ __('Module') }}</th>
-                            <th class="px-4 py-3">{{ __('Évaluation') }}</th>
-                            <th class="px-4 py-3 text-right">{{ __('Résultat') }}</th>
+                            <th scope="col" class="px-3 py-3 sm:px-4">{{ __('N°') }}</th>
+                            <th scope="col" class="px-3 py-3 sm:px-4">{{ __('Module ou examen') }}</th>
+                            <th scope="col" class="px-3 py-3 sm:px-4">{{ __('Évaluation') }}</th>
+                            <th scope="col" class="px-3 py-3 text-right sm:px-4">{{ __('Résultat') }}</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-zinc-200">
+                    <tbody class="divide-y divide-emerald-950/[0.08] dark:divide-white/[0.08] print:divide-zinc-200">
                         @forelse ($transcriptRows as $row)
                             <tr>
-                                <td class="px-4 py-3 font-mono text-zinc-500">{{ $row['number'] }}</td>
-                                <td class="px-4 py-3 font-medium text-zinc-950">{{ $row['title'] }}</td>
-                                <td class="px-4 py-3 text-zinc-600">{{ $row['evaluation'] }}</td>
-                                <td class="px-4 py-3 text-right font-mono font-semibold tabular-nums text-zinc-950">
-                                    {{ $row['score'] !== null ? number_format($row['score'], 0) . ' %' : __('Validé') }}
+                                <td class="px-3 py-3 font-mono text-[#60766b] dark:text-[#91a89f] sm:px-4 print:text-zinc-500">{{ $row['number'] }}</td>
+                                <td class="px-3 py-3 font-semibold text-[#10231c] dark:text-white sm:px-4 print:text-zinc-950">{{ $row['title'] }}</td>
+                                <td class="px-3 py-3 text-[#536b5f] dark:text-[#b8cdc4] sm:px-4 print:text-zinc-600">{{ $row['evaluation'] }}</td>
+                                <td class="px-3 py-3 text-right font-mono font-semibold tabular-nums text-[#10231c] dark:text-white sm:px-4 print:text-zinc-950">
+                                    {{ $row['score'] !== null ? number_format((float) $row['score'], 0) . ' %' : __('Validé') }}
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="px-4 py-4 text-center text-zinc-500">
-                                    {{ __('Modules validés selon le référentiel de la formation.') }}</td>
+                                <td colspan="4" class="px-4 py-5 text-center text-sm text-[#60766b] dark:text-[#91a89f] print:text-zinc-500">
+                                    {{ __('Aucun résultat d’évaluation n’est encore disponible.') }}
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>
-                    <tfoot class="border-t-2 border-zinc-200 bg-[#f7fbf9] font-bold">
+                    <tfoot class="border-t border-emerald-950/[0.1] bg-[#f8fbf9] font-semibold dark:border-white/[0.1] dark:bg-[#08120e] print:border-zinc-300 print:bg-zinc-50">
                         <tr>
-                            <td class="px-4 py-3"></td>
-                            <td class="px-4 py-3 text-zinc-950">{{ __('Total & synthèse globale') }}</td>
-                            <td class="px-4 py-3 text-xs font-medium text-zinc-500">{{ $durationLabel }}</td>
-                            <td class="px-4 py-3 text-right font-mono text-emerald-700">
-                                {{ number_format($finalScore, 0) }} %</td>
+                            <td class="px-3 py-3 sm:px-4"></td>
+                            <td class="px-3 py-3 text-[#10231c] dark:text-white sm:px-4 print:text-zinc-950">{{ __('Résultat global') }}</td>
+                            <td class="px-3 py-3 text-xs text-[#60766b] dark:text-[#91a89f] sm:px-4 print:text-zinc-500">{{ $mention }}</td>
+                            <td class="px-3 py-3 text-right font-mono text-emerald-800 dark:text-emerald-300 sm:px-4 print:text-emerald-800">{{ number_format($finalScore, 0) }} %</td>
                         </tr>
                     </tfoot>
                 </table>
             </div>
 
-            <div class="mt-6 grid gap-3 sm:grid-cols-3">
-                <div class="rounded-2xl border border-zinc-200 bg-[#f7fbf9] p-4">
-                    <p class="text-xs text-zinc-500">{{ __('Résultat final') }}</p>
-                    <p class="mt-1 text-xl font-extrabold tabular-nums text-emerald-700">
-                        {{ number_format($finalScore, 0) }} %</p>
+            <div class="mt-4 grid gap-px border border-emerald-950/[0.08] bg-emerald-950/[0.08] dark:border-white/[0.08] dark:bg-white/[0.08] sm:grid-cols-3 print:border-zinc-200 print:bg-zinc-200">
+                <div class="bg-white p-4 dark:bg-[#0c1815] print:bg-white">
+                    <p class="text-[10px] text-[#60766b] dark:text-[#91a89f] print:text-zinc-500">{{ __('Résultat final') }}</p>
+                    <p class="mt-1 text-lg font-bold tabular-nums text-emerald-800 dark:text-emerald-300 print:text-emerald-800">{{ number_format($finalScore, 0) }} %</p>
                 </div>
-                <div class="rounded-2xl border border-zinc-200 bg-[#f7fbf9] p-4">
-                    <p class="text-xs text-zinc-500">{{ __('Mention') }}</p>
-                    <p class="mt-1 text-xl font-extrabold text-emerald-700">{{ $mention }}</p>
+                <div class="bg-white p-4 dark:bg-[#0c1815] print:bg-white">
+                    <p class="text-[10px] text-[#60766b] dark:text-[#91a89f] print:text-zinc-500">{{ __('Mention') }}</p>
+                    <p class="mt-1 text-lg font-bold text-[#10231c] dark:text-white print:text-zinc-950">{{ $mention }}</p>
                 </div>
-                <div class="rounded-2xl border border-zinc-200 bg-[#f7fbf9] p-4">
-                    <p class="text-xs text-zinc-500">{{ __('Seuil de réussite') }}</p>
-                    <p class="mt-1 text-xl font-extrabold tabular-nums text-emerald-700">{{ $passingThreshold }} %
-                    </p>
+                <div class="bg-white p-4 dark:bg-[#0c1815] print:bg-white">
+                    <p class="text-[10px] text-[#60766b] dark:text-[#91a89f] print:text-zinc-500">{{ __('Seuil de réussite') }}</p>
+                    <p class="mt-1 text-lg font-bold tabular-nums text-[#10231c] dark:text-white print:text-zinc-950">{{ $passingThreshold }} %</p>
                 </div>
             </div>
 
-            @if ($validatedSkills->isNotEmpty() || $certificateModules->isNotEmpty())
-                <div class="mt-7">
-                    <p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-600">
-                        {{ __('Compétences validées') }}</p>
-                    <div class="mt-2.5 flex flex-wrap gap-2">
-                        @foreach ($validatedSkills->isNotEmpty() ? $validatedSkills->pluck('title') : $certificateModules->take(8)->pluck('title') as $skillTag)
-                            <span
-                                class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-900">{{ $skillTag }}</span>
-                        @endforeach
-                    </div>
+            <footer class="mt-5 flex flex-col gap-4 border-t border-emerald-950/[0.08] pt-4 dark:border-white/[0.08] sm:flex-row sm:items-end sm:justify-between print:border-zinc-200">
+                <div class="min-w-0 text-xs leading-5 text-[#60766b] dark:text-[#91a89f] print:text-zinc-600">
+                    <p>{{ __('Document lié au certificat :number.', ['number' => $certificate->certificate_number]) }}</p>
+                    <a href="{{ $verificationUrl }}" class="font-mono font-semibold text-emerald-800 underline-offset-2 hover:underline dark:text-emerald-300 print:text-emerald-800">
+                        {{ $applicationHost }}/verification
+                    </a>
                 </div>
-            @endif
-
-            <footer class="mt-8 flex flex-wrap items-end justify-between gap-6 border-t border-zinc-200 pt-5">
-                <div class="flex items-center gap-3">
-                    <img src="{{ $downloadQrCode }}" alt="{{ __('QR vérification') }}"
-                        class="size-16 rounded-lg border border-zinc-200 p-1">
-                    <div class="text-xs leading-5 text-zinc-500">
-                        <p>{{ __('Vérifier l’authenticité :') }}</p>
-                        <a href="{{ $verificationUrl }}"
-                            class="font-mono font-semibold text-emerald-700 hover:underline">{{ $applicationHost }}/verification</a>
-                        <p>{{ __('Délivré le :date', ['date' => $issuedFormatted]) }}</p>
-                    </div>
-                </div>
-                <div class="text-right">
-                    <p class="font-serif text-lg italic text-zinc-800">Gauthier Lobanga</p>
-                    <div class="mt-1 w-44 border-t border-zinc-300 pt-1">
-                        <p class="text-xs font-bold text-zinc-950">{{ __('Direction GauDev') }}</p>
-                        <p class="text-[11px] text-zinc-500">{{ __('N-xotech') }}</p>
-                    </div>
-                </div>
+                <p class="shrink-0 font-mono text-[10px] text-[#60766b] dark:text-[#91a89f] print:text-zinc-500">
+                    {{ __('Émis le :date', ['date' => $issuedFormatted]) }}
+                </p>
             </footer>
         </article>
-
-        <p class="certificate-note mt-5 text-center text-xs leading-5 text-[#71877f] dark:text-[#8aa39c] print:hidden">
-            {{ __('Toute personne disposant du QR code ou du numéro peut vérifier l’authenticité et le relevé de cette attestation.') }}
-        </p>
     </main>
 </x-layouts::main>
