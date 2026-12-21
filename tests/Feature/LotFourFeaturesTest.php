@@ -16,9 +16,21 @@ use App\ValueObjects\UserPreferences;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
+use Nnjeim\World\Models\Country;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+
+beforeEach(function (): void {
+    Country::query()->firstOrCreate(['iso2' => 'CD'], [
+        'iso3' => 'COD',
+        'name' => 'République démocratique du Congo',
+        'phone_code' => '243',
+        'region' => 'Africa',
+        'subregion' => 'Middle Africa',
+        'status' => 1,
+    ]);
+});
 
 it('displays strategic social proof with video link, impact metric, and partner logos', function (): void {
     Testimonial::query()->create([
@@ -35,8 +47,9 @@ it('displays strategic social proof with video link, impact metric, and partner 
     Livewire::test('testimonials.testimonials')
         ->assertOk()
         ->assertSee('Amina K.')
-        ->assertSee('KivuPay')
+        ->assertSee('CTO · KivuPay')
         ->assertSee('+145 % de conversions')
+        ->assertSee('5/5')
         ->assertSee('Voir le témoignage vidéo');
 });
 

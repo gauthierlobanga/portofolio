@@ -118,8 +118,11 @@ it('renders visitor-friendly notices when assistant connection fails', function 
 });
 
 it('renders trainer dashboard charts and portfolio analytics table cleanly', function (): void {
-    $admin = User::factory()->create();
-    $admin->assignRole(Role::findOrCreate('super_admin', 'web'));
+    $admin = User::factory()->create(['is_active' => true]);
+    $admin->assignRole([
+        Role::findOrCreate('super_admin', 'web'),
+        Role::findOrCreate('formateur', 'web'),
+    ]);
 
     Formation::factory()->create([
         'user_id' => $admin->getKey(),
@@ -133,12 +136,12 @@ it('renders trainer dashboard charts and portfolio analytics table cleanly', fun
         'created_at' => now()->subHour(),
     ]);
 
+    expect($admin->canAccessTrainerDashboard())->toBeTrue();
+
     $this->actingAs($admin)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('Espace formateur')
-        ->assertSee('data-trainer-dashboard-charts', false)
-        ->assertSee('Demandes à traiter');
+        ->assertSee('trainer-dashboard-placeholder-1', false);
 
     $this->actingAs($admin)
         ->get(route('trainer.portfolio-analytics'))

@@ -116,6 +116,7 @@ it('lists only published formations in the public catalogue', function () {
 it('hides paid module lessons until registration and payment are approved', function () {
     $formation = Formation::factory()->create([
         'price' => 125,
+        'delivery_mode' => 'in_person',
         'is_active' => true,
         'published_at' => now()->subMinute(),
     ]);

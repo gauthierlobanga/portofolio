@@ -182,7 +182,10 @@ it('does not reveal multiple choice correctness until the assessment results are
         ->and((int) $answer->points_awarded)->toBe(0);
 
     $component->call('submit')
-        ->assertRedirect(route('assessments.take', $assessment));
+        ->assertRedirect(route('dashboard.assessments.result', [
+            'assessment' => $assessment,
+            'resultAttempt' => $attempt,
+        ]));
 
     Livewire::test(TakeAssessment::class, ['assessment' => $assessment])
         ->assertSee('Résultats de votre évaluation')
@@ -348,9 +351,9 @@ it('marks a module complete after a learner passes its assessment', function () 
         ]), false)
         ->set('answers.'.$question->getKey(), $correctOption->getKey())
         ->call('submit')
-        ->assertRedirect(route('formations.learn', [
-            'formation' => $formation->slug,
-            'module' => $nextModule->slug,
+        ->assertRedirect(route('dashboard.assessments.result', [
+            'assessment' => $assessment,
+            'resultAttempt' => UserAssessmentAttempt::query()->firstOrFail(),
         ]));
 
     $attempt = UserAssessmentAttempt::query()->firstOrFail();
@@ -367,9 +370,9 @@ it('marks a module complete after a learner passes its assessment', function () 
     Livewire::test(TakeAssessment::class, ['assessment' => $assessment])
         ->assertSee(route('formations.learn', [
             'formation' => $formation->slug,
-            'module' => $module->slug,
+            'module' => $nextModule->slug,
         ]), false)
-        ->assertSee('Retour à la formation');
+        ->assertSee('Commencer le module suivant');
 });
 
 it('issues one certificate only after every active module is completed', function () {

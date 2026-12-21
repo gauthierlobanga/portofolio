@@ -43,7 +43,7 @@ class SettingApp extends Settings
 
     public bool $floating_assistant_enabled = true;
 
-    public string $floating_assistant_audience = 'super_admin';
+    public string $floating_assistant_audience = 'all';
 
     public ?string $contact_hero_badge = null;
 

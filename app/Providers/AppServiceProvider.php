@@ -81,7 +81,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::before(function (?User $user, string $ability): ?bool {
             if ($user instanceof User && $user->hasRole('super_admin')) {
-                return true;
+                return (bool) $user->is_active;
             }
 
             return null;
@@ -111,7 +111,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('viewPulse', fn (?User $user): bool => $user instanceof User
             && $user->is_active
             && $user->hasRole('super_admin'));
-        Gate::define('viewPortfolioAnalytics', fn (User $user): bool => $user->is_active && $user->canAccessTrainerDashboard());
+        Gate::define('viewPortfolioAnalytics', fn (User $user): bool => $user->is_active && $user->hasRole('super_admin'));
 
         Event::listen(Login::class, function (Login $event): void {
             if ($event->user instanceof User) {

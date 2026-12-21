@@ -95,4 +95,10 @@ return [
         'africell_number' => env('MOBILE_MONEY_AFRICELL_NUMBER', '+243 90 315 0020'),
     ],
 
+    'bootstrap_admin' => [
+        'name' => env('GAUDEV_ADMIN_NAME'),
+        'email' => env('GAUDEV_ADMIN_EMAIL'),
+        'password' => env('GAUDEV_ADMIN_PASSWORD'),
+    ],
+
 ];

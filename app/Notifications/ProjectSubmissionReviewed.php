@@ -5,12 +5,15 @@ namespace App\Notifications;
 use App\Models\Formation;
 use App\Models\UserProjectSubmission;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 
-class ProjectSubmissionReviewed extends Notification
+class ProjectSubmissionReviewed extends Notification implements ShouldQueue
 {
+    use Queueable;
     use RespectsNotificationPreferences;
 
     public function __construct(public UserProjectSubmission $submission) {}

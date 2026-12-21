@@ -37,6 +37,11 @@ class EventCalendarController extends Controller
             $registration = $announcement->registrationFor($user);
         }
 
+        $hasConfirmedEventRegistration = $registration !== null && in_array($registration->payment_status, [
+            AnnouncementRegistration::PAYMENT_FREE,
+            AnnouncementRegistration::PAYMENT_PAID,
+        ], true);
+
         if ($announcement->isPaidEvent() && ! $isTrainerOwner) {
             abort_unless($user instanceof User, 403, __('Connectez-vous avec le compte utilisé pour l’inscription.'));
 
@@ -49,7 +54,9 @@ class EventCalendarController extends Controller
         }
 
         if ($announcement->target_audience !== 'all' && ! $isTrainerOwner) {
-            abort_unless($user instanceof User && $announcement->isVisibleTo($user), 404);
+            abort_unless($user instanceof User
+                && ($announcement->isVisibleTo($user)
+                    || ($announcement->target_audience === 'buyers' && $hasConfirmedEventRegistration)), 404);
         }
 
         $start = CarbonImmutable::instance($announcement->event_starts_at)->utc();

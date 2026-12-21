@@ -37,7 +37,7 @@ return new class extends SettingsMigration
 
             'about.author_home' => 'Full-Stack Web Developer',
             'about.auteur_about' => 'Gauthier Lobanga',
-            'about.citation_footer' => 'Vivre c’est reconnaître ses semblables créés à l’image de Dieu. — Prof. Dr Bernard HANGI',
+            'about.citation_footer' => 'Concevoir des solutions élégantes, performantes et pensées pour durer.',
 
             // Contact page dynamic content
             'app.contact_hero_badge' => 'Nous contacter',

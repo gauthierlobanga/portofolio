@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
+            WorldSeeder::class,
             CampusInstitutionSeeder::class,
             CreateAdminUserSeeder::class,
             BlogCategorySeeder::class,
@@ -34,8 +35,6 @@ class DatabaseSeeder extends Seeder
             CompetitionSeeder::class,
             SkillEvidenceSeeder::class,
             RewardCatalogSeeder::class,
-            SkillEvidenceSeeder::class,
-            PlanAbonnementSeeder::class,
         ]);
     }
 }

@@ -187,8 +187,8 @@ it('creates and updates Campus group details with avatar and cover images', func
 
     expect($oldAvatarPath)->not->toBeNull()
         ->and($oldCoverPath)->not->toBeNull()
-        ->and(Storage::disk('public')->exists($oldAvatarPath))->toBeTrue()
-        ->and(Storage::disk('public')->exists($oldCoverPath))->toBeTrue();
+        ->and(Storage::disk('local')->exists($oldAvatarPath))->toBeTrue()
+        ->and(Storage::disk('local')->exists($oldCoverPath))->toBeTrue();
 
     Livewire::actingAs($learner)
         ->test('pages::campus')
@@ -196,6 +196,9 @@ it('creates and updates Campus group details with avatar and cover images', func
         ->assertSee('Atelier Laravel')
         ->assertSee((string) $group->avatarUrl(), false)
         ->assertSee((string) $group->coverUrl(), false);
+
+    $this->get(route('campus.groups.assets', ['group' => $group, 'asset' => 'avatar']))->assertOk();
+    $this->get(route('campus.groups.assets', ['group' => $group, 'asset' => 'cover']))->assertOk();
 
     Livewire::actingAs($trainer)
         ->test('pages::trainer-campus')
@@ -219,9 +222,9 @@ it('creates and updates Campus group details with avatar and cover images', func
     expect($group->description)->toBe('Les projets et échanges du groupe sont mis à jour.')
         ->and($group->avatar_path)->toBeNull()
         ->and($group->cover_path)->not->toBe($oldCoverPath)
-        ->and(Storage::disk('public')->exists($oldAvatarPath))->toBeFalse()
-        ->and(Storage::disk('public')->exists($oldCoverPath))->toBeFalse()
-        ->and(Storage::disk('public')->exists((string) $group->cover_path))->toBeTrue();
+        ->and(Storage::disk('local')->exists($oldAvatarPath))->toBeFalse()
+        ->and(Storage::disk('local')->exists($oldCoverPath))->toBeFalse()
+        ->and(Storage::disk('local')->exists((string) $group->cover_path))->toBeTrue();
 });
 
 it('renders a full-width Campus group cover without overlaying resources', function (): void {
@@ -367,7 +370,7 @@ it('displays clear Livewire validation messages and modern Campus perks on verif
         ->test('pages::campus')
         ->call('saveVerification')
         ->assertHasErrors(['university', 'faculty', 'program', 'promotion', 'verificationProof', 'consent'])
-        ->assertSee('Indiquez le nom de votre université ou établissement.')
+        ->assertSee('Choisissez votre établissement.')
         ->assertSee('Ce que débloque Campus')
         ->assertDontSee('✓ Suivi du TFC et jalons');
 });
@@ -400,10 +403,10 @@ it('renders category icons and single-line large-screen alignment on the calenda
         ->assertSee("cat.key === 'visioconference'", false)
         ->assertSee("cat.key === 'presentation'", false)
         ->assertSee("cat.key === 'formation'", false)
-        ->assertSee('lg:flex-nowrap', false);
+        ->assertSee('xl:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]', false);
 });
 
-it('renders sharp Google-soft architectural UI on concours show and announcement registration', function (): void {
+it('renders the public concours detail and authenticated registration flow', function (): void {
     $competition = Announcement::query()->create([
         'target_audience' => 'all',
         'type' => 'info',
@@ -429,15 +432,19 @@ it('renders sharp Google-soft architectural UI on concours show and announcement
         ->assertSee('M’inscrire au concours')
         ->assertSee('Inscriptions ouvertes');
 
+    $learner = User::factory()->create(['email_verified_at' => now()]);
+    $this->actingAs($learner);
+
     $redirect = $this->get(route('announcements.registration.start', $competition));
     $redirect->assertRedirect();
 
     $this->withoutVite()
         ->get($redirect->headers->get('Location'))
         ->assertOk()
-        ->assertSee('GauDev Pass · Aperçu billet nominatif')
-        ->assertSee('Préparation du dossier')
-        ->assertSee('Réserver une place');
+        ->assertSee('Inscription sécurisée')
+        ->assertSee('Réservez votre place')
+        ->assertSee('Réserver ma place')
+        ->assertSee('Hackathon Architecture Soft');
 });
 
 it('offers Google and Microsoft calendar links for active Campus meetings in both spaces', function (): void {

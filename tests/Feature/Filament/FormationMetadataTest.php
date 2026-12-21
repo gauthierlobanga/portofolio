@@ -16,7 +16,11 @@ it('saves nested formation metadata from the key-value editor without flattening
         'format' => 'Distanciel',
         'certification' => true,
     ];
-    $formation = Formation::factory()->create(['meta' => $metadata]);
+    $formation = Formation::factory()->create([
+        'meta' => $metadata,
+        'start_date' => now()->addDays(10)->toDateString(),
+        'end_date' => now()->addDays(20)->toDateString(),
+    ]);
     $admin = User::factory()->create(['is_active' => true]);
     $admin->assignRole(Role::findOrCreate('super_admin', 'web'));
 

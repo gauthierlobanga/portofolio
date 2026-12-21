@@ -37,6 +37,7 @@ it('escapes hostile community text and rejects active link schemes', function ()
 it('blocks a community post when Web Risk reports a phishing link', function (): void {
     config([
         'cache.default' => 'array',
+        'services.web_risk.enabled' => true,
         'services.web_risk.runtime_api_key' => 'test-web-risk-key',
     ]);
     Cache::flush();
@@ -64,6 +65,7 @@ it('blocks a community post when Web Risk reports a phishing link', function ():
 it('allows creating, editing, polling, and bookmarking community posts with filters', function (): void {
     config([
         'cache.default' => 'array',
+        'services.web_risk.enabled' => true,
         'services.web_risk.runtime_api_key' => 'test-web-risk-key',
     ]);
     Cache::flush();

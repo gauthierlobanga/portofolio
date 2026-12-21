@@ -311,7 +311,7 @@
                                     {{ __('Fermer') }}
                                 </button>
                             </div>
-                            @if (filled($selectedModuleSummary))
+                            @if ($canAccessSelectedModule && filled($selectedModuleSummary))
                                 <p class="mt-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
                                     {{ $selectedModuleSummary }}
                                 </p>

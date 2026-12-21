@@ -39,9 +39,11 @@
                                         class="truncate font-outfit text-base font-semibold text-[#10231c] not-italic dark:text-white">
                                         {{ $testimonial->name }}
                                     </cite>
-                                    <p class="truncate text-xs text-[#64776f] dark:text-[#91a89f]">
-                                        {{ $testimonial->localized('role') }}
-                                    </p>
+                                    @if (filled($testimonial->localized('role')) || filled($testimonial->company))
+                                        <p class="truncate text-xs text-[#64776f] dark:text-[#91a89f]">
+                                            {{ $testimonial->localized('role') }}{{ filled($testimonial->localized('role')) && filled($testimonial->company) ? ' · ' : '' }}{{ $testimonial->company }}
+                                        </p>
+                                    @endif
                                 </div>
                             </div>
 
@@ -53,9 +55,22 @@
                             {!! str($testimonial->localized('content'))->sanitizeHtml() !!}
                         </blockquote>
 
-                        @if (filled($testimonial->localized('impact_metric')) || $testimonial->safeVideoUrl())
+                        @if (filled($testimonial->rating) || filled($testimonial->localized('impact_metric')) || $testimonial->safeVideoUrl())
                             <footer class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-emerald-950/[0.08] pt-3 text-xs dark:border-white/[0.08]">
                                 <div class="flex flex-wrap items-center gap-2">
+                                    @if (filled($testimonial->rating) && is_numeric($testimonial->rating))
+                                        @php
+                                            $rating = (float) $testimonial->rating;
+                                            $formattedRating = floor($rating) === $rating
+                                                ? (string) (int) $rating
+                                                : number_format($rating, 1, ',', ' ');
+                                        @endphp
+                                        <span aria-label="{{ __('Note :rating sur 5', ['rating' => $formattedRating]) }}"
+                                            class="inline-flex items-center gap-1 border border-amber-500/20 bg-amber-500/[0.08] px-2 py-0.5 font-semibold text-amber-800 dark:border-amber-300/20 dark:text-amber-300">
+                                            <span aria-hidden="true">★</span>
+                                            <span>{{ $formattedRating }}/5</span>
+                                        </span>
+                                    @endif
                                     @if (filled($testimonial->localized('impact_metric')))
                                         <span class="inline-flex items-center gap-1 rounded-xs border border-emerald-600/20 bg-emerald-500/10 px-2 py-0.5 font-semibold text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">
                                             {{ $testimonial->localized('impact_metric') }}

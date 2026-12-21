@@ -165,6 +165,8 @@ it('allows a rejected applicant to submit a new registration', function () {
     $formation = Formation::factory()->create([
         'status' => 'planned',
         'is_active' => true,
+        'price' => 0,
+        'requires_registration_approval' => true,
         'published_at' => now()->subDay(),
         'registration_deadline' => now()->addWeek(),
     ]);

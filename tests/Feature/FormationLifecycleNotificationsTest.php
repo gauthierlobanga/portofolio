@@ -52,6 +52,7 @@ it('sends next-day and inactivity reminders once for eligible learners', functio
         'delivery_mode' => 'in_person',
         'start_date' => now()->addDay()->toDateString(),
         'is_active' => true,
+        'price' => 0,
     ]);
     $registration = FormationRegistration::factory()->approved()->create([
         'formation_id' => $formation->getKey(),

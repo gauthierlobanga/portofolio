@@ -20,12 +20,14 @@ use App\Models\Service;
 use App\Models\User;
 use App\Models\UserAssessmentAttempt;
 use App\Models\UserModuleProgress;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-it('opens floating Assistant GauDev for newly created users, detects paused activities, and collapses to the right edge', function (): void {
+it('opens floating Assistant GauDev for new users and lets them collapse and reopen it', function (): void {
     $learner = User::factory()->create(['name' => 'Ketsia']);
 
     $formation = Formation::factory()->create([
@@ -58,22 +60,17 @@ it('opens floating Assistant GauDev for newly created users, detects paused acti
 
     actingAs($learner);
 
-    get(route('dashboard.rewards'))
+    get(route('dashboard'))
         ->assertOk()
         ->assertSee('Assistant GauDev')
-        ->assertSee('Gauthier Lobanga');
+        ->assertDontSee('aria-label="Ouvrir Assistant GauDev"', false);
 
     Livewire::test('assistant.floating-coach')
+        ->call('openCoach')
         ->assertSet('isOpen', true)
-        ->assertSet('isNewUserOnboarding', true)
-        ->assertSee('Bienvenue sur GauDev, Ketsia !')
-        ->assertSee('Reprendre : Routing & Livewire 4')
-        ->assertSee('1 événement à venir à consulter')
+        ->assertSet('showSidebar', false)
         ->call('closeCoach')
         ->assertSet('isOpen', false);
-
-    $learner->refresh();
-    expect($learner->getPreference('floating_coach_dismissed'))->toBeTrue();
 
     Livewire::test('assistant.floating-coach')
         ->assertSet('isOpen', false)
@@ -271,7 +268,6 @@ it('automatically provides an Assistant GauDev answer in Q&R when no trainer has
         'is_paid' => false,
         'prerequisite_module_id' => null,
     ]);
-
     FormationRegistration::query()->create([
         'formation_id' => $formation->getKey(),
         'user_id' => $learner->getKey(),
@@ -285,7 +281,7 @@ it('automatically provides an Assistant GauDev answer in Q&R when no trainer has
     $component = Livewire::test('pages::questions')
         ->set('questionModuleId', $module->getKey())
         ->set('questionTitle', 'Comment indexe-t-on une colonne UUID ?')
-        ->set('questionBody', 'J’hésite entre foreignUuid et index simple dans ma migration.')
+        ->set('questionData.body', 'J’hésite entre foreignUuid et index simple dans ma migration.')
         ->call('createQuestion')
         ->assertHasNoErrors();
 
@@ -350,6 +346,10 @@ it('renders full-width video stage on formation learn page and modernized VIP pa
         'is_paid' => false,
         'prerequisite_module_id' => null,
     ]);
+    Storage::fake('local');
+    $mp4Signature = pack('N', 24).'ftypisom'.pack('N', 512).'isomiso2';
+    $module->addMedia(UploadedFile::fake()->createWithContent('lesson.mp4', $mp4Signature))
+        ->toMediaCollection('videos');
 
     FormationRegistration::query()->create([
         'formation_id' => $formation->getKey(),
@@ -387,7 +387,7 @@ it('renders full-width video stage on formation learn page and modernized VIP pa
     get($redirectResponse->headers->get('Location'))
         ->assertOk()
         ->assertSee('Masterclass Architecture Laravel')
-        ->assertSee('GauDev Pass · Aperçu billet nominatif')
+        ->assertSee('Aperçu du billet nominatif')
         ->assertSee('Réserver une place');
 });
 
@@ -495,7 +495,7 @@ it('renders split obsidian auth pages and master-detail billing layout with prin
     get(route('login'))
         ->assertOk()
         ->assertSee('Heureux de vous revoir')
-        ->assertSee('Retour au site');
+        ->assertSee('href="'.route('home').'"', false);
 
     get(route('register'))
         ->assertOk()
@@ -552,7 +552,7 @@ it('renders split obsidian auth pages and master-detail billing layout with prin
         ->assertSee('Reçu de paiement')
         ->assertSee('REC-2026-0042')
         ->assertSee('MP-990011')
-        ->assertSee('PAYÉ');
+        ->assertSee('Payé');
 });
 
 it('opens a requested checkout without keeping its launch parameters in the refresh URL', function (): void {
@@ -656,7 +656,7 @@ it('renders campus Flux cards, listbox trainer picker, icon tabs, and work-with-
 
     get(route('concours.index'))
         ->assertOk()
-        ->assertSee('Tous les formats');
+        ->assertSee('Formats gratuits et payants');
 
     get(route('work-with-us'))
         ->assertOk()

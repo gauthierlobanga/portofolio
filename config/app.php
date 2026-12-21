@@ -54,6 +54,8 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    'csp_report_uri' => env('CSP_REPORT_URI'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

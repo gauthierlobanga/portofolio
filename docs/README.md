@@ -72,7 +72,7 @@ Pré-requis:
 
 Fichiers de config utiles à vérifier:
 
-- config/app.php — ajouter la clé `'csp_report_uri' => env('CSP_REPORT_URI', null),` si vous souhaitez centraliser la config CSP
+- `CSP_REPORT_URI` est exposée dans `config('app.csp_report_uri')` et active le rapport CSP en mode report-only.
 
 ---
 
@@ -169,7 +169,7 @@ Avant déploiement en production:
 
 ## 10) Collecte des rapports CSP
 
-- Définir `CSP_REPORT_URI` dans .env (ou config/app.php via csp_report_uri) pour envoyer les rapports.
+- Définir `CSP_REPORT_URI` dans `.env` pour envoyer les rapports CSP.
 - En staging, le middleware enverra `Content-Security-Policy-Report-Only` + `Report-To` afin de collecter info sans bloquer les utilisateurs.
 - Après observation, passer en enforcement en production (retirer report-only).
 

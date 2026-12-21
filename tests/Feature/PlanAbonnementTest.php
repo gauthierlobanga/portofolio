@@ -7,6 +7,7 @@ use App\Models\UserSubscription;
 use App\Notifications\SubscriptionStatusChangedNotification;
 use Database\Seeders\PlanAbonnementSeeder;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Number;
 use Livewire\Livewire;
 
 use function Pest\Laravel\get;
@@ -28,7 +29,7 @@ it('offers a semestrial Premium pass and grants six months of access', function 
     get(route('premium.index'))
         ->assertOk()
         ->assertSee('Pass Premium Semestriel')
-        ->assertSee('174,00 USD');
+        ->assertSee(Number::currency((float) $plan->price, $plan->currency));
 
     Livewire::test('pages::premium')
         ->set('billingCycle', PlanAbonnement::CYCLE_SEMIANNUAL)

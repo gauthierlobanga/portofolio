@@ -23,6 +23,7 @@ use App\Models\User;
 use App\Models\UserAssessmentAnswer;
 use App\Models\UserAssessmentAttempt;
 use App\Notifications\ContentReportSubmitted;
+use App\Services\AnnouncementEventAccessLink;
 use App\Services\CalendarEventPresenter;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -366,7 +367,8 @@ it('provides a customizable Google Calendar board for trainers, learner events v
         ->set('eventType', 'atelier')
         ->set('eventFormat', 'online')
         ->set('eventFormationId', (string) $formation->getKey())
-        ->set('eventStartsAt', now()->addDays(2)->format('Y-m-d\TH:i'))
+        ->set('eventLocation', 'https://meet.example.test/atelier')
+        ->set('eventStartsAt', now()->addMinutes(5)->format('Y-m-d\TH:i'))
         ->call('createEvent')
         ->assertHasNoErrors();
 
@@ -403,6 +405,14 @@ it('provides a customizable Google Calendar board for trainers, learner events v
     expect($icsResponse->headers->get('Content-Type'))->toContain('text/calendar')
         ->and($icsResponse->getContent())->toContain('BEGIN:VCALENDAR')
         ->and($icsResponse->getContent())->toContain('Atelier Livewire Avancé');
+
+    $accessLink = app(AnnouncementEventAccessLink::class)->make($announcement, $registration);
+
+    expect($accessLink)->not->toBeNull();
+
+    $this->actingAs($learner)
+        ->get((string) $accessLink)
+        ->assertRedirect('https://meet.example.test/atelier');
 });
 
 it('supports community posts, likes, and trainer moderation on /communaute', function (): void {

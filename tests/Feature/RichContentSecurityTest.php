@@ -50,7 +50,7 @@ it('sanitizes rich testimonial content before rendering it publicly', function (
 
 it('escapes plain text settings in the public posts banner', function () {
     $about = app(AboutSettings::class);
-    $about->blog_banner_title = '<img src=x onerror=alert(1)>';
+    $about->blog_hero_title = '<img src=x onerror=alert(1)>';
     $about->save();
 
     Livewire::withoutLazyLoading()

@@ -994,7 +994,9 @@ class TakeAssessment extends Component
             'module.formation',
         ]);
 
-        $this->assessment->questions->loadMissing('options');
+        foreach ($this->assessment->questions as $question) {
+            $question->loadMissing('options');
+        }
 
         if ($this->attempt instanceof UserAssessmentAttempt && is_array($this->attempt->question_order)) {
             $questions = $this->assessment->questions->keyBy(fn (AssessmentQuestion $question): string => (string) $question->getKey());

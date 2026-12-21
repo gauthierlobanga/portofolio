@@ -39,6 +39,10 @@ class AnnouncementEventAccessController extends Controller
                 || (string) $announcement->created_by === (string) $user->getKey()
                 || (string) $announcement->formation?->user_id === (string) $user->getKey());
 
+        if ($registration === null && $user instanceof User) {
+            $registration = $announcement->registrationFor($user);
+        }
+
         if ($registration !== null) {
             abort_unless((string) $registration->announcement_id === (string) $announcement->getKey(), 404);
 
@@ -48,16 +52,24 @@ class AnnouncementEventAccessController extends Controller
             ], true)) {
                 return $this->unavailable(__('L’accès sera activé après confirmation de votre inscription.'), 403);
             }
-        } elseif ($announcement->isPaidEvent() && ! $isEventOwner) {
+        }
+
+        $hasConfirmedEventRegistration = $registration !== null && in_array($registration->payment_status, [
+            AnnouncementRegistration::PAYMENT_FREE,
+            AnnouncementRegistration::PAYMENT_PAID,
+        ], true);
+
+        if ($announcement->isPaidEvent() && ! $isEventOwner && ! $hasConfirmedEventRegistration) {
             return $this->unavailable(__('Cet événement nécessite une inscription confirmée avant d’ouvrir le lien de session.'), 403);
-        } elseif ($announcement->target_audience !== 'all'
-            && ! ($user instanceof User && $announcement->isVisibleTo($user))
-            && ! $isEventOwner) {
+        }
+
+        if ($announcement->target_audience !== 'all' && ! $isEventOwner) {
             if (! $user instanceof User) {
                 return redirect()->guest(route('login'));
             }
 
-            abort(403, __('Vous ne pouvez pas accéder à cet événement.'));
+            abort_unless($announcement->isVisibleTo($user)
+                || ($announcement->target_audience === 'buyers' && $hasConfirmedEventRegistration), 403, __('Vous ne pouvez pas accéder à cet événement.'));
         }
 
         $targetUrl = $announcement->eventAccessTargetUrl();

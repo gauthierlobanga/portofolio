@@ -109,7 +109,8 @@ class PhoneInputService
     public function countryRules(string $numberField): array
     {
         return [
-            'required_with:'.$numberField,
+            'exclude_without:'.$numberField,
+            'required',
             'string',
             'size:2',
             Rule::exists('countries', 'iso2')->where('status', 1),

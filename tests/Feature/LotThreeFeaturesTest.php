@@ -29,9 +29,21 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use Nnjeim\World\Models\Country;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+
+beforeEach(function (): void {
+    Country::query()->firstOrCreate(['iso2' => 'CD'], [
+        'iso3' => 'COD',
+        'name' => 'République démocratique du Congo',
+        'phone_code' => '243',
+        'region' => 'Africa',
+        'subregion' => 'Middle Africa',
+        'status' => 1,
+    ]);
+});
 
 it('allows subscribing with a mobile money reference and coupon, and unlocks all formations when active', function (): void {
     Notification::fake();
@@ -376,6 +388,7 @@ it('awards points idempotently on learning progress and redeems rewards for cour
     // Target paid formation, paid module, PDF resource, coupon, and subscription days
     $targetFormation = Formation::factory()->create([
         'price' => 150.00,
+        'status' => 'planned',
         'is_active' => true,
         'published_at' => now()->subDay(),
     ]);

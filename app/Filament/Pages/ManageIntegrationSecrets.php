@@ -122,7 +122,7 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
             ->statePath('data')
             ->components([
                 Section::make('Configuration des services')
-                    ->description(__('Choisissez les transports utilisés par le site. Ces réglages sont stockés dans le coffre chiffré avec les clés d’intégration.'))
+                    ->description(__('Choisissez les transports utilisés par le site. Les clés sont stockées dans le coffre chiffré. Pour Reverb en production, configurez aussi le DNS, le certificat HTTPS et le proxy WebSocket sur l’hébergement, puis gardez `php artisan reverb:start` actif avec un gestionnaire de processus.'))
                     ->schema([
                         Grid::make(2)->schema([
                             Select::make('configuration.mail.default')
@@ -177,7 +177,7 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
                                     'ably' => 'ably',
                                 ])
                                 ->native(false)
-                                ->helperText(__('Service utilisé pour pousser les événements en temps réel vers le navigateur (notifications, présence, etc.).')),
+                                ->helperText(__('Pour Reverb : choisissez ce transport, complétez les 3 identifiants Reverb et l’hôte, le port et le protocole publics. Si une clé manque, l’application revient au transport log. Le port d’écoute interne de Reverb se règle sur l’hébergement avec REVERB_SERVER_HOST et REVERB_SERVER_PORT.')),
                             Select::make('configuration.ai.default')
                                 ->label(__('Fournisseur IA par défaut'))
                                 ->options([
@@ -205,15 +205,15 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
                             TextInput::make('configuration.broadcasting.connections.reverb.options.host')
                                 ->label(__('Hôte Reverb'))
                                 ->maxLength(255)
-                                ->placeholder(__('REVERB_HOST · ex. ws.exemple.com'))
-                                ->helperText(__('Nom d’hôte public du serveur Reverb accessible par le navigateur.')),
+                                ->placeholder(__('Ex. ws.gaudev.com'))
+                                ->helperText(__('Nom DNS public du WebSocket, sans https:// (ex. ws.gaudev.com). Le proxy HTTPS public doit transmettre les connexions WebSocket au serveur Reverb interne.')),
                             TextInput::make('configuration.broadcasting.connections.reverb.options.port')
                                 ->label(__('Port Reverb'))
                                 ->numeric()
                                 ->minValue(1)
                                 ->maxValue(65535)
-                                ->placeholder(__('REVERB_PORT · ex. 8080'))
-                                ->helperText(__('Port d’écoute du serveur Reverb (8080 par défaut, 443 derrière un reverse proxy).')),
+                                ->placeholder(__('Ex. 443'))
+                                ->helperText(__('Port public utilisé par le navigateur : 443 derrière le proxy HTTPS, ou 8080 si Reverb est exposé directement. Le port interne d’écoute est configuré séparément sur l’hébergement.')),
                             Select::make('configuration.broadcasting.connections.reverb.options.scheme')
                                 ->label(__('Protocole Reverb'))
                                 ->options([
@@ -221,7 +221,7 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
                                     'https' => 'https',
                                 ])
                                 ->native(false)
-                                ->helperText(__('http en développement, https en production (obligatoire si le site est servi en HTTPS).')),
+                                ->helperText(__('Utilisez https en production : le navigateur ouvrira une connexion sécurisée wss://. Le certificat TLS est généralement terminé par le proxy HTTPS.')),
                             TextInput::make('configuration.broadcasting.connections.pusher.options.cluster')
                                 ->label(__('Cluster Pusher'))
                                 ->maxLength(30)
@@ -275,7 +275,7 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
                             $this->secretField('aws.access_key_id', __('AWS Access Key ID'), $storedCredentials, __('AWS_ACCESS_KEY_ID · ex. AKIA...'), __('Identifiant de la paire de clés IAM pour AWS (SES, S3, Bedrock).')),
                             $this->secretField('aws.secret_access_key', __('AWS Secret Access Key'), $storedCredentials, __('AWS_SECRET_ACCESS_KEY · 40 caractères'), __('Secret associé à l’Access Key ID.')),
                             $this->secretField('aws.session_token', __('AWS Session Token'), $storedCredentials, __('AWS_SESSION_TOKEN · jeton temporaire (STS)'), __('Uniquement pour les identifiants temporaires STS.')),
-                            $this->secretField('reverb.app_id', __('Reverb App ID'), $storedCredentials, __('REVERB_APP_ID · ex. 123456'), __('Identifiant de l’application Reverb (généré par `php artisan reverb:start`).')),
+                            $this->secretField('reverb.app_id', __('Reverb App ID'), $storedCredentials, __('Identifiant fourni par Reverb'), __('Identifiant stable de cette application. Les identifiants sont créés lors de l’installation Reverb (`php artisan reverb:install`), pas au démarrage du serveur.')),
                             $this->secretField('reverb.app_key', __('Reverb App Key'), $storedCredentials, __('REVERB_APP_KEY · ex. abcdef123456'), __('Clé publique utilisée par le client JS Reverb.')),
                             $this->secretField('reverb.app_secret', __('Reverb App Secret'), $storedCredentials, __('REVERB_APP_SECRET · chaîne aléatoire'), __('Clé privée utilisée côté serveur, ne jamais exposer au client.')),
                             $this->secretField('broadcasting.pusher.app_id', __('Pusher App ID'), $storedCredentials, __('PUSHER_APP_ID · ex. 123456'), __('Identifiant de votre application dans le tableau de bord Pusher.')),
