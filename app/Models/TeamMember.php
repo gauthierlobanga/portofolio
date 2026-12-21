@@ -47,25 +47,25 @@ class TeamMember extends Model implements HasMedia
     {
         // Miniature carrée (150x150) – pour les listes, avatars
         $this->addMediaConversion('thumb')
+            ->performOnCollections('photo')
             ->width(150)
             ->height(150)
             ->fit(Fit::Crop, 150, 150)
             ->format('webp')
             ->quality(90)
             ->sharpen(10)
-            ->performOnCollections('photo')
             ->optimize();
 
         // Photo de profil (400x400) – pour la page détail, carte équipe
         // Le nom 'webp' est conservé pour compatibilité avec l'accessor existant
         $this->addMediaConversion('webp')
+            ->performOnCollections('photo')
             ->width(400)
             ->height(400)
             ->fit(Fit::Crop, 400, 400)
             ->format('webp')
             ->quality(90)
             ->sharpen(10)
-            ->performOnCollections('photo')
             ->optimize();
     }
 

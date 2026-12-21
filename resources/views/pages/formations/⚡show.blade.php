@@ -115,6 +115,29 @@ new #[Layout('layouts::main')] class extends Component {
 
         if ($requestedModule && $this->canAccessLearningContent && $this->canAccessModuleContent($requestedModule) && !$this->moduleIsLocked($requestedModule)) {
             $this->activeModule = (string) $requestedModule->getKey();
+        } elseif ($user instanceof User && $this->canAccessLearningContent) {
+            $lastProgress = UserModuleProgress::query()
+                ->where('user_id', $user->getKey())
+                ->whereNotNull('last_accessed_project_id')
+                ->whereHas('module', fn (Builder $query): Builder => $query
+                    ->where('formation_id', $this->formation->getKey())
+                    ->where('is_active', true))
+                ->with(['module.projects'])
+                ->latest('last_accessed_at')
+                ->first();
+            $lastProject = $lastProgress?->module?->projects
+                ->firstWhere('id', $lastProgress->last_accessed_project_id);
+            $lastModule = $lastProgress?->module;
+
+            if (
+                $lastModule instanceof FormationModule
+                && $lastProject !== null
+                && $this->canAccessModuleContent($lastModule)
+                && ! $this->moduleIsLocked($lastModule)
+            ) {
+                $this->activeModule = (string) $lastModule->getKey();
+                $this->activeProject = (string) $lastProject->getKey();
+            }
         }
     }
 
@@ -968,6 +991,21 @@ new #[Layout('layouts::main')] class extends Component {
             }
 
             return;
+        }
+
+        $user = Auth::user();
+
+        if ($user instanceof User) {
+            $progress = UserModuleProgress::query()->firstOrNew([
+                'user_id' => $user->getKey(),
+                'formation_module_id' => $projectModule->getKey(),
+            ]);
+            $progress->forceFill([
+                'status' => $progress->status === 'completed' ? 'completed' : 'in_progress',
+                'started_at' => $progress->started_at ?? now(),
+                'last_accessed_at' => now(),
+                'last_accessed_project_id' => $projectId,
+            ])->save();
         }
     }
 };

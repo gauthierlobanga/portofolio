@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Users\Schemas;
 use App\Filament\Forms\Components\PhoneInput;
 use App\Models\User;
 use App\Services\PhoneInputService;
+use Closure;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\KeyValue;
@@ -21,6 +22,8 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
+use Propaganistas\LaravelPhone\PhoneNumber;
+use Throwable;
 
 class UserForm
 {
@@ -93,7 +96,29 @@ class UserForm
                                                     ? 'Pour la RDC, saisissez les 9 chiffres du numéro après +243 (ex. 990 255 901).'
                                                     : 'Saisissez le numéro complet du pays sélectionné.';
                                             })
-                                            ->validatePhone(),
+                                            ->validatePhone(false)
+                                            ->rules([
+                                                fn (PhoneInput $component, Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($component, $get): void {
+                                                    if (blank($value)) {
+                                                        return;
+                                                    }
+
+                                                    $selectedCountry = $get($component->getCountryStatePath(), true);
+                                                    $country = app(PhoneInputService::class)->defaultCountry(
+                                                        is_string($selectedCountry) ? $selectedCountry : null,
+                                                    );
+
+                                                    try {
+                                                        $phoneNumber = new PhoneNumber((string) $value, $country);
+
+                                                        if (! $phoneNumber->isValid() || $phoneNumber->getCountry() !== $country) {
+                                                            $fail(__('filament-phone-input::validation.phone'));
+                                                        }
+                                                    } catch (Throwable) {
+                                                        $fail(__('filament-phone-input::validation.phone'));
+                                                    }
+                                                },
+                                            ]),
 
                                         Hidden::make('telephone_country')
                                             ->default(fn (): string => app(PhoneInputService::class)

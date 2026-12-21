@@ -12,6 +12,13 @@ class CreateUser extends CreateRecord
 {
     protected static string $resource = UserResource::class;
 
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        unset($data['telephone_country']);
+
+        return $data;
+    }
+
     public function toBroadcast(User $notifiable): BroadcastMessage
     {
         return Notification::make()

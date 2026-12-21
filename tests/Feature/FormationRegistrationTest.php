@@ -13,8 +13,20 @@ use App\Notifications\FormationRegistrationStatusChanged;
 use App\Notifications\FormationRegistrationSubmitted;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
+use Nnjeim\World\Models\Country;
 
 use function Pest\Laravel\actingAs;
+
+beforeEach(function (): void {
+    Country::query()->firstOrCreate(['iso2' => 'CD'], [
+        'iso3' => 'COD',
+        'name' => 'République démocratique du Congo',
+        'phone_code' => '243',
+        'region' => 'Africa',
+        'subregion' => 'Middle Africa',
+        'status' => 1,
+    ]);
+});
 
 it('creates a pending registration for a verified user', function () {
     $formation = Formation::factory()->create([
@@ -22,6 +34,7 @@ it('creates a pending registration for a verified user', function () {
         'is_active' => true,
         'price' => null,
         'capacity' => 20,
+        'requires_registration_approval' => true,
         'registration_deadline' => now()->addWeek(),
     ]);
     $user = User::factory()->create();
@@ -47,6 +60,7 @@ it('places a full formation registration on the waitlist and promotes it after c
     $formation = Formation::factory()->create([
         'status' => 'planned',
         'is_active' => true,
+        'price' => null,
         'capacity' => 1,
         'registration_deadline' => now()->addWeek(),
     ]);
@@ -103,8 +117,8 @@ it('submits a registration from the dedicated page and opens payment with the se
     $component = Livewire::test('pages::formations.registration', ['formation' => $formation])
         ->set('registrationDetails.first_name', 'Amina')
         ->set('registrationDetails.last_name', 'Diallo')
-        ->set('registrationDetails.city', 'Dakar')
         ->set('registrationDetails.country', 'Sénégal')
+        ->set('registrationDetails.city', 'Dakar')
         ->set('registrationMessage', 'Je suis disponible le week-end.')
         ->set('couponCode', $coupon->code)
         ->set('termsAccepted', true)
@@ -167,8 +181,8 @@ it('allows a rejected applicant to submit a new registration', function () {
         ->assertSee('Finalisez votre inscription')
         ->set('registrationDetails.first_name', 'Amina')
         ->set('registrationDetails.last_name', 'Diallo')
-        ->set('registrationDetails.city', 'Dakar')
         ->set('registrationDetails.country', 'Sénégal')
+        ->set('registrationDetails.city', 'Dakar')
         ->set('termsAccepted', true)
         ->set('privacyAccepted', true)
         ->set('registrationMessage', 'Je souhaite déposer une nouvelle demande.')
@@ -185,6 +199,7 @@ it('reveals the online access link only to an approved participant', function ()
         'status' => 'planned',
         'is_active' => true,
         'delivery_mode' => 'online',
+        'price' => null,
         'online_url' => 'https://example.test/live-formation',
     ]);
     $approvedUser = User::factory()->create();
@@ -207,17 +222,17 @@ it('reveals the online access link only to an approved participant', function ()
 
     actingAs($approvedUser);
 
-    Livewire::test('pages::formations.show', ['formation' => $formation])
+    Livewire::test('pages::formations.suivi')
         ->assertSee('https://example.test/live-formation');
 
     actingAs($pendingUser);
 
-    Livewire::test('pages::formations.show', ['formation' => $formation])
+    Livewire::test('pages::formations.suivi')
         ->assertDontSee('https://example.test/live-formation');
 
     actingAs($unpaidUser);
 
-    Livewire::test('pages::formations.show', ['formation' => $formation])
+    Livewire::test('pages::formations.suivi')
         ->assertDontSee('https://example.test/live-formation');
 });
 

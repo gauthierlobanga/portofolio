@@ -6,6 +6,7 @@ namespace App\Models;
 use App\Concerns\HasLocalizedContent;
 use App\Traits\HasComments;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Database\Factories\PostFactory;
 use DateTimeInterface;
 use Filament\Forms\Components\RichEditor\Models\Concerns\InteractsWithRichContent;
@@ -36,6 +37,11 @@ use Spatie\Sitemap\Tags\Url;
 use Spatie\Tags\HasTags;
 use Tiptap\Nodes\Image;
 
+/**
+ * @property CarbonInterface|null $published_at
+ * @property CarbonInterface|null $scheduled_for
+ * @property CarbonInterface|null $expires_at
+ */
 #[Fillable([
     'user_id',
     'title',
@@ -73,6 +79,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
     use Searchable;
     use SoftDeletes;
 
+    /** @var array<string, mixed> */
     private array $pendingRevision = [];
 
     public const string WORKFLOW_DRAFT = 'draft';
@@ -255,6 +262,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             ->orderByPivot('ordre');
     }
 
+    /** @return HasMany<PostRevision, $this> */
     public function revisions(): HasMany
     {
         return $this->hasMany(PostRevision::class)->latest('created_at');
@@ -263,6 +271,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
     /**
      * Services associated with this post.
      */
+    /** @return BelongsToMany<Service, $this> */
     public function services(): BelongsToMany
     {
         return $this->belongsToMany(Service::class, 'service_post_pivot', 'post_id', 'service_id')
@@ -272,6 +281,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
     /**
      * Posts manually related to this post.
      */
+    /** @return BelongsToMany<Post, $this> */
     public function relatedPosts(): BelongsToMany
     {
         return $this->belongsToMany(self::class, 'post_related', 'post_id', 'related_post_id')
@@ -281,6 +291,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
     /**
      * Posts that manually reference this post.
      */
+    /** @return BelongsToMany<Post, $this> */
     public function relatedBy(): BelongsToMany
     {
         return $this->belongsToMany(self::class, 'post_related', 'related_post_id', 'post_id')
@@ -365,13 +376,13 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
         // 1. Miniature (thumb) – 150×150
         // ------------------------------
         $this->addMediaConversion('thumb')
+            ->performOnCollections('featured', 'gallery')
             ->width(self::IMAGE_SIZES['thumb']['width'])
             ->height(self::IMAGE_SIZES['thumb']['height'])
             ->fit(self::IMAGE_SIZES['thumb']['fit'], self::IMAGE_SIZES['thumb']['width'], self::IMAGE_SIZES['thumb']['height'])
             ->format('webp')
             ->quality(80)
             ->sharpen(10)                     // ← rendu plus net
-            ->performOnCollections('featured', 'gallery')
             ->optimize()
             ->nonQueued();
 
@@ -379,6 +390,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
         // 2. Carte (card) – 400×300
         // ------------------------------
         $this->addMediaConversion('card')
+            ->performOnCollections('featured', 'gallery')
             ->width(self::IMAGE_SIZES['card']['width'])
             ->height(self::IMAGE_SIZES['card']['height'])
             ->fit(self::IMAGE_SIZES['card']['fit'], self::IMAGE_SIZES['card']['width'], self::IMAGE_SIZES['card']['height'])
@@ -386,7 +398,6 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             ->quality(90)                     // ← meilleure qualité (85 → 90)
             ->sharpen(10)
             ->withResponsiveImages()          // génère les variantes pour srcset
-            ->performOnCollections('featured', 'gallery')
             ->optimize()
             ->nonQueued();
 
@@ -394,6 +405,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
         // 3. Petite taille (small) – 600×400
         // ------------------------------
         $this->addMediaConversion('small')
+            ->performOnCollections('featured', 'gallery')
             ->width(self::IMAGE_SIZES['small']['width'])
             ->height(self::IMAGE_SIZES['small']['height'])
             ->fit(self::IMAGE_SIZES['small']['fit'])
@@ -401,7 +413,6 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             ->quality(85)
             ->sharpen(10)
             ->withResponsiveImages()
-            ->performOnCollections('featured', 'gallery')
             ->optimize()
             ->nonQueued();
 
@@ -409,6 +420,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
         // 4. Affichage principal (medium) – 1200×800
         // ------------------------------
         $this->addMediaConversion('medium')
+            ->performOnCollections('featured', 'gallery')
             ->width(self::IMAGE_SIZES['medium']['width'])
             ->height(self::IMAGE_SIZES['medium']['height'])
             ->fit(self::IMAGE_SIZES['medium']['fit'])
@@ -416,7 +428,6 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             ->quality(90)
             ->sharpen(10)
             ->withResponsiveImages()
-            ->performOnCollections('featured', 'gallery')
             ->optimize()
             ->queued();                       // file d'attente car lourd
 
@@ -424,6 +435,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
         // 5. Grande taille (large) – 1920×1080
         // ------------------------------
         $this->addMediaConversion('large')
+            ->performOnCollections('featured', 'gallery')
             ->width(self::IMAGE_SIZES['large']['width'])
             ->height(self::IMAGE_SIZES['large']['height'])
             ->fit(self::IMAGE_SIZES['large']['fit'])
@@ -431,7 +443,6 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             ->quality(90)
             ->sharpen(10)
             ->withResponsiveImages()
-            ->performOnCollections('featured', 'gallery')
             ->optimize()
             ->queued();
 
@@ -440,6 +451,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
         //    (800×600 si card = 400×300)
         // ------------------------------
         $this->addMediaConversion('card@2x')
+            ->performOnCollections('featured')
             ->width(self::IMAGE_SIZES['card']['width'] * 2)
             ->height(self::IMAGE_SIZES['card']['height'] * 2)
             ->fit(self::IMAGE_SIZES['card']['fit'], self::IMAGE_SIZES['card']['width'] * 2, self::IMAGE_SIZES['card']['height'] * 2)
@@ -447,7 +459,6 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             ->quality(90)
             ->sharpen(10)
             ->withResponsiveImages()
-            ->performOnCollections('featured')
             ->optimize()
             ->nonQueued();                    // rapide car carte
     }
@@ -847,6 +858,10 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
 
     // ========== SCOPES ==========
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_PUBLISHED)
@@ -857,11 +872,19 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             });
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopeDraft(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_DRAFT);
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopeScheduled(Builder $query): Builder
     {
         return $query->where(function (Builder $query): void {
@@ -870,41 +893,73 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
         });
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopeExpired(Builder $query): Builder
     {
         return $query->where('expires_at', '<=', now());
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopePinned(Builder $query): Builder
     {
         return $query->where('is_pinned', true);
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopeByUser(Builder $query, int|string $userId): Builder
     {
         return $query->where('user_id', $userId);
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopeByCategory(Builder $query, int|string $categoryId): Builder
     {
         return $query->whereHas('categories', fn (Builder $q) => $q->where('posts_categories.id', $categoryId));
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopeSearch(Builder $query, string $term): Builder
     {
         return $query->whereFullText(['title'], $term);
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopePopular(Builder $query): Builder
     {
         return $query->orderBy('views_count', 'desc');
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopeRecent(Builder $query): Builder
     {
         return $query->orderBy('published_at', 'desc');
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopeBetweenDates(Builder $query, DateTimeInterface|string $start, DateTimeInterface|string $end): Builder
     {
         return $query->whereBetween('published_at', [$start, $end]);

@@ -20,7 +20,10 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
 it('locks modules behind prerequisites and presents objectives and linked skills', function () {
-    $formation = Formation::factory()->create(['price' => null]);
+    $formation = Formation::factory()->create([
+        'price' => null,
+        'delivery_mode' => 'online',
+    ]);
     $user = User::factory()->create();
 
     FormationRegistration::factory()->approved()->create([
@@ -99,7 +102,10 @@ it('locks modules behind prerequisites and presents objectives and linked skills
 });
 
 it('resumes the learner at their most recently viewed project', function () {
-    $formation = Formation::factory()->create(['price' => null]);
+    $formation = Formation::factory()->create([
+        'price' => null,
+        'delivery_mode' => 'online',
+    ]);
     $module = FormationModule::query()->create([
         'formation_id' => $formation->getKey(),
         'title' => 'Module pratique',
@@ -201,6 +207,13 @@ it('completes a module after an asynchronous code assessment is graded', functio
         'type' => 'code_editor',
         'points' => 10,
     ]);
+    $finalAssessment = Assessment::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Évaluation finale',
+        'type' => 'exam',
+        'passing_score' => 70,
+        'is_active' => true,
+    ]);
     $user = User::factory()->create();
     FormationRegistration::factory()->approved()->create([
         'formation_id' => $formation->getKey(),
@@ -212,6 +225,15 @@ it('completes a module after an asynchronous code assessment is graded', functio
         'assessment_id' => $assessment->getKey(),
         'status' => 'completed',
         'started_at' => now(),
+    ]);
+    UserAssessmentAttempt::query()->create([
+        'user_id' => $user->getKey(),
+        'assessment_id' => $finalAssessment->getKey(),
+        'status' => 'graded',
+        'started_at' => now(),
+        'completed_at' => now(),
+        'score' => 100,
+        'passed' => true,
     ]);
     UserAssessmentAnswer::query()->create([
         'user_assessment_attempt_id' => $attempt->getKey(),
@@ -230,8 +252,8 @@ it('completes a module after an asynchronous code assessment is graded', functio
     ]);
 
     RunCodeSubmissionJob::dispatchSync($submission);
-
-    expect($attempt->fresh()->passed)->toBeTrue()
+    expect($submission->fresh()->passed)->toBeTrue()
+        ->and($attempt->fresh()->passed)->toBeTrue()
         ->and(UserModuleProgress::query()
             ->where('user_id', $user->getKey())
             ->where('formation_module_id', $module->getKey())

@@ -22,6 +22,8 @@ class EditUser extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        unset($data['telephone_country']);
+
         $record = $this->getRecord();
         $originalName = trim((string) $record->getRawOriginal('name'));
         $submittedName = trim((string) ($data['name'] ?? ''));

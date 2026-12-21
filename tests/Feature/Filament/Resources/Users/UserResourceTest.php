@@ -221,7 +221,7 @@ it('saves an existing user profile with phone, role, and structured preferences 
     ]);
     $user->assignRole(Role::findOrCreate('super_admin', 'web'));
 
-    Livewire::actingAs($admin)
+    $component = Livewire::actingAs($admin)
         ->test(EditUser::class, ['record' => $user->getKey()])
         ->fillForm([
             'social_links' => [
@@ -229,8 +229,9 @@ it('saves an existing user profile with phone, role, and structured preferences 
                 'linkedin' => 'https://www.linkedin.com/in/gauthier-lobanga',
             ],
             'preferences' => ['locale' => 'en', 'currency' => 'USD'],
-        ])
-        ->call('save')
+        ]);
+
+    $component->call('save')
         ->assertHasNoFormErrors()
         ->assertNotified()
         ->assertRedirect(UserResource::getUrl('index'));

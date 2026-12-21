@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Actions\Formations\CompleteFormationModule;
 use App\Models\CodeSubmission;
 use App\Models\UserAssessmentAnswer;
 use App\Models\UserAssessmentAttempt;
@@ -130,5 +131,11 @@ class RunCodeSubmissionJob implements ShouldQueue
         }
 
         $attempt->recalculateScore();
+
+        $attempt->refresh();
+
+        if ($attempt->status === 'graded') {
+            app(CompleteFormationModule::class)($attempt);
+        }
     }
 }

@@ -11,6 +11,7 @@ use Filament\Panel;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -43,6 +44,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $password
  * @property bool $is_active
  * @property array|null $preferences
+ * @property array<string, string>|null $social_links
+ * @property array<string, mixed>|null $trainer_calendar_settings
  * @property Carbon|null $last_login_at
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
@@ -138,26 +141,31 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             && ($attributes['campus_verified_at'] ?? null) !== null;
     }
 
+    /** @return HasOne<CampusProject, $this> */
     public function campusProject(): HasOne
     {
         return $this->hasOne(CampusProject::class);
     }
 
+    /** @return HasMany<CampusMeeting, $this> */
     public function campusMeetings(): HasMany
     {
         return $this->hasMany(CampusMeeting::class, 'student_id');
     }
 
+    /** @return HasMany<CampusMeeting, $this> */
     public function campusMeetingsAsTrainer(): HasMany
     {
         return $this->hasMany(CampusMeeting::class, 'trainer_id');
     }
 
+    /** @return HasMany<CampusJournalEntry, $this> */
     public function campusJournalEntries(): HasMany
     {
         return $this->hasMany(CampusJournalEntry::class, 'student_id');
     }
 
+    /** @return BelongsToMany<CampusGroup, $this> */
     public function campusGroups(): BelongsToMany
     {
         return $this->belongsToMany(CampusGroup::class, 'campus_group_members')
@@ -165,36 +173,43 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             ->withTimestamps();
     }
 
+    /** @return HasMany<CampusPrivacyRequest, $this> */
     public function campusPrivacyRequests(): HasMany
     {
         return $this->hasMany(CampusPrivacyRequest::class);
     }
 
+    /** @return HasOne<LearnerPortfolio, $this> */
     public function learnerPortfolio(): HasOne
     {
         return $this->hasOne(LearnerPortfolio::class);
     }
 
+    /** @return HasMany<LearningCredential, $this> */
     public function learningCredentials(): HasMany
     {
         return $this->hasMany(LearningCredential::class);
     }
 
+    /** @return HasMany<FormationLessonProgress, $this> */
     public function lessonProgress(): HasMany
     {
         return $this->hasMany(FormationLessonProgress::class);
     }
 
+    /** @return HasMany<FormationLessonBookmark, $this> */
     public function lessonBookmarks(): HasMany
     {
         return $this->hasMany(FormationLessonBookmark::class);
     }
 
+    /** @return HasMany<PlatformAiRequest, $this> */
     public function platformAiRequests(): HasMany
     {
         return $this->hasMany(PlatformAiRequest::class);
     }
 
+    /** @return HasMany<CampusAccessLog, $this> */
     public function campusAccessLogs(): HasMany
     {
         return $this->hasMany(CampusAccessLog::class, 'student_id');
@@ -240,44 +255,52 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
     /**
      * Relations avec les autres modèles (exemple)
      */
+    /** @return HasMany<Post, $this> */
     public function posts(): HasMany
     {
         return $this->hasMany(Post::class);
     }
 
+    /** @return HasMany<Formation, $this> */
     public function formations(): HasMany
     {
         return $this->hasMany(Formation::class);
     }
 
+    /** @return HasMany<FormationRegistration, $this> */
     public function formationRegistrations(): HasMany
     {
         return $this->hasMany(FormationRegistration::class);
     }
 
+    /** @return HasMany<AnnouncementRegistration, $this> */
     public function announcementRegistrations(): HasMany
     {
         return $this->hasMany(AnnouncementRegistration::class);
     }
 
+    /** @return BelongsToMany<Formation, $this> */
     public function favoriteFormations(): BelongsToMany
     {
         return $this->belongsToMany(Formation::class, 'formation_bookmarks', 'user_id', 'formation_id')
             ->withTimestamps();
     }
 
+    /** @return BelongsToMany<Post, $this> */
     public function bookmarkedPosts(): BelongsToMany
     {
         return $this->belongsToMany(Post::class, 'post_bookmarks', 'user_id', 'post_id')
             ->withTimestamps();
     }
 
+    /** @return BelongsToMany<Project, $this> */
     public function starredProjects(): BelongsToMany
     {
         return $this->belongsToMany(Project::class, 'project_stars')
             ->withTimestamps();
     }
 
+    /** @return BelongsToMany<Project, $this> */
     public function pinnedProjects(): BelongsToMany
     {
         return $this->belongsToMany(Project::class, 'project_pins')
@@ -286,12 +309,14 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             ->orderByPivot('position');
     }
 
+    /** @return BelongsToMany<FormationQuestionReply, $this> */
     public function votedFormationQuestionReplies(): BelongsToMany
     {
         return $this->belongsToMany(FormationQuestionReply::class, 'formation_question_reply_votes')
             ->withTimestamps();
     }
 
+    /** @return HasMany<FavoriteCollection, $this> */
     public function favoriteCollections(): HasMany
     {
         return $this->hasMany(FavoriteCollection::class);
@@ -305,9 +330,9 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
                 FormationRegistration::STATUS_APPROVED,
                 FormationRegistration::STATUS_WAITLISTED,
             ])
-            ->where(fn ($registration) => $registration
+            ->where(fn (Builder $registration) => $registration
                 ->where('status', '!=', FormationRegistration::STATUS_APPROVED)
-                ->orWhere(fn ($approved) => $approved->accessNotExpired()))
+                ->orWhere(fn (Builder $approved) => $approved->accessNotExpired()))
             ->exists();
     }
 
@@ -330,21 +355,25 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             && ($this->can('view_learner_dashboard') || ! $this->canAccessTrainerDashboard());
     }
 
+    /** @return HasMany<UserSubscription, $this> */
     public function subscriptions(): HasMany
     {
         return $this->hasMany(UserSubscription::class);
     }
 
+    /** @return HasMany<RewardTransaction, $this> */
     public function rewardTransactions(): HasMany
     {
         return $this->hasMany(RewardTransaction::class);
     }
 
+    /** @return HasMany<RewardRedemption, $this> */
     public function rewardRedemptions(): HasMany
     {
         return $this->hasMany(RewardRedemption::class);
     }
 
+    /** @return HasMany<PaymentCoupon, $this> */
     public function personalCoupons(): HasMany
     {
         return $this->hasMany(PaymentCoupon::class);
@@ -390,61 +419,73 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
         };
     }
 
+    /** @return HasMany<FormationCertificate, $this> */
     public function formationCertificates(): HasMany
     {
         return $this->hasMany(FormationCertificate::class);
     }
 
+    /** @return HasMany<SocialAccount, $this> */
     public function socialAccounts(): HasMany
     {
         return $this->hasMany(SocialAccount::class);
     }
 
+    /** @return HasMany<FormationModulePurchase, $this> */
     public function formationModulePurchases(): HasMany
     {
         return $this->hasMany(FormationModulePurchase::class);
     }
 
+    /** @return HasMany<UserModuleProgress, $this> */
     public function moduleProgress(): HasMany
     {
         return $this->hasMany(UserModuleProgress::class);
     }
 
+    /** @return HasMany<UserProjectSubmission, $this> */
     public function projectSubmissions(): HasMany
     {
         return $this->hasMany(UserProjectSubmission::class);
     }
 
+    /** @return HasMany<UserAssessmentAttempt, $this> */
     public function assessmentAttempts(): HasMany
     {
         return $this->hasMany(UserAssessmentAttempt::class);
     }
 
+    /** @return HasMany<Comment, $this> */
     public function comments(): HasMany
     {
         return $this->hasMany(Comment::class);
     }
 
+    /** @return HasMany<PostLike, $this> */
     public function postLikes(): HasMany
     {
         return $this->hasMany(PostLike::class);
     }
 
+    /** @return HasMany<PostBookMark, $this> */
     public function postBookmarks(): HasMany
     {
         return $this->hasMany(PostBookMark::class);
     }
 
+    /** @return HasMany<Contact, $this> */
     public function answeredContacts(): HasMany
     {
         return $this->hasMany(Contact::class, 'repondu_par');
     }
 
+    /** @return HasMany<NewsletterCampaign, $this> */
     public function newsletterCampaigns(): HasMany
     {
         return $this->hasMany(NewsletterCampaign::class, 'cree_par');
     }
 
+    /** @return HasMany<CommunityPost, $this> */
     public function communityPosts(): HasMany
     {
         return $this->hasMany(CommunityPost::class);
@@ -517,6 +558,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
         ];
     }
 
+    /** @return HasMany<CookieConsent, $this> */
     public function cookieConsents(): HasMany
     {
         return $this->hasMany(CookieConsent::class);
@@ -537,6 +579,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
     {
         // Avatar de taille moyenne (carré 400x400) – pour profil, cartes, etc.
         $this->addMediaConversion('medium')
+            ->performOnCollections('avatar')
             ->format('webp')
             ->width(400)
             ->height(400)                     // crop carré
@@ -544,12 +587,12 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             ->quality(90)                     // excellente qualité
             ->sharpen(10)                     // netteté accrue
             ->withResponsiveImages()          // variantes automatiques (srcset)
-            ->performOnCollections('avatar')
             ->optimize()
             ->nonQueued();
 
         // Avatar miniature (carré 150x150) – pour listes, commentaires, notifications
         $this->addMediaConversion('thumb')
+            ->performOnCollections('avatar')
             ->format('webp')
             ->width(150)
             ->height(150)
@@ -557,7 +600,6 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             ->quality(90)
             ->sharpen(10)
             ->withResponsiveImages()
-            ->performOnCollections('avatar')
             ->optimize();
     }
 

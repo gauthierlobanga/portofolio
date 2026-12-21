@@ -4,8 +4,10 @@ namespace App\Models;
 
 use App\Concerns\HasLocalizedContent;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Laravel\Scout\Searchable;
 use Spatie\Image\Enums\Fit;
@@ -15,7 +17,9 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class Skill extends Model implements HasMedia
 {
+    /** @use HasFactory<Factory> */
     use HasFactory;
+
     use HasLocalizedContent;
     use InteractsWithMedia;
     use Searchable;
@@ -29,21 +33,25 @@ class Skill extends Model implements HasMedia
     // --------------------------------------------------------------
     // Relations
     // --------------------------------------------------------------
-    public function categorySkill()
+    /** @return BelongsTo<SkillCategory, $this> */
+    public function categorySkill(): BelongsTo
     {
         return $this->belongsTo(SkillCategory::class, 'skill_category_id');
     }
 
+    /** @return BelongsToMany<FormationModule, $this> */
     public function formationModules(): BelongsToMany
     {
         return $this->belongsToMany(FormationModule::class, 'formation_module_skill')->withTimestamps();
     }
 
+    /** @return BelongsToMany<Project, $this> */
     public function projects(): BelongsToMany
     {
         return $this->belongsToMany(Project::class)->withTimestamps();
     }
 
+    /** @return BelongsToMany<Certification, $this> */
     public function certifications(): BelongsToMany
     {
         return $this->belongsToMany(Certification::class)->withTimestamps();
@@ -52,6 +60,7 @@ class Skill extends Model implements HasMedia
     // --------------------------------------------------------------
     // Accesseurs / Mutateurs utiles
     // --------------------------------------------------------------
+    /** @return Attribute<string|null, never> */
     public function icon(): Attribute
     {
         return Attribute::make(
@@ -79,6 +88,7 @@ class Skill extends Model implements HasMedia
         return in_array($scheme, ['https', 'http'], true) ? $url : null;
     }
 
+    /** @return Attribute<string|null, never> */
     public function imageUrl(): Attribute
     {
         return Attribute::make(
@@ -86,10 +96,11 @@ class Skill extends Model implements HasMedia
         );
     }
 
+    /** @return Attribute<string, never> */
     public function color(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->categorySkill?->color ?? '#6b7280', // gris par défaut
+            get: fn () => $this->categorySkill->color ?? '#6b7280', // gris par défaut
         );
     }
 
@@ -110,29 +121,30 @@ class Skill extends Model implements HasMedia
     {
         // Miniature 150x150
         $this->addMediaConversion('icon')
+            ->performOnCollections('icon')
+            ->withResponsiveImages()
             ->width(150)
             ->height(150)
             ->fit(Fit::Crop, 150, 150)
             ->format('webp')
             ->quality(90)
             ->sharpen(10)
-            ->withResponsiveImages()
-            ->performOnCollections('icon')
             ->optimize();
 
         // Icône miniature 64x64
         $this->addMediaConversion('icon_thumb')
+            ->performOnCollections('icon')
             ->width(64)
             ->height(64)
             ->fit(Fit::Crop, 64, 64)
             ->format('webp')
-            ->quality(80)
-            ->performOnCollections('icon');
+            ->quality(80);
     }
 
     // --------------------------------------------------------------
     // Laravel Scout
     // --------------------------------------------------------------
+    /** @return array<string, string> */
     public function toSearchableArray(): array
     {
         return [

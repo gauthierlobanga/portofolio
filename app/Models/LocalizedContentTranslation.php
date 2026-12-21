@@ -5,8 +5,15 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
+/**
+ * @property string $locale
+ * @property array<string, mixed> $data
+ * @property string $status
+ * @property \DateTimeInterface|null $published_at
+ */
 class LocalizedContentTranslation extends Model
 {
     use HasUuids;
@@ -50,16 +57,18 @@ class LocalizedContentTranslation extends Model
             }
 
             if (auth()->check()) {
-                $translation->translated_by = auth()->id();
+                $translation->translated_by = (string) auth()->id();
             }
         });
     }
 
+    /** @return MorphTo<Model, $this> */
     public function translatable(): MorphTo
     {
         return $this->morphTo();
     }
 
+    /** @return BelongsTo<User, $this> */
     public function translator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'translated_by');
