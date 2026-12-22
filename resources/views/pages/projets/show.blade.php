@@ -396,13 +396,20 @@ new #[Layout('layouts::main')] class extends Component
                         );
                     @endphp
 
-                    <section id="galerie" class="scroll-mt-24 rounded-md border border-emerald-950/[0.045] bg-white p-5 sm:p-7 dark:border-white/[0.055] dark:bg-[#0c1815]">
-                        <div class="mb-5 flex items-center justify-between gap-3 border-b border-emerald-950/[0.05] pb-3.5 dark:border-white/[0.055]">
-                            <div>
-                                <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Captures & Aperçus') }}</p>
-                                <h2 class="mt-0.5 text-xl font-bold tracking-tight text-[#0b1f1a] dark:text-white">{{ __('Galerie') }}</h2>
+                    <section id="galerie" class="relative isolate scroll-mt-24 overflow-hidden rounded-md border border-emerald-950/[0.07] bg-linear-to-br from-white via-white to-emerald-50/45 p-5 shadow-sm shadow-emerald-950/[0.03] sm:p-7 dark:border-white/[0.07] dark:from-[#0c1815] dark:via-[#0c1815] dark:to-emerald-950/15">
+                        <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-linear-to-r from-emerald-600 via-teal-400 to-transparent dark:from-emerald-300 dark:via-teal-400"></div>
+                        <div class="relative mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-emerald-950/[0.06] pb-4 dark:border-white/[0.06]">
+                            <div class="flex items-center gap-3">
+                                <span class="grid size-10 shrink-0 place-items-center border border-emerald-600/15 bg-emerald-50/80 text-emerald-800 dark:border-emerald-400/15 dark:bg-emerald-400/[0.07] dark:text-emerald-300">
+                                    <flux:icon.photo class="size-5" aria-hidden="true" />
+                                </span>
+                                <div>
+                                    <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-emerald-700 dark:text-emerald-400">{{ __('Captures & aperçus') }}</p>
+                                    <h2 class="mt-0.5 text-xl font-semibold tracking-tight text-[#0b1f1a] dark:text-white">{{ __('Galerie du projet') }}</h2>
+                                </div>
                             </div>
-                            <span class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-[#4f6d63] dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]">
+                            <span class="inline-flex items-center gap-1.5 rounded-sm border border-emerald-950/[0.07] bg-white/80 px-2.5 py-1.5 font-mono text-xs font-semibold tabular-nums text-[#4f6d63] dark:border-white/[0.07] dark:bg-[#08120e]/80 dark:text-[#9cb2a9]">
+                                <flux:icon.photo class="size-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
                                 {{ $this->galleryImages->count() }} {{ $this->galleryImages->count() > 1 ? __('médias') : __('média') }}
                             </span>
                         </div>
@@ -427,21 +434,23 @@ new #[Layout('layouts::main')] class extends Component
                             @keydown.arrow-left.window="lightboxOpen && prev()"
                             @keydown.arrow-right.window="lightboxOpen && next()">
 
-                            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                            <div class="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
                                 @foreach ($this->galleryImages as $index => $image)
                                     <button type="button" @click="open({{ $index }})"
-                                        class="group relative aspect-[4/3] cursor-zoom-in overflow-hidden rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] transition-colors hover:border-emerald-600/40 dark:border-white/[0.08] dark:bg-[#08120e] dark:hover:border-emerald-400/40">
-                                        <img loading="lazy" decoding="async" src="{{ $image['thumb'] }}"
-                                            alt="{{ $image['alt'] }}"
-                                            class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105">
-                                        <div class="absolute inset-0 bg-gradient-to-t from-zinc-950/70 via-zinc-950/10 to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100"></div>
-                                        <div class="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 p-2.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                                            <span class="truncate text-xs font-medium text-white">{{ $image['title'] ?: __('Agrandir') }}</span>
-                                            <span class="grid size-6 shrink-0 place-items-center rounded-xs bg-emerald-500 text-[#04120c]">
+                                        class="group flex min-w-0 cursor-zoom-in flex-col overflow-hidden rounded-sm border border-emerald-950/[0.07] bg-white text-left transition-colors duration-200 hover:border-emerald-700/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/35 focus-visible:ring-offset-2 dark:border-white/[0.07] dark:bg-[#0c1815] dark:hover:border-emerald-300/25 dark:focus-visible:ring-offset-[#0c1815]">
+                                        <span class="relative grid aspect-[4/3] w-full place-items-center overflow-hidden bg-[#f4faf7] p-2.5 sm:p-3 dark:bg-[#08120e]">
+                                            <img loading="lazy" decoding="async" src="{{ $image['thumb'] }}"
+                                                alt="{{ $image['alt'] }}"
+                                                class="size-full object-contain transition-transform duration-200 group-hover:scale-[1.015] motion-reduce:transition-none">
+                                            <span class="absolute right-2 top-2 rounded-sm border border-white/15 bg-zinc-950/65 px-1.5 py-0.5 font-mono text-[10px] text-white/90 backdrop-blur-sm">{{ sprintf('%02d', $index + 1) }}</span>
+                                            <span class="absolute bottom-2 right-2 grid size-7 place-items-center border border-white/15 bg-zinc-950/60 text-white/90 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
                                                 <flux:icon.magnifying-glass-plus class="size-3.5" aria-hidden="true" />
                                             </span>
-                                        </div>
-                                        <span class="absolute right-2 top-2 rounded-xs bg-zinc-950/65 px-1.5 py-0.5 font-mono text-[10px] text-white/90">{{ $index + 1 }}/{{ $this->galleryImages->count() }}</span>
+                                        </span>
+                                        <span class="flex min-h-10 items-center justify-between gap-3 border-t border-emerald-950/[0.06] px-3 py-2 dark:border-white/[0.06]">
+                                            <span class="line-clamp-1 text-xs font-medium text-[#345448] dark:text-[#b8cdc4]">{{ $image['title'] ?: __('Aperçu du projet') }}</span>
+                                            <flux:icon.arrow-up-right class="size-3.5 shrink-0 text-[#91a89f] transition-colors group-hover:text-emerald-700 dark:group-hover:text-emerald-300" aria-hidden="true" />
+                                        </span>
                                     </button>
                                 @endforeach
                             </div>
