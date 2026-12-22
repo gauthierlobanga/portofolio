@@ -217,35 +217,45 @@ new #[Title('Paramètres du profil')] class extends Component {
     : __('Gérez votre identité d’apprenant, votre photo et vos objectifs d’apprentissage.')">
     <form wire:submit="updateProfileInformation" novalidate class="w-full space-y-6" data-no-global-animations>
         {{-- Photo de profil --}}
-        <div
-            class="flex flex-col gap-4 rounded-xl border border-zinc-200/45 bg-zinc-50/40 p-4 dark:border-zinc-800/45 dark:bg-zinc-900/30 sm:flex-row sm:items-center sm:justify-between">
-            <div class="flex items-center gap-4">
-                <x-user-avatar :user="auth()->user()" size="size-16" shape="rounded-2xl" class="ring-1 ring-emerald-500/20" />
-                <div>
-                    <p class="text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Photo de profil') }}</p>
-                    <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                        {{ __('Affichée sur vos formations, questions-réponses, commentaires et certificat.') }}</p>
-                </div>
+        <section class="overflow-hidden border border-zinc-200/70 bg-white dark:border-zinc-800/70 dark:bg-zinc-900/40" aria-labelledby="profile-photo-heading">
+            <div class="relative h-24 overflow-hidden border-b border-emerald-950/[0.06] bg-[linear-gradient(115deg,#dff1e8,#e7f3f0_55%,#d9e9e6)] dark:border-white/[0.06] dark:bg-[linear-gradient(115deg,#103b2d,#102923_55%,#132b35)] sm:h-28">
+                <div aria-hidden="true" class="absolute inset-0 opacity-50 [background-image:linear-gradient(to_right,rgba(20,90,65,.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(20,90,65,.08)_1px,transparent_1px)] [background-size:24px_24px]"></div>
+                <p class="absolute right-3 top-3 border border-emerald-900/10 bg-white/70 px-2 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-emerald-900/70 dark:border-white/10 dark:bg-[#07140f]/60 dark:text-emerald-100/70 sm:right-4 sm:top-4">{{ __('Espace membre') }}</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <label
-                    class="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-800 transition hover:border-emerald-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
-                    <flux:icon.camera class="size-4" />
-                    <span>{{ __('Changer la photo') }}</span>
-                    <input type="file" wire:model="avatarUpload" accept="image/png,image/jpeg,image/webp"
-                        class="sr-only">
-                </label>
-                @if (auth()->user()->hasMedia('avatar'))
-                    <flux:button type="button" size="sm" variant="ghost" wire:click="removeAvatar">
-                        {{ __('Retirer') }}</flux:button>
+            <div class="relative -mt-10 px-4 pb-4 sm:-mt-12 sm:px-5 sm:pb-5">
+                <div class="flex flex-wrap items-end gap-3 sm:gap-4">
+                    <div class="relative shrink-0">
+                        @if ($avatarUpload)
+                            <img src="{{ $avatarUpload->temporaryUrl() }}" alt="{{ __('Aperçu de votre nouvelle photo de profil') }}" class="size-20 rounded-full border-4 border-white/90 bg-transparent object-cover shadow-sm dark:border-zinc-900/90 sm:size-24">
+                        @else
+                            <x-user-avatar :user="auth()->user()" size="size-20 sm:size-24" shape="rounded-full" class="border-4 border-white/90 bg-transparent object-cover shadow-sm dark:border-zinc-900/90" />
+                        @endif
+                        <label for="profile-avatar-upload" class="absolute bottom-0 right-0 grid size-9 cursor-pointer place-items-center rounded-full border border-white bg-emerald-700 text-white shadow-sm transition-colors hover:bg-emerald-800 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-emerald-600 dark:border-zinc-900" aria-label="{{ __('Choisir une photo de profil') }}">
+                            <flux:icon.camera class="size-4" aria-hidden="true" />
+                        </label>
+                        <input id="profile-avatar-upload" type="file" wire:model="avatarUpload" accept="image/png,image/jpeg,image/webp" class="sr-only">
+                    </div>
+                    <div class="min-w-0 flex-1 pb-1">
+                        <h3 id="profile-photo-heading" class="truncate text-base font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $name ?: __('Votre profil') }}</h3>
+                        <p class="mt-0.5 truncate text-sm text-zinc-600 dark:text-zinc-400">{{ $professionalTitle ?: ($this->isTrainer ? __('Formateur') : __('Membre de la communauté')) }}</p>
+                    </div>
+                    @if (auth()->user()->hasMedia('avatar'))
+                        <flux:button type="button" size="sm" variant="ghost" wire:click="removeAvatar" class="mb-1">
+                            {{ __('Retirer la photo') }}</flux:button>
+                    @endif
+                </div>
+                <p class="mt-3 text-xs leading-5 text-zinc-600 dark:text-zinc-400">{{ __('Choisissez une photo nette : elle accompagnera votre nom dans la communauté, vos formations et vos échanges.') }}</p>
+                @if ($avatarUpload)
+                    <div class="mt-3 flex items-start gap-2.5 border border-emerald-700/15 bg-emerald-950/[0.035] px-3 py-2.5 text-xs leading-5 text-[#345347] dark:border-emerald-300/15 dark:bg-emerald-300/[0.04] dark:text-[#c4d8ce]" role="status" aria-live="polite">
+                        <span class="mt-0.5 grid size-5 shrink-0 place-items-center border border-emerald-700/15 bg-emerald-700/[0.06] text-emerald-800 dark:border-emerald-300/15 dark:bg-emerald-300/[0.06] dark:text-emerald-200">
+                            <flux:icon.check class="size-3" aria-hidden="true" />
+                        </span>
+                        <p><span class="font-semibold text-[#173d2e] dark:text-[#e1eee6]">{{ __('Votre nouvel aperçu est prêt.') }}</span> {{ __('Enregistrez le profil pour mettre à jour votre photo dans la communauté.') }}</p>
+                    </div>
                 @endif
             </div>
-        </div>
+        </section>
         <flux:error name="avatarUpload" />
-        @if ($avatarUpload)
-            <p class="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                {{ __('Nouvelle photo prête à être enregistrée :') }} {{ $avatarUpload->getClientOriginalName() }}</p>
-        @endif
 
         {{-- Identité --}}
         <div class="grid gap-4 sm:grid-cols-2">

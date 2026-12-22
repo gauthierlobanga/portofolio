@@ -62,8 +62,7 @@
                         <header class="flex items-start justify-between gap-4">
                             <div class="flex min-w-0 items-center gap-3">
                                 @if ($member->photo_url)
-                                    <img loading="eager" decoding="async" src="{{ $member->photo_url }}" alt="{{ $member->name }}" aria-hidden="true"
-                                        loading="eager"
+                                    <img loading="lazy" decoding="async" src="{{ $member->photo_url }}" alt="{{ $member->name }}" aria-hidden="true"
                                         class="object-cover size-10 rounded-full sm:size-12 ring-2 ring-zinc-100 dark:ring-zinc-800" />
                                 @else
                                     <div

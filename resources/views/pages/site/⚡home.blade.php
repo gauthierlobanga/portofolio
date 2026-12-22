@@ -225,7 +225,7 @@ new #[Layout('layouts::main')] class extends Component {
                         <div x-data="{}" x-init="$nextTick(() => {
                             if (!$refs.socialHeader) return;
                             const tl = gsap.timeline({
-                                scrollTrigger: { trigger: $refs.socialHeader, start: 'top bottom-=150px' },
+                                scrollTrigger: { trigger: $refs.socialHeader, start: 'top bottom-=150px', once: true },
                             });
                             if ($refs.social_1) tl.fromTo($refs.social_1, { autoAlpha: 0, y: -20 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'circ.out' });
                             if ($refs.social_2) tl.fromTo($refs.social_2, { autoAlpha: 0, x: -20, y: 20 }, { autoAlpha: 1, x: 0, y: 0, duration: 0.6, ease: 'circ.out' }, '>-0.5');

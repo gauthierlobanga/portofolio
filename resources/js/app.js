@@ -876,17 +876,32 @@ document.addEventListener("alpine:init", () => {
         show: false,
         hovering: false,
         updateVisibility: null,
+        lastScrollTarget: null,
         init() {
-            this.updateVisibility = () => {
+            this.updateVisibility = (event) => {
                 const main = document.querySelector("[data-flux-main]");
+                const eventTarget = event?.target;
+
+                if (
+                    eventTarget instanceof Element &&
+                    eventTarget !== document.documentElement &&
+                    eventTarget !== document.body &&
+                    eventTarget.scrollTop > 0
+                ) {
+                    this.lastScrollTarget = eventTarget;
+                }
+
                 const scrollTop = Math.max(
                     window.scrollY || 0,
                     document.documentElement.scrollTop || 0,
                     document.body.scrollTop || 0,
                     main?.scrollTop || 0,
+                    this.lastScrollTarget?.isConnected
+                        ? this.lastScrollTarget.scrollTop || 0
+                        : 0,
                 );
 
-                this.show = scrollTop > 300;
+                this.show = scrollTop > 240;
             };
 
             window.addEventListener("scroll", this.updateVisibility, {
@@ -977,11 +992,31 @@ document.addEventListener("alpine:init", () => {
         },
         scrollToTop() {
             const behavior = userPrefersReducedMotion() ? "auto" : "smooth";
+            const main = document.querySelector("[data-flux-main]");
+            const scrollTargets = new Set([
+                this.lastScrollTarget,
+                main,
+                document.scrollingElement,
+                document.documentElement,
+                document.body,
+            ]);
 
-            document
-                .querySelector("[data-flux-main]")
-                ?.scrollTo({ top: 0, behavior });
+            for (const target of scrollTargets) {
+                if (!target) continue;
+
+                if (target === document.body || target === document.documentElement) {
+                    continue;
+                }
+
+                if (typeof target.scrollTo === "function") {
+                    target.scrollTo({ top: 0, behavior });
+                } else {
+                    target.scrollTop = 0;
+                }
+            }
+
             window.scrollTo({ top: 0, behavior });
+            this.lastScrollTarget = document.querySelector("[data-flux-main]");
         },
     }));
 
@@ -1055,8 +1090,20 @@ document.addEventListener("alpine:init", () => {
             });
         },
         scrollToBottom() {
-            window.scrollTo({
-                top: document.body.scrollHeight,
+            const main = document.querySelector("[data-flux-main]");
+            const mainOverflowY = main
+                ? window.getComputedStyle(main).overflowY
+                : "visible";
+            const mainOwnsScroll =
+                main &&
+                ["auto", "scroll", "overlay"].includes(mainOverflowY) &&
+                main.scrollHeight > main.clientHeight;
+            const scrollTarget = mainOwnsScroll
+                ? main
+                : document.scrollingElement || document.documentElement;
+
+            scrollTarget.scrollTo({
+                top: scrollTarget.scrollHeight,
                 behavior: userPrefersReducedMotion() ? "auto" : "smooth",
             });
         },
@@ -1107,6 +1154,7 @@ document.addEventListener("alpine:init", () => {
         shareUrl: "",
         shareTitle: "",
         copied: false,
+        copyFailed: false,
         init() {
             this.shareUrl = this.$el.dataset.shareUrl || "";
             this.shareTitle = this.$el.dataset.shareTitle || "";
@@ -1121,7 +1169,7 @@ document.addEventListener("alpine:init", () => {
                     whatsapp: `https://api.whatsapp.com/send?text=${encodeURIComponent(`${this.shareTitle} - ${this.shareUrl}`)}`,
                 };
                 const url = urls[provider];
-                if (url) window.open(url, "_blank");
+                if (url) window.open(url, "_blank", "noopener,noreferrer");
             } else {
                 // Fallback : utiliser l'API Web Share si disponible, sinon copier le lien
                 if (navigator.share) {
@@ -1136,15 +1184,38 @@ document.addEventListener("alpine:init", () => {
                 }
             }
         },
-        copyLink() {
-            navigator.clipboard
-                .writeText(this.shareUrl || window.location.href)
-                .then(() => {
-                    this.copied = true;
-                    setTimeout(() => {
-                        this.copied = false;
-                    }, 3000);
-                });
+        async copyLink() {
+            const url = this.shareUrl || window.location.href;
+
+            try {
+                if (navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(url);
+                } else {
+                    const input = document.createElement("textarea");
+                    input.value = url;
+                    input.setAttribute("readonly", "");
+                    input.style.position = "fixed";
+                    input.style.opacity = "0";
+                    document.body.append(input);
+                    input.select();
+
+                    const copied = document.execCommand("copy");
+                    input.remove();
+
+                    if (!copied) throw new Error("Clipboard copy failed");
+                }
+
+                this.copyFailed = false;
+                this.copied = true;
+            } catch {
+                this.copied = false;
+                this.copyFailed = true;
+            }
+
+            setTimeout(() => {
+                this.copied = false;
+                this.copyFailed = false;
+            }, 3000);
         },
     }));
 

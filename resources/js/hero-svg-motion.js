@@ -13,6 +13,7 @@ export const registerHeroSvgMotion = (Alpine, gsap) => {
             const nodes = [...svg.querySelectorAll("[data-hero-node]")];
             const orbits = [...svg.querySelectorAll("[data-hero-orbit]")];
             const traces = [...svg.querySelectorAll("[data-hero-trace]")];
+            const disableContinuousMotion = root.closest(".home-experience") !== null;
 
             this.mediaQuery = gsap.matchMedia();
             this.mediaQuery.add(
@@ -35,14 +36,16 @@ export const registerHeroSvgMotion = (Alpine, gsap) => {
                             },
                         );
 
-                        gsap.to(core, {
-                            y: -4,
-                            duration: 5.2,
-                            delay: 1,
-                            ease: "sine.inOut",
-                            repeat: -1,
-                            yoyo: true,
-                        });
+                        if (!disableContinuousMotion) {
+                            gsap.to(core, {
+                                y: -4,
+                                duration: 5.2,
+                                delay: 1,
+                                ease: "sine.inOut",
+                                repeat: -1,
+                                yoyo: true,
+                            });
+                        }
                     }
 
                     if (floaters.length) {
@@ -60,16 +63,18 @@ export const registerHeroSvgMotion = (Alpine, gsap) => {
                             },
                         );
 
-                        floaters.forEach((floater, index) => {
-                            gsap.to(floater, {
-                                y: index % 2 === 0 ? -7 : 6,
-                                duration: 3.8 + index * 0.35,
-                                delay: 1 + index * 0.18,
-                                ease: "sine.inOut",
-                                repeat: -1,
-                                yoyo: true,
+                        if (!disableContinuousMotion) {
+                            floaters.forEach((floater, index) => {
+                                gsap.to(floater, {
+                                    y: index % 2 === 0 ? -7 : 6,
+                                    duration: 3.8 + index * 0.35,
+                                    delay: 1 + index * 0.18,
+                                    ease: "sine.inOut",
+                                    repeat: -1,
+                                    yoyo: true,
+                                });
                             });
-                        });
+                        }
                     }
 
                     if (nodes.length) {
@@ -86,18 +91,20 @@ export const registerHeroSvgMotion = (Alpine, gsap) => {
                             },
                         );
 
-                        nodes.forEach((node, index) => {
-                            gsap.to(node, {
-                                scale: 1.16,
-                                opacity: 0.76,
-                                transformOrigin: "50% 50%",
-                                duration: 1.45 + (index % 3) * 0.2,
-                                delay: 1.2 + index * 0.16,
-                                ease: "sine.inOut",
-                                repeat: -1,
-                                yoyo: true,
+                        if (!disableContinuousMotion) {
+                            nodes.forEach((node, index) => {
+                                gsap.to(node, {
+                                    scale: 1.16,
+                                    opacity: 0.76,
+                                    transformOrigin: "50% 50%",
+                                    duration: 1.45 + (index % 3) * 0.2,
+                                    delay: 1.2 + index * 0.16,
+                                    ease: "sine.inOut",
+                                    repeat: -1,
+                                    yoyo: true,
+                                });
                             });
-                        });
+                        }
                     }
 
                     orbits.forEach((orbit, index) => {

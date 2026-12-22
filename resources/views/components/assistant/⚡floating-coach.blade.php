@@ -698,11 +698,8 @@ new class extends Component {
                             <button type="button" wire:click="toggleSidebar" aria-label="{{ __('Afficher les discussions') }}" class="grid size-8 shrink-0 place-items-center rounded-xs text-[#566b62] hover:bg-[#f4faf8] hover:text-[#10231c] dark:text-[#91a89f] dark:hover:bg-white/[0.05]"><flux:icon.bars-3 class="size-4" /></button>
                             <span class="grid size-8 shrink-0 place-items-center rounded-xs bg-emerald-600 text-white dark:bg-emerald-500 dark:text-[#04120c]"><x-assistant.robot-mark class="size-5.5 overflow-visible" /></span>
                             <span class="min-w-0">
-                                <span class="flex items-center gap-2 truncate text-sm font-semibold tracking-tight">
-                                    <span class="truncate">{{ $conversationId ? ($this->conversationList->firstWhere('id', $conversationId)?->title ?? __('Assistant GauDev')) : __('Assistant GauDev') }}</span>
-                                    <span class="hidden items-center gap-1 rounded-xs border border-emerald-600/20 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 sm:inline-flex dark:border-emerald-400/20 dark:text-emerald-300">
-                                        <span class="size-1.5 rounded-full bg-emerald-500"></span>{{ __('En ligne') }}
-                                    </span>
+                                <span class="block truncate text-sm font-semibold tracking-tight">
+                                    <span class="block truncate">{{ $conversationId ? ($this->conversationList->firstWhere('id', $conversationId)?->title ?? __('Assistant GauDev')) : __('Assistant GauDev') }}</span>
                                 </span>
                                 <span class="hidden text-[11px] text-[#64776f] dark:text-[#91a89f] sm:block">{{ __('Votre copilote de formation et de projets') }}</span>
                             </span>

@@ -24,7 +24,7 @@
                         <header class="flex items-start justify-between gap-4">
                             <div class="flex min-w-0 items-center gap-3">
                                 @if ($testimonial->photo_url)
-                                    <img loading="eager" decoding="async" src="{{ $testimonial->photo_url }}"
+                                    <img loading="lazy" decoding="async" src="{{ $testimonial->photo_url }}"
                                         alt="{{ $testimonial->name }}" aria-hidden="true"
                                         class="size-10 rounded-full object-cover sm:size-11" />
                                 @else

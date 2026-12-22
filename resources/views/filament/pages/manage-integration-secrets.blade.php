@@ -16,29 +16,60 @@
         </x-filament::section>
 
         <x-filament::section>
-            <x-slot name="heading">{{ __('Configurer Reverb en production') }}</x-slot>
+            <x-slot name="heading">{{ __('Configurer Gmail SMTP') }}</x-slot>
             <x-slot name="description">
-                {{ __('Cette page enregistre les identifiants et l’adresse publique. Le processus Reverb et le proxy WebSocket restent à configurer sur l’hébergement.') }}
+                {{ __('Le refus SMTP 535 indique généralement que l’identifiant ou le secret Gmail est incorrect. Utilisez un mot de passe d’application dédié, jamais le mot de passe principal de Google.') }}
             </x-slot>
 
             <ol class="list-decimal space-y-2 pl-5 text-sm text-gray-600 dark:text-gray-400">
                 <li>
-                    {{ __('Sur le serveur de production, déploie le paquet Reverb puis génère ou récupère les identifiants de l’application avec') }}
-                    <code>php artisan reverb:install</code>.
+                    {{ __('Activez la validation en deux étapes sur le compte Google expéditeur, puis créez un mot de passe d’application réservé à GauDev. Google exige la validation en deux étapes pour créer ce secret.') }}
                 </li>
                 <li>
-                    {{ __('Dans le formulaire ci-dessous, choisis Reverb, renseigne le nom DNS public (sans protocole), le port public 443, le protocole https, puis les champs App ID, App Key et App Secret. Enregistre les intégrations.') }}
+                    {{ __('Dans le formulaire, sélectionnez SMTP et saisissez smtp.gmail.com, le port 587 avec STARTTLS (smtp), ou le port 465 avec SSL/TLS (smtps).') }}
                 </li>
                 <li>
-                    {{ __('Sur l’hébergement, configure le serveur Reverb sur son port interne, par exemple') }}
-                    <code>REVERB_SERVER_HOST=0.0.0.0</code> et <code>REVERB_SERVER_PORT=8080</code>.
-                    {{ __('Ces deux valeurs ne sont pas le port public saisi dans Filament.') }}
+                    {{ __('Dans Identifiant SMTP, mettez l’adresse Gmail complète. Dans Mot de passe SMTP, collez le mot de passe d’application de 16 caractères sans espaces. Ne mettez pas le mot de passe Google dans ces champs.') }}
                 </li>
                 <li>
-                    {{ __('Fais pointer un sous-domaine WebSocket vers le serveur, active HTTPS et configure le proxy pour transmettre les routes /app et /apps ainsi que les en-têtes WebSocket Upgrade et Connection vers le port interne.') }}
+                    {{ __('Utilisez la même adresse pour l’expéditeur, sauf si une autre adresse est déjà autorisée comme alias Gmail. Enregistrez les intégrations, puis vérifiez l’envoi vers une boîte que vous contrôlez.') }}
                 </li>
                 <li>
-                    {{ __('Garde') }} <code>php artisan reverb:start</code> {{ __('actif avec Supervisor ou un service équivalent. Après un changement des clés, redémarre Reverb et les workers de queue. APP_URL doit correspondre au domaine public du site.') }}
+                    {{ __('Si l’erreur 535 persiste, vérifiez l’adresse complète et générez un nouveau mot de passe d’application. Google peut aussi masquer cette option pour certains comptes gérés ou protégés avancés.') }}
+                </li>
+            </ol>
+
+            <a
+                class="mt-4 inline-flex items-center gap-2 text-sm font-medium text-primary-600 hover:text-primary-500 dark:text-primary-400"
+                href="https://support.google.com/mail/answer/185833?hl=fr"
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                {{ __('Lire l’aide officielle Google sur les mots de passe d’application') }}
+                <x-filament::icon icon="heroicon-m-arrow-top-right-on-square" class="size-4" />
+            </a>
+        </x-filament::section>
+
+        <x-filament::section>
+            <x-slot name="heading">{{ __('Configurer le temps réel en production') }}</x-slot>
+            <x-slot name="description">
+                {{ __('Choisissez un service WebSocket accessible depuis votre hébergement, puis renseignez ses identifiants dans le formulaire.') }}
+            </x-slot>
+
+            <ol class="list-decimal space-y-2 pl-5 text-sm text-gray-600 dark:text-gray-400">
+                <li>
+                    {{ __('Avec un hébergement mutualisé Hostinger, choisissez Pusher et créez une application dans Pusher Channels. Récupérez son App ID, App Key, App Secret et son cluster : la clé API personnelle du compte Pusher ne convient pas.') }}
+                </li>
+                <li>
+                    {{ __('Dans le formulaire, sélectionnez Pusher, saisissez ces trois identifiants et le cluster, puis laissez l’hôte personnalisé vide pour le service Pusher standard. Enregistrez les intégrations.') }}
+                </li>
+                <li>
+                    {{ __('Les événements Laravel diffusés sont placés dans la file d’attente. Si') }}
+                    <code>QUEUE_CONNECTION=database</code>, configurez une tâche cron Hostinger pour exécuter périodiquement
+                    <code>php artisan queue:work --stop-when-empty --max-time=50</code> {{ __('depuis le dossier de l’application.') }}
+                </li>
+                <li>
+                    {{ __('Reverb auto-hébergé demande un serveur externe qui accepte les connexions WebSocket entrantes. Ne le lancez pas sur le mutualisé et ne configurez pas localhost comme hôte public.') }}
                 </li>
             </ol>
         </x-filament::section>

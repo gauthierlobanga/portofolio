@@ -1,4 +1,11 @@
 <x-layouts::auth :title="__('Confirmer le mot de passe')">
+    @php
+        $hasLinkedSocialAccount = auth()->user()
+            ->socialAccounts()
+            ->whereIn('provider', ['google', 'github'])
+            ->exists();
+    @endphp
+
     <div class="flex flex-col gap-6">
         {{-- En‑tête --}}
         <div class="text-center">
@@ -56,5 +63,49 @@
                 {{ __('Confirmer') }}
             </button>
         </form>
+
+        @if ($hasLinkedSocialAccount)
+            <section class="border border-emerald-900/10 bg-emerald-50/70 p-4 dark:border-emerald-300/10 dark:bg-emerald-400/[0.06] sm:p-5" aria-labelledby="social-password-setup-title">
+                <div class="flex items-start gap-3">
+                    <span class="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center border border-emerald-700/10 bg-white/80 text-emerald-800 dark:border-emerald-300/10 dark:bg-[#0b1711] dark:text-emerald-300" aria-hidden="true">
+                        <flux:icon.shield-check class="size-4" />
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <h2 id="social-password-setup-title" class="text-sm font-semibold text-[#14231c] dark:text-white">
+                            {{ __('Sécurisez votre compte GauDev') }}
+                        </h2>
+                        <p class="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
+                            {{ __('Si vous vous connectez avec Google ou GitHub sans avoir défini de mot de passe GauDev, demandez un lien à usage unique à l’adresse vérifiée de votre compte. Définissez votre mot de passe, reconnectez-vous, puis confirmez-le ici avant d’activer l’authentification à deux facteurs ou une clé d’accès.') }}
+                        </p>
+
+                        <div class="mt-4 border-t border-emerald-900/10 pt-4 dark:border-emerald-300/10">
+                            <h3 class="text-sm font-semibold text-[#14231c] dark:text-white">
+                                {{ __('Définir un mot de passe GauDev') }}
+                            </h3>
+                            <p class="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
+                                    {{ __('Un lien sécurisé sera envoyé à l’adresse vérifiée de votre compte. Vous serez déconnecté uniquement après l’envoi réussi.') }}
+                            </p>
+
+                            @error('password_setup')
+                                <div class="mt-3" role="alert">
+                                    <flux:callout variant="danger" icon="x-circle" :heading="$message" />
+                                </div>
+                            @enderror
+
+                            <form method="POST" action="{{ route('socialite.password-setup') }}" class="mt-4">
+                                @csrf
+                                <button
+                                    type="submit"
+                                    class="inline-flex min-h-10 w-full items-center justify-center gap-2 border border-emerald-700/15 bg-emerald-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-emerald-300/15 dark:bg-emerald-500 dark:text-[#062014] dark:hover:bg-emerald-400 dark:focus-visible:outline-emerald-300 sm:w-auto"
+                                >
+                                    <flux:icon.paper-airplane class="size-4" />
+                                    {{ __('Recevoir le lien sécurisé et me déconnecter') }}
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        @endif
     </div>
 </x-layouts::auth>

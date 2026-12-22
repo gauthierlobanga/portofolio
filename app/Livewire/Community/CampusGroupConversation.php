@@ -145,7 +145,7 @@ class CampusGroupConversation extends Component
     /** @return array<string, string> */
     public function getListeners(): array
     {
-        if (! app(RuntimeIntegrationSettings::class)->publicReverbConfiguration()['enabled']) {
+        if (! app(RuntimeIntegrationSettings::class)->publicBroadcastConfiguration()['enabled']) {
             return [];
         }
 

@@ -1,15 +1,5 @@
 @props(['title' => null])
 
-@php
-    $authTestimonial = null;
-
-    try {
-        $authTestimonial = \App\Models\Testimonial::query()->where('is_active', true)->latest()->first();
-    } catch (\Throwable) {
-        $authTestimonial = null;
-    }
-@endphp
-
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
@@ -108,24 +98,14 @@
                 @endif
             </div>
 
-            <figure class="relative max-w-xl border-l-2 border-emerald-600/50 pl-5 dark:border-emerald-400/50">
-                @if ($authTestimonial)
-                    <blockquote class="text-sm leading-6 text-[#52675d] dark:text-zinc-300">«
-                        {{ \Illuminate\Support\Str::limit(strip_tags((string) $authTestimonial->content), 160) }} »
-                    </blockquote>
-                    <figcaption class="mt-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                        {{ $authTestimonial->name }}@if (filled($authTestimonial->company))
-                            · {{ $authTestimonial->company }}
-                        @endif
-                    </figcaption>
-                @else
-                    <blockquote class="text-sm leading-6 text-[#52675d] dark:text-zinc-300">«
-                        {{ __('Une plateforme conçue pour transformer vos compétences techniques en projets concrets et certifiés.') }}
-                        »</blockquote>
-                    <figcaption class="mt-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                        {{ __('Gauthier Lobanga · Fondateur GauDev') }}</figcaption>
-                @endif
-            </figure>
+            <div class="relative max-w-xl border-l-2 border-emerald-600/50 pl-5 dark:border-emerald-400/50">
+                <p class="text-sm leading-6 text-[#52675d] dark:text-zinc-300">
+                    {{ __('Apprenez à votre rythme, mettez vos connaissances en pratique et suivez votre progression avec GauDev.') }}
+                </p>
+                <p class="mt-2 text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">
+                    {{ __('Apprendre · pratiquer · progresser') }}
+                </p>
+            </div>
         </aside>
 
         <section

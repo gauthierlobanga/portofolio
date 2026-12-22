@@ -177,7 +177,7 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
                                     'ably' => 'ably',
                                 ])
                                 ->native(false)
-                                ->helperText(__('Pour Reverb : choisissez ce transport, complétez les 3 identifiants Reverb et l’hôte, le port et le protocole publics. Si une clé manque, l’application revient au transport log. Le port d’écoute interne de Reverb se règle sur l’hébergement avec REVERB_SERVER_HOST et REVERB_SERVER_PORT.')),
+                                ->helperText(__('Reverb nécessite un serveur WebSocket accessible; Pusher nécessite les identifiants d’une application Channels, son cluster et éventuellement un hôte personnalisé. Si des identifiants ou le cluster manquent, l’application revient au transport log.')),
                             Select::make('configuration.ai.default')
                                 ->label(__('Fournisseur IA par défaut'))
                                 ->options([
@@ -267,8 +267,8 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
                     ->collapsible()
                     ->schema([
                         Grid::make(2)->schema([
-                            $this->secretField('mail.smtp_username', __('Identifiant SMTP'), $storedCredentials, __('MAIL_USERNAME · ex. user@exemple.com'), __('Identifiant de connexion au serveur SMTP (souvent l’adresse e-mail complète).')),
-                            $this->secretField('mail.smtp_password', __('Mot de passe SMTP'), $storedCredentials, __('MAIL_PASSWORD · mot de passe ou mot de passe d’application'), __('Mot de passe ou mot de passe d’application du compte SMTP.')),
+                            $this->secretField('mail.smtp_username', __('Identifiant SMTP'), $storedCredentials, __('MAIL_USERNAME · ex. user@exemple.com'), __('Pour Gmail, saisissez l’adresse Gmail complète.')),
+                            $this->secretField('mail.smtp_password', __('Mot de passe SMTP'), $storedCredentials, __('MAIL_PASSWORD · mot de passe d’application'), __('Pour Gmail, utilisez un mot de passe d’application, pas le mot de passe principal du compte.')),
                             $this->secretField('mail.smtp_url', __('URL SMTP'), $storedCredentials, __('MAIL_URL · ex. smtp://user:pass@smtp.exemple.com:587'), __('URL SMTP complète, alternative à la configuration hôte/port/identifiants.')),
                             $this->secretField('mail.postmark_api_key', __('Clé API Postmark'), $storedCredentials, __('POSTMARK_API_KEY · ex. xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'), __('Clé d’API serveur Postmark pour l’envoi d’e-mails.')),
                             $this->secretField('mail.resend_api_key', __('Clé API Resend'), $storedCredentials, __('RESEND_API_KEY · ex. re_...'), __('Clé d’API Resend pour l’envoi d’e-mails transactionnels.')),
@@ -441,7 +441,7 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
                     'pusher' => [
                         'options' => [
                             'cluster' => data_get($runtime, 'broadcasting.connections.pusher.options.cluster', config('broadcasting.connections.pusher.options.cluster')),
-                            'host' => data_get($runtime, 'broadcasting.connections.pusher.options.host', config('broadcasting.connections.pusher.options.host')),
+                            'host' => data_get($runtime, 'broadcasting.connections.pusher.options.host'),
                             'port' => data_get($runtime, 'broadcasting.connections.pusher.options.port', config('broadcasting.connections.pusher.options.port')),
                         ],
                     ],

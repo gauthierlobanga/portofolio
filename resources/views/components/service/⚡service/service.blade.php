@@ -29,7 +29,7 @@
                         <div class="flex flex-1 flex-col gap-3 p-5 sm:p-6">
                             <div class="flex h-14 w-14 items-center justify-center rounded-xs border border-emerald-600/20 bg-white p-2 text-emerald-700 dark:border-emerald-400/20 dark:bg-[#0c1815] dark:text-emerald-300">
                                 @if ($service->hasMedia('service_icon'))
-                                    <img loading="eager" decoding="async"
+                                    <img loading="lazy" decoding="async"
                                         src="{{ $service->getFirstMediaUrl('service_icon') }}"
                                         alt="{{ $service->localized('title') }}" class="size-10 object-contain" />
                                 @else

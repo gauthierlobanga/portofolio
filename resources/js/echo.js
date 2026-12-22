@@ -3,19 +3,33 @@ import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 
 const clientConfiguration = document.body.dataset;
-const key = clientConfiguration.reverbAppKey;
+const driver = clientConfiguration.broadcastDriver;
+const key = clientConfiguration.broadcastAppKey;
 
-if (key) {
+if (key && ['pusher', 'reverb'].includes(driver)) {
     window.Pusher = Pusher;
-    window.Echo = new Echo({
-        broadcaster: 'reverb',
+    const echoConfiguration = {
+        broadcaster: driver,
         key,
-        wsHost: clientConfiguration.reverbHost || window.location.hostname,
-        wsPort: Number(clientConfiguration.reverbPort ?? 80),
-        wssPort: Number(clientConfiguration.reverbPort ?? 443),
-        forceTLS: (clientConfiguration.reverbScheme ?? 'https') === 'https',
+        forceTLS: (clientConfiguration.broadcastScheme ?? 'https') === 'https',
         enabledTransports: ['ws', 'wss'],
-    });
+    };
+
+    if (driver === 'reverb') {
+        echoConfiguration.wsHost = clientConfiguration.broadcastHost || window.location.hostname;
+        echoConfiguration.wsPort = Number(clientConfiguration.broadcastPort ?? 80);
+        echoConfiguration.wssPort = Number(clientConfiguration.broadcastPort ?? 443);
+    } else {
+        echoConfiguration.cluster = clientConfiguration.broadcastCluster;
+        echoConfiguration.wsPort = Number(clientConfiguration.broadcastPort ?? 80);
+        echoConfiguration.wssPort = Number(clientConfiguration.broadcastPort ?? 443);
+
+        if (clientConfiguration.broadcastHost) {
+            echoConfiguration.wsHost = clientConfiguration.broadcastHost;
+        }
+    }
+
+    window.Echo = new Echo(echoConfiguration);
 
     const subscribeToNotifications = () => {
         const userId = document.body.dataset.authenticatedUserId;

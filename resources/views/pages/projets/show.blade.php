@@ -244,17 +244,8 @@ new #[Layout('layouts::main')] class extends Component
                     </div>
 
                     {{-- Méta rapide --}}
-                    @if ($project->start_date || $project->end_date || $durationLabel)
+                    @if ($project->end_date || $durationLabel)
                         <div class="mt-6 flex flex-wrap items-center gap-3 text-xs">
-                            @if ($project->start_date)
-                                <div class="inline-flex items-center gap-2 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-3 py-2 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                                    <flux:icon.calendar-days class="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
-                                    <span>
-                                        <span class="block text-[10px] uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Début') }}</span>
-                                        <span class="font-semibold text-[#0b1f1a] dark:text-white">{{ $project->start_date->translatedFormat('M Y') }}</span>
-                                    </span>
-                                </div>
-                            @endif
                             @if ($project->end_date)
                                 <div class="inline-flex items-center gap-2 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-3 py-2 dark:border-white/[0.08] dark:bg-[#0c1815]">
                                     <flux:icon.check-badge class="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
@@ -278,6 +269,15 @@ new #[Layout('layouts::main')] class extends Component
 
                     {{-- Actions principales & interaction --}}
                     <div class="mt-6 flex flex-wrap items-center gap-2.5">
+                        @if ($project->start_date)
+                            <div class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-3 py-1.5 dark:border-white/[0.08] dark:bg-[#0c1815]">
+                                <flux:icon.calendar-days class="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                                <span>
+                                    <span class="block text-[10px] leading-tight uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Début') }}</span>
+                                    <span class="block font-semibold leading-tight text-[#0b1f1a] dark:text-white">{{ $project->start_date->translatedFormat('M Y') }}</span>
+                                </span>
+                            </div>
+                        @endif
                         @if ($project->website_url)
                             <a href="{{ $project->website_url }}" target="_blank" rel="noopener noreferrer"
                                 class="inline-flex h-10 items-center gap-2 rounded-xs bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">
@@ -314,39 +314,17 @@ new #[Layout('layouts::main')] class extends Component
                 {{-- Colonne droite : Aperçu média cadré --}}
                 <div class="lg:col-span-5">
                     <div class="overflow-hidden rounded-sm border border-emerald-950/[0.09] bg-[#f8fbf9] dark:border-white/[0.09] dark:bg-[#0c1815]">
-                        <div class="flex h-9 items-center justify-between border-b border-emerald-950/[0.08] bg-white px-3.5 dark:border-white/[0.08] dark:bg-[#08120e]">
-                            <div class="flex items-center gap-1.5" aria-hidden="true">
-                                <span class="size-2 rounded-full bg-emerald-500/60"></span>
-                                <span class="size-2 rounded-full bg-amber-500/45"></span>
-                                <span class="size-2 rounded-full bg-zinc-400/35"></span>
-                            </div>
-                            <span class="truncate font-mono text-[10px] text-[#5c7d71] dark:text-[#8ea99e]">{{ $project->slug }}</span>
-                        </div>
                         <div class="relative aspect-[16/10] w-full overflow-hidden">
                             @if ($coverUrl)
-                                <img src="{{ $coverUrl }}" alt="{{ $project->localized('title') }}" loading="eager" fetchpriority="high" class="h-full w-full object-contain p-3">
+                                <img src="{{ $coverUrl }}" alt="{{ $project->localized('title') }}" loading="eager" fetchpriority="high" decoding="async" class="absolute inset-0 size-full object-contain">
                             @else
-                                <div class="relative flex h-full w-full flex-col items-center justify-center gap-3 overflow-hidden bg-gradient-to-br from-[#eef7f3] via-[#f8fbf9] to-[#e4f2ec] p-6 text-center dark:from-[#0a1914] dark:via-[#08120e] dark:to-[#0f241c]">
-                                    <div aria-hidden="true" class="absolute inset-0 opacity-65 [background-image:linear-gradient(to_right,rgba(16,185,129,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.08)_1px,transparent_1px)] [background-size:24px_24px]"></div>
-                                    <span class="relative grid size-14 place-items-center rounded-xs border border-emerald-600/20 bg-white text-emerald-700 dark:border-emerald-400/20 dark:bg-[#0c1815] dark:text-emerald-300">
+                                <div aria-hidden="true" class="absolute inset-0 grid place-items-center bg-[#eaf5ef] [background-image:linear-gradient(to_right,rgba(16,185,129,0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.07)_1px,transparent_1px)] [background-size:28px_28px] dark:bg-[#0c1815]">
+                                    <span class="grid size-14 place-items-center border border-emerald-600/15 bg-white/70 text-emerald-700 dark:border-emerald-400/15 dark:bg-[#08120e] dark:text-emerald-300">
                                         <flux:icon.rectangle-stack class="size-7" aria-hidden="true" />
                                     </span>
-                                    <p class="relative font-mono text-xs font-medium uppercase tracking-[0.14em] text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Étude de cas technique') }}</p>
                                 </div>
                             @endif
                         </div>
-                        @if ($project->tags->isNotEmpty())
-                            <div class="flex flex-wrap gap-1.5 border-t border-emerald-950/[0.08] bg-white px-3.5 py-2.5 dark:border-white/[0.08] dark:bg-[#08120e]">
-                                @foreach ($project->tags->take(5) as $tag)
-                                    <span class="inline-flex items-center rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2 py-0.5 font-mono text-[10px] font-medium text-[#3d5c50] dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#b8cdc4]">
-                                        {{ $tag->name }}
-                                    </span>
-                                @endforeach
-                                @if ($project->tags->count() > 5)
-                                    <span class="inline-flex items-center rounded-xs border border-emerald-600/20 bg-emerald-500/[0.07] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">+{{ $project->tags->count() - 5 }}</span>
-                                @endif
-                            </div>
-                        @endif
                     </div>
                 </div>
             </div>
@@ -358,13 +336,13 @@ new #[Layout('layouts::main')] class extends Component
         <div class="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10 lg:px-8">
             <main class="min-w-0 space-y-10">
                 {{-- Contenu principal dans une carte éditoriale propre --}}
-                <article class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 sm:p-8 lg:p-10 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                    <div class="mb-6 flex items-center justify-between gap-3 border-b border-emerald-950/[0.07] pb-4 dark:border-white/[0.07]">
-                        <p class="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
+                <article class="rounded-md border border-emerald-950/[0.045] bg-white p-5 sm:p-8 lg:p-10 dark:border-white/[0.055] dark:bg-[#0c1815]">
+                    <div class="mb-6 flex items-center justify-between gap-3 border-b border-emerald-950/[0.05] pb-4 dark:border-white/[0.055]">
+                        <p class="inline-flex items-center gap-2 font-sans text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">
                             <flux:icon.document-text class="size-4 shrink-0" aria-hidden="true" />
                             {{ __('Présentation & Architecture') }}
                         </p>
-                        <span class="font-mono text-[11px] text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Dossier complet') }}</span>
+                        <span class="font-sans text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Dossier complet') }}</span>
                     </div>
                     <div class="fi-prose max-w-[74ch] overflow-hidden prose-headings:tracking-tight prose-a:text-emerald-700 dark:prose-a:text-emerald-400" wire:ignore>
                         {!! $project->renderLocalizedRichContent('content') !!}
@@ -373,28 +351,28 @@ new #[Layout('layouts::main')] class extends Component
 
                 {{-- Étude de cas (01 / 02 / 03) --}}
                 @if ($this->caseStudySections !== [])
-                    <section id="etude-de-cas" class="scroll-mt-24 space-y-5" aria-labelledby="project-case-study-title">
+                    <section id="etude-de-cas" class="scroll-mt-24 space-y-4" aria-labelledby="project-case-study-title">
                         <div class="flex flex-wrap items-end justify-between gap-3">
                             <div>
-                                <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Étude de cas') }}</p>
-                                <h2 id="project-case-study-title" class="mt-1 text-2xl font-bold tracking-tight text-[#0b1f1a] sm:text-3xl dark:text-white">{{ __('Du besoin à l’impact') }}</h2>
+                                <p class="font-sans text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">{{ __('Étude de cas') }}</p>
+                                <h2 id="project-case-study-title" class="mt-1 font-sans text-xl font-semibold tracking-tight text-[#10231c] sm:text-2xl dark:text-white">{{ __('Du besoin à l’impact') }}</h2>
                             </div>
-                            <span class="font-mono text-xs tabular-nums text-[#5c7d71] dark:text-[#8ea99e]">01 — 0{{ count($this->caseStudySections) }}</span>
+                            <span class="font-sans text-xs font-medium tabular-nums text-[#71877e] dark:text-[#91a89f]">01 — 0{{ count($this->caseStudySections) }}</span>
                         </div>
 
-                        <div class="grid gap-4 lg:grid-cols-3">
+                        <div class="grid gap-3.5 lg:grid-cols-3">
                             @foreach ($this->caseStudySections as $section)
                                 <article wire:key="project-case-study-{{ $section['field'] }}"
-                                    class="group relative flex min-w-0 flex-col rounded-sm border border-emerald-950/[0.08] bg-white p-5 transition-colors hover:border-emerald-600/35 sm:p-6 dark:border-white/[0.08] dark:bg-[#0c1815] dark:hover:border-emerald-400/35">
-                                    <div class="flex items-center justify-between gap-2 border-b border-emerald-950/[0.06] pb-3.5 dark:border-white/[0.06]">
+                                    class="flex min-w-0 flex-col rounded-md border border-emerald-950/[0.045] bg-white p-5 transition-colors hover:border-emerald-800/15 sm:p-5 dark:border-white/[0.055] dark:bg-[#0c1815] dark:hover:border-emerald-300/15">
+                                    <div class="flex items-center justify-between gap-2 border-b border-emerald-950/[0.05] pb-3 dark:border-white/[0.055]">
                                         <span class="inline-flex items-center gap-2">
-                                            <span class="grid size-7 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/[0.08] font-mono text-xs font-bold tabular-nums text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">{{ $section['number'] }}</span>
-                                            <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5c7d71] dark:text-[#8ea99e]">{{ $section['label'] }}</span>
+                                            <span class="grid size-7 place-items-center rounded-sm border border-emerald-700/15 bg-emerald-500/[0.045] font-sans text-xs font-semibold tabular-nums text-emerald-800 dark:border-emerald-300/15 dark:text-emerald-300">{{ $section['number'] }}</span>
+                                            <span class="font-sans text-[10px] font-semibold uppercase tracking-[0.1em] text-[#71877e] dark:text-[#91a89f]">{{ $section['label'] }}</span>
                                         </span>
-                                        <flux:icon :name="match ($section['field']) { 'problematic' => 'exclamation-circle', 'solution' => 'cpu-chip', default => 'chart-bar' }" class="size-4 text-emerald-700/70 dark:text-emerald-400/70" aria-hidden="true" />
+                                        <flux:icon :name="match ($section['field']) { 'problematic' => 'exclamation-circle', 'solution' => 'cpu-chip', default => 'chart-bar' }" class="size-4 text-emerald-700/55 dark:text-emerald-300/65" aria-hidden="true" />
                                     </div>
-                                    <h3 class="mt-4 text-lg font-bold tracking-tight text-[#0b1f1a] dark:text-white">{{ $section['title'] }}</h3>
-                                    <div class="fi-prose mt-2.5 max-w-none flex-1 text-sm leading-6 text-[#4f6d63] dark:text-[#a4b9b1]">
+                                    <h3 class="mt-4 font-sans text-base font-semibold tracking-tight text-[#10231c] dark:text-white">{{ $section['title'] }}</h3>
+                                    <div class="fi-prose project-case-study-prose mt-2 max-w-none flex-1 text-[#4f6d63] dark:text-[#a4b9b1]">
                                         {!! $section['content'] !!}
                                     </div>
                                 </article>
@@ -418,8 +396,8 @@ new #[Layout('layouts::main')] class extends Component
                         );
                     @endphp
 
-                    <section id="galerie" class="scroll-mt-24 rounded-sm border border-emerald-950/[0.08] bg-white p-5 sm:p-7 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                        <div class="mb-5 flex items-center justify-between gap-3 border-b border-emerald-950/[0.07] pb-3.5 dark:border-white/[0.07]">
+                    <section id="galerie" class="scroll-mt-24 rounded-md border border-emerald-950/[0.045] bg-white p-5 sm:p-7 dark:border-white/[0.055] dark:bg-[#0c1815]">
+                        <div class="mb-5 flex items-center justify-between gap-3 border-b border-emerald-950/[0.05] pb-3.5 dark:border-white/[0.055]">
                             <div>
                                 <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Captures & Aperçus') }}</p>
                                 <h2 class="mt-0.5 text-xl font-bold tracking-tight text-[#0b1f1a] dark:text-white">{{ __('Galerie') }}</h2>
@@ -532,8 +510,8 @@ new #[Layout('layouts::main')] class extends Component
 
                 {{-- Documents PDF (corrigé : aligné dans la colonne principale) --}}
                 @if ($documentMedia->isNotEmpty())
-                    <section id="documents" class="scroll-mt-24 rounded-sm border border-emerald-950/[0.08] bg-white p-5 sm:p-7 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                        <div class="mb-5 flex items-center justify-between gap-3 border-b border-emerald-950/[0.07] pb-3.5 dark:border-white/[0.07]">
+                    <section id="documents" class="scroll-mt-24 rounded-md border border-emerald-950/[0.045] bg-white p-5 sm:p-7 dark:border-white/[0.055] dark:bg-[#0c1815]">
+                        <div class="mb-5 flex items-center justify-between gap-3 border-b border-emerald-950/[0.05] pb-3.5 dark:border-white/[0.055]">
                             <div>
                                 <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Ressources') }}</p>
                                 <h2 class="mt-0.5 text-xl font-bold tracking-tight text-[#0b1f1a] dark:text-white">{{ __('Documents du projet') }}</h2>
@@ -567,13 +545,13 @@ new #[Layout('layouts::main')] class extends Component
 
             {{-- ==================== ASIDE STICKY ==================== --}}
             <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start" aria-label="{{ __('Informations clés du projet') }}">
-                <section class="overflow-hidden rounded-sm border border-emerald-950/[0.09] bg-white dark:border-white/[0.09] dark:bg-[#0c1815]">
-                    <div class="border-b border-emerald-950/[0.07] bg-[#f8fbf9] px-5 py-4 dark:border-white/[0.07] dark:bg-[#08120e]">
-                        <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Repères du projet') }}</p>
-                        <h2 class="mt-0.5 text-base font-bold text-[#0b1f1a] dark:text-white">{{ __('Informations clés') }}</h2>
+                <section class="overflow-hidden rounded-md border border-emerald-950/[0.045] bg-white dark:border-white/[0.055] dark:bg-[#0c1815]">
+                    <div class="border-b border-emerald-950/[0.05] px-4 py-3.5 dark:border-white/[0.055]">
+                        <p class="font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">{{ __('Repères du projet') }}</p>
+                        <h2 class="mt-0.5 font-sans text-base font-semibold text-[#10231c] dark:text-white">{{ __('Informations clés') }}</h2>
                     </div>
 
-                    <dl class="divide-y divide-emerald-950/[0.06] px-5 text-sm dark:divide-white/[0.06]">
+                    <dl class="divide-y divide-emerald-950/[0.045] px-4 text-sm dark:divide-white/[0.05]">
                         <div class="flex items-center justify-between gap-3 py-3">
                             <dt class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('État') }}</dt>
                             <dd class="inline-flex items-center gap-1.5 font-semibold text-[#0b1f1a] dark:text-white">
@@ -613,51 +591,52 @@ new #[Layout('layouts::main')] class extends Component
                     </dl>
 
                     @if ($project->tags->isNotEmpty())
-                        <div class="border-t border-emerald-950/[0.07] px-5 py-4 dark:border-white/[0.07]">
-                            <h3 class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Technologies & thèmes') }}</h3>
-                            <div class="mt-3 flex flex-wrap gap-1.5">
+                        <div class="border-t border-emerald-950/[0.05] px-4 py-3.5 dark:border-white/[0.055]">
+                            <h3 class="font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-[#71877e] dark:text-[#91a89f]">{{ __('Technologies & thèmes') }}</h3>
+                            <div class="mt-2.5 flex flex-wrap gap-1.5">
                                 @foreach ($project->tags as $tag)
-                                    <span class="rounded-xs border border-emerald-600/20 bg-emerald-500/[0.07] px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">{{ $tag->name }}</span>
+                                    <span class="rounded-sm border border-emerald-700/10 bg-emerald-500/[0.035] px-2 py-1 font-sans text-xs font-medium text-[#345448] dark:border-emerald-300/10 dark:text-[#b8cdc4]">{{ $tag->name }}</span>
                                 @endforeach
                             </div>
                         </div>
                     @endif
 
                     @if ($this->caseStudySections !== [] || $this->galleryImages->isNotEmpty() || $documentMedia->isNotEmpty())
-                        <nav aria-label="{{ __('Sommaire du projet') }}" class="border-t border-emerald-950/[0.07] px-5 py-4 dark:border-white/[0.07]">
-                            <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Accès rapide') }}</p>
-                            <ul class="mt-2.5 space-y-1 text-xs font-medium">
+                        <nav aria-label="{{ __('Sommaire du projet') }}" class="border-t border-emerald-950/[0.05] px-4 py-3.5 dark:border-white/[0.055]">
+                            <p class="font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-[#71877e] dark:text-[#91a89f]">{{ __('Accès rapide') }}</p>
+                            <ul class="mt-2 space-y-0.5 text-[13px] font-medium">
                                 @if ($this->caseStudySections !== [])
-                                    <li><a href="#etude-de-cas" class="flex items-center justify-between rounded-xs px-2 py-1.5 text-[#345448] transition-colors hover:bg-emerald-500/[0.07] hover:text-emerald-800 dark:text-[#b8cdc4] dark:hover:text-emerald-300"><span>{{ __('Étude de cas') }}</span><flux:icon.arrow-down class="size-3" /></a></li>
+                                    <li><a href="#etude-de-cas" class="flex items-center justify-between rounded-sm px-2 py-2 text-[#345448] transition-colors hover:bg-emerald-500/[0.045] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:text-[#b8cdc4] dark:hover:text-emerald-300"><span>{{ __('Étude de cas') }}</span><flux:icon.arrow-down class="size-3 opacity-55" /></a></li>
                                 @endif
                                 @if ($this->galleryImages->isNotEmpty())
-                                    <li><a href="#galerie" class="flex items-center justify-between rounded-xs px-2 py-1.5 text-[#345448] transition-colors hover:bg-emerald-500/[0.07] hover:text-emerald-800 dark:text-[#b8cdc4] dark:hover:text-emerald-300"><span>{{ __('Galerie') }}</span><flux:icon.arrow-down class="size-3" /></a></li>
+                                    <li><a href="#galerie" class="flex items-center justify-between rounded-sm px-2 py-2 text-[#345448] transition-colors hover:bg-emerald-500/[0.045] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:text-[#b8cdc4] dark:hover:text-emerald-300"><span>{{ __('Galerie') }}</span><flux:icon.arrow-down class="size-3 opacity-55" /></a></li>
                                 @endif
                                 @if ($documentMedia->isNotEmpty())
-                                    <li><a href="#documents" class="flex items-center justify-between rounded-xs px-2 py-1.5 text-[#345448] transition-colors hover:bg-emerald-500/[0.07] hover:text-emerald-800 dark:text-[#b8cdc4] dark:hover:text-emerald-300"><span>{{ __('Documents PDF') }}</span><flux:icon.arrow-down class="size-3" /></a></li>
+                                    <li><a href="#documents" class="flex items-center justify-between rounded-sm px-2 py-2 text-[#345448] transition-colors hover:bg-emerald-500/[0.045] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:text-[#b8cdc4] dark:hover:text-emerald-300"><span>{{ __('Documents PDF') }}</span><flux:icon.arrow-down class="size-3 opacity-55" /></a></li>
                                 @endif
-                                <li><a href="#avis-projet" class="flex items-center justify-between rounded-xs px-2 py-1.5 text-[#345448] transition-colors hover:bg-emerald-500/[0.07] hover:text-emerald-800 dark:text-[#b8cdc4] dark:hover:text-emerald-300"><span>{{ __('Avis & retours') }}</span><flux:icon.arrow-down class="size-3" /></a></li>
+                                <li><a href="#avis-projet" class="flex items-center justify-between rounded-sm px-2 py-2 text-[#345448] transition-colors hover:bg-emerald-500/[0.045] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:text-[#b8cdc4] dark:hover:text-emerald-300"><span>{{ __('Avis & retours') }}</span><flux:icon.arrow-down class="size-3 opacity-55" /></a></li>
                             </ul>
                         </nav>
                     @endif
                 </section>
 
                 {{-- CTA projet similaire --}}
-                <section class="relative overflow-hidden rounded-sm border border-emerald-500/25 bg-gradient-to-br from-[#081f18] via-[#0b2a20] to-[#061812] p-5 text-white">
-                    <div aria-hidden="true" class="pointer-events-none absolute -right-12 -top-12 size-36 rounded-full bg-emerald-400/20 blur-2xl"></div>
-                    <p class="relative font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-300">{{ __('Besoin similaire ?') }}</p>
-                    <h3 class="relative mt-2 text-base font-bold leading-snug">{{ __('Concevons votre prochaine architecture.') }}</h3>
-                    <p class="relative mt-1.5 text-xs leading-5 text-emerald-100/75">{{ __('Estimez le scope et le budget de votre projet en quelques minutes.') }}</p>
+                <section class="rounded-md border border-emerald-800/[0.08] bg-emerald-500/[0.025] p-4 dark:border-emerald-300/[0.08] dark:bg-emerald-300/[0.035]">
+                    <p class="font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">{{ __('Besoin similaire ?') }}</p>
+                    <h3 class="mt-2 font-sans text-base font-semibold leading-snug text-[#10231c] dark:text-white">{{ __('Concevons votre prochaine architecture.') }}</h3>
+                    <p class="mt-1.5 font-sans text-[13px] leading-5 text-[#5c746a] dark:text-[#a4b9b1]">{{ __('Estimez le scope et le budget de votre projet en quelques minutes.') }}</p>
                     <div class="relative mt-4 flex flex-col gap-2">
-                        <a href="{{ route('work-with-us') }}" wire:navigate class="inline-flex h-9 items-center justify-center gap-1.5 rounded-xs bg-emerald-500 px-3 text-xs font-semibold text-[#04120c] transition-colors hover:bg-emerald-400">
+                        <a href="{{ route('work-with-us') }}" wire:navigate class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm bg-emerald-800 px-3 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-emerald-400 dark:text-[#06130e] dark:hover:bg-emerald-300">
                             <span>{{ __('Configurer un projet') }}</span>
                             <flux:icon.arrow-right class="size-3.5" aria-hidden="true" />
                         </a>
-                        <a href="{{ route('contact') }}" wire:navigate class="inline-flex h-9 items-center justify-center gap-1.5 rounded-xs border border-white/20 bg-white/[0.06] px-3 text-xs font-semibold text-white transition-colors hover:bg-white/[0.12]">
+                        <a href="{{ route('contact') }}" wire:navigate class="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm px-3 text-[13px] font-medium text-[#345448] transition-colors hover:bg-emerald-500/[0.06] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:text-[#c5d5ce] dark:hover:text-emerald-300">
                             <span>{{ __('Me contacter') }}</span>
                         </a>
                     </div>
                 </section>
+
+                <x-content-share :title="$project->localized('title')" :label="__('Partager ce projet')" />
             </aside>
         </div>
     </section>

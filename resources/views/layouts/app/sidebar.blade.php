@@ -6,8 +6,9 @@
 </head>
 
 @php
-    $reverbClient = app(\App\Support\RuntimeIntegrationSettings::class)->publicReverbConfiguration();
+    $broadcastClient = app(\App\Support\RuntimeIntegrationSettings::class)->publicBroadcastConfiguration();
     $isPrivateMessages = request()->routeIs('dashboard.community.groups.messages.show');
+    $isQuestionsPage = request()->routeIs('questions.index');
     $showDashboardSearch =
         auth()->check() &&
         request()->routeIs(
@@ -41,12 +42,14 @@
 @endphp
 
 <body
-    class="site-theme min-h-dvh min-w-0 bg-[#f4faf8] dark:bg-[#050d0b] {{ $showDashboardSearch ? 'dashboard-search-layout' : '' }} {{ $isPrivateMessages ? 'private-messages-shell' : '' }}"
+    class="site-theme app-shell min-h-dvh min-w-0 bg-[#f4faf8] dark:bg-[#050d0b] {{ $showDashboardSearch ? 'dashboard-search-layout' : '' }} {{ $isPrivateMessages ? 'private-messages-shell' : '' }} {{ $isQuestionsPage ? 'questions-page' : '' }}"
     @auth data-authenticated-user-id="{{ auth()->id() }}" @endauth
-    @if ($reverbClient['enabled']) data-reverb-app-key="{{ $reverbClient['key'] }}"
-        data-reverb-host="{{ $reverbClient['host'] }}"
-        data-reverb-port="{{ $reverbClient['port'] }}"
-        data-reverb-scheme="{{ $reverbClient['scheme'] }}" @endif>
+    @if ($broadcastClient['enabled']) data-broadcast-driver="{{ $broadcastClient['driver'] }}"
+        data-broadcast-app-key="{{ $broadcastClient['key'] }}"
+        data-broadcast-host="{{ $broadcastClient['host'] }}"
+        data-broadcast-port="{{ $broadcastClient['port'] }}"
+        data-broadcast-scheme="{{ $broadcastClient['scheme'] }}"
+        data-broadcast-cluster="{{ $broadcastClient['cluster'] }}" @endif>
     <a class="skip-link" href="#main-content">{{ __('Passer au contenu principal') }}</a>
     <flux:sidebar sticky collapsible="mobile"
         class="site-sidebar h-screen max-h-screen overflow-y-auto top-0 border-e border-[#cfe3dc] bg-[#eaf5f1] dark:border-[#1a332c] dark:bg-[#0c1815]">

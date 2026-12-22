@@ -45,6 +45,9 @@ Route::get('/auth/{provider}/callback', [SocialiteController::class, 'callback']
     ->whereIn('provider', ['google', 'github'])
     ->middleware('throttle:10,1')
     ->name('socialite.callback');
+Route::post('/auth/password/setup', [SocialiteController::class, 'requestPasswordSetup'])
+    ->middleware(['auth', 'verified', 'throttle:3,10'])
+    ->name('socialite.password-setup');
 Route::livewire('/', 'pages::site.home')->name('home');
 Route::livewire('/about', 'pages::site.about')->name('about');
 Route::livewire('/contact', 'pages::site.contact')->name('contact');

@@ -49,7 +49,7 @@
                             <img decoding="async" src="{{ $formation->large_url }}"
                                 alt="{{ $formation->localized('title') }}"
                                 class="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02]"
-                                loading="eager" />
+                                loading="lazy" />
                         @else
                             <div class="relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br from-[#eef7f3] via-[#f8fbf9] to-[#e4f2ec] dark:from-[#0a1914] dark:via-[#08120e] dark:to-[#0f241c]">
                                 <div aria-hidden="true" class="absolute inset-0 opacity-60 [background-image:linear-gradient(to_right,rgba(16,185,129,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.08)_1px,transparent_1px)] [background-size:24px_24px]"></div>

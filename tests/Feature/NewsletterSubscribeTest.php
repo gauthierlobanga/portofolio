@@ -2,10 +2,29 @@
 
 use App\Livewire\NewsletterSubscribe;
 use App\Mail\NewsletterConfirmation;
+use App\Models\Post;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Symfony\Component\Mailer\Exception\TransportException;
+
+it('keeps newsletter controls inside their own component on a post page', function () {
+    $post = Post::factory()->published()->create();
+
+    $response = $this->get(route('posts.show', $post->slug));
+    $response->assertOk();
+
+    $response->assertSee('wire:name="newsletter-subscribe"', false);
+
+    preg_match(
+        '/<([a-z][a-z0-9:-]*)\b[^>]*wire:name="newsletter-subscribe"[^>]*>(.*?)<\/\1>/is',
+        $response->getContent(),
+        $newsletterMarkup,
+    );
+
+    expect($newsletterMarkup)->toHaveCount(3)
+        ->and($newsletterMarkup[2])->toContain('<form wire:submit="submit"');
+});
 
 it('subscribes a new email through the newsletter sidebar component', function () {
     Mail::fake();

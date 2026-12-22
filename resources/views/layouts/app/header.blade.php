@@ -5,7 +5,7 @@
     @include('partials.head')
 </head>
 
-<body class="site-theme min-h-screen bg-white dark:bg-zinc-900"
+<body class="site-theme app-shell min-h-screen bg-white dark:bg-zinc-900"
     @auth data-authenticated-user-id="{{ auth()->id() }}" @endauth>
     <a class="skip-link" href="#main-content">{{ __('Passer au contenu principal') }}</a>
     <flux:header container

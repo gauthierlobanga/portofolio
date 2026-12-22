@@ -1079,63 +1079,80 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                         <p class="text-xs leading-5 text-[#64776f] dark:text-[#91a89f]">
                             {{ __('Un groupe privé est masqué aux autres étudiants. Vous pouvez gérer ses membres depuis la page de gestion de la communauté.') }}
                         </p>
-                        <div class="grid gap-3 sm:grid-cols-2">
-                            <div class="min-w-0 space-y-2">
-                                <flux:label>{{ __('Avatar du groupe') }}</flux:label>
-                                <label
-                                    class="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 border border-dashed border-[#b8cec2] bg-white px-3 py-4 text-center text-xs text-[#566b62] transition hover:border-emerald-500 dark:border-white/15 dark:bg-[#0c1815] dark:text-[#a4b9b1]">
-                                    <flux:icon.camera class="size-5 text-emerald-700 dark:text-emerald-300" />
-                                    <span>{{ __('Choisir une image carrée') }}</span>
-                                    <input type="file" wire:model="groupAvatar"
-                                        accept="image/jpeg,image/png,image/webp" class="sr-only" />
-                                </label>
-                                <flux:error name="groupAvatar" />
-                                @if ($groupAvatar)
-                                    <img src="{{ $groupAvatar->temporaryUrl() }}"
-                                        alt="{{ __('Aperçu de l’avatar') }}" class="size-16 bg-white object-contain dark:bg-[#0c1815]" />
-                                @elseif ($editingGroup?->avatarUrl() && !$clearGroupAvatar)
-                                    <div class="flex items-center gap-2"><img src="{{ $editingGroup->avatarUrl() }}"
-                                            alt="{{ __('Avatar actuel du groupe') }}" class="size-16 bg-white object-contain dark:bg-[#0c1815]" />
-                                        <flux:button type="button" variant="ghost" size="sm"
-                                            wire:click="removeGroupAvatar">{{ __('Retirer') }}</flux:button>
+                        <section aria-label="{{ __('Prévisualisation du groupe') }}" class="overflow-hidden border border-[#d7e4dd] bg-white dark:border-white/10 dark:bg-[#0c1815]">
+                            <div class="relative aspect-[16/5] min-h-28 overflow-hidden border-b border-[#d7e4dd] bg-[linear-gradient(135deg,#e8f3ee,#dcefe6_55%,#edf4f0)] dark:border-white/10 dark:bg-[linear-gradient(135deg,#10251d,#123629_55%,#0c2220)] sm:min-h-36">
+                                @if ($groupCover)
+                                    <img src="{{ $groupCover->temporaryUrl() }}" alt="{{ __('Aperçu de la couverture du groupe') }}" class="absolute inset-0 size-full object-cover" />
+                                @elseif ($editingGroup?->coverUrl() && !$clearGroupCover)
+                                    <img src="{{ $editingGroup->coverUrl() }}" alt="{{ __('Couverture actuelle du groupe') }}" class="absolute inset-0 size-full object-cover" />
+                                @else
+                                    <div aria-hidden="true" class="absolute inset-0 opacity-70 [background-image:linear-gradient(to_right,rgba(20,90,65,.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(20,90,65,.08)_1px,transparent_1px)] [background-size:28px_28px] dark:opacity-40"></div>
+                                    <div aria-hidden="true" class="absolute -right-12 -top-20 size-52 rounded-full border border-emerald-700/10 dark:border-emerald-300/10"></div>
+                                    <div class="absolute inset-0 flex items-center justify-center text-emerald-800/45 dark:text-emerald-200/40">
+                                        <flux:icon.photo class="size-8" aria-hidden="true" />
                                     </div>
-                                @elseif ($clearGroupAvatar)
-                                    <flux:button type="button" variant="ghost" size="sm"
-                                        wire:click="$set('clearGroupAvatar', false)">
-                                        {{ __('Conserver l’avatar actuel') }}</flux:button>
                                 @endif
                             </div>
-                            <div class="min-w-0 space-y-2">
-                                <flux:label>{{ __('Image de couverture') }}</flux:label>
-                                <label
-                                    class="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 border border-dashed border-[#b8cec2] bg-white px-3 py-4 text-center text-xs text-[#566b62] transition hover:border-emerald-500 dark:border-white/15 dark:bg-[#0c1815] dark:text-[#a4b9b1]">
-                                    <flux:icon.photo class="size-5 text-emerald-700 dark:text-emerald-300" />
-                                    <span>{{ __('Choisir une image de couverture') }}</span>
-                                    <input type="file" wire:model="groupCover"
-                                        accept="image/jpeg,image/png,image/webp" class="sr-only" />
-                                </label>
-                                <flux:error name="groupCover" />
-                                @if ($groupCover)
-                                    <img src="{{ $groupCover->temporaryUrl() }}"
-                                        alt="{{ __('Aperçu de la couverture') }}" class="h-16 w-full bg-white object-contain dark:bg-[#0c1815]" />
-                                @elseif ($editingGroup?->coverUrl() && !$clearGroupCover)
-                                    <div class="space-y-2"><img src="{{ $editingGroup->coverUrl() }}"
-                                            alt="{{ __('Couverture actuelle du groupe') }}"
-                                            class="h-16 w-full bg-white object-contain dark:bg-[#0c1815]" />
-                                        <flux:button type="button" variant="ghost" size="sm"
-                                            wire:click="removeGroupCover">{{ __('Retirer') }}</flux:button>
-                                    </div>
-                                @elseif ($clearGroupCover)
-                                    <flux:button type="button" variant="ghost" size="sm"
-                                        wire:click="$set('clearGroupCover', false)">
-                                        {{ __('Conserver la couverture actuelle') }}</flux:button>
+
+                            <div class="relative -mt-9 flex flex-wrap items-end gap-3 px-4 pb-4 sm:-mt-11 sm:gap-4 sm:px-5 sm:pb-5">
+                                <div class="relative shrink-0">
+                                    @if ($groupAvatar)
+                                        <img src="{{ $groupAvatar->temporaryUrl() }}" alt="{{ __('Aperçu de l’avatar du groupe') }}" class="size-[4.5rem] rounded-full border-4 border-white/90 bg-white object-contain p-1.5 shadow-sm dark:border-[#0c1815]/90 dark:bg-[#0c1815] sm:size-24" />
+                                    @elseif ($editingGroup?->avatarUrl() && !$clearGroupAvatar)
+                                        <img src="{{ $editingGroup->avatarUrl() }}" alt="{{ __('Avatar actuel du groupe') }}" class="size-[4.5rem] rounded-full border-4 border-white/90 bg-white object-contain p-1.5 shadow-sm dark:border-[#0c1815]/90 dark:bg-[#0c1815] sm:size-24" />
+                                    @else
+                                        <span class="grid size-[4.5rem] place-items-center rounded-full border-4 border-white/90 bg-white text-xl font-semibold text-emerald-800 shadow-sm dark:border-[#0c1815]/90 dark:bg-[#0c1815] dark:text-emerald-200 sm:size-24 sm:text-2xl" aria-label="{{ __('Avatar du groupe') }}">
+                                            {{ mb_strtoupper(mb_substr(trim($groupName) ?: 'G', 0, 1)) }}
+                                        </span>
+                                    @endif
+                                    <label for="group-avatar-upload" class="absolute bottom-0 right-0 grid size-10 cursor-pointer place-items-center rounded-full border border-white bg-emerald-700 text-white shadow-sm transition-colors hover:bg-emerald-800 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-emerald-600 dark:border-[#0c1815]" aria-label="{{ __('Choisir un avatar pour le groupe') }}">
+                                        <flux:icon.camera class="size-4" aria-hidden="true" />
+                                    </label>
+                                    <input id="group-avatar-upload" type="file" wire:model="groupAvatar" accept="image/jpeg,image/png,image/webp" class="sr-only" />
+                                </div>
+                                <div class="min-w-0 flex-1 pb-1">
+                                    @if (filled(trim($groupName)))
+                                        <h3 class="break-words text-base font-semibold tracking-tight text-[#10231c] dark:text-white">{{ trim($groupName) }}</h3>
+                                    @endif
+                                    @if (filled(trim($groupDescription)))
+                                        <p class="mt-0.5 line-clamp-2 text-sm text-[#566b62] dark:text-[#a4b9b1]">{{ trim($groupDescription) }}</p>
+                                    @endif
+                                </div>
+                            </div>
+                        </section>
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <div class="min-w-0 space-y-1.5">
+                                <flux:error name="groupAvatar" />
+                                @if ($clearGroupAvatar)
+                                    <flux:button type="button" variant="ghost" size="sm" wire:click="$set('clearGroupAvatar', false)">{{ __('Conserver l’avatar actuel') }}</flux:button>
+                                @elseif ($editingGroup?->avatarUrl() && !$groupAvatar)
+                                    <flux:button type="button" variant="ghost" size="sm" wire:click="removeGroupAvatar">{{ __('Retirer l’avatar') }}</flux:button>
+                                @else
+                                    <p class="text-xs leading-5 text-[#64776f] dark:text-[#91a89f]">{{ __('Avatar carré · JPG, PNG ou WebP · 2 Mo maximum') }}</p>
                                 @endif
+                            </div>
+                            <div class="min-w-0 space-y-1.5">
+                                <flux:error name="groupCover" />
+                                <p class="text-xs leading-5 text-[#64776f] dark:text-[#91a89f]">{{ __('Format paysage · JPG, PNG ou WebP · 5 Mo maximum') }}</p>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <label for="group-cover-upload" aria-label="{{ $groupCover || ($editingGroup?->coverUrl() && !$clearGroupCover) ? __('Modifier la couverture') : __('Ajouter une couverture') }}" class="inline-flex min-h-9 w-fit max-w-full cursor-pointer items-center gap-2 border border-emerald-700/20 bg-emerald-700/[0.05] px-3 py-2 text-xs font-semibold leading-4 text-emerald-900 transition-colors hover:border-emerald-700/35 hover:bg-emerald-700/[0.1] focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-emerald-700 dark:border-emerald-300/20 dark:bg-emerald-300/[0.06] dark:text-emerald-200 dark:hover:bg-emerald-300/[0.1] dark:focus-within:outline-emerald-300">
+                                        <flux:icon.camera class="size-4 shrink-0" aria-hidden="true" />
+                                        <span class="min-w-0 break-words text-left">{{ $groupCover || ($editingGroup?->coverUrl() && !$clearGroupCover) ? __('Modifier la couverture') : __('Ajouter une couverture') }}</span>
+                                    </label>
+                                    <input id="group-cover-upload" type="file" wire:model="groupCover" accept="image/jpeg,image/png,image/webp" class="sr-only" />
+                                @if ($clearGroupCover)
+                                    <flux:button type="button" variant="ghost" size="sm" wire:click="$set('clearGroupCover', false)">{{ __('Conserver la couverture actuelle') }}</flux:button>
+                                @elseif ($editingGroup?->coverUrl() && !$groupCover)
+                                    <flux:button type="button" variant="ghost" size="sm" wire:click="removeGroupCover">{{ __('Retirer la couverture') }}</flux:button>
+                                @endif
+                                </div>
                             </div>
                         </div>
                         <flux:checkbox wire:model="groupIsActive" :label="__('Groupe ouvert aux inscriptions')" />
                         <flux:error name="groupIsActive" />
                         <div class="flex flex-wrap gap-2">
-                            <flux:button type="submit" variant="primary" icon="check" size="sm"
+                            <flux:button type="submit" variant="outline" icon="check" size="sm"
+                                class="h-9 min-h-9 rounded-sm border border-emerald-700/20 bg-emerald-700/[0.06] px-3 text-[0.8125rem] font-semibold text-emerald-900 transition-colors hover:border-emerald-700/35 hover:bg-emerald-700/[0.1] dark:border-emerald-300/20 dark:bg-emerald-300/[0.07] dark:text-emerald-200 dark:hover:bg-emerald-300/[0.12]"
                                 wire:loading.attr="disabled" wire:target="saveGroup,groupAvatar,groupCover">
                                 <span wire:loading.remove
                                     wire:target="saveGroup">{{ $editingGroupId ? __('Enregistrer les modifications') : __('Créer le groupe') }}</span>
@@ -1153,46 +1170,67 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                     <div class="mt-3 grid min-w-0 gap-4 sm:grid-cols-2">
                         @forelse ($groups as $group)
                             <article wire:key="trainer-campus-group-{{ $group->id }}"
-                                class="min-w-0 overflow-hidden border border-[#d7e4dd] bg-white dark:border-white/10 dark:bg-[#0c1815]">
-                                @if ($group->coverUrl())
-                                    <img src="{{ $group->coverUrl() }}"
-                                        alt="{{ __('Couverture du groupe :name', ['name' => $group->name]) }}"
-                                        class="aspect-[16/5] w-full bg-[#eaf4ef] object-contain p-1 dark:bg-[#08120e]" />
-                                @else
-                                    <div
-                                        class="h-24 bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-500 dark:from-emerald-950 dark:via-emerald-800 dark:to-teal-900">
+                                class="min-w-0 overflow-hidden border border-[#d7e4dd] bg-white transition-colors hover:border-emerald-700/25 dark:border-white/10 dark:bg-[#0c1815] dark:hover:border-emerald-300/20">
+                                <div class="relative aspect-[16/5] overflow-hidden border-b border-[#d7e4dd] bg-[#e8f3ee] dark:border-white/10 dark:bg-[#10251d]">
+                                    @if ($group->coverUrl())
+                                        <img src="{{ $group->coverUrl() }}"
+                                            alt="{{ __('Couverture du groupe :name', ['name' => $group->name]) }}"
+                                            class="absolute inset-0 size-full object-cover" />
+                                    @else
+                                        <div aria-hidden="true" class="absolute inset-0 bg-[linear-gradient(135deg,#e8f3ee,#dcefe6_55%,#edf4f0)] dark:bg-[linear-gradient(135deg,#10251d,#123629_55%,#0c2220)]"></div>
+                                        <div aria-hidden="true" class="absolute inset-0 opacity-70 [background-image:linear-gradient(to_right,rgba(20,90,65,.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(20,90,65,.08)_1px,transparent_1px)] [background-size:28px_28px] dark:opacity-40"></div>
+                                        <div aria-hidden="true" class="absolute -right-10 -top-16 size-44 rounded-full border border-emerald-700/10 dark:border-emerald-300/10"></div>
+                                        <span class="absolute inset-0 flex items-center justify-center text-emerald-800/35 dark:text-emerald-200/30">
+                                            <flux:icon.user-group class="size-7" />
+                                        </span>
+                                    @endif
+                                    <div class="absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-end gap-1.5 bg-gradient-to-t from-[#07140f]/85 to-transparent px-2.5 pb-2.5 pt-7">
+                                        <span class="inline-flex items-center border border-white/15 bg-[#07140f]/70 px-2 py-1 text-[11px] font-medium leading-none text-white backdrop-blur-sm">
+                                            <span class="mr-1.5 size-1.5 rounded-full {{ $group->is_active ? 'bg-emerald-400' : 'bg-zinc-400' }}"></span>
+                                            {{ $group->is_active ? __('Ouvert') : __('Fermé') }}
+                                        </span>
+                                        <span class="inline-flex items-center gap-1 border border-white/15 bg-[#07140f]/70 px-2 py-1 text-[11px] font-medium leading-none text-white backdrop-blur-sm">
+                                            <flux:icon.user-group class="size-3" />
+                                            {{ $group->active_members_count }} {{ __('membres') }}
+                                        </span>
+                                        @if ($group->pending_members_count > 0)
+                                            <span class="inline-flex items-center gap-1 border border-amber-100/20 bg-amber-950/70 px-2 py-1 text-[11px] font-medium leading-none text-amber-100 backdrop-blur-sm">
+                                                <flux:icon.clock class="size-3" />
+                                                {{ $group->pending_members_count }} {{ __('demandes') }}
+                                            </span>
+                                        @endif
+                                        <span class="inline-flex items-center gap-1 border border-white/15 bg-[#07140f]/70 px-2 py-1 text-[11px] font-medium leading-none text-white backdrop-blur-sm">
+                                            @if ($group->visibility === \App\Models\CampusGroup::VISIBILITY_PRIVATE)
+                                                <flux:icon.lock-closed class="size-3" />
+                                                {{ __('Privé') }}
+                                            @else
+                                                <flux:icon.globe-alt class="size-3" />
+                                                {{ __('Public') }}
+                                            @endif
+                                        </span>
                                     </div>
-                                @endif
-                                <div class="p-3.5">
-                                    <div class="-mt-10 flex items-end justify-between gap-3">
+                                </div>
+                                <div class="p-4 sm:p-4">
+                                    <div class="relative z-10 -mt-9 flex items-end justify-between gap-3">
                                         @if ($group->avatarUrl())
                                             <img src="{{ $group->avatarUrl() }}"
                                                 alt="{{ __('Avatar du groupe :name', ['name' => $group->name]) }}"
-                                                class="size-14 rounded-full border-2 border-white bg-white object-contain p-1 shadow-sm dark:border-[#0c1815] dark:bg-[#08120e]" />
+                                                class="relative z-10 size-16 shrink-0 rounded-full border-4 border-white bg-white object-contain p-1.5 shadow-sm dark:border-[#0c1815] dark:bg-[#0c1815]" />
                                         @else
                                             <span
-                                                class="grid size-14 place-items-center border-2 border-white bg-emerald-100 text-lg font-bold text-emerald-800 dark:border-[#0c1815] dark:bg-emerald-950 dark:text-emerald-200">{{ mb_strtoupper(mb_substr($group->name, 0, 1)) }}</span>
+                                                class="relative z-10 grid size-16 shrink-0 place-items-center rounded-full border-4 border-white bg-white text-lg font-semibold text-emerald-800 shadow-sm dark:border-[#0c1815] dark:bg-[#0c1815] dark:text-emerald-200">{{ mb_strtoupper(mb_substr($group->name, 0, 1)) }}</span>
                                         @endif
-                                        <div class="flex flex-wrap items-center justify-end gap-2">
-                                            <flux:badge size="sm"
-                                                :color="$group->is_active ? 'emerald' : 'zinc'">
-                                                {{ $group->is_active ? __('Ouvert') : __('Fermé') }}</flux:badge>
-                                            <flux:badge size="sm" color="emerald">
-                                                {{ $group->active_members_count }} {{ __('membres') }}</flux:badge>
-                                            @if ($group->pending_members_count > 0)
-                                                <flux:badge size="sm" color="amber" icon="clock">
-                                                    {{ $group->pending_members_count }} {{ __('demandes') }}
-                                                </flux:badge>
-                                            @endif
-                                            <flux:badge size="sm"
-                                                :color="$group->visibility === \App\Models\CampusGroup::VISIBILITY_PRIVATE ? 'zinc' : 'blue'"
-                                                :icon="$group->visibility === \App\Models\CampusGroup::VISIBILITY_PRIVATE ? 'lock-closed' : 'globe-alt'">
-                                                {{ $group->visibility === \App\Models\CampusGroup::VISIBILITY_PRIVATE ? __('Privé') : __('Public') }}
-                                            </flux:badge>
-                                        </div>
                                     </div>
-                                    <div class="mt-3 flex items-start justify-between gap-2">
-                                        <h4 class="min-w-0 break-words font-semibold">{{ $group->name }}</h4>
+                                    <div class="mt-3 flex items-start justify-between gap-3">
+                                        <div class="min-w-0">
+                                            <h4 class="break-words text-base font-semibold tracking-tight text-[#10231c] dark:text-white">{{ $group->name }}</h4>
+                                            @if ($group->starts_at)
+                                                <p class="mt-1 flex items-center gap-1.5 text-xs text-[#64776f] dark:text-[#91a89f]">
+                                                    <flux:icon.calendar-days class="size-3.5 shrink-0" />
+                                                    {{ $group->starts_at->translatedFormat('d F Y · H:i') }}
+                                                </p>
+                                            @endif
+                                        </div>
                                         <flux:button type="button" wire:click="editGroup('{{ $group->id }}')"
                                             variant="ghost" size="sm" icon="pencil-square"
                                             aria-label="{{ __('Modifier :name', ['name' => $group->name]) }}">
@@ -1202,13 +1240,6 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                                         <p
                                             class="mt-1 line-clamp-3 text-sm leading-5 text-[#566b62] dark:text-[#a4b9b1]">
                                             {{ $group->description }}</p>
-                                    @endif
-                                    @if ($group->starts_at)
-                                        <p
-                                            class="mt-2 flex items-center gap-1.5 text-xs text-[#64776f] dark:text-[#91a89f]">
-                                            <flux:icon.calendar-days
-                                                class="size-3.5" />{{ $group->starts_at->translatedFormat('d F Y · H:i') }}
-                                        </p>
                                     @endif
                                 </div>
                             </article>

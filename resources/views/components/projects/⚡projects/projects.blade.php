@@ -44,7 +44,7 @@
 
                     <div class="relative aspect-video w-full overflow-hidden border-b border-emerald-950/[0.08] bg-[#f8fbf9] dark:border-white/[0.08] dark:bg-[#08120e]">
                         @if ($project->hasMedia('cover'))
-                            <img loading="eager" decoding="async" src="{{ $project->getFirstMediaUrl('cover') }}"
+                            <img loading="lazy" decoding="async" src="{{ $project->getFirstMediaUrl('cover') }}"
                                 alt="{{ $project->localized('title') }}"
                                 class="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02]" />
                         @else

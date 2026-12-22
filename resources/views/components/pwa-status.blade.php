@@ -4,21 +4,21 @@
     class="pointer-events-none fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[80] flex flex-col items-end gap-2 sm:inset-x-auto sm:right-4 sm:w-[min(23rem,calc(100vw-2rem))]"
 >
     <div x-show="offline" x-transition.opacity.duration.200ms
-        class="pointer-events-auto flex w-full items-center gap-3 rounded-2xl border border-amber-600/20 bg-white/95 px-3 py-3 text-[#173d31] shadow-xl backdrop-blur-xl dark:border-amber-300/20 dark:bg-[#10221b]/95 dark:text-[#eaf5f1]"
+        class="pointer-events-auto flex w-full items-center gap-3 rounded-sm border border-amber-600/20 bg-white/95 px-3 py-3 text-[#173d31] shadow-xl backdrop-blur-xl dark:border-amber-300/20 dark:bg-[#10221b]/95 dark:text-[#eaf5f1]"
         role="status" aria-live="polite">
-        <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-800 dark:text-amber-300">
+        <span class="grid size-9 shrink-0 place-items-center rounded-sm bg-amber-500/15 text-amber-800 dark:text-amber-300">
             <flux:icon.wifi class="size-4" aria-hidden="true" />
         </span>
         <div class="min-w-0 flex-1">
             <p class="text-sm font-bold">{{ __('Connexion interrompue') }}</p>
-            <p class="mt-0.5 text-xs leading-5 text-[#64776f] dark:text-[#a7bcb1]">{{ __('La synchronisation reprendra automatiquement en ligne.') }}</p>
+            <p class="mt-0.5 text-xs leading-5 text-[#64776f] dark:text-[#a7bcb1]">{{ __('Vos échanges reprendront dès que la connexion sera rétablie.') }}</p>
         </div>
     </div>
 
     <div x-show="updateAvailable" x-transition.opacity.duration.200ms
-        class="pointer-events-auto flex w-full items-center gap-3 rounded-2xl border border-emerald-600/20 bg-white/95 px-3 py-3 text-[#173d31] shadow-xl backdrop-blur-xl dark:border-emerald-300/20 dark:bg-[#10221b]/95 dark:text-[#eaf5f1]"
+        class="pointer-events-auto flex w-full items-center gap-3 rounded-sm border border-emerald-600/20 bg-white/95 px-3 py-3 text-[#173d31] shadow-xl backdrop-blur-xl dark:border-emerald-300/20 dark:bg-[#10221b]/95 dark:text-[#eaf5f1]"
         role="status" aria-live="polite">
-        <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
+        <span class="grid size-9 shrink-0 place-items-center rounded-sm bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
             <flux:icon.arrow-path class="size-4" aria-hidden="true" />
         </span>
         <div class="min-w-0 flex-1">
@@ -26,7 +26,7 @@
             <p class="mt-0.5 text-xs leading-5 text-[#64776f] dark:text-[#a7bcb1]">{{ __('Actualiser pour appliquer les dernières améliorations.') }}</p>
         </div>
         <button type="button" x-on:click="applyUpdate"
-            class="inline-flex min-h-9 shrink-0 items-center justify-center rounded-xl bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#062118]">
+            class="inline-flex min-h-9 shrink-0 items-center justify-center rounded-sm bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#062118]">
             {{ __('Mettre à jour') }}
         </button>
     </div>
@@ -44,12 +44,12 @@
         <img src="{{ asset('pwa-192.png') }}" alt=""
             class="relative mt-0.5 size-9 shrink-0 border border-emerald-950/10 bg-white p-1 dark:border-white/10">
         <div class="relative min-w-0 flex-1">
-            <p class="text-[0.8rem] font-semibold leading-5 tracking-tight">{{ __('Application GauDev') }}</p>
+            <p class="text-[0.8rem] font-semibold leading-5 tracking-tight">{{ __('Gardez GauDev à portée de main') }}</p>
             <p x-show="installAvailable" class="mt-0.5 text-[0.6875rem] leading-4 text-[#64776f] dark:text-[#a7bcb1]">
-                {{ __('Accès rapide depuis l’écran d’accueil.') }}
+                {{ __('Retrouvez rapidement vos formations, le Campus et vos ressources depuis l’écran d’accueil.') }}
             </p>
             <p x-show="iosInstallAvailable" class="mt-0.5 text-[0.6875rem] leading-4 text-[#64776f] dark:text-[#a7bcb1]">
-                {{ __('Suivez les étapes pour l’ajouter à votre écran d’accueil.') }}
+                {{ __('Ajoutez GauDev à votre écran d’accueil pour y revenir en un geste.') }}
             </p>
         </div>
         <button type="button" x-on:click="openInstallDialog" aria-haspopup="dialog" aria-controls="pwa-install-dialog"
@@ -79,15 +79,15 @@
                     class="size-11 shrink-0 border border-emerald-950/10 bg-white p-1.5 dark:border-white/10 sm:size-12">
                 <div class="min-w-0">
                     <p class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-emerald-800 dark:text-emerald-300">
-                        {{ __('Application GauDev') }}
+                        {{ __('Votre espace GauDev, toujours à portée de main') }}
                     </p>
                     <h2 id="pwa-install-title" class="mt-1 text-xl font-semibold tracking-tight text-[#10251d] dark:text-white sm:text-2xl">
-                        {{ __('Installer GauDev') }}
+                        {{ __('Accéder plus facilement à GauDev') }}
                     </h2>
                 </div>
             </div>
             <p id="pwa-install-description" class="relative mt-3 max-w-lg text-sm leading-6 text-[#526b60] dark:text-[#a7bcb1]">
-                {{ __('Retrouvez GauDev dans une fenêtre dédiée, depuis votre écran d’accueil.') }}
+                {{ __('Ajoutez GauDev à votre écran d’accueil pour retrouver rapidement vos formations, le Campus et vos ressources.') }}
             </p>
         </div>
 
@@ -98,8 +98,8 @@
                         <flux:icon.device-phone-mobile class="size-4" aria-hidden="true" />
                     </span>
                     <div class="min-w-0">
-                        <p class="text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Un accès direct') }}</p>
-                        <p class="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">{{ __('Retrouvez vos formations, le campus et vos ressources depuis l’écran d’accueil.') }}</p>
+                        <p class="text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Vos espaces en un geste') }}</p>
+                        <p class="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">{{ __('Ouvrez directement vos formations, la communauté et vos ressources.') }}</p>
                     </div>
                 </div>
                 <div class="flex items-start gap-3 border border-emerald-950/[0.08] bg-[#f7faf8] p-3 dark:border-white/[0.08] dark:bg-white/[0.025]">
@@ -107,8 +107,8 @@
                         <flux:icon.wifi class="size-4" aria-hidden="true" />
                     </span>
                     <div class="min-w-0">
-                        <p class="text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Un mode hors ligne utile') }}</p>
-                        <p class="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">{{ __('Certaines pages déjà mises en cache restent accessibles hors ligne.') }}</p>
+                        <p class="text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Vos ressources restent proches') }}</p>
+                        <p class="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">{{ __('Les contenus déjà consultés peuvent rester accessibles selon votre connexion.') }}</p>
                     </div>
                 </div>
             </div>
@@ -148,7 +148,7 @@
             </div>
 
             <div x-show="!installAvailable && !iosInstallAvailable" class="border border-zinc-200 bg-zinc-50 px-3.5 py-3 text-xs leading-5 text-zinc-700 dark:border-white/10 dark:bg-white/[0.025] dark:text-zinc-300">
-                {{ __('Pour installer GauDev, ouvrez le menu de votre navigateur et choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».') }}
+                {{ __('Ouvrez le menu de votre navigateur, puis choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».') }}
             </div>
         </div>
 

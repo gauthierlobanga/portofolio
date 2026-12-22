@@ -98,20 +98,34 @@ final class RuntimeIntegrationSettings
     }
 
     /**
-     * @return array{enabled: bool, key: ?string, host: ?string, port: int, scheme: string}
+     * @return array{enabled: bool, driver: ?string, key: ?string, host: ?string, port: int, scheme: string, cluster: ?string}
      */
-    public function publicReverbConfiguration(): array
+    public function publicBroadcastConfiguration(): array
     {
-        $connection = config('broadcasting.connections.reverb', []);
+        $driver = (string) config('broadcasting.default');
+        $supportedDriver = in_array($driver, ['pusher', 'reverb'], true) ? $driver : null;
+        $connection = $supportedDriver ? config("broadcasting.connections.{$supportedDriver}", []) : [];
         $key = $connection['key'] ?? null;
-        $enabled = config('broadcasting.default') === 'reverb' && is_string($key) && $key !== '';
+        $cluster = $supportedDriver === 'pusher' ? ($connection['options']['cluster'] ?? null) : null;
+        $enabled = is_string($key)
+            && $key !== ''
+            && ($supportedDriver !== 'pusher' || (is_string($cluster) && $cluster !== ''));
+        $host = $connection['options']['host'] ?? null;
+
+        if ($supportedDriver === 'pusher'
+            && is_string($host)
+            && preg_match('/^api-[a-z0-9-]+\.pusher\.com$/i', $host) === 1) {
+            $host = null;
+        }
 
         return [
             'enabled' => $enabled,
+            'driver' => $enabled ? $supportedDriver : null,
             'key' => $enabled ? $key : null,
-            'host' => $connection['options']['host'] ?? null,
+            'host' => is_string($host) && $host !== '' ? $host : null,
             'port' => (int) ($connection['options']['port'] ?? 443),
             'scheme' => (string) ($connection['options']['scheme'] ?? 'https'),
+            'cluster' => is_string($cluster) && $cluster !== '' ? $cluster : null,
         ];
     }
 
@@ -121,9 +135,12 @@ final class RuntimeIntegrationSettings
         $reverbConfigured = filled(data_get($credentials, 'reverb.app_id'))
             && filled(data_get($credentials, 'reverb.app_key'))
             && filled(data_get($credentials, 'reverb.app_secret'));
+        $pusherCluster = data_get($credentials, 'runtime.broadcasting.connections.pusher.options.cluster')
+            ?: config('broadcasting.connections.pusher.options.cluster');
         $pusherConfigured = filled(data_get($credentials, 'broadcasting.pusher.app_id'))
             && filled(data_get($credentials, 'broadcasting.pusher.key'))
-            && filled(data_get($credentials, 'broadcasting.pusher.secret'));
+            && filled(data_get($credentials, 'broadcasting.pusher.secret'))
+            && filled($pusherCluster);
         $ablyConfigured = filled(data_get($credentials, 'broadcasting.ably.key'));
         $requestedConnection = (string) data_get(
             $credentials,
@@ -149,7 +166,6 @@ final class RuntimeIntegrationSettings
         $reverbScheme = data_get($credentials, 'runtime.broadcasting.connections.reverb.options.scheme');
         $pusherHost = data_get($credentials, 'runtime.broadcasting.connections.pusher.options.host');
         $pusherPort = data_get($credentials, 'runtime.broadcasting.connections.pusher.options.port');
-        $pusherCluster = data_get($credentials, 'runtime.broadcasting.connections.pusher.options.cluster');
 
         if (filled($reverbHost)) {
             config(['broadcasting.connections.reverb.options.host' => $reverbHost]);
@@ -171,16 +187,22 @@ final class RuntimeIntegrationSettings
             ]);
         }
 
-        if (filled($pusherHost)) {
-            config(['broadcasting.connections.pusher.options.host' => $pusherHost]);
-        }
-
-        if (is_numeric($pusherPort)) {
-            config(['broadcasting.connections.pusher.options.port' => (int) $pusherPort]);
-        }
-
         if (filled($pusherCluster)) {
-            config(['broadcasting.connections.pusher.options.cluster' => $pusherCluster]);
+            $pusherHostIsCustom = filled($pusherHost)
+                && (! is_string($pusherHost) || preg_match('/^api-[a-z0-9-]+\.pusher\.com$/i', $pusherHost) !== 1);
+
+            config([
+                'broadcasting.connections.pusher.options.cluster' => $pusherCluster,
+                'broadcasting.connections.pusher.options.host' => $pusherHostIsCustom
+                    ? $pusherHost
+                    : "api-{$pusherCluster}.pusher.com",
+                'broadcasting.connections.pusher.options.port' => is_numeric($pusherPort)
+                    ? (int) $pusherPort
+                    : 443,
+                'broadcasting.connections.pusher.options.scheme' => 'https',
+                'broadcasting.connections.pusher.options.encrypted' => true,
+                'broadcasting.connections.pusher.options.useTLS' => true,
+            ]);
         }
 
         foreach (['app_id', 'key', 'secret'] as $field) {

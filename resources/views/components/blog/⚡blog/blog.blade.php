@@ -46,7 +46,7 @@
                     {{-- Cover / Editorial header --}}
                     <div class="relative h-44 w-full overflow-hidden border-b border-emerald-950/[0.08] bg-[#f8fbf9] dark:border-white/[0.08] dark:bg-[#08120e]">
                         @if ($post->hasMedia('featured'))
-                            <img loading="eager" decoding="async"
+                            <img loading="lazy" decoding="async"
                                 src="{{ $post->getFeaturedImageUrl('medium') }}"
                                 alt="{{ $post->localized('title') }}"
                                 class="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02]" />

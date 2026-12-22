@@ -93,6 +93,18 @@ it('does not hydrate an existing secret into the Filament form', function (): vo
         ->assertSee('Valeur enregistrée.');
 });
 
+it('shows secure Gmail SMTP setup guidance in integration secrets', function (): void {
+    $admin = User::factory()->create(['is_active' => true]);
+    $admin->assignRole(Role::findOrCreate('super_admin', 'web'));
+
+    $this->actingAs($admin)
+        ->get('/admin/integration-secrets')
+        ->assertOk()
+        ->assertSee('Configurer Gmail SMTP')
+        ->assertSee('smtp.gmail.com')
+        ->assertSee('mot de passe d’application de 16 caractères sans espaces');
+});
+
 it('falls back to a non-network broadcaster until Reverb credentials are complete', function (): void {
     config(['services.broadcast_connection' => 'reverb']);
 
@@ -125,6 +137,47 @@ it('does not activate Pusher or Ably when their integration credentials are inco
     app(RuntimeIntegrationSettings::class)->apply($settings);
 
     expect(config('broadcasting.default'))->toBe('log');
+});
+
+it('activates Pusher Channels and exposes its public client configuration when credentials and cluster are complete', function (): void {
+    config([
+        'services.broadcast_connection' => 'log',
+        'broadcasting.connections.pusher.options.cluster' => null,
+        'broadcasting.connections.pusher.options.host' => 'api-mt1.pusher.com',
+    ]);
+
+    $settings = app(IntegrationSecrets::class);
+    $settings->credentials = [
+        'broadcasting' => [
+            'pusher' => [
+                'app_id' => 'pusher-test-app',
+                'key' => 'pusher-public-test-key',
+                'secret' => 'pusher-private-test-secret',
+            ],
+        ],
+        'runtime' => [
+            'services' => ['broadcast_connection' => 'pusher'],
+            'broadcasting' => [
+                'connections' => [
+                    'pusher' => ['options' => ['cluster' => 'eu']],
+                ],
+            ],
+        ],
+    ];
+
+    app(RuntimeIntegrationSettings::class)->apply($settings);
+
+    expect(config('broadcasting.default'))->toBe('pusher')
+        ->and(config('broadcasting.connections.pusher.options.host'))->toBe('api-eu.pusher.com')
+        ->and(app(RuntimeIntegrationSettings::class)->publicBroadcastConfiguration())->toBe([
+            'enabled' => true,
+            'driver' => 'pusher',
+            'key' => 'pusher-public-test-key',
+            'host' => null,
+            'port' => 443,
+            'scheme' => 'https',
+            'cluster' => 'eu',
+        ]);
 });
 
 it('rejects access to integration secrets for non-administrator users', function (): void {

@@ -37,15 +37,47 @@
 }
 
 body.private-messages-shell {
+    height: 100vh;
+    min-height: 100vh;
     height: 100dvh;
     min-height: 100dvh;
     overflow: hidden;
 }
 
 body.private-messages-shell [data-flux-main][data-private-messages-page] {
+    height: 100vh;
+    max-height: 100vh;
     height: 100dvh;
     min-height: 0;
     max-height: 100dvh;
+}
+
+body.site-theme {
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+@supports not (height: 100dvh) {
+    .h-dvh {
+        height: 100vh;
+    }
+
+    .min-h-dvh {
+        min-height: 100vh;
+    }
+
+    .max-h-dvh {
+        max-height: 100vh;
+    }
+
+    .pwa-install-dialog {
+        max-height: calc(100vh - 2rem);
+    }
+}
+
+html {
+    scroll-padding-block-start: calc(4.5rem + env(safe-area-inset-top));
+    scroll-padding-block-end: calc(5rem + env(safe-area-inset-bottom));
 }
 
 select:not([multiple]) {
@@ -177,9 +209,10 @@ input[type="datetime-local"] {
     overflow-x: clip;
 }
 
-body.site-theme:has(>[data-flux-main][data-questions-page]) {
-    height: 100dvh;
+body.site-theme.app-shell.questions-page {
+    height: 100vh;
     min-height: 0;
+    height: 100dvh;
     overflow: hidden;
 }
 
@@ -188,6 +221,23 @@ body.site-theme:has(>[data-flux-main][data-questions-page]) {
     overflow-x: clip;
     overflow-y: auto;
     overscroll-behavior-y: contain;
+}
+
+@supports (-webkit-overflow-scrolling: touch) {
+    .site-theme [data-flux-main],
+    .site-theme [data-flux-sidebar],
+    .site-theme [class*="overflow-y-auto"],
+    .site-theme [class*="overflow-y-scroll"] {
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+@media (pointer: coarse) {
+    .site-theme a[href],
+    .site-theme button:not(:disabled),
+    .site-theme [role="button"] {
+        touch-action: manipulation;
+    }
 }
 
 ui-toast-group[position*="top"][position*="center"] {
@@ -202,9 +252,15 @@ ui-toast-group[position*="top"][position*="center"] [data-flux-toast-dialog] {
 }
 
 ui-toast-group [data-flux-toast-dialog] > div {
-    border-radius: 1rem;
+    border-radius: 0.375rem;
     border-color: rgb(16 185 129 / 28%);
     box-shadow: 0 22px 60px -24px rgb(5 46 32 / 48%), 0 8px 24px rgb(5 46 32 / 12%);
+}
+
+html.dark ui-toast-group [data-flux-toast-dialog] > div {
+    background-color: #0d1914;
+    border-color: rgb(132 166 147 / 20%);
+    box-shadow: 0 18px 44px -26px rgb(0 0 0 / 72%), 0 4px 14px rgb(0 0 0 / 22%);
 }
 
 ui-toast-group [data-flux-toast-dialog][data-variant="danger"] > div {
@@ -212,10 +268,19 @@ ui-toast-group [data-flux-toast-dialog][data-variant="danger"] > div {
     box-shadow: 0 22px 60px -24px rgb(136 19 55 / 38%), 0 8px 24px rgb(5 46 32 / 12%);
 }
 
+html.dark ui-toast-group [data-flux-toast-dialog][data-variant="danger"] > div {
+    border-color: rgb(244 63 94 / 20%);
+    box-shadow: 0 18px 44px -26px rgb(0 0 0 / 72%), 0 4px 14px rgb(0 0 0 / 22%);
+}
+
 @media (max-width: 63.999rem) {
-    body.site-theme:has(>[data-flux-main]) {
+    body.site-theme.app-shell {
         grid-template-columns: 0 minmax(0, 1fr) 0;
         min-width: 0;
+    }
+
+    .site-theme.app-shell:not(.private-messages-shell) [data-flux-main] {
+        padding-block-end: calc(1.5rem + env(safe-area-inset-bottom));
     }
 }
 
@@ -354,7 +419,7 @@ ui-toast-group [data-flux-toast-dialog][data-variant="danger"] > div {
     color: var(--announcement-heading);
 }
 
-body.site-theme.dashboard-search-layout:has(>[data-flux-sidebar]+[data-flux-header]) {
+body.site-theme.app-shell.dashboard-search-layout {
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas:
         "sidebar header header"
@@ -369,7 +434,7 @@ body.site-theme.dashboard-search-layout:has(>[data-flux-sidebar]+[data-flux-head
 }
 
 @media (max-width: 63.999rem) {
-    body.site-theme.dashboard-search-layout:has(>[data-flux-sidebar]+[data-flux-header]) {
+    body.site-theme.app-shell.dashboard-search-layout {
         grid-template-columns: 0 minmax(0, 1fr) 0;
         grid-template-rows: auto auto minmax(0, 1fr) auto;
         grid-template-areas:
@@ -791,6 +856,59 @@ select:focus[data-flux-control] {
     font-size: 0.8125rem; /* 13px */
 }
 .dark .fi-prose h4 { color: var(--color-zinc-300); }
+
+/* Étude de cas projet : garder le contenu riche lisible dans les colonnes. */
+.fi-prose.project-case-study-prose {
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+}
+
+.fi-prose.project-case-study-prose > p:first-of-type {
+    color: var(--color-zinc-600);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+}
+
+.dark .fi-prose.project-case-study-prose > p:first-of-type {
+    color: var(--color-zinc-300);
+}
+
+.fi-prose.project-case-study-prose :is(h1, h2, h3, h4) {
+    border: 0;
+    color: var(--color-zinc-900);
+    font-family: var(--font-sans);
+    letter-spacing: -0.02em;
+    line-height: 1.35;
+    margin-bottom: 0.4em;
+    margin-top: 1em;
+    padding: 0;
+    text-transform: none;
+}
+
+.fi-prose.project-case-study-prose h1 {
+    font-size: 1.2rem;
+    font-weight: 650;
+}
+
+.fi-prose.project-case-study-prose h2 {
+    font-size: 1.1rem;
+    font-weight: 650;
+}
+
+.fi-prose.project-case-study-prose h3 {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.fi-prose.project-case-study-prose h4 {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.dark .fi-prose.project-case-study-prose :is(h1, h2, h3, h4) {
+    color: var(--color-zinc-100);
+}
 
 /* Liens */
 .fi-prose a {
