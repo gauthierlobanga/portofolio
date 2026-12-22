@@ -516,7 +516,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
 @endphp
 
 <div id="formation-learning-workspace" data-no-global-animations class="no-transition min-h-screen bg-[#f4faf8] text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1]" x-data="{ sidebarHidden: false }">
-    <header class="sticky top-0 z-40 border-b border-emerald-950/[0.08] bg-white/95 backdrop-blur-sm dark:border-white/[0.08] dark:bg-[#0c1815]/95">
+    <header class="sticky top-0 z-10 border-b border-emerald-950/[0.08] bg-white/95 backdrop-blur-sm dark:border-white/[0.08] dark:bg-[#0c1815]/95 lg:z-40">
         <div class="mx-auto flex min-h-14 max-w-[1680px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <div class="flex min-w-0 items-center gap-3">
                 <a href="{{ route('formations.show', $formation) }}" wire:navigate aria-label="{{ __('Retour à la présentation de la formation') }}"
