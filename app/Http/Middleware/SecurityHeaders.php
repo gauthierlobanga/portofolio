@@ -37,7 +37,7 @@ class SecurityHeaders
             "img-src 'self' data: https: blob:",
             "font-src 'self' data: https://fonts.bunny.net https://fonts.gstatic.com https://cdn.jsdelivr.net",
             "connect-src 'self' https://api.stripe.com https://www.google-analytics.com https://region1.google-analytics.com",
-            "frame-src 'self' https://js.stripe.com https://hooks.stripe.com",
+            "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://www.google.com https://maps.google.com",
             "frame-ancestors 'self'",
             "media-src 'self'",
             "object-src 'none'",

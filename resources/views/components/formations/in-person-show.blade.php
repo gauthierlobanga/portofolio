@@ -36,6 +36,21 @@
     $occupiedSeats = $formation->registrationSeatsTaken();
     $seatProgress =
         (int) $formation->capacity > 0 ? min(100, (int) round(($occupiedSeats / (int) $formation->capacity) * 100)) : 0;
+    $sessionLocation = trim((string) ($formation->localized('location') ?? ''));
+    $mapsEmbedApiKey = config('services.google_maps.embed_api_key');
+    $sessionMapEmbedUrl = filled($sessionLocation) && filled($mapsEmbedApiKey)
+        ? 'https://www.google.com/maps/embed/v1/place?'.http_build_query([
+            'key' => $mapsEmbedApiKey,
+            'q' => $sessionLocation,
+            'zoom' => 14,
+        ], '', '&', PHP_QUERY_RFC3986)
+        : null;
+    $sessionMapDirectionsUrl = filled($sessionLocation)
+        ? 'https://www.google.com/maps/dir/?'.http_build_query([
+            'api' => 1,
+            'destination' => $sessionLocation,
+        ], '', '&', PHP_QUERY_RFC3986)
+        : null;
 @endphp
 
 <div class="font-outfit text-zinc-900 dark:text-zinc-100">
@@ -465,20 +480,50 @@
                 <section
                     class="overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] dark:border-white/[0.08] dark:bg-[#0c1815]"
                     aria-label="{{ __('Carte du lieu de la session') }}">
-                    <div
-                        class="relative h-40 border-b border-emerald-950/[0.08] bg-[linear-gradient(to_right,rgba(20,83,45,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(20,83,45,0.08)_1px,transparent_1px)] bg-[size:32px_32px] dark:border-white/[0.08] dark:bg-[linear-gradient(to_right,rgba(148,163,184,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.08)_1px,transparent_1px)]">
-                        <span class="absolute left-1/2 top-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-sm bg-emerald-600 text-white dark:bg-emerald-500 dark:text-zinc-950">
-                            <flux:icon.map-pin class="size-5" />
-                        </span>
-                    </div>
+                    @if ($sessionMapEmbedUrl)
+                        <div class="h-44 border-b border-emerald-950/[0.08] bg-[#edf4ef] dark:border-white/[0.08]">
+                            <iframe
+                                class="block size-full border-0"
+                                src="{{ $sessionMapEmbedUrl }}"
+                                title="{{ __('Carte interactive du lieu de la session :address', ['address' => $sessionLocation]) }}"
+                                loading="lazy"
+                                allowfullscreen
+                                referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                        </div>
+                    @else
+                        <div class="flex min-h-44 flex-col items-center justify-center gap-2 border-b border-emerald-950/[0.08] bg-emerald-50/70 px-5 py-6 text-center dark:border-white/[0.08] dark:bg-emerald-950/20">
+                            <span class="grid size-10 place-items-center rounded-full bg-emerald-600/10 text-emerald-700 dark:text-emerald-300">
+                                <flux:icon.map-pin class="size-5" aria-hidden="true" />
+                            </span>
+                            <p class="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                                {{ filled($sessionLocation) ? __('Consultez le lieu sur la carte') : __('Le lieu sera communiqué après inscription') }}
+                            </p>
+                            @if ($sessionMapDirectionsUrl)
+                                <a href="{{ $sessionMapDirectionsUrl }}" target="_blank" rel="noopener noreferrer"
+                                    class="inline-flex min-h-10 items-center gap-1.5 rounded-xs border border-emerald-700/20 bg-white px-3 text-xs font-semibold text-emerald-800 transition hover:border-emerald-700/40 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:border-emerald-400/20 dark:bg-[#0c1815] dark:text-emerald-300 dark:hover:bg-emerald-950/40 dark:focus-visible:outline-emerald-400">
+                                    {{ __('Ouvrir la carte') }}
+                                    <flux:icon.arrow-top-right-on-square class="size-3.5" aria-hidden="true" />
+                                </a>
+                            @endif
+                        </div>
+                    @endif
                     <div class="p-4">
                         <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('Lieu de la session') }}</span>
-                        <strong class="mt-0.5 block text-sm text-zinc-950 dark:text-white">{{ $formation->localized('location') ?: 'Adresse communiquée après inscription' }}</strong>
-                        <a href="{{ route('formations.index', ['format' => 'in_person']) }}#sessions" wire:navigate
-                            class="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
-                            {{ __('Voir toutes les sessions') }}
-                            <flux:icon.arrow-right class="size-3.5" />
-                        </a>
+                        <strong class="mt-0.5 block break-words text-sm text-zinc-950 dark:text-white">{{ filled($sessionLocation) ? $sessionLocation : __('Adresse communiquée après inscription') }}</strong>
+                        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                            @if ($sessionMapDirectionsUrl)
+                                <a href="{{ $sessionMapDirectionsUrl }}" target="_blank" rel="noopener noreferrer"
+                                    class="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:text-emerald-400 dark:focus-visible:outline-emerald-400">
+                                    {{ __('Calculer l’itinéraire') }}
+                                    <flux:icon.arrow-top-right-on-square class="size-3.5" aria-hidden="true" />
+                                </a>
+                            @endif
+                            <a href="{{ route('formations.index', ['format' => 'in_person']) }}#sessions" wire:navigate
+                                class="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:text-emerald-400 dark:focus-visible:outline-emerald-400">
+                                {{ __('Voir toutes les sessions') }}
+                                <flux:icon.arrow-right class="size-3.5" aria-hidden="true" />
+                            </a>
+                        </div>
                     </div>
                 </section>
             </aside>

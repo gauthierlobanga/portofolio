@@ -98,6 +98,7 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
         'slack.bot_user_oauth_token',
         'maxmind.license_key',
         'security.web_risk_api_key',
+        'maps.google_maps_embed_api_key',
         'infrastructure.redis_url',
         'infrastructure.redis_password',
         'infrastructure.memcached_username',
@@ -304,6 +305,14 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
                                 ->label(__('Activer la vérification des liens externes'))
                                 ->helperText(__('Quand elle est désactivée, les liens ne sont pas contrôlés. Une fois activée, Web Risk vérifie chaque lien. Si la clé manque ou si le service est indisponible, la publication contenant un lien est refusée.')),
                             $this->secretField('security.web_risk_api_key', __('Clé API Google Web Risk'), $storedCredentials, __('GOOGLE_WEB_RISK_API_KEY · clé créée dans Google Cloud'), __('Clé conservée dans le coffre chiffré. Enregistrez aussi l’interrupteur pour activer le contrôle.')),
+                        ]),
+                    ]),
+                Section::make('Carte des formations · Google Maps')
+                    ->description(__('Cette clé permet d’afficher la carte interactive des formations en présentiel. Elle est enregistrée dans le coffre chiffré. Comme le navigateur l’utilise pour charger la carte, restreignez-la dans Google Cloud au domaine GauDev et à l’API Maps Embed.'))
+                    ->collapsible()
+                    ->schema([
+                        Grid::make(2)->schema([
+                            $this->secretField('maps.google_maps_embed_api_key', __('Clé API Google Maps Embed'), $storedCredentials, __('Clé créée dans Google Cloud · Maps Embed API'), __('Clé utilisée uniquement pour intégrer la carte des lieux de formation.')),
                         ]),
                     ]),
                 Section::make('OAuth, services tiers & infrastructure')
