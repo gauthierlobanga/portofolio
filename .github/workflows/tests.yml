@@ -45,9 +45,6 @@ jobs:
       - name: Install Node Dependencies
         run: npm i
 
-      - name: Add Flux Credentials Loaded From ENV
-        run: composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_USERNAME }}" "${{ secrets.FLUX_LICENSE_KEY }}"
-
       - name: Install Dependencies
         run: composer install --no-interaction --prefer-dist --optimize-autoloader --no-scripts
 
@@ -94,12 +91,6 @@ jobs:
           php-version: '8.4'
           tools: composer:v2
 
-      - name: Add Flux Credentials
-        env:
-          FLUX_USERNAME: ${{ secrets.FLUX_USERNAME }}
-          FLUX_LICENSE_KEY: ${{ secrets.FLUX_LICENSE_KEY }}
-        run: composer config http-basic.composer.fluxui.dev "$FLUX_USERNAME" "$FLUX_LICENSE_KEY"
-
       - name: Install Production Composer Dependencies
         run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
 
@@ -124,8 +115,6 @@ jobs:
           HOSTINGER_APP_PATH: ${{ vars.HOSTINGER_APP_PATH }}
           HOSTINGER_ED25519_FINGERPRINT: ${{ vars.HOSTINGER_ED25519_FINGERPRINT }}
           HOSTINGER_SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
-          FLUX_USERNAME: ${{ secrets.FLUX_USERNAME }}
-          FLUX_LICENSE_KEY: ${{ secrets.FLUX_LICENSE_KEY }}
         run: |
           set -Eeuo pipefail
           : "${HOSTINGER_HOST:?Missing HOSTINGER_HOST repository variable}"
@@ -134,8 +123,6 @@ jobs:
           : "${HOSTINGER_APP_PATH:?Missing HOSTINGER_APP_PATH repository variable}"
           : "${HOSTINGER_ED25519_FINGERPRINT:?Missing HOSTINGER_ED25519_FINGERPRINT repository variable}"
           : "${HOSTINGER_SSH_PRIVATE_KEY:?Missing HOSTINGER_SSH_PRIVATE_KEY repository secret}"
-          : "${FLUX_USERNAME:?Missing FLUX_USERNAME repository secret}"
-          : "${FLUX_LICENSE_KEY:?Missing FLUX_LICENSE_KEY repository secret}"
 
       - name: Prepare and verify SSH host key
         env:
@@ -166,18 +153,11 @@ jobs:
           HOSTINGER_PORT: ${{ vars.HOSTINGER_PORT }}
           HOSTINGER_USER: ${{ vars.HOSTINGER_USER }}
           HOSTINGER_APP_PATH: ${{ vars.HOSTINGER_APP_PATH }}
-          FLUX_USERNAME: ${{ secrets.FLUX_USERNAME }}
-          FLUX_LICENSE_KEY: ${{ secrets.FLUX_LICENSE_KEY }}
         run: |
           set -Eeuo pipefail
-          composer_auth="$(jq -cn \
-            --arg username "$FLUX_USERNAME" \
-            --arg password "$FLUX_LICENSE_KEY" \
-            '{"http-basic":{"composer.fluxui.dev":{"username":$username,"password":$password}}}')"
+          printf -v remote_command 'cd %q && git pull --ff-only origin main && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader && php artisan migrate --force && mkdir -p public/build' "$HOSTINGER_APP_PATH"
 
-          printf -v remote_command 'cd %q && export COMPOSER_AUTH=$(cat) && git pull --ff-only origin main && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader && php artisan migrate --force && mkdir -p public/build' "$HOSTINGER_APP_PATH"
-
-          printf '%s' "$composer_auth" | ssh -T \
+          ssh -T \
             -i "$HOME/.ssh/id_ed25519" \
             -o BatchMode=yes \
             -o IdentitiesOnly=yes \
