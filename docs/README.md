@@ -195,6 +195,7 @@ Avant déploiement en production:
   - Pages éditoriales des articles, projets et services: [pages-editoriales.md](pages-editoriales.md)
   - Communauté, groupes Campus, invitations, modération et notifications: [communaute-groupes-et-recherche.md](communaute-groupes-et-recherche.md)
   - Secrets e-mail, fournisseurs IA, Google, GitHub et Web Risk: [configurer-secrets-integrations.md](configurer-secrets-integrations.md)
+  - Procédure CI/CD de VS Code à GitHub Actions et Hostinger: [deploiement-ci-cd-github-actions-hostinger.md](deploiement-ci-cd-github-actions-hostinger.md)
   - Récapitulatif des changements, migrations, tentatives, coupons, devises et seeder MySQL 8: [ameliorations-plateforme-decembre-2026.md](ameliorations-plateforme-decembre-2026.md)
   - Fonctionnalités Campus, LMS, PWA, groupes, IA, carrière et gouvernance: [nouvelles-fonctionnalites-campus-lms.md](nouvelles-fonctionnalites-campus-lms.md)
   - Sécurité des liens externes et limites du contrôle Web Risk: [protection-liens-web-risk.md](protection-liens-web-risk.md)
