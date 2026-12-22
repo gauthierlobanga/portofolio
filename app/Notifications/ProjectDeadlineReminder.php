@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\ModuleProject;
+use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -24,7 +25,7 @@ final class ProjectDeadlineReminder extends Notification implements ShouldQueue
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
-        return $this->preferredChannels($notifiable, 'learner', 'deadlines', ['database', 'mail', 'broadcast']);
+        return $this->preferredChannels($notifiable, 'learner', 'deadlines', ['database', 'mail', 'broadcast', PusherBeamsChannel::class]);
     }
 
     public function toMail(object $notifiable): MailMessage

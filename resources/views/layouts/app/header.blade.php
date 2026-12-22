@@ -6,7 +6,8 @@
 </head>
 
 <body class="site-theme app-shell min-h-screen bg-white dark:bg-zinc-900"
-    @auth data-authenticated-user-id="{{ auth()->id() }}" @endauth>
+    @auth data-authenticated-user-id="{{ auth()->id() }}"
+        data-pusher-beams-instance-id="{{ config('services.pusher_beams.instance_id') }}" @endauth>
     <a class="skip-link" href="#main-content">{{ __('Passer au contenu principal') }}</a>
     <flux:header container
         class="site-header border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 [&>div]:max-w-[90rem] [&>div]:px-4 sm:[&>div]:px-5 lg:[&>div]:px-6">

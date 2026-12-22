@@ -242,6 +242,8 @@ final class RuntimeIntegrationSettings
             'services.ses.key' => data_get($credentials, 'aws.access_key_id'),
             'services.ses.secret' => data_get($credentials, 'aws.secret_access_key'),
             'services.slack.notifications.bot_user_oauth_token' => data_get($credentials, 'slack.bot_user_oauth_token'),
+            'services.pusher_beams.instance_id' => data_get($credentials, 'pusher_beams.instance_id'),
+            'services.pusher_beams.secret_key' => data_get($credentials, 'pusher_beams.secret_key'),
             'services.twilio.account_sid' => data_get($credentials, 'twilio.account_sid'),
             'services.twilio.auth_token' => data_get($credentials, 'twilio.auth_token'),
             'services.twilio.sms_from' => data_get($credentials, 'twilio.sms_from'),

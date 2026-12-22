@@ -2,11 +2,15 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Channels\PusherBeamsChannel;
+use App\Notifications\Concerns\RespectsNotificationPreferences;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 final class WeeklyLearningDigestNotification extends Notification
 {
+    use RespectsNotificationPreferences;
+
     /**
      * @param  array{completed_modules: int, reward_points: int, streak_days: int, next_title: ?string, next_url: string}  $summary
      */
@@ -17,7 +21,7 @@ final class WeeklyLearningDigestNotification extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['database', 'mail'];
+        return $this->preferredChannels($notifiable, 'learner', 'daily_summary', ['database', 'mail', PusherBeamsChannel::class]);
     }
 
     public function toMail(object $notifiable): MailMessage

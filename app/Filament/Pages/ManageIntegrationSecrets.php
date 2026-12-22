@@ -82,6 +82,8 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
         'broadcasting.pusher.key',
         'broadcasting.pusher.secret',
         'broadcasting.ably.key',
+        'pusher_beams.instance_id',
+        'pusher_beams.secret_key',
         'socialite.providers.google.client_id',
         'socialite.providers.google.client_secret',
         'socialite.providers.github.client_id',
@@ -284,6 +286,15 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
                             $this->secretField('broadcasting.ably.key', __('Clé Ably'), $storedCredentials, __('ABLY_KEY · ex. xxxxxxxx.xxxxxxxx:xxxxxxxx'), __('Clé complète Ably au format `app.key:secret`.')),
                         ]),
                     ]),
+                Section::make('Notifications push · Pusher Beams')
+                    ->description(__('Beams envoie les rappels aux appareils associés au compte. Le secret reste côté serveur et ne doit jamais être ajouté au code JavaScript.'))
+                    ->collapsible()
+                    ->schema([
+                        Grid::make(2)->schema([
+                            $this->secretField('pusher_beams.instance_id', __('Pusher Beams Instance ID'), $storedCredentials, __('Instance ID · visible dans Pusher Beams'), __('Identifiant public de l’instance Beams, différent de l’App ID de Pusher Channels.')),
+                            $this->secretField('pusher_beams.secret_key', __('Pusher Beams Secret Key'), $storedCredentials, __('Secret Key · onglet Clés de l’instance Beams'), __('Clé serveur privée utilisée pour signer l’authentification des utilisateurs et envoyer les notifications. Ne la partagez jamais.')),
+                        ]),
+                    ]),
                 Section::make('Protection anti-hameçonnage')
                     ->description(__('Activez cette protection ici après avoir configuré Google Web Risk. Quand elle est désactivée, les liens ne sont pas contrôlés et ne sont pas envoyés à Google.'))
                     ->collapsible()
@@ -471,7 +482,7 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
             str_starts_with($path, 'socialite.providers.') => Heroicon::OutlinedGlobeAlt,
             str_starts_with($path, 'mail.') => Heroicon::OutlinedEnvelope,
             str_starts_with($path, 'aws.') => Heroicon::OutlinedCloud,
-            str_starts_with($path, 'broadcasting.'), str_starts_with($path, 'reverb.') => Heroicon::OutlinedSignal,
+            str_starts_with($path, 'broadcasting.'), str_starts_with($path, 'reverb.'), str_starts_with($path, 'pusher_beams.') => Heroicon::OutlinedSignal,
             str_starts_with($path, 'infrastructure.') => Heroicon::OutlinedServerStack,
             str_starts_with($path, 'security.') => Heroicon::OutlinedShieldCheck,
             default => Heroicon::OutlinedKey,

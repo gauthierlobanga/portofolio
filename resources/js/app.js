@@ -8,6 +8,7 @@ import "./gaudev-logo-ui";
 import "./announcement-countdown";
 import "./learner-dashboard-charts";
 import "./portfolio-analytics-charts";
+import "./push-notifications";
 import "./trainer-reviewed-submissions-charts";
 import "./trainer-corrections-heatmap";
 import "./submission-code-viewer";

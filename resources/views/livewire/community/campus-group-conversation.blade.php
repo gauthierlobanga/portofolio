@@ -19,10 +19,10 @@
     x-on:keydown.meta.a.window.prevent="$wire.selectionMode ? $wire.selectAllVisibleMessages() : null"
     data-private-messages-page
     class="private-messages-page relative isolate flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden bg-[#edf5f1] !p-0 font-sans text-[#10231c] dark:bg-[#07100d] dark:text-[#e8f2ef]">
-    <div class="relative mx-auto flex h-full min-h-0 w-full max-w-[110rem] flex-1 flex-col overflow-hidden bg-white shadow-[0_18px_70px_-44px_rgba(16,55,39,0.38)] dark:bg-[#09130f] sm:border-x sm:border-[#d7e4dd] dark:sm:border-white/[0.06] lg:my-3 lg:h-[calc(100dvh-1.5rem)] lg:rounded-2xl lg:border lg:shadow-[0_24px_90px_-48px_rgba(0,0,0,0.72)]">
-        <header class="relative z-10 flex shrink-0 items-center gap-2 border-b border-[#d7e4dd] bg-white/95 px-2 py-2 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#0b1511]/95 sm:gap-4 sm:px-5 sm:py-3.5">
+    <div class="relative mx-auto flex h-full min-h-0 w-full max-w-[110rem] flex-1 flex-col overflow-hidden bg-white shadow-[0_18px_70px_-44px_rgba(16,55,39,0.38)] dark:bg-[#09130f] sm:border-x sm:border-[#d7e4dd] dark:sm:border-white/[0.06] lg:my-3 lg:h-[calc(100dvh-1.5rem)] lg:rounded-lg lg:border lg:shadow-[0_24px_90px_-48px_rgba(0,0,0,0.72)]">
+        <header class="relative z-10 flex shrink-0 items-center gap-2 border-b border-[#d7e4dd] bg-white px-2 py-2 dark:border-white/[0.08] dark:bg-[#0b1511] sm:gap-4 sm:px-5 sm:py-3">
             <a href="{{ route('dashboard.community.groups.show', ['group' => $group->getKey(), 'onglet' => 'messages']) }}" wire:navigate
-                class="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-[#d7e4dd] bg-white text-sm font-medium text-[#36574a] transition hover:border-emerald-600/40 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-[#c1d3ca] dark:hover:border-emerald-400/30 dark:hover:bg-emerald-400/[0.08] dark:hover:text-emerald-200 sm:h-10 sm:w-auto sm:px-3.5"
+                class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-[#d7e4dd] bg-white text-sm font-medium text-[#36574a] transition hover:border-emerald-600/40 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-[#c1d3ca] dark:hover:border-emerald-400/30 dark:hover:bg-emerald-400/[0.08] dark:hover:text-emerald-200 sm:w-auto sm:px-3.5"
                 aria-label="{{ __('Retour au groupe') }}" title="{{ __('Retour au groupe') }}">
                 <flux:icon.arrow-left class="size-4" aria-hidden="true" />
                 <span class="hidden sm:inline">{{ __('Groupe') }}</span>
@@ -46,14 +46,14 @@
             <button type="button" x-data aria-label="{{ __('Changer le thème') }}"
                 x-bind:aria-label="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'"
                 x-bind:aria-pressed="$flux.dark" x-on:click="$flux.dark = !$flux.dark"
-                class="grid size-9 shrink-0 place-items-center rounded-xl border border-[#d7e4dd] bg-white text-[#526c60] transition hover:border-emerald-600/35 hover:bg-emerald-50 hover:text-emerald-800 dark:border-white/10 dark:bg-white/[0.04] dark:text-[#c1d3ca] dark:hover:border-emerald-400/30 dark:hover:bg-emerald-400/[0.08] dark:hover:text-emerald-200 sm:size-10">
+                class="grid size-10 shrink-0 place-items-center rounded-lg border border-[#d7e4dd] bg-white text-[#526c60] transition hover:border-emerald-600/35 hover:bg-emerald-50 hover:text-emerald-800 dark:border-white/10 dark:bg-white/[0.04] dark:text-[#c1d3ca] dark:hover:border-emerald-400/30 dark:hover:bg-emerald-400/[0.08] dark:hover:text-emerald-200">
                 <flux:icon.sun variant="mini" class="size-4 dark:hidden" aria-hidden="true" />
                 <flux:icon.moon variant="mini" class="hidden size-4 dark:block" aria-hidden="true" />
             </button>
 
             <button type="button" wire:click="toggleConversationPin"
                 aria-label="{{ __('Épingler la conversation') }}" title="{{ __('Épingler la conversation') }}"
-                class="hidden size-9 shrink-0 place-items-center rounded-xl border border-[#d7e4dd] bg-white text-[#526c60] transition hover:border-emerald-600/35 hover:bg-emerald-50 hover:text-emerald-800 dark:border-white/10 dark:bg-white/[0.04] dark:text-[#c1d3ca] dark:hover:border-emerald-400/30 dark:hover:bg-emerald-400/[0.08] dark:hover:text-emerald-200 sm:grid sm:size-10">
+                class="hidden size-10 shrink-0 place-items-center rounded-lg border border-[#d7e4dd] bg-white text-[#526c60] transition hover:border-emerald-600/35 hover:bg-emerald-50 hover:text-emerald-800 dark:border-white/10 dark:bg-white/[0.04] dark:text-[#c1d3ca] dark:hover:border-emerald-400/30 dark:hover:bg-emerald-400/[0.08] dark:hover:text-emerald-200 sm:grid">
                 <flux:icon.bookmark class="size-4" aria-hidden="true" />
             </button>
 
@@ -70,6 +70,35 @@
                         {{ __('Afficher ma présence') }}
                     </flux:menu.checkbox>
                     <flux:menu.separator />
+                    <flux:menu.radio.group wire:model.live="conversationFolder">
+                        <flux:menu.radio value="inbox">{{ __('Boîte principale') }}</flux:menu.radio>
+                        <flux:menu.radio value="work">{{ __('Travail') }}</flux:menu.radio>
+                        <flux:menu.radio value="personal">{{ __('Personnel') }}</flux:menu.radio>
+                        <flux:menu.radio value="archive">{{ __('Archivées') }}</flux:menu.radio>
+                    </flux:menu.radio.group>
+                </flux:menu>
+            </flux:dropdown>
+
+            <flux:dropdown align="end" class="sm:hidden">
+                <button type="button" aria-label="{{ __('Gérer la conversation') }}" title="{{ __('Gérer la conversation') }}"
+                    class="grid size-10 shrink-0 place-items-center rounded-lg border border-[#d7e4dd] bg-white text-[#526c60] transition hover:border-emerald-600/35 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-[#c1d3ca] dark:hover:border-emerald-400/30 dark:hover:bg-emerald-400/[0.08] dark:hover:text-emerald-200">
+                    <flux:icon.ellipsis-horizontal class="size-4" aria-hidden="true" />
+                </button>
+                <flux:menu>
+                    <flux:menu.heading>{{ __('Préférences de conversation') }}</flux:menu.heading>
+                    <flux:menu.checkbox wire:click="toggleConversationNotifications" :checked="$notificationsEnabled">
+                        {{ __('Notifications') }}
+                    </flux:menu.checkbox>
+                    <flux:menu.checkbox wire:click="togglePresenceVisible" :checked="$presenceVisible">
+                        {{ __('Afficher ma présence') }}
+                    </flux:menu.checkbox>
+                    <flux:menu.radio.group wire:model.live="ephemeralDuration">
+                        <flux:menu.radio value="off">{{ __('Conservation : jamais') }}</flux:menu.radio>
+                        <flux:menu.radio value="1h">{{ __('Conservation : 1 heure') }}</flux:menu.radio>
+                        <flux:menu.radio value="24h">{{ __('Conservation : 24 heures') }}</flux:menu.radio>
+                        <flux:menu.radio value="7d">{{ __('Conservation : 7 jours') }}</flux:menu.radio>
+                        <flux:menu.radio value="30d">{{ __('Conservation : 30 jours') }}</flux:menu.radio>
+                    </flux:menu.radio.group>
                     <flux:menu.radio.group wire:model.live="conversationFolder">
                         <flux:menu.radio value="inbox">{{ __('Boîte principale') }}</flux:menu.radio>
                         <flux:menu.radio value="work">{{ __('Travail') }}</flux:menu.radio>
@@ -97,8 +126,8 @@
             </div>
         </header>
 
-        <div class="relative z-[1] flex shrink-0 items-center gap-2 border-b border-emerald-900/[0.06] bg-emerald-50/75 px-4 py-2 text-xs text-[#456357] dark:border-white/[0.05] dark:bg-emerald-400/[0.045] dark:text-[#a9c0b5] sm:px-6">
-            <span class="grid size-6 shrink-0 place-items-center rounded-full bg-emerald-700/10 text-emerald-800 dark:bg-emerald-300/10 dark:text-emerald-300">
+        <div class="relative z-[1] flex shrink-0 items-center gap-2 border-b border-emerald-900/[0.06] bg-[#f5faf7] px-4 py-2 text-xs text-[#456357] dark:border-white/[0.05] dark:bg-[#0d1a14] dark:text-[#a9c0b5] sm:px-6">
+            <span class="grid size-7 shrink-0 place-items-center rounded-md bg-emerald-700/[0.08] text-emerald-800 dark:bg-emerald-300/[0.08] dark:text-emerald-300">
                 <flux:icon.lock-closed class="size-3.5" aria-hidden="true" />
             </span>
             <p class="min-w-0 flex-1 leading-5">{{ __('Fil privé réservé aux deux membres actifs de ce groupe.') }}</p>
@@ -112,9 +141,10 @@
             </span>
         </div>
 
-        <div class="relative z-[1] flex shrink-0 flex-wrap items-center gap-2 border-b border-[#e1ebe5] bg-white/80 px-2 py-2 dark:border-white/[0.06] dark:bg-[#0b1511]/80 sm:flex-nowrap sm:gap-3 sm:px-6 sm:py-2.5">
+        <div class="relative z-[1] shrink-0 border-b border-[#e1ebe5] bg-white px-3 py-2 dark:border-white/[0.06] dark:bg-[#0b1511] sm:px-5 sm:py-2.5">
+            <div class="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-2.5 sm:flex-nowrap sm:gap-3">
             <label for="campus-private-message-search" class="sr-only">{{ __('Rechercher dans cette conversation') }}</label>
-            <div class="flex min-w-0 basis-full items-center gap-2.5 rounded-xl border border-[#d7e4dd] bg-white px-3 shadow-sm transition focus-within:border-emerald-600/50 focus-within:ring-4 focus-within:ring-emerald-600/[0.08] dark:border-white/10 dark:bg-[#101b16] dark:focus-within:border-emerald-400/45 dark:focus-within:ring-emerald-400/[0.08] sm:basis-auto sm:flex-1">
+            <div class="flex min-w-0 basis-full items-center gap-2.5 rounded-lg border border-[#d7e4dd] bg-[#fbfdfc] px-3 transition focus-within:border-emerald-600/50 focus-within:ring-4 focus-within:ring-emerald-600/[0.08] dark:border-white/10 dark:bg-[#101b16] dark:focus-within:border-emerald-400/45 dark:focus-within:ring-emerald-400/[0.08] sm:basis-auto sm:flex-1">
                 <flux:icon.magnifying-glass class="size-4 shrink-0 text-[#789087] dark:text-[#91a89f]" aria-hidden="true" />
                 <input id="campus-private-message-search" type="search" autocomplete="off" maxlength="120"
                     wire:model.live.debounce.300ms="messageSearch"
@@ -134,7 +164,7 @@
             </div>
             <select wire:model.live="messageSearchFilter"
                 aria-label="{{ __('Filtrer les messages') }}"
-                class="h-9 min-w-0 flex-1 rounded-xl border border-[#d7e4dd] bg-white px-2 text-xs font-semibold text-[#526c60] outline-none dark:border-white/10 dark:bg-[#101b16] dark:text-[#c1d3ca] sm:h-10 sm:max-w-40 sm:flex-none">
+                class="h-10 w-full min-w-0 rounded-lg border border-[#d7e4dd] bg-[#fbfdfc] px-3 text-xs font-semibold text-[#526c60] outline-none dark:border-white/10 dark:bg-[#101b16] dark:text-[#c1d3ca] sm:w-40 sm:max-w-40 sm:flex-none">
                 <option value="all">{{ __('Tout') }}</option>
                 <option value="participant">{{ __('Participant') }}</option>
                 <option value="media">{{ __('Médias') }}</option>
@@ -145,7 +175,8 @@
             </select>
             <input type="date" wire:model.live="messageSearchDate"
                 aria-label="{{ __('Filtrer par date') }}"
-                class="h-9 w-[7.7rem] flex-1 rounded-xl border border-[#d7e4dd] bg-white px-2 text-xs text-[#526c60] outline-none dark:border-white/10 dark:bg-[#101b16] dark:text-[#c1d3ca] sm:h-10 sm:flex-none">
+                class="h-10 w-full min-w-0 flex-1 rounded-lg border border-[#d7e4dd] bg-[#fbfdfc] px-3 text-xs text-[#526c60] outline-none dark:border-white/10 dark:bg-[#101b16] dark:text-[#c1d3ca] sm:w-40 sm:flex-none">
+            </div>
         </div>
 
         @if ($selectionMode)
@@ -202,11 +233,11 @@
             </div>
         @endif
 
-        <div class="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-gradient-to-br from-[#f6faf8] via-[#eef6f2] to-[#e8f2ed] dark:from-[#0b1511] dark:via-[#09130f] dark:to-[#07100d]">
-            <div class="pointer-events-none absolute inset-0 opacity-35 dark:opacity-[0.09]" style="background-image: radial-gradient(#719583 0.75px, transparent 0.75px); background-size: 24px 24px;"></div>
+        <div class="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[#f7faf8] dark:bg-[#09130f]">
+            <div class="pointer-events-none absolute inset-0 opacity-20 dark:opacity-[0.06]" style="background-image: radial-gradient(#719583 0.7px, transparent 0.7px); background-size: 28px 28px;"></div>
 
             <div id="campus-private-message-list" x-ref="messageList" role="log" aria-label="{{ __('Historique des messages') }}" aria-live="polite"
-                class="relative z-[1] flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-2 py-3 sm:gap-4 sm:px-6 sm:py-7 lg:px-10">
+                class="private-message-stream relative z-[1] flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4 sm:gap-4 sm:px-6 sm:py-7 lg:px-10">
                 @forelse ($messages as $message)
                     @php
                         $isOwnMessage = (string) $message->sender_id === (string) $currentUser->getKey();
@@ -227,8 +258,8 @@
                     @endphp
 
                     @if ($showDateDivider)
-                        <div class="flex justify-center py-1" aria-hidden="true">
-                            <span class="rounded-full border border-white/80 bg-white/85 px-3 py-1 text-[10px] font-semibold tracking-wide text-[#63776d] shadow-sm backdrop-blur dark:border-white/[0.08] dark:bg-[#17221d]/90 dark:text-[#a5b9af]">
+                        <div class="mx-auto flex w-full max-w-7xl justify-center py-1" aria-hidden="true">
+                            <span class="rounded-md border border-[#dbe6e0] bg-white/90 px-3 py-1 text-[10px] font-semibold tracking-wide text-[#63776d] dark:border-white/[0.08] dark:bg-[#132019]/95 dark:text-[#a5b9af]">
                                 {{ $message->created_at?->isToday() ? __('Aujourd’hui') : ($message->created_at?->isYesterday() ? __('Hier') : $message->created_at?->translatedFormat('j F Y')) }}
                             </span>
                         </div>
@@ -241,7 +272,7 @@
                         x-on:touchcancel="cancelLongPress"
                         x-on:click.self="if ($wire.selectionMode) $wire.toggleSelectedMessage('{{ $message->getKey() }}')"
                         @class([
-                        'group flex w-full items-end gap-2.5',
+                        'group mx-auto flex w-full max-w-7xl items-end gap-2.5',
                         'justify-end' => $isOwnMessage,
                         'rounded-2xl ring-2 ring-emerald-500/35 ring-offset-2 ring-offset-transparent' => $isSelected,
                     ])>
@@ -266,10 +297,10 @@
                             'items-start' => ! $isOwnMessage,
                         ])>
                             <div @class([
-                                'min-w-0 border px-3.5 py-2.5 shadow-[0_4px_16px_-12px_rgba(20,50,35,0.45)] sm:px-4 sm:py-3',
+                                'min-w-0 border px-3.5 py-2.5 shadow-[0_4px_16px_-12px_rgba(20,50,35,0.3)] sm:px-4 sm:py-3',
                                 'w-full sm:w-[23rem]' => in_array($message->type, [\App\Models\CampusGroupMessage::TYPE_POLL, \App\Models\CampusGroupMessage::TYPE_EVENT], true),
-                                'rounded-2xl rounded-br-md border-emerald-700 bg-emerald-700 text-white! dark:border-emerald-600 dark:bg-[#075e46]' => $isOwnMessage,
-                                'rounded-2xl rounded-bl-md border-[#dce8e2] bg-white/95 text-[#17261f] dark:border-white/[0.08] dark:bg-[#202b27] dark:text-[#e7efeb]' => ! $isOwnMessage,
+                                'rounded-lg rounded-br-sm border-emerald-700 bg-emerald-700 text-white! dark:border-emerald-600 dark:bg-[#075e46]' => $isOwnMessage,
+                                'rounded-lg rounded-bl-sm border-[#dce8e2] bg-[#fbfdfc] text-[#17261f] dark:border-white/[0.08] dark:bg-[#17221c] dark:text-[#e7efeb]' => ! $isOwnMessage,
                             ])>
                                 @if ($message->replyTo)
                                     <div @class([
@@ -732,7 +763,7 @@
 
         <form wire:submit="sendMessage"
             x-on:submit="if (!online) { queueOfflineMessage($wire.messageBody); $wire.messageBody = ''; $event.preventDefault(); }"
-            class="relative z-[2] shrink-0 border-t border-[#d7e4dd] bg-white/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#0b1511]/95 sm:px-5 sm:pt-4">
+            class="private-message-composer relative z-[2] shrink-0 border-t border-[#d7e4dd] bg-white/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#0b1511]/95 sm:px-5 sm:pt-4">
             @if ($suggestedReplies !== [])
                 <div class="mb-2 flex max-w-full gap-2 overflow-x-auto pb-1" aria-label="{{ __('Réponses suggérées') }}">
                     @foreach ($suggestedReplies as $suggestedReply)
@@ -785,7 +816,7 @@
                 </div>
             @endif
 
-            <div class="flex items-end gap-2 rounded-2xl border border-[#d7e4dd] bg-[#f8fbf9] p-1.5 shadow-[0_3px_14px_-10px_rgba(16,55,39,0.55)] transition focus-within:border-emerald-600/55 focus-within:ring-4 focus-within:ring-emerald-600/[0.08] dark:border-white/[0.1] dark:bg-[#101b16] dark:focus-within:border-emerald-400/45 dark:focus-within:ring-emerald-400/[0.08] sm:gap-2 sm:p-2">
+            <div class="flex items-end gap-2 rounded-lg border border-[#d7e4dd] bg-[#f8fbf9] p-1.5 transition focus-within:border-emerald-600/55 focus-within:ring-4 focus-within:ring-emerald-600/[0.08] dark:border-white/[0.1] dark:bg-[#101b16] dark:focus-within:border-emerald-400/45 dark:focus-within:ring-emerald-400/[0.08] sm:gap-2 sm:p-2">
                 <div class="flex shrink-0 items-center gap-0.5 pb-0.5">
                     <x-community.emoji-picker />
                     @if ($editingMessageId === null)

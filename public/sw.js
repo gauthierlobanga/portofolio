@@ -1,3 +1,9 @@
+try {
+    importScripts('https://js.pusher.com/beams/service-worker.js');
+} catch (error) {
+    console.error('GauDev: Pusher Beams service worker could not be loaded.', error);
+}
+
 const CACHE_NAME = 'gaudev-pwa-v2';
 const PRECACHE_CACHE = `${CACHE_NAME}-shell`;
 const OFFLINE_URL = '/offline';
@@ -19,7 +25,6 @@ self.addEventListener('install', (event) => {
             .then(() => self.skipWaiting()),
     );
 });
-
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys()
@@ -109,48 +114,4 @@ self.addEventListener('fetch', (event) => {
             }),
         );
     }
-});
-
-self.addEventListener('push', (event) => {
-    let payload = {};
-
-    try {
-        payload = event.data ? event.data.json() : {};
-    } catch {
-        payload = {};
-    }
-
-    const title = String(payload.title || 'GauDev');
-    const options = {
-        body: String(payload.body || 'Nouvelle notification GauDev'),
-        icon: '/pwa-192.png',
-        badge: '/pwa-192.png',
-        data: {
-            url: String(payload.url || '/dashboard'),
-        },
-        tag: String(payload.tag || 'gaudev-notification'),
-        renotify: Boolean(payload.renotify),
-    };
-
-    event.waitUntil(self.registration.showNotification(title, options));
-});
-
-self.addEventListener('notificationclick', (event) => {
-    event.notification.close();
-    const targetUrl = event.notification.data?.url || '/dashboard';
-
-    event.waitUntil(
-        self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-            .then((clients) => {
-                const matchingClient = clients.find((client) =>
-                    new URL(client.url).origin === self.location.origin,
-                );
-
-                if (matchingClient) {
-                    return matchingClient.navigate(targetUrl).then((client) => client?.focus());
-                }
-
-                return self.clients.openWindow(targetUrl);
-            }),
-    );
 });

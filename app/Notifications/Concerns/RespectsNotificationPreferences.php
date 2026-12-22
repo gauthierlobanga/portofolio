@@ -3,6 +3,7 @@
 namespace App\Notifications\Concerns;
 
 use App\Models\User;
+use App\Notifications\Channels\PusherBeamsChannel;
 use Illuminate\Notifications\AnonymousNotifiable;
 
 trait RespectsNotificationPreferences
@@ -22,6 +23,7 @@ trait RespectsNotificationPreferences
             return match ($channel) {
                 'database', 'broadcast' => (bool) data_get($preferences, $role.'.'.$category.'.app', $category !== 'daily_summary'),
                 'mail' => (bool) data_get($preferences, $role.'.'.$category.'.email', true),
+                PusherBeamsChannel::class => (bool) data_get($preferences, $role.'.push_reminders', false),
                 default => true,
             };
         }));

@@ -205,19 +205,19 @@ new class extends Component
         </div>
     @endif
 
-    <flux:modal wire:model="showPreferences" variant="floating" class="w-full max-w-3xl">
-        <div class="space-y-5 sm:space-y-6">
-            <div class="space-y-2 border-b border-zinc-200/80 pb-4 dark:border-zinc-800">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="grid size-8 place-items-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+    <flux:modal wire:model="showPreferences" variant="floating" class="max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-3xl overflow-hidden">
+        <div class="flex max-h-[calc(100dvh-2.5rem)] min-w-0 flex-col space-y-4 sm:space-y-5">
+            <div class="min-w-0 shrink-0 space-y-2 border-b border-zinc-200/80 pb-4 dark:border-zinc-800">
+                <div class="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                    <div class="flex min-w-0 items-center gap-2">
+                        <span class="grid size-8 shrink-0 place-items-center rounded-sm bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
                             <flux:icon.shield-check class="size-4" />
                         </span>
-                        <span class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">
+                        <span class="min-w-0 text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300 sm:text-xs">
                             {{ __('Centre de préférences') }}
                         </span>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                         <flux:badge size="sm" color="emerald">
                             {{ __(':count / 4 actives', ['count' => $this->activeCategoriesCount]) }}
                         </flux:badge>
@@ -228,14 +228,14 @@ new class extends Component
                         @endif
                     </div>
                 </div>
-                <flux:heading size="lg">{{ __('Personnaliser mes choix de confidentialité') }}</flux:heading>
-                <p class="text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                <flux:heading size="lg" class="text-balance text-lg sm:text-xl">{{ __('Personnaliser mes choix de confidentialité') }}</flux:heading>
+                <p class="text-[13px] leading-5 text-zinc-600 dark:text-zinc-400">
                     {{ __('Aucune catégorie facultative n’est activée par défaut. Vos préférences restent mémorisées pendant 6 mois et sont modifiables à tout moment depuis le pied de page.') }}
                 </p>
             </div>
 
-            <div class="max-h-[min(62dvh,38rem)] space-y-3 overflow-y-auto overscroll-contain pr-1 sm:space-y-4">
-                <article class="rounded-2xl border border-emerald-500/25 bg-emerald-50/45 p-4 dark:border-emerald-500/20 dark:bg-emerald-950/20">
+            <div class="min-h-0 min-w-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto overscroll-contain pr-1 sm:space-y-4">
+                <article class="min-w-0 rounded-sm border border-emerald-500/25 bg-emerald-50/45 p-3 dark:border-emerald-500/20 dark:bg-emerald-950/20 sm:p-4">
                     <div class="flex items-start justify-between gap-4">
                         <div class="min-w-0 space-y-1">
                             <div class="flex flex-wrap items-center gap-2">
@@ -247,7 +247,7 @@ new class extends Component
                             </p>
                             <details class="pt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
                                 <summary class="cursor-pointer font-medium text-emerald-700 dark:text-emerald-300">{{ __('Détails techniques (3 cookies)') }}</summary>
-                                <p class="mt-1.5 leading-5">
+                                <p class="mt-1.5 leading-5 [overflow-wrap:anywhere]">
                                     <span class="font-mono">gaudev_session</span> (session) · <span class="font-mono">XSRF-TOKEN</span> (session) · <span class="font-mono">cookie_consent</span> (180 jours).
                                 </p>
                             </details>
@@ -256,44 +256,46 @@ new class extends Component
                     </div>
                 </article>
 
-                <article class="rounded-2xl border border-zinc-200/90 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/50 sm:p-5">
-                    <flux:radio.group wire:model.live="analyticsChoice" :label="__('Mesure d’audience')" :description="__('Mesure des pages publiques pour améliorer la plateforme. Google Analytics est limité aux pages publiques et n’envoie ni identité de compte, ni recherche, ni saisie de formulaire.')" variant="cards" class="grid grid-cols-1 sm:grid-cols-2">
+                <article class="min-w-0 rounded-sm border border-zinc-200/90 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900/50 sm:p-4">
+                    <flux:radio.group wire:model.live="analyticsChoice" :label="__('Mesure d’audience')" :description="__('Mesure des pages publiques pour améliorer la plateforme. Google Analytics est limité aux pages publiques et n’envoie ni identité de compte, ni recherche, ni saisie de formulaire.')" variant="cards" class="grid w-full min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                         <flux:radio value="deny" :label="__('Désactivée')" :description="__('Aucune mesure d’audience facultative.')" icon="x-circle" />
                         <flux:radio value="allow" :label="__('Activée')" :description="__('Autoriser la mesure des pages publiques.')" icon="chart-bar" />
                     </flux:radio.group>
-                    <details class="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+                    <details class="mt-3 min-w-0 text-xs text-zinc-500 dark:text-zinc-400">
                         <summary class="cursor-pointer font-medium text-emerald-700 dark:text-emerald-300">{{ __('Détails de rétention') }}</summary>
                         <p class="mt-1.5 leading-5">{{ __('Les cookies Google Analytics et l’identifiant d’audience interne sont limités à 30 jours et supprimés si vous retirez votre consentement. Les événements internes GauDev sont purgés après 90 jours; la conservation des données Google dépend du réglage de la propriété Analytics.') }}</p>
                     </details>
                 </article>
 
-                <article class="rounded-2xl border border-zinc-200/90 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/50 sm:p-5">
-                    <flux:radio.group wire:model.live="mediaChoice" :label="__('Médias et lecteurs vidéo')" :description="__('Chargement interactif des vidéos pédagogiques et aperçus externes hébergés hors plateforme.')" variant="cards" class="grid grid-cols-1 sm:grid-cols-2">
+                <article class="min-w-0 rounded-sm border border-zinc-200/90 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900/50 sm:p-4">
+                    <flux:radio.group wire:model.live="mediaChoice" :label="__('Médias et lecteurs vidéo')" :description="__('Chargement interactif des vidéos pédagogiques et aperçus externes hébergés hors plateforme.')" variant="cards" class="grid w-full min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                         <flux:radio value="deny" :label="__('Désactivés')" :description="__('Les contenus externes restent bloqués.')" icon="x-circle" />
                         <flux:radio value="allow" :label="__('Activés')" :description="__('Autoriser le chargement des vidéos et aperçus.')" icon="video-camera" />
                     </flux:radio.group>
                 </article>
 
-                <article class="rounded-2xl border border-zinc-200/90 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/50 sm:p-5">
-                    <flux:radio.group wire:model.live="marketingChoice" :label="__('Marketing & campagnes')" :description="__('Mesure d’efficacité de nos annonces et recommandations de parcours adaptées.')" variant="cards" class="grid grid-cols-1 sm:grid-cols-2">
+                <article class="min-w-0 rounded-sm border border-zinc-200/90 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900/50 sm:p-4">
+                    <flux:radio.group wire:model.live="marketingChoice" :label="__('Marketing & campagnes')" :description="__('Mesure d’efficacité de nos annonces et recommandations de parcours adaptées.')" variant="cards" class="grid w-full min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                         <flux:radio value="deny" :label="__('Désactivé')" :description="__('Aucun cookie marketing facultatif.')" icon="x-circle" />
                         <flux:radio value="allow" :label="__('Activé')" :description="__('Autoriser la mesure des campagnes.')" icon="megaphone" />
                     </flux:radio.group>
                 </article>
             </div>
 
-            <div class="flex flex-col-reverse gap-2 border-t border-zinc-200/80 pt-4 dark:border-zinc-800 sm:flex-row sm:items-center sm:justify-between">
-                <div class="flex flex-wrap gap-2">
-                    <flux:button wire:click="rejectAll" variant="outline" size="sm" class="w-full sm:w-auto">
-                        {{ __('Refuser les optionnels') }}
-                    </flux:button>
-                    <flux:button wire:click="acceptAll" variant="outline" size="sm" class="w-full sm:w-auto">
-                        {{ __('Tout accepter') }}
+            <div class="shrink-0 border-t border-zinc-200/80 pt-4 dark:border-zinc-800">
+                <div class="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="grid grid-cols-2 gap-2">
+                        <flux:button wire:click="rejectAll" variant="outline" size="sm" class="w-full sm:w-auto">
+                            {{ __('Refuser les optionnels') }}
+                        </flux:button>
+                        <flux:button wire:click="acceptAll" variant="outline" size="sm" class="w-full sm:w-auto">
+                            {{ __('Tout accepter') }}
+                        </flux:button>
+                    </div>
+                    <flux:button wire:click="savePreferences" variant="primary" size="sm" class="w-full sm:w-auto">
+                        {{ __('Enregistrer mes préférences') }}
                     </flux:button>
                 </div>
-                <flux:button wire:click="savePreferences" variant="primary" size="sm" class="w-full sm:w-auto">
-                    {{ __('Enregistrer mes préférences') }}
-                </flux:button>
             </div>
         </div>
     </flux:modal>

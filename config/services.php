@@ -71,6 +71,11 @@ return [
         ],
     ],
 
+    'pusher_beams' => [
+        'instance_id' => env('PUSHER_BEAMS_INSTANCE_ID'),
+        'secret_key' => env('PUSHER_BEAMS_SECRET_KEY'),
+    ],
+
     'formation_certificates' => [
         'public_url' => env('CERTIFICATE_PUBLIC_URL'),
     ],

@@ -1,4 +1,4 @@
-<div class="relative" :class="open ? 'z-[120]' : ''" x-data="{
+<div class="relative w-full min-w-0 max-w-full" :class="open ? 'z-[120]' : ''" x-data="{
     countries: @js($countries),
     numberModel: @js($numberModel),
     countryModel: @js($countryModel),
@@ -81,9 +81,9 @@
 $wire.$set(numberModel, number, false)" x-on:click.outside="closeMenu()"
     x-on:keydown.escape.window="closeMenu()">
     <div data-phone-shell
-        class="flex min-h-11 overflow-visible rounded-sm border border-emerald-950/[0.08] bg-white transition focus-within:border-emerald-600/60 focus-within:ring-2 focus-within:ring-emerald-500/15 dark:border-white/[0.08] dark:bg-white/10 dark:focus-within:border-emerald-400/60 dark:focus-within:ring-emerald-400/15">
+        class="flex min-h-11 w-full min-w-0 max-w-full overflow-visible rounded-sm border border-emerald-950/[0.08] bg-white transition focus-within:border-emerald-600/60 focus-within:ring-2 focus-within:ring-emerald-500/15 dark:border-white/[0.08] dark:bg-white/10 dark:focus-within:border-emerald-400/60 dark:focus-within:ring-emerald-400/15">
         <button type="button"
-            class="flex min-w-28 shrink-0 items-center gap-1.5 border-e border-emerald-950/[0.07] px-2.5 text-xs font-medium text-[#14251d] transition hover:bg-emerald-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 disabled:cursor-not-allowed dark:border-white/[0.08] dark:text-zinc-100 dark:hover:bg-white/10 dark:focus-visible:ring-emerald-400"
+            class="flex min-w-24 shrink-0 items-center gap-1.5 border-e border-emerald-950/[0.07] px-2.5 text-xs font-medium text-[#14251d] transition hover:bg-emerald-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 disabled:cursor-not-allowed dark:border-white/[0.08] dark:text-zinc-100 dark:hover:bg-white/10 dark:focus-visible:ring-emerald-400"
             aria-label="{{ __('Choisir un pays') }}" aria-haspopup="listbox" x-bind:aria-expanded="open.toString()"
             x-on:click="open ? closeMenu() : openMenu()" x-on:keydown.arrow-down.prevent="openMenu()"
             x-on:keydown.arrow-up.prevent="openMenu()" x-bind:disabled="disabled">
@@ -100,7 +100,7 @@ $wire.$set(numberModel, number, false)" x-on:click.outside="closeMenu()"
         </button>
 
         <input id="{{ $id }}" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="40"
-            class="min-w-0 flex-1 rounded-e-xl border-0 bg-transparent px-3 py-2.5 text-sm text-[#14251d] outline-none placeholder:text-zinc-400 focus:ring-0 disabled:cursor-not-allowed dark:text-white dark:placeholder:text-zinc-500"
+            class="min-w-0 max-w-full flex-1 rounded-e-xl border-0 bg-transparent px-3 py-2.5 text-sm text-[#14251d] outline-none placeholder:text-zinc-400 focus:ring-0 disabled:cursor-not-allowed dark:text-white dark:placeholder:text-zinc-500"
             placeholder="{{ $placeholder }}" x-bind:value="number"
             x-on:input="number = $event.target.value; $wire.$set(numberModel, number, false)"
             x-bind:disabled="disabled" aria-invalid="{{ $errors->has($numberModel) ? 'true' : 'false' }}" />

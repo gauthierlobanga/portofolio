@@ -249,6 +249,34 @@ it('records consented page views without saving visitor ip addresses', function 
         ->and($event->getAttributes())->not->toHaveKey('ip_address');
 });
 
+it('attributes Facebook campaign visits when a social browser omits the referrer', function (): void {
+    $consent = json_encode(['necessary' => true, 'analytics' => true, 'marketing' => false], JSON_THROW_ON_ERROR);
+
+    $this->withCookie('cookie_consent', $consent)
+        ->get(route('home').'?utm_source=facebook&utm_medium=social')
+        ->assertOk();
+
+    $event = PortfolioAnalyticsEvent::query()->where('event', 'page_view')->sole();
+
+    expect($event->traffic_source)->toBe('social')
+        ->and($event->social_network)->toBe('facebook');
+});
+
+it('attributes Facebook subdomain referrals to Facebook', function (): void {
+    $consent = json_encode(['necessary' => true, 'analytics' => true, 'marketing' => false], JSON_THROW_ON_ERROR);
+
+    $this->withCookie('cookie_consent', $consent)
+        ->withServerVariables(['HTTP_REFERER' => 'https://l.facebook.com/l.php'])
+        ->get(route('home'))
+        ->assertOk();
+
+    $event = PortfolioAnalyticsEvent::query()->where('event', 'page_view')->sole();
+
+    expect($event->traffic_source)->toBe('social')
+        ->and($event->social_network)->toBe('facebook')
+        ->and($event->referrer_host)->toBe('l.facebook.com');
+});
+
 it('restricts portfolio analytics to active super administrators', function (): void {
     $regularUser = User::factory()->create();
 

@@ -15,6 +15,7 @@ use App\Http\Controllers\FormationModuleMediaController;
 use App\Http\Controllers\Formations\ReviewUserProjectSubmissionController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NewsletterController;
+use App\Http\Controllers\Notifications\PusherBeamsAuthController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PostPreviewController;
 use App\Http\Controllers\site\SitemapController;
@@ -148,6 +149,9 @@ Route::livewire('/assistant', 'pages::assistant')->middleware('throttle:30,1')->
 
 // Tableau de bord
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/notifications/push/beams-auth', PusherBeamsAuthController::class)
+        ->middleware('throttle:30,1')
+        ->name('notifications.push.beams-auth');
     Route::livewire('/dashboard/favoris', 'pages::wishlist')->name('dashboard.favorites');
     Route::livewire('/dashboard/evenements', 'pages::my-events')->name('dashboard.events');
     Route::livewire('/dashboard/recompenses', 'pages::rewards')->name('dashboard.rewards');

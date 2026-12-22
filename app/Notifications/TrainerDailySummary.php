@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -21,7 +22,7 @@ final class TrainerDailySummary extends Notification implements ShouldQueue
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
-        return $this->preferredChannels($notifiable, 'trainer', 'daily_summary', ['database', 'mail', 'broadcast']);
+        return $this->preferredChannels($notifiable, 'trainer', 'daily_summary', ['database', 'mail', 'broadcast', PusherBeamsChannel::class]);
     }
 
     public function toMail(object $notifiable): MailMessage

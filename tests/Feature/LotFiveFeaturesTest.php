@@ -313,7 +313,7 @@ it('modernizes pro cookie consent without the floating bottom-left button', func
     Livewire::test('cookie-consent')
         ->assertSet('showBanner', true)
         ->assertSee('Confidentialité GauDev')
-        ->assertSee('RGPD v2.0')
+        ->assertDontSee('RGPD v2.0')
         ->call('openCookiePreferences')
         ->assertSet('showPreferences', true)
         ->assertSee('Centre de préférences')

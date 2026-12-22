@@ -52,6 +52,37 @@ body.private-messages-shell [data-flux-main][data-private-messages-page] {
     max-height: 100dvh;
 }
 
+body.private-messages-shell #campus-private-message-list {
+    scrollbar-color: rgb(72 108 88 / 30%) transparent;
+    scrollbar-width: thin;
+}
+
+body.private-messages-shell #campus-private-message-list::-webkit-scrollbar {
+    width: 8px;
+}
+
+body.private-messages-shell #campus-private-message-list::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: rgb(72 108 88 / 30%);
+    background-clip: padding-box;
+}
+
+.dark body.private-messages-shell #campus-private-message-list {
+    scrollbar-color: rgb(148 180 161 / 25%) transparent;
+}
+
+.dark body.private-messages-shell #campus-private-message-list::-webkit-scrollbar-thumb {
+    background: rgb(148 180 161 / 25%);
+    background-clip: padding-box;
+}
+
+body.private-messages-shell .private-message-composer > * {
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+}
+
 body.site-theme {
     min-height: 100vh;
     min-height: 100dvh;
@@ -1464,6 +1495,79 @@ html:active-view-transition-type(backward) {
 .site-public-hero-title {
     font-size: var(--text-4xl);
     line-height: 1.08;
+}
+
+.legal-document-hero .site-public-hero-title {
+    max-width: 100%;
+    font-size: clamp(1.75rem, 5vw, 3.25rem);
+    line-height: 1.12;
+    overflow-wrap: anywhere;
+}
+
+.legal-document-hero .site-public-hero-subtitle {
+    max-width: min(100%, 42rem);
+    font-size: clamp(0.9375rem, 2.5vw, 1.125rem);
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.legal-prose {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    font-size: 1rem;
+    line-height: 1.75;
+}
+
+.legal-prose :is(h1, h2, h3, h4) {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.legal-prose h1 {
+    font-size: clamp(1.5rem, 4vw, 1.875rem);
+    line-height: 1.2;
+}
+
+.legal-prose h2 {
+    font-size: clamp(1.2rem, 3.6vw, 1.5rem);
+}
+
+.legal-prose h3 {
+    font-size: clamp(1.05rem, 3.2vw, 1.25rem);
+}
+
+.legal-prose > p:first-of-type {
+    font-size: 1rem;
+    line-height: 1.75;
+}
+
+.legal-prose :is(img, video, iframe, figure) {
+    max-width: 100%;
+}
+
+.legal-prose :is(pre, table) {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+}
+
+.legal-prose table {
+    display: block;
+    width: 100%;
+}
+
+.legal-prose :is(th, td) {
+    min-width: 8rem;
+    padding: 0.625rem 0.75rem;
+}
+
+.legal-prose pre {
+    white-space: pre;
+}
+
+.legal-prose :is(a, code) {
+    overflow-wrap: anywhere;
 }
 
 .site-public-hero-subtitle {

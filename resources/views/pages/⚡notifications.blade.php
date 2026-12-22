@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use App\Services\PusherBeamsService;
 use App\Support\Notifications\NotificationBadge;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
@@ -52,6 +53,21 @@ new #[Title('Notifications')] #[Layout('layouts::app.sidebar')] class extends Co
         $role = $isTrainer ? 'trainer' : 'learner';
         $currentValue = (bool) data_get($preferences, $role.'.'.$category.'.'.$channel, $category !== 'daily_summary' || $channel === 'email');
         data_set($preferences, $role.'.'.$category.'.'.$channel, ! $currentValue);
+        $user->setPreference('notification_channels', $preferences);
+    }
+
+    public function setPushReminderEnabled(bool $enabled): void
+    {
+        $user = Auth::user();
+        abort_unless($user, 403);
+
+        if ($enabled) {
+            abort_unless(app(PusherBeamsService::class)->isConfigured(), 422, __('Les rappels push ne sont pas encore configurés.'));
+        }
+
+        $preferences = (array) $user->getPreference('notification_channels', []);
+        $role = $user->canAccessTrainerDashboard() ? 'trainer' : 'learner';
+        data_set($preferences, $role.'.push_reminders', $enabled);
         $user->setPreference('notification_channels', $preferences);
     }
 
@@ -179,6 +195,8 @@ new #[Title('Notifications')] #[Layout('layouts::app.sidebar')] class extends Co
         $readCount = $user->readNotifications()->count();
         $search = Str::lower(trim($this->search));
         $isTrainer = $user->canAccessTrainerDashboard();
+        $pushConfiguration = app(PusherBeamsService::class)->publicConfiguration();
+        $role = $isTrainer ? 'trainer' : 'learner';
 
         $filteredNotifications = $allNotifications
             ->when($this->filter === 'unread', fn ($items) => $items->whereNull('read_at'))
@@ -216,6 +234,8 @@ new #[Title('Notifications')] #[Layout('layouts::app.sidebar')] class extends Co
             'hasMore' => $filteredNotifications->count() > $visibleNotifications->count() && $this->pageSize < 100,
             'isTrainer' => $isTrainer,
             'notificationPreferences' => $this->notificationPreferenceValues($user->getPreference('notification_channels', []), $isTrainer),
+            'pushConfiguration' => $pushConfiguration,
+            'pushReminderEnabled' => (bool) data_get((array) $user->getPreference('notification_channels', []), $role.'.push_reminders', false),
             'categoryCounts' => $allNotifications->countBy(fn ($notification): string => $this->categoryFor($notification->data ?? [], $isTrainer)),
             'trainerStats' => [
                 'submissions' => $allNotifications->filter(fn ($notification): bool => $this->categoryFor($notification->data ?? [], true) === 'submissions')->count(),
@@ -495,6 +515,44 @@ new #[Title('Notifications')] #[Layout('layouts::app.sidebar')] class extends Co
             </section>
 
             <aside id="notification-preferences" class="space-y-4 xl:sticky xl:top-5" aria-label="{{ __('Préférences des notifications') }}">
+                <section
+                    data-push-reminder-settings
+                    data-instance-id="{{ $pushConfiguration['instance_id'] ?? '' }}"
+                    data-user-id="{{ Auth::id() }}"
+                    data-auth-url="{{ route('notifications.push.beams-auth') }}"
+                    data-enabled="{{ $pushReminderEnabled ? 'true' : 'false' }}"
+                    class="border border-emerald-700/15 bg-[#f2faf6] p-5 dark:border-emerald-400/15 dark:bg-[#0a1712]"
+                >
+                    <div class="flex items-start gap-3">
+                        <span class="grid size-9 shrink-0 place-items-center border border-emerald-700/15 bg-emerald-600/[0.07] text-emerald-800 dark:border-emerald-300/15 dark:bg-emerald-400/[0.07] dark:text-emerald-300">
+                            <flux:icon.bell-alert class="size-4" aria-hidden="true" />
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <h2 class="text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ __('Rappels push GauDev') }}</h2>
+                            <p class="mt-1 text-xs leading-relaxed text-[#4f6d63] dark:text-[#9cb2a9]">
+                                {{ __('Recevez les rappels importants de votre parcours, même lorsque GauDev n’est pas ouvert.') }}
+                            </p>
+                        </div>
+                    </div>
+                    <p data-push-reminder-status role="status" aria-live="polite" class="mt-3 text-xs leading-5 text-[#4f6d63] dark:text-[#9cb2a9]">
+                        @if (! $pushConfiguration['enabled'])
+                            {{ __('Le service de rappels push doit d’abord être configuré par l’administration.') }}
+                        @elseif ($pushReminderEnabled)
+                            {{ __('Les rappels push sont activés pour votre compte. Vérifiez aussi l’autorisation du navigateur sur cet appareil.') }}
+                        @else
+                            {{ __('Activez les rappels puis autorisez les notifications dans votre navigateur.') }}
+                        @endif
+                    </p>
+                    <button
+                        type="button"
+                        data-push-reminder-toggle
+                        @disabled(! $pushConfiguration['enabled'])
+                        class="mt-4 inline-flex min-h-9 items-center justify-center gap-2 border border-emerald-700/15 bg-emerald-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-55 motion-reduce:transition-none dark:border-emerald-400/20 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                    >
+                        <flux:icon.bell class="size-3.5" aria-hidden="true" />
+                        <span data-push-reminder-label>{{ $pushReminderEnabled ? __('Désactiver les rappels') : __('Activer les rappels') }}</span>
+                    </button>
+                </section>
                 <section class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815]">
                     <div class="flex items-center gap-2">
                         <flux:icon.adjustments-horizontal class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />

@@ -384,7 +384,7 @@
                                         {{ $section['key'] === 'social' ? __('Aucune source sociale détectée') : __('Aucune donnée sur cette période') }}
                                     </p>
                                     <p class="mt-1 max-w-56 text-[11px] leading-5 text-gray-500 dark:text-gray-400">
-                                        {{ $section['key'] === 'social' ? __('Les visites issues de Facebook, Instagram et des autres réseaux apparaîtront après consentement analytique.') : __('Les premières visites consenties alimenteront cette répartition.') }}
+                                        {{ $section['key'] === 'social' ? __('Les visites sociales sont mesurées après consentement analytique. GauDev reconnaît aussi utm_source et les navigateurs intégrés qui masquent le référent.') : __('Les premières visites consenties alimenteront cette répartition.') }}
                                     </p>
                                 </div>
                         <?php } ?>

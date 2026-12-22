@@ -48,28 +48,104 @@ class ResolvePortfolioAnalyticsContext
 
         $currentHost = parse_url($request->getSchemeAndHttpHost(), PHP_URL_HOST);
         $currentHost = is_string($currentHost) ? Str::lower(Str::after($currentHost, 'www.')) : null;
-        $socialNetwork = $this->socialNetworkForHost($referrerHost);
-
-        $trafficSource = match (true) {
-            $referrerHost === null => 'direct',
-            $referrerHost === $currentHost => 'internal',
-            $socialNetwork !== null => 'social',
-            $this->isSearchEngineHost($referrerHost) => 'search',
-            default => 'referral',
-        };
+        $attribution = $this->resolveTrafficAttribution($request, $referrerHost, $currentHost);
 
         $user = $request->user();
 
         return [
             'platform' => $platform,
             'device_type' => $deviceType,
-            'traffic_source' => $trafficSource,
-            'social_network' => $socialNetwork,
-            'referrer_host' => $referrerHost,
+            'traffic_source' => $attribution['traffic_source'],
+            'social_network' => $attribution['social_network'],
+            'referrer_host' => $attribution['referrer_host'],
             'route_name' => $request->route()?->getName(),
             'account_hash' => $user
                 ? hash_hmac('sha256', 'account:'.$user->getAuthIdentifier(), (string) config('app.key'))
                 : null,
+        ];
+    }
+
+    /**
+     * @return array{traffic_source: string, social_network: ?string, referrer_host: ?string}
+     */
+    private function resolveTrafficAttribution(Request $request, ?string $referrerHost, ?string $currentHost): array
+    {
+        $utmSource = $request->query('utm_source');
+        $networkFromCampaign = is_string($utmSource) ? $this->socialNetworkForSource($utmSource) : null;
+        $campaignSource = is_string($utmSource) && trim($utmSource) !== '' ? 'referral' : null;
+        $isExternalReferrer = $referrerHost !== null && $referrerHost !== $currentHost;
+        $networkFromReferrer = $isExternalReferrer ? $this->socialNetworkForHost($referrerHost) : null;
+        $networkFromInAppBrowser = $this->socialNetworkForInAppBrowser((string) $request->userAgent());
+
+        $currentAttribution = match (true) {
+            $networkFromCampaign !== null => [
+                'traffic_source' => 'social',
+                'social_network' => $networkFromCampaign,
+                'referrer_host' => $isExternalReferrer ? $referrerHost : null,
+            ],
+            $campaignSource === null && ! $isExternalReferrer && $networkFromInAppBrowser !== null => [
+                'traffic_source' => 'social',
+                'social_network' => $networkFromInAppBrowser,
+                'referrer_host' => null,
+            ],
+            $campaignSource !== null => [
+                'traffic_source' => $campaignSource,
+                'social_network' => null,
+                'referrer_host' => $isExternalReferrer ? $referrerHost : null,
+            ],
+            $referrerHost === null => null,
+            $referrerHost === $currentHost => null,
+            $networkFromReferrer !== null => [
+                'traffic_source' => 'social',
+                'social_network' => $networkFromReferrer,
+                'referrer_host' => $referrerHost,
+            ],
+            $this->isSearchEngineHost($referrerHost) => [
+                'traffic_source' => 'search',
+                'social_network' => null,
+                'referrer_host' => $referrerHost,
+            ],
+            default => [
+                'traffic_source' => 'referral',
+                'social_network' => null,
+                'referrer_host' => $referrerHost,
+            ],
+        };
+
+        if ($currentAttribution !== null) {
+            if ($request->hasSession()) {
+                $request->session()->put('portfolio_analytics_acquisition', [
+                    ...$currentAttribution,
+                    'recorded_at' => now()->timestamp,
+                ]);
+            }
+
+            return $currentAttribution;
+        }
+
+        $storedAttribution = $request->hasSession()
+            ? $request->session()->get('portfolio_analytics_acquisition')
+            : null;
+
+        if (is_array($storedAttribution)
+            && is_numeric($storedAttribution['recorded_at'] ?? null)
+            && (int) $storedAttribution['recorded_at'] >= now()->subMinutes(30)->timestamp
+            && in_array($storedAttribution['traffic_source'] ?? null, ['social', 'search', 'referral'], true)) {
+            return [
+                'traffic_source' => $storedAttribution['traffic_source'],
+                'social_network' => is_string($storedAttribution['social_network'] ?? null)
+                    ? $storedAttribution['social_network']
+                    : null,
+                'referrer_host' => is_string($storedAttribution['referrer_host'] ?? null)
+                    ? $storedAttribution['referrer_host']
+                    : null,
+            ];
+        }
+
+        return [
+            'traffic_source' => 'direct',
+            'social_network' => null,
+            'referrer_host' => null,
         ];
     }
 
@@ -104,6 +180,48 @@ class ResolvePortfolioAnalyticsContext
         }
 
         return null;
+    }
+
+    private function socialNetworkForSource(string $source): ?string
+    {
+        $source = Str::lower(trim($source));
+        $sourceHost = parse_url(str_contains($source, '://') ? $source : 'https://'.$source, PHP_URL_HOST);
+        $normalizedHost = is_string($sourceHost) ? Str::lower(Str::after($sourceHost, 'www.')) : null;
+
+        $aliases = [
+            'fb' => 'facebook',
+            'facebook' => 'facebook',
+            'meta' => 'facebook',
+            'ig' => 'instagram',
+            'instagram' => 'instagram',
+            'linkedin' => 'linkedin',
+            'twitter' => 'x',
+            'x' => 'x',
+            'tiktok' => 'tiktok',
+            'youtube' => 'youtube',
+            'whatsapp' => 'whatsapp',
+            'pinterest' => 'pinterest',
+            'reddit' => 'reddit',
+            'discord' => 'discord',
+            'threads' => 'threads',
+        ];
+
+        return $aliases[$source]
+            ?? ($normalizedHost !== null ? $this->socialNetworkForHost($normalizedHost) : null);
+    }
+
+    private function socialNetworkForInAppBrowser(string $userAgent): ?string
+    {
+        $userAgent = Str::lower($userAgent);
+
+        return match (true) {
+            Str::contains($userAgent, ['fban', 'fbav', 'fb_iab']) => 'facebook',
+            Str::contains($userAgent, 'instagram') => 'instagram',
+            Str::contains($userAgent, ['linkedinapp', 'linkedin app']) => 'linkedin',
+            Str::contains($userAgent, ['musical_ly', 'tiktok']) => 'tiktok',
+            Str::contains($userAgent, 'whatsapp') => 'whatsapp',
+            default => null,
+        };
     }
 
     private function isSearchEngineHost(string $host): bool

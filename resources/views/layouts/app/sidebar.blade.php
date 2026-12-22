@@ -43,7 +43,8 @@
 
 <body
     class="site-theme app-shell min-h-dvh min-w-0 bg-[#f4faf8] dark:bg-[#050d0b] {{ $showDashboardSearch ? 'dashboard-search-layout' : '' }} {{ $isPrivateMessages ? 'private-messages-shell' : '' }} {{ $isQuestionsPage ? 'questions-page' : '' }}"
-    @auth data-authenticated-user-id="{{ auth()->id() }}" @endauth
+    @auth data-authenticated-user-id="{{ auth()->id() }}"
+        data-pusher-beams-instance-id="{{ config('services.pusher_beams.instance_id') }}" @endauth
     @if ($broadcastClient['enabled']) data-broadcast-driver="{{ $broadcastClient['driver'] }}"
         data-broadcast-app-key="{{ $broadcastClient['key'] }}"
         data-broadcast-host="{{ $broadcastClient['host'] }}"

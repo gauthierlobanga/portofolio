@@ -74,6 +74,38 @@
             </ol>
         </x-filament::section>
 
+        <x-filament::section>
+            <x-slot name="heading">{{ __('Configurer les notifications push avec Pusher Beams') }}</x-slot>
+            <x-slot name="description">
+                {{ __('Cette configuration concerne Pusher Beams (notifications push), distinct de Pusher Channels (temps réel). Elle fonctionne avec un hébergement mutualisé, sans processus WebSocket permanent.') }}
+            </x-slot>
+
+            <ol class="list-decimal space-y-2 pl-5 text-sm text-gray-600 dark:text-gray-400">
+                <li>
+                    {{ __('Dans Pusher, ouvrez l’instance Beams de GauDev, puis la section Clés. Copiez son Instance ID et sa Secret Key. Ne copiez pas la clé API personnelle du compte ni les clés d’une application Channels.') }}
+                </li>
+                <li>
+                    {{ __('Dans le formulaire ci-dessous, ouvrez Notifications push · Pusher Beams, renseignez les deux valeurs et enregistrez. Le navigateur reçoit uniquement l’Instance ID ; la Secret Key reste dans le coffre chiffré côté serveur.') }}
+                </li>
+                <li>
+                    {{ __('Chaque apprenant ou formateur active ensuite les rappels dans Notifications. Le navigateur demande son autorisation, puis GauDev associe cet appareil au compte connecté. Les rappels respectent le réglage du compte et ne sont pas envoyés si l’intégration est incomplète.') }}
+                </li>
+                <li>
+                    {{ __('Pour le Web, l’adresse du site doit être en HTTPS. Le service worker GauDev intègre le worker Beams afin de conserver une seule inscription de service worker sur le domaine.') }}
+                </li>
+            </ol>
+
+            <a
+                class="mt-4 inline-flex items-center gap-2 text-sm font-medium text-primary-600 hover:text-primary-500 dark:text-primary-400"
+                href="https://pusher.com/docs/beams/getting-started/web/sdk-integration/"
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                {{ __('Consulter le guide officiel Beams pour le Web') }}
+                <x-filament::icon icon="heroicon-m-arrow-top-right-on-square" class="size-4" />
+            </a>
+        </x-filament::section>
+
         <form wire:submit="save" class="space-y-6">
             {{ $this->form }}
 

@@ -258,15 +258,15 @@ new #[Title('Paramètres du profil')] class extends Component {
         <flux:error name="avatarUpload" />
 
         {{-- Identité --}}
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
             <flux:input wire:model="name" :label="__('Nom affiché')" type="text" required autofocus
                 autocomplete="name" class="sm:col-span-2" />
             <flux:input wire:model="firstName" :label="__('Prénom')" type="text" autocomplete="given-name" />
             <flux:input wire:model="lastName" :label="__('Nom de famille')" type="text" autocomplete="family-name" />
-            <flux:field>
+            <flux:field class="min-w-0">
                 <flux:label for="profile-telephone">{{ __('Téléphone / WhatsApp') }}</flux:label>
                 <x-phone-input number-model="telephone" country-model="telephoneCountry" :number="$telephone"
-                    :country="$telephoneCountry" id="profile-telephone" :placeholder="__('Saisir un numéro')" />
+                    :country="$telephoneCountry" id="profile-telephone" :placeholder="__('Saisir un numéro')" class="w-full min-w-0 max-w-full" />
                 <flux:error name="telephone" />
             </flux:field>
         </div>

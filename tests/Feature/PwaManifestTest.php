@@ -21,13 +21,12 @@ it('publishes a complete installable PWA manifest and service worker', function 
 
     expect($serviceWorker)->toContain('SKIP_WAITING')
         ->toContain('OFFLINE_URL')
-        ->toContain("addEventListener('push'")
-        ->toContain('notificationclick');
+        ->toContain("importScripts('https://js.pusher.com/beams/service-worker.js')");
 });
 
 it('renders the offline page with retry support', function (): void {
     $this->get(route('pwa.offline'))
         ->assertSuccessful()
-        ->assertSee('Vous êtes actuellement hors ligne')
+        ->assertSee('Vous êtes hors ligne pour le moment.')
         ->assertSee('Réessayer');
 });
