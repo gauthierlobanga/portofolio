@@ -26,6 +26,10 @@ return [
         'redirect' => null,
     ],
 
+    'google_maps' => [
+        'embed_api_key' => null,
+    ],
+
     'google_analytics' => [
         'measurement_id' => env('GOOGLE_ANALYTICS_MEASUREMENT_ID'),
     ],

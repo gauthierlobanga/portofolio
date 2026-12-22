@@ -28,6 +28,7 @@ it('encrypts integration credentials at rest and applies them to runtime service
         ],
         'mail' => ['smtp_password' => 'smtp-test-secret'],
         'security' => ['web_risk_api_key' => 'web-risk-test-secret'],
+        'maps' => ['google_maps_embed_api_key' => 'google-maps-test-api-key'],
         'runtime' => ['web_risk' => ['enabled' => true]],
     ];
     $settings->save();
@@ -41,7 +42,8 @@ it('encrypts integration credentials at rest and applies them to runtime service
         ->not->toContain('openai-test-secret')
         ->not->toContain('reverb-test-private-secret')
         ->not->toContain('smtp-test-secret')
-        ->not->toContain('web-risk-test-secret');
+        ->not->toContain('web-risk-test-secret')
+        ->not->toContain('google-maps-test-api-key');
 
     app(RuntimeIntegrationSettings::class)->apply($settings);
 
@@ -50,7 +52,8 @@ it('encrypts integration credentials at rest and applies them to runtime service
         ->and(config('broadcasting.connections.reverb.secret'))->toBe('reverb-test-private-secret')
         ->and(config('mail.mailers.smtp.password'))->toBe('smtp-test-secret')
         ->and(config('services.web_risk.runtime_api_key'))->toBe('web-risk-test-secret')
-        ->and(config('services.web_risk.enabled'))->toBeTrue();
+        ->and(config('services.web_risk.enabled'))->toBeTrue()
+        ->and(config('services.google_maps.embed_api_key'))->toBe('google-maps-test-api-key');
 
     $application = app(DatabaseReverbApplicationProvider::class)->findByKey('reverb-public-test-key');
 
@@ -200,6 +203,7 @@ it('allows an active super administrator to rotate a secret without reading the 
         ->set('data.configuration.web_risk.enabled', true)
         ->set('data.secrets.ai.providers.openai.key', 'rotated-api-key')
         ->set('data.secrets.security.web_risk_api_key', 'rotated-web-risk-key')
+        ->set('data.secrets.maps.google_maps_embed_api_key', 'rotated-google-maps-key')
         ->call('save')
         ->assertHasNoErrors();
 
@@ -207,11 +211,14 @@ it('allows an active super administrator to rotate a secret without reading the 
         ->toBe('rotated-api-key')
         ->and(app(IntegrationSecrets::class)->refresh()->credentials['security']['web_risk_api_key'])
         ->toBe('rotated-web-risk-key')
+        ->and(app(IntegrationSecrets::class)->refresh()->credentials['maps']['google_maps_embed_api_key'])
+        ->toBe('rotated-google-maps-key')
         ->and(app(IntegrationSecrets::class)->refresh()->credentials['runtime']['web_risk']['enabled'])
         ->toBeTrue()
         ->and(config('services.web_risk.enabled'))
         ->toBeTrue()
-        ->and(config('services.web_risk.runtime_api_key'))->toBe('rotated-web-risk-key');
+        ->and(config('services.web_risk.runtime_api_key'))->toBe('rotated-web-risk-key')
+        ->and(config('services.google_maps.embed_api_key'))->toBe('rotated-google-maps-key');
 
     Livewire::actingAs($admin)
         ->test(ManageIntegrationSecrets::class)

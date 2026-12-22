@@ -233,6 +233,7 @@ final class RuntimeIntegrationSettings
                 config('services.web_risk.enabled', false),
             ),
             'services.web_risk.runtime_api_key' => data_get($credentials, 'security.web_risk_api_key'),
+            'services.google_maps.embed_api_key' => data_get($credentials, 'maps.google_maps_embed_api_key'),
         ]);
 
         $runtimeCredentials = [
