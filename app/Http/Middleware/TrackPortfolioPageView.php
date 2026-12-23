@@ -8,10 +8,14 @@ use App\Models\Formation;
 use App\Models\Post;
 use App\Models\Project;
 use App\Models\Service;
+use App\Models\User;
 use App\Settings\SettingApp;
+use App\Support\RuntimeIntegrationSettings;
 use Closure;
+use Filament\Notifications\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,6 +33,7 @@ class TrackPortfolioPageView
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
+        $this->notifyAdminsOfServerFailure($request, $response);
         $routeName = $request->route()?->getName();
 
         if (! is_string($routeName) || $this->isAnalyticsRoute($routeName)) {
@@ -64,9 +69,65 @@ class TrackPortfolioPageView
         return $response;
     }
 
+    private function notifyAdminsOfServerFailure(Request $request, Response $response): void
+    {
+        $statusCode = $response->getStatusCode();
+
+        if ($statusCode < 500) {
+            return;
+        }
+
+        $routeName = $request->route()?->getName();
+        $safeRouteName = is_string($routeName) && preg_match('/^[a-z0-9._-]{1,80}$/i', $routeName) === 1
+            ? $routeName
+            : 'route inconnue';
+        $throttleKey = 'filament-server-failure:'.hash('sha256', $statusCode.'|'.$safeRouteName);
+
+        try {
+            if (! Cache::add($throttleKey, true, now()->addMinutes(10))) {
+                return;
+            }
+
+            $recipients = User::query()
+                ->where('is_active', true)
+                ->whereNotNull('email_verified_at')
+                ->whereHas('roles', fn ($query) => $query->where('name', 'super_admin'))
+                ->get();
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return;
+        }
+
+        if ($recipients->isEmpty()) {
+            return;
+        }
+
+        $notification = Notification::make()
+            ->warning()
+            ->title("Erreur serveur HTTP {$statusCode}")
+            ->body("La route {$safeRouteName} a renvoyé une erreur. Consultez les journaux Laravel pour identifier la cause.")
+            ->persistent();
+
+        try {
+            $notification->sendToDatabase($recipients);
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+
+        try {
+            if (app(RuntimeIntegrationSettings::class)->publicBroadcastConfiguration()['enabled']) {
+                $notification->broadcast($recipients);
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+    }
+
     private function isAnalyticsRoute(string $routeName): bool
     {
         return str_contains($routeName, 'portfolio-analytics')
+            || $routeName === 'analytics.page-performance'
             || str_starts_with($routeName, 'pulse');
     }
 

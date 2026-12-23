@@ -30,6 +30,8 @@ class PortfolioAnalytics extends Page
 
     public string $eventSearch = '';
 
+    public string $failedEventSearch = '';
+
     public int $eventLimit = 24;
 
     public bool $autoRefresh = true;
@@ -70,6 +72,11 @@ class PortfolioAnalytics extends Page
     {
         $this->eventSearch = mb_substr(trim($this->eventSearch), 0, 80);
         $this->eventLimit = 24;
+    }
+
+    public function updatedFailedEventSearch(): void
+    {
+        $this->failedEventSearch = mb_substr(trim($this->failedEventSearch), 0, 80);
     }
 
     public function loadMoreEvents(): void
@@ -138,6 +145,7 @@ class PortfolioAnalytics extends Page
             $this->eventFilter,
             $this->eventSearch,
             $this->eventLimit,
+            $this->failedEventSearch,
         );
     }
 }

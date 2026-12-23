@@ -30,8 +30,11 @@ class BuildPortfolioAnalyticsDashboard
         'android' => 'Android',
         'bot' => 'Robots',
         'chromeos' => 'ChromeOS',
+        'chrome' => 'Chrome',
         'desktop' => 'Ordinateur',
         'direct' => 'Accès direct',
+        'edge' => 'Microsoft Edge',
+        'firefox' => 'Firefox',
         'discord' => 'Discord',
         'facebook' => 'Facebook',
         'instagram' => 'Instagram',
@@ -42,10 +45,12 @@ class BuildPortfolioAnalyticsDashboard
         'macos' => 'macOS',
         'mobile' => 'Mobile',
         'other' => 'Autres',
+        'opera' => 'Opera',
         'pinterest' => 'Pinterest',
         'reddit' => 'Reddit',
         'referral' => 'Sites référents',
         'search' => 'Moteurs de recherche',
+        'safari' => 'Safari',
         'social' => 'Réseaux sociaux',
         'tablet' => 'Tablette',
         'threads' => 'Threads',
@@ -78,6 +83,7 @@ class BuildPortfolioAnalyticsDashboard
         string $eventFilter = 'all',
         string $eventSearch = '',
         int $eventLimit = 24,
+        string $failedEventSearch = '',
     ): array {
         if (! array_key_exists($period, self::PERIOD_LABELS)) {
             $period = '30d';
@@ -95,11 +101,17 @@ class BuildPortfolioAnalyticsDashboard
         $previousEvents = $this->eventsQuery($viewerScope, $previousPeriodStart, $periodStart, includeEnd: false);
         $eventFilter = array_key_exists($eventFilter, self::EVENT_LABELS) ? $eventFilter : 'all';
         $eventSearch = mb_substr(trim($eventSearch), 0, 80);
+        $failedEventSearch = mb_substr(trim($failedEventSearch), 0, 80);
         $eventLimit = max(24, min($eventLimit, 120));
         $filteredRecentEvents = $this->filterEvents(clone $events, $eventFilter, $eventSearch);
         $recentEventCount = (clone $filteredRecentEvents)->count();
 
         $pageViews = (clone $events)->where('event', 'page_view');
+        $performance = $this->performanceSummary(clone $events);
+        $failedEventCount = (clone $events)->where('status_code', '>=', 400)->count();
+        $filteredFailedEventQuery = $this->failedEventsQuery(clone $events, $failedEventSearch);
+        $filteredFailedEventCount = (clone $filteredFailedEventQuery)->count();
+        $filteredFailedEvents = $this->failedEvents($filteredFailedEventQuery);
         $presenceWindow = PortfolioAnalyticsPresence::query()
             ->where('last_seen_at', '>=', $now->subMinutes(5));
 
@@ -204,6 +216,7 @@ class BuildPortfolioAnalyticsDashboard
             'activityHistory' => $this->activityHistory(clone $events, $period, $periodStart, $now),
             'platforms' => $this->breakdown(clone $pageViews, 'platform'),
             'devices' => $this->breakdown(clone $pageViews, 'device_type'),
+            'browsers' => $this->breakdown(clone $pageViews, 'browser'),
             'sources' => $this->breakdown(clone $pageViews, 'traffic_source'),
             'socialNetworks' => $this->breakdown(
                 (clone $pageViews)->where('traffic_source', 'social'),
@@ -217,6 +230,12 @@ class BuildPortfolioAnalyticsDashboard
             'recentEventCount' => $recentEventCount,
             'hasMoreRecentEvents' => $recentEventCount > $eventLimit && $eventLimit < 120,
             'recentEvents' => $this->recentEvents($filteredRecentEvents, $eventLimit),
+            'failedEventCount' => $failedEventCount,
+            'failedEventSearch' => $failedEventSearch,
+            'failedEventResultCount' => $filteredFailedEventCount,
+            'failedEvents' => $filteredFailedEvents,
+            'performance' => $performance,
+            'insights' => $this->insights($performance, $failedEventCount),
             'onlinePresence' => (clone $presenceWindow)
                 ->with('user.media')
                 ->latest('last_seen_at')
@@ -439,6 +458,248 @@ class BuildPortfolioAnalyticsDashboard
     }
 
     /**
+     * @param  Builder<PortfolioAnalyticsEvent>  $events
+     * @return array{
+     *     samples: int,
+     *     devices: list<array{key: string, label: string, samples: int, load_ms: ?int, fcp_ms: ?int, lcp_ms: ?int, interaction_ms: ?int, cls: ?float}>,
+     *     seo: array{score: ?float, samples: int, signals: list<array{key: string, label: string, rate: float}>}
+     * }
+     */
+    private function performanceSummary(Builder $events): array
+    {
+        $measurements = [
+            'desktop' => $this->emptyDevicePerformanceMeasurements(),
+            'tablet' => $this->emptyDevicePerformanceMeasurements(),
+            'mobile' => $this->emptyDevicePerformanceMeasurements(),
+        ];
+        $seoSignalCounts = [
+            'seo_title' => 0,
+            'seo_description' => 0,
+            'seo_canonical' => 0,
+            'seo_h1' => 0,
+            'seo_open_graph' => 0,
+            'seo_indexable' => 0,
+        ];
+        $seoLabels = [
+            'seo_title' => 'Titre',
+            'seo_description' => 'Description',
+            'seo_canonical' => 'URL canonique',
+            'seo_h1' => 'Un titre H1',
+            'seo_open_graph' => 'Open Graph',
+            'seo_indexable' => 'Indexabilité',
+        ];
+        $seoSampleCount = 0;
+        $seoScoreTotal = 0;
+        $sampleCount = 0;
+
+        $events->where('event', 'page_performance')
+            ->latest('created_at')
+            ->limit(5000)
+            ->get(['device_type', 'metadata'])
+            ->each(function (PortfolioAnalyticsEvent $event) use (&$measurements, &$sampleCount, &$seoSignalCounts, &$seoSampleCount, &$seoScoreTotal): void {
+                $metadata = $event->getAttribute('metadata');
+
+                if (! is_array($metadata)) {
+                    return;
+                }
+
+                $deviceType = in_array($event->device_type, ['desktop', 'tablet', 'mobile'], true)
+                    ? $event->device_type
+                    : null;
+
+                if ($deviceType !== null) {
+                    $sampleCount++;
+                    foreach (['load_ms', 'fcp_ms', 'lcp_ms', 'interaction_ms'] as $metric) {
+                        if (is_numeric($metadata[$metric] ?? null)) {
+                            $measurements[$deviceType][$metric][] = (int) $metadata[$metric];
+                        }
+                    }
+
+                    if (is_numeric($metadata['cls_milli'] ?? null)) {
+                        $measurements[$deviceType]['cls_milli'][] = (int) $metadata['cls_milli'];
+                    }
+                }
+
+                if (is_numeric($metadata['seo_score'] ?? null)) {
+                    $seoSampleCount++;
+                    $seoScoreTotal += (int) $metadata['seo_score'];
+                    foreach (array_keys($seoSignalCounts) as $signal) {
+                        $seoSignalCounts[$signal] += (int) (($metadata[$signal] ?? 0) === 1 || ($metadata[$signal] ?? null) === '1');
+                    }
+                }
+            });
+
+        $deviceLabels = [
+            'desktop' => 'Ordinateur',
+            'tablet' => 'Tablette',
+            'mobile' => 'Mobile',
+        ];
+        $devices = [];
+
+        foreach ($deviceLabels as $key => $label) {
+            $loadMeasurements = $measurements[$key]['load_ms'];
+            $clsP75 = $this->percentile($measurements[$key]['cls_milli']);
+            $devices[] = [
+                'key' => $key,
+                'label' => $label,
+                'samples' => count($loadMeasurements),
+                'load_ms' => $this->percentile($loadMeasurements),
+                'fcp_ms' => $this->percentile($measurements[$key]['fcp_ms']),
+                'lcp_ms' => $this->percentile($measurements[$key]['lcp_ms']),
+                'interaction_ms' => $this->percentile($measurements[$key]['interaction_ms']),
+                'cls' => $clsP75 !== null
+                    ? round($clsP75 / 1000, 3)
+                    : null,
+            ];
+        }
+
+        return [
+            'samples' => $sampleCount,
+            'devices' => $devices,
+            'seo' => [
+                'score' => $seoSampleCount > 0 ? round($seoScoreTotal / $seoSampleCount, 1) : null,
+                'samples' => $seoSampleCount,
+                'signals' => array_map(fn (string $key, int $count): array => [
+                    'key' => $key,
+                    'label' => $seoLabels[$key],
+                    'rate' => $seoSampleCount > 0 ? round($count / $seoSampleCount * 100, 1) : 0.0,
+                ], array_keys($seoSignalCounts), array_values($seoSignalCounts)),
+            ],
+        ];
+    }
+
+    /**
+     * @return array{load_ms: list<int>, fcp_ms: list<int>, lcp_ms: list<int>, interaction_ms: list<int>, cls_milli: list<int>}
+     */
+    private function emptyDevicePerformanceMeasurements(): array
+    {
+        return [
+            'load_ms' => [],
+            'fcp_ms' => [],
+            'lcp_ms' => [],
+            'interaction_ms' => [],
+            'cls_milli' => [],
+        ];
+    }
+
+    /** @param  list<int>  $values */
+    private function percentile(array $values): ?int
+    {
+        if ($values === []) {
+            return null;
+        }
+
+        sort($values);
+        $index = max(0, (int) ceil(count($values) * 0.75) - 1);
+
+        return $values[$index];
+    }
+
+    /**
+     * @param  array{samples: int, devices: list<array{key: string, label: string, samples: int, load_ms: ?int, fcp_ms: ?int, lcp_ms: ?int, interaction_ms: ?int, cls: ?float}>, seo: array{score: ?float, samples: int, signals: list<array{key: string, label: string, rate: float}>}}  $performance
+     * @return list<array{title: string, detail: string, tone: string}>
+     */
+    private function insights(array $performance, int $failedEventCount): array
+    {
+        $insights = [];
+
+        if ($failedEventCount > 0) {
+            $insights[] = [
+                'title' => $failedEventCount.' événement(s) HTTP en échec',
+                'detail' => 'Ouvrez le tableau des échecs et comparez les codes et horaires avec les journaux Laravel.',
+                'tone' => 'rose',
+            ];
+        }
+
+        $mobile = collect($performance['devices'])->firstWhere('key', 'mobile');
+        $desktop = collect($performance['devices'])->firstWhere('key', 'desktop');
+
+        if (($mobile['lcp_ms'] ?? null) !== null && ($desktop['lcp_ms'] ?? null) !== null) {
+            $mobileLcp = (int) $mobile['lcp_ms'];
+            $desktopLcp = max(1, (int) $desktop['lcp_ms']);
+            $difference = round(($mobileLcp - $desktopLcp) / $desktopLcp * 100);
+
+            if ($difference >= 25) {
+                $insights[] = [
+                    'title' => 'Le chargement mobile est plus lent',
+                    'detail' => 'Le LCP p75 mobile dépasse celui du desktop de '.$difference.' %. Priorisez les médias et scripts chargés sur mobile.',
+                    'tone' => 'amber',
+                ];
+            }
+        }
+
+        if (($performance['seo']['score'] ?? null) !== null) {
+            $insights[] = [
+                'title' => 'Signaux SEO techniques mesurés',
+                'detail' => number_format((float) $performance['seo']['score'], 1, ',', ' ').' sur 6 signaux présents en moyenne sur '.$performance['seo']['samples'].' page(s).',
+                'tone' => 'sky',
+            ];
+        }
+
+        if ($insights === []) {
+            $insights[] = [
+                'title' => 'Les premières mesures arrivent après consentement',
+                'detail' => 'Les tendances de vitesse et les signaux SEO s’afficheront quand des visites analytiques auront été mesurées.',
+                'tone' => 'emerald',
+            ];
+        }
+
+        return array_slice($insights, 0, 4);
+    }
+
+    /**
+     * @param  Builder<PortfolioAnalyticsEvent>  $events
+     * @return Builder<PortfolioAnalyticsEvent>
+     */
+    private function failedEventsQuery(Builder $events, string $search): Builder
+    {
+        $query = $events->where('status_code', '>=', 400);
+
+        if ($search !== '') {
+            $query->where(function (Builder $failure) use ($search): void {
+                $failure->where('route_name', 'like', '%'.$search.'%')
+                    ->orWhere('http_method', 'like', '%'.$search.'%');
+
+                if (is_numeric($search)) {
+                    $failure->orWhere('status_code', (int) $search);
+                }
+            });
+        }
+
+        return $query;
+    }
+
+    /**
+     * @param  Builder<PortfolioAnalyticsEvent>  $query
+     * @return Collection<int, PortfolioAnalyticsEvent>
+     */
+    private function failedEvents(Builder $query): Collection
+    {
+        return $query
+            ->latest('created_at')
+            ->limit(12)
+            ->get(['id', 'event', 'route_name', 'http_method', 'status_code', 'created_at'])
+            ->map(function (PortfolioAnalyticsEvent $event): PortfolioAnalyticsEvent {
+                $event->setAttribute('failure_cause', $this->failureCause((int) $event->status_code));
+
+                return $event;
+            });
+    }
+
+    private function failureCause(int $statusCode): string
+    {
+        return match (true) {
+            $statusCode === 401 || $statusCode === 403 => 'Accès refusé ou session expirée.',
+            $statusCode === 404 => 'Page ou ressource introuvable.',
+            $statusCode === 419 => 'Session ou jeton CSRF expiré.',
+            $statusCode === 422 => 'Données envoyées non valides.',
+            $statusCode === 429 => 'Limite de requêtes atteinte.',
+            $statusCode >= 500 => 'Erreur serveur HTTP. Vérifier les journaux Laravel à cet horaire.',
+            default => 'Réponse HTTP en échec; vérifier le code et les journaux associés.',
+        };
+    }
+
+    /**
      * @param  Builder<PortfolioAnalyticsPresence>  $presence
      * @return list<array{route: string, visitors: int}>
      */
@@ -541,11 +802,11 @@ class BuildPortfolioAnalyticsDashboard
 
     /**
      * @param  Builder<PortfolioAnalyticsEvent>  $query
-     * @return list<array{label: string, count: int, visitors: int, percentage: float}>
+     * @return list<array{key: string, label: string, count: int, visitors: int, percentage: float}>
      */
     private function breakdown(Builder $query, string $column): array
     {
-        if (! in_array($column, ['platform', 'device_type', 'traffic_source', 'social_network'], true)) {
+        if (! in_array($column, ['platform', 'device_type', 'browser', 'traffic_source', 'social_network'], true)) {
             return [];
         }
 
@@ -559,14 +820,20 @@ class BuildPortfolioAnalyticsDashboard
             ->limit(10)
             ->get();
 
-        return $rows
-            ->map(fn (object $row): array => [
-                'label' => self::DIMENSION_LABELS[$row->dimension] ?? ucfirst((string) $row->dimension),
-                'count' => (int) $row->aggregate,
-                'visitors' => (int) $row->visitors,
-                'percentage' => $total > 0 ? round((int) $row->aggregate / $total * 100, 1) : 0.0,
-            ])
-            ->all();
+        return array_values($rows
+            ->map(function (PortfolioAnalyticsEvent $row) use ($total): array {
+                $dimension = (string) $row->getAttribute('dimension');
+                $aggregate = (int) $row->getAttribute('aggregate');
+
+                return [
+                    'key' => $dimension,
+                    'label' => self::DIMENSION_LABELS[$dimension] ?? ucfirst($dimension),
+                    'count' => $aggregate,
+                    'visitors' => (int) $row->getAttribute('visitors'),
+                    'percentage' => $total > 0 ? round($aggregate / $total * 100, 1) : 0.0,
+                ];
+            })
+            ->all());
     }
 
     /**

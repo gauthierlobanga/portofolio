@@ -147,6 +147,9 @@
 @endphp
 <meta name="google-analytics-measurement-id" content="{{ config('services.google_analytics.measurement_id') }}">
 <meta name="google-analytics-consent" content="{{ $analyticsConsent ? 'granted' : 'denied' }}">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<meta name="portfolio-analytics-route" content="{{ request()->route()?->getName() ?? '' }}">
+<meta name="portfolio-analytics-endpoint" content="{{ route('analytics.page-performance') }}">
 
 {{-- Favicon --}}
 <link id="favicon-svg" rel="icon" type="image/svg+xml" href="{{ $faviconUrl }}"

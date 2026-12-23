@@ -6,6 +6,7 @@ use App\Enums\NavigationGroup;
 use App\Filament\Pages\AdminDashboard;
 use App\Filament\Pages\ManageAppSettings;
 use App\Filament\Pages\PortfolioAnalytics;
+use App\Http\Middleware\ApplyRuntimeIntegrationSettings;
 use App\Http\Middleware\EnsureUserIsSuperAdmin;
 use App\Http\Middleware\RedirectAdminLogin;
 use App\Settings\SettingApp;
@@ -40,6 +41,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->sidebarFullyCollapsibleOnDesktop()
             ->defaultThemeMode(ThemeMode::Dark)
             ->font(
                 'Albert Sans',
@@ -97,6 +99,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->middleware([
+                ApplyRuntimeIntegrationSettings::class,
                 RedirectAdminLogin::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
@@ -146,6 +149,7 @@ class AdminPanelProvider extends PanelProvider
                 EnsureUserIsSuperAdmin::class,
             ])
             ->databaseNotifications()
+            ->databaseNotificationsPollingInterval('15s')
             ->resourceCreatePageRedirect('index')
             ->resourceEditPageRedirect('index');
     }

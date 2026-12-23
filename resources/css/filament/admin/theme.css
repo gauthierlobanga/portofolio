@@ -202,3 +202,26 @@
     border-color: var(--filament-card-border);
     border-radius: var(--radius-2xl);
 }
+
+@media (max-width: 63.999rem) {
+    html:has(.fi-body [data-portfolio-analytics-page]),
+    body:has([data-portfolio-analytics-page]) {
+        overflow-x: clip;
+    }
+
+    .fi-body:has([data-portfolio-analytics-page]) .fi-layout,
+    .fi-body:has([data-portfolio-analytics-page]) .fi-main-ctn,
+    .fi-body:has([data-portfolio-analytics-page]) .fi-main,
+    .fi-body:has([data-portfolio-analytics-page]) .fi-page,
+    .fi-body:has([data-portfolio-analytics-page]) .fi-page-main,
+    .fi-body:has([data-portfolio-analytics-page]) .fi-page-content {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .fi-body:has([data-portfolio-analytics-page]) .fi-layout,
+    .fi-body:has([data-portfolio-analytics-page]) .fi-main {
+        overflow-x: clip;
+    }
+}

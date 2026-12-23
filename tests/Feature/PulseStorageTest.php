@@ -39,7 +39,9 @@ it('restricts the Pulse dashboard to active super administrators', function (): 
 
     $this->actingAs($admin)
         ->get('/pulse')
-        ->assertOk();
+        ->assertOk()
+        ->assertSee('Retour au tableau de bord Filament')
+        ->assertSee(route('filament.admin.pages.admin-dashboard'), false);
 
     $admin->forceFill(['is_active' => false])->save();
 
