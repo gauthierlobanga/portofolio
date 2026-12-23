@@ -19,6 +19,7 @@ class PortfolioAnalyticsPresence extends Model
         'account_hash',
         'platform',
         'device_type',
+        'browser',
         'traffic_source',
         'social_network',
         'referrer_host',

@@ -11,6 +11,7 @@ class ResolvePortfolioAnalyticsContext
      * @return array{
      *     platform: string,
      *     device_type: string,
+     *     browser: string,
      *     traffic_source: string,
      *     social_network: ?string,
      *     referrer_host: ?string,
@@ -41,6 +42,15 @@ class ResolvePortfolioAnalyticsContext
             default => 'unknown',
         };
 
+        $browser = match (true) {
+            Str::contains($userAgent, ['edg/', 'edga/', 'edgios/', 'edge/']) => 'edge',
+            Str::contains($userAgent, ['opr/', 'opera']) => 'opera',
+            Str::contains($userAgent, ['firefox/', 'fxios/', 'fennec/']) => 'firefox',
+            Str::contains($userAgent, ['chrome/', 'crios/']) => 'chrome',
+            Str::contains($userAgent, 'safari/') => 'safari',
+            default => 'other',
+        };
+
         $referrerHost = parse_url((string) $request->headers->get('referer'), PHP_URL_HOST);
         $referrerHost = is_string($referrerHost) && $referrerHost !== ''
             ? Str::lower(Str::after($referrerHost, 'www.'))
@@ -55,6 +65,7 @@ class ResolvePortfolioAnalyticsContext
         return [
             'platform' => $platform,
             'device_type' => $deviceType,
+            'browser' => $browser,
             'traffic_source' => $attribution['traffic_source'],
             'social_network' => $attribution['social_network'],
             'referrer_host' => $attribution['referrer_host'],

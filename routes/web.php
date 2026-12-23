@@ -19,6 +19,7 @@ use App\Http\Controllers\Notifications\PusherBeamsAuthController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PostPreviewController;
 use App\Http\Controllers\site\SitemapController;
+use App\Http\Controllers\StorePortfolioPageTelemetryController;
 use App\Http\Controllers\UserProjectEvidenceController;
 use App\Http\Controllers\WorldLocationController;
 use App\Livewire\Announcements\RegisterForAnnouncement;
@@ -37,6 +38,9 @@ use Illuminate\Support\Facades\Route;
 // Rediriger l'ancienne URL de connexion Filament vers la page de connexion publique
 Route::redirect('/admin/login', '/login');
 Route::post('/locale', [LocaleController::class, 'update'])->middleware('throttle:20,1')->name('locale.update');
+Route::post('/analytics/page-performance', StorePortfolioPageTelemetryController::class)
+    ->middleware('throttle:30,1')
+    ->name('analytics.page-performance');
 Route::get('/locations/city-search', [WorldLocationController::class, 'cities'])->middleware('throttle:120,1')->name('locations.cities');
 Route::get('/auth/{provider}/redirect', [SocialiteController::class, 'redirect'])
     ->whereIn('provider', ['google', 'github'])

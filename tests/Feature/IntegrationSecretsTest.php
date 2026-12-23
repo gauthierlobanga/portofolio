@@ -1,14 +1,17 @@
 <?php
 
 use App\Filament\Pages\ManageIntegrationSecrets;
+use App\Http\Middleware\ApplyRuntimeIntegrationSettings;
 use App\Models\Role;
 use App\Models\User;
 use App\Settings\IntegrationSecrets;
 use App\Support\DatabaseReverbApplicationProvider;
 use App\Support\RuntimeIntegrationSettings;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Symfony\Component\HttpFoundation\Response;
 
 it('keeps provider API keys out of the environment template', function (): void {
     $environmentTemplate = file_get_contents(base_path('.env.example'));
@@ -167,11 +170,24 @@ it('activates Pusher Channels and exposes its public client configuration when c
             ],
         ],
     ];
+    $settings->save();
 
     app(RuntimeIntegrationSettings::class)->apply($settings);
 
+    app(ApplyRuntimeIntegrationSettings::class)->handle(
+        Request::create('/admin'),
+        fn (): Response => new Response,
+    );
+
     expect(config('broadcasting.default'))->toBe('pusher')
         ->and(config('broadcasting.connections.pusher.options.host'))->toBe('api-eu.pusher.com')
+        ->and(config('filament.broadcasting.echo'))->toMatchArray([
+            'broadcaster' => 'pusher',
+            'key' => 'pusher-public-test-key',
+            'cluster' => 'eu',
+            'authEndpoint' => '/broadcasting/auth',
+        ])
+        ->and(config('filament.broadcasting.echo'))->not->toHaveKey('secret')
         ->and(app(RuntimeIntegrationSettings::class)->publicBroadcastConfiguration())->toBe([
             'enabled' => true,
             'driver' => 'pusher',

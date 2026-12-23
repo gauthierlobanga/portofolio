@@ -24,6 +24,7 @@ class PortfolioAnalyticsEvent extends Model
         'metadata',
         'platform',
         'device_type',
+        'browser',
         'traffic_source',
         'social_network',
         'referrer_host',

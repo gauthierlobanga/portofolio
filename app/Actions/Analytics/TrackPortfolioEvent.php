@@ -21,6 +21,21 @@ class TrackPortfolioEvent
         'assistant_question' => ['question_length', 'source_count'],
         'contact_submitted' => [],
         'user_action' => ['route_name', 'http_method', 'status_code', 'action_name'],
+        'page_performance' => [
+            'route_name',
+            'load_ms',
+            'fcp_ms',
+            'lcp_ms',
+            'interaction_ms',
+            'cls_milli',
+            'seo_score',
+            'seo_title',
+            'seo_description',
+            'seo_canonical',
+            'seo_h1',
+            'seo_open_graph',
+            'seo_indexable',
+        ],
     ];
 
     public function __construct(private ResolvePortfolioAnalyticsContext $resolveContext) {}
@@ -53,6 +68,7 @@ class TrackPortfolioEvent
                 'metadata' => $safeMetadata,
                 'platform' => $context['platform'],
                 'device_type' => $context['device_type'],
+                'browser' => $context['browser'],
                 'traffic_source' => $context['traffic_source'],
                 'social_network' => $context['social_network'],
                 'referrer_host' => $context['referrer_host'],
@@ -148,6 +164,7 @@ class TrackPortfolioEvent
      * @param  array{
      *     platform: string,
      *     device_type: string,
+     *     browser: string,
      *     traffic_source: string,
      *     social_network: ?string,
      *     referrer_host: ?string,
@@ -166,6 +183,7 @@ class TrackPortfolioEvent
                 'account_hash' => $context['account_hash'],
                 'platform' => $context['platform'],
                 'device_type' => $context['device_type'],
+                'browser' => $context['browser'],
                 'traffic_source' => $context['traffic_source'],
                 'social_network' => $context['social_network'],
                 'referrer_host' => $context['referrer_host'],
@@ -179,6 +197,7 @@ class TrackPortfolioEvent
             'account_hash',
             'platform',
             'device_type',
+            'browser',
             'traffic_source',
             'social_network',
             'referrer_host',
@@ -198,11 +217,35 @@ class TrackPortfolioEvent
         foreach (self::ALLOWED_METADATA[$event] as $key) {
             $value = $metadata[$key] ?? null;
 
-            if (in_array($key, ['query_length', 'result_count', 'module_number', 'question_length', 'source_count', 'status_code'], true)) {
+            if (in_array($key, [
+                'query_length',
+                'result_count',
+                'module_number',
+                'question_length',
+                'source_count',
+                'status_code',
+                'load_ms',
+                'fcp_ms',
+                'lcp_ms',
+                'interaction_ms',
+                'cls_milli',
+                'seo_score',
+                'seo_title',
+                'seo_description',
+                'seo_canonical',
+                'seo_h1',
+                'seo_open_graph',
+                'seo_indexable',
+            ], true)) {
                 if (is_numeric($value)) {
-                    $safeMetadata[$key] = $key === 'status_code'
-                        ? max(100, min((int) $value, 599))
-                        : max(0, min((int) $value, 10000));
+                    $maximum = match ($key) {
+                        'status_code' => 599,
+                        'seo_score' => 6,
+                        'seo_title', 'seo_description', 'seo_canonical', 'seo_h1', 'seo_open_graph', 'seo_indexable' => 1,
+                        default => 120000,
+                    };
+                    $minimum = $key === 'status_code' ? 100 : 0;
+                    $safeMetadata[$key] = max($minimum, min((int) $value, $maximum));
                 }
 
                 continue;
