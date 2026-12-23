@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BuildPortfolioAnalyticsDashboard
 {
@@ -56,62 +57,56 @@ class BuildPortfolioAnalyticsDashboard
         'youtube' => 'YouTube',
     ];
 
+    /** @var array<string, string> */
+    private const EVENT_LABELS = [
+        'all' => 'Tous les événements',
+        'assistant_question' => 'Questions à l’assistant',
+        'contact_submitted' => 'Contacts envoyés',
+        'formation_registration' => 'Demandes de formation',
+        'module_completed' => 'Modules terminés',
+        'page_view' => 'Pages consultées',
+        'search' => 'Recherches',
+        'user_action' => 'Actions utilisateur',
+    ];
+
     /**
      * @return array<string, mixed>
      */
-    public function __invoke(User $viewer, string $period = '30d'): array
-    {
+    public function __invoke(
+        User $viewer,
+        string $period = '30d',
+        string $eventFilter = 'all',
+        string $eventSearch = '',
+        int $eventLimit = 24,
+    ): array {
         if (! array_key_exists($period, self::PERIOD_LABELS)) {
             $period = '30d';
         }
 
         $now = CarbonImmutable::now();
-        $periodStart = match ($period) {
-            '24h' => $now->subDay(),
-            '7d' => $now->subDays(7)->startOfDay(),
-            '90d' => $now->subDays(89)->startOfDay(),
-            default => $now->subDays(29)->startOfDay(),
-        };
-        $isGlobalViewer = $viewer->hasAnyRole(['super_admin', 'admin', 'Manager']);
-        $formationIds = [];
-        $moduleIds = [];
-        $learnerIds = [];
-
-        if (! $isGlobalViewer) {
-            $formationIds = Formation::query()
-                ->where('user_id', $viewer->getKey())
-                ->pluck('id')
-                ->map(fn ($id): string => (string) $id)
-                ->all();
-            $moduleIds = FormationModule::query()
-                ->whereIn('formation_id', $formationIds)
-                ->pluck('id')
-                ->map(fn ($id): string => (string) $id)
-                ->all();
-            $learnerIds = FormationRegistration::query()
-                ->whereIn('formation_id', $formationIds)
-                ->withActiveAccess()
-                ->distinct()
-                ->pluck('user_id')
-                ->map(fn ($id): string => (string) $id)
-                ->all();
-        }
-
-        $events = PortfolioAnalyticsEvent::query()
-            ->whereBetween('created_at', [$periodStart, $now]);
-
-        if (! $isGlobalViewer) {
-            $this->scopeEventsToTrainer($events, $formationIds, $moduleIds);
-        }
+        $periodStart = $this->periodStart($period, $now);
+        $previousPeriodStart = $periodStart->subSeconds(max(1, (int) $periodStart->diffInSeconds($now)));
+        $comparisonPeriodLabel = $period === '24h'
+            ? $previousPeriodStart->translatedFormat('d M Y · H:i').' – '.$periodStart->translatedFormat('d M Y · H:i')
+            : $previousPeriodStart->translatedFormat('d M Y').' – '.$periodStart->translatedFormat('d M Y');
+        $viewerScope = $this->viewerScope($viewer);
+        $isGlobalViewer = $viewerScope['is_global'];
+        $events = $this->eventsQuery($viewerScope, $periodStart, $now);
+        $previousEvents = $this->eventsQuery($viewerScope, $previousPeriodStart, $periodStart, includeEnd: false);
+        $eventFilter = array_key_exists($eventFilter, self::EVENT_LABELS) ? $eventFilter : 'all';
+        $eventSearch = mb_substr(trim($eventSearch), 0, 80);
+        $eventLimit = max(24, min($eventLimit, 120));
+        $filteredRecentEvents = $this->filterEvents(clone $events, $eventFilter, $eventSearch);
+        $recentEventCount = (clone $filteredRecentEvents)->count();
 
         $pageViews = (clone $events)->where('event', 'page_view');
         $presenceWindow = PortfolioAnalyticsPresence::query()
             ->where('last_seen_at', '>=', $now->subMinutes(5));
 
         if (! $isGlobalViewer) {
-            $learnerIds === []
+            $viewerScope['learner_ids'] === []
                 ? $presenceWindow->whereRaw('1 = 0')
-                : $presenceWindow->whereIn('user_id', $learnerIds);
+                : $presenceWindow->whereIn('user_id', $viewerScope['learner_ids']);
         }
 
         $onlineVisitors = (clone $presenceWindow)->count();
@@ -119,6 +114,9 @@ class BuildPortfolioAnalyticsDashboard
         $pageViewCount = (clone $pageViews)->count();
         $uniqueVisitors = (clone $events)->distinct()->count('visitor_id');
         $userActionCount = (clone $events)->where('event', 'user_action')->count();
+        $previousPageViewCount = (clone $previousEvents)->where('event', 'page_view')->count();
+        $previousUniqueVisitors = (clone $previousEvents)->distinct()->count('visitor_id');
+        $previousUserActionCount = (clone $previousEvents)->where('event', 'user_action')->count();
 
         $formationPageEvents = (clone $events)
             ->select(['visitor_id', 'created_at'])
@@ -156,6 +154,7 @@ class BuildPortfolioAnalyticsDashboard
             'period' => $period,
             'periodLabel' => self::PERIOD_LABELS[$period],
             'periodOptions' => self::PERIOD_LABELS,
+            'comparisonPeriodLabel' => $comparisonPeriodLabel,
             'refreshedAt' => $now->translatedFormat('d M Y · H:i'),
             'isGlobalViewer' => $isGlobalViewer,
             'scopeDescription' => $isGlobalViewer
@@ -183,6 +182,7 @@ class BuildPortfolioAnalyticsDashboard
                     'detail' => 'sur '.$period.' · consentement analytique',
                     'tone' => 'violet',
                     'icon' => 'finger-print',
+                    'comparison' => $this->comparison($uniqueVisitors, $previousUniqueVisitors),
                 ],
                 [
                     'label' => 'Pages consultées',
@@ -190,6 +190,7 @@ class BuildPortfolioAnalyticsDashboard
                     'detail' => 'sur '.$period.' · '.$this->plural($pageViewCount, 'vue'),
                     'tone' => 'blue',
                     'icon' => 'eye',
+                    'comparison' => $this->comparison($pageViewCount, $previousPageViewCount),
                 ],
                 [
                     'label' => 'Actions suivies',
@@ -197,6 +198,7 @@ class BuildPortfolioAnalyticsDashboard
                     'detail' => 'actions des membres et visiteurs consentis',
                     'tone' => 'amber',
                     'icon' => 'bolt',
+                    'comparison' => $this->comparison($userActionCount, $previousUserActionCount),
                 ],
             ],
             'activityHistory' => $this->activityHistory(clone $events, $period, $periodStart, $now),
@@ -208,7 +210,13 @@ class BuildPortfolioAnalyticsDashboard
                 'social_network',
             ),
             'topPages' => $this->topPages(clone $pageViews),
-            'recentEvents' => $this->recentEvents(clone $events),
+            'activePages' => $this->activePages(clone $presenceWindow),
+            'eventFilter' => $eventFilter,
+            'eventFilterOptions' => self::EVENT_LABELS,
+            'eventSearch' => $eventSearch,
+            'recentEventCount' => $recentEventCount,
+            'hasMoreRecentEvents' => $recentEventCount > $eventLimit && $eventLimit < 120,
+            'recentEvents' => $this->recentEvents($filteredRecentEvents, $eventLimit),
             'onlinePresence' => (clone $presenceWindow)
                 ->with('user.media')
                 ->latest('last_seen_at')
@@ -232,6 +240,230 @@ class BuildPortfolioAnalyticsDashboard
                 ],
             ],
         ];
+    }
+
+    public function exportCsv(
+        User $viewer,
+        string $period = '30d',
+        string $eventFilter = 'all',
+        string $eventSearch = '',
+    ): StreamedResponse {
+        if (! array_key_exists($period, self::PERIOD_LABELS)) {
+            $period = '30d';
+        }
+
+        $now = CarbonImmutable::now();
+        $viewerScope = $this->viewerScope($viewer);
+        $events = $this->filterEvents(
+            $this->eventsQuery($viewerScope, $this->periodStart($period, $now), $now),
+            $eventFilter,
+            $eventSearch,
+        )->select([
+            'created_at',
+            'event',
+            'route_name',
+            'device_type',
+            'platform',
+            'traffic_source',
+            'social_network',
+            'http_method',
+            'status_code',
+        ])->orderBy('created_at')->orderBy('id');
+
+        return response()->streamDownload(function () use ($events): void {
+            $stream = fopen('php://output', 'wb');
+
+            if ($stream === false) {
+                return;
+            }
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, [
+                'date_utc',
+                'event',
+                'route',
+                'device',
+                'platform',
+                'source',
+                'social_network',
+                'http_method',
+                'status_code',
+            ]);
+
+            foreach ($events->cursor() as $event) {
+                fputcsv($stream, [
+                    $event->created_at?->utc()->toIso8601String() ?? '',
+                    $this->safeCsvCell($event->event),
+                    $this->safeCsvCell($event->route_name),
+                    $this->safeCsvCell($event->device_type),
+                    $this->safeCsvCell($event->platform),
+                    $this->safeCsvCell($event->traffic_source),
+                    $this->safeCsvCell($event->social_network),
+                    $this->safeCsvCell($event->http_method),
+                    $event->status_code,
+                ]);
+            }
+
+            fclose($stream);
+        }, 'gaudev-analytics-'.$period.'-'.now()->format('Ymd-His').'.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
+    }
+
+    private function periodStart(string $period, CarbonImmutable $now): CarbonImmutable
+    {
+        return match ($period) {
+            '24h' => $now->subDay(),
+            '7d' => $now->subDays(7)->startOfDay(),
+            '90d' => $now->subDays(89)->startOfDay(),
+            default => $now->subDays(29)->startOfDay(),
+        };
+    }
+
+    /**
+     * @return array{is_global: bool, formation_ids: list<string>, module_ids: list<string>, learner_ids: list<string>}
+     */
+    private function viewerScope(User $viewer): array
+    {
+        $isGlobal = $viewer->hasAnyRole(['super_admin', 'admin', 'Manager']);
+
+        if ($isGlobal) {
+            return [
+                'is_global' => true,
+                'formation_ids' => [],
+                'module_ids' => [],
+                'learner_ids' => [],
+            ];
+        }
+
+        $formationIds = Formation::query()
+            ->where('user_id', $viewer->getKey())
+            ->pluck('id')
+            ->map(fn ($id): string => (string) $id)
+            ->all();
+
+        return [
+            'is_global' => false,
+            'formation_ids' => $formationIds,
+            'module_ids' => FormationModule::query()
+                ->whereIn('formation_id', $formationIds)
+                ->pluck('id')
+                ->map(fn ($id): string => (string) $id)
+                ->all(),
+            'learner_ids' => FormationRegistration::query()
+                ->whereIn('formation_id', $formationIds)
+                ->withActiveAccess()
+                ->distinct()
+                ->pluck('user_id')
+                ->map(fn ($id): string => (string) $id)
+                ->all(),
+        ];
+    }
+
+    /**
+     * @param  array{is_global: bool, formation_ids: list<string>, module_ids: list<string>, learner_ids: list<string>}  $viewerScope
+     * @return Builder<PortfolioAnalyticsEvent>
+     */
+    private function eventsQuery(
+        array $viewerScope,
+        CarbonImmutable $start,
+        CarbonImmutable $end,
+        bool $includeEnd = true,
+    ): Builder {
+        $events = PortfolioAnalyticsEvent::query()
+            ->where('created_at', '>=', $start);
+
+        $includeEnd
+            ? $events->where('created_at', '<=', $end)
+            : $events->where('created_at', '<', $end);
+
+        if (! $viewerScope['is_global']) {
+            $this->scopeEventsToTrainer($events, $viewerScope['formation_ids'], $viewerScope['module_ids']);
+        }
+
+        return $events;
+    }
+
+    /**
+     * @param  Builder<PortfolioAnalyticsEvent>  $events
+     * @return Builder<PortfolioAnalyticsEvent>
+     */
+    private function filterEvents(Builder $events, string $eventFilter, string $eventSearch): Builder
+    {
+        $eventFilter = array_key_exists($eventFilter, self::EVENT_LABELS) ? $eventFilter : 'all';
+        $eventSearch = mb_substr(trim($eventSearch), 0, 80);
+
+        if ($eventFilter !== 'all') {
+            $events->where('event', $eventFilter);
+        } else {
+            $events->whereIn('event', array_keys(array_filter(
+                self::EVENT_LABELS,
+                fn (string $key): bool => $key !== 'all',
+                ARRAY_FILTER_USE_KEY,
+            )));
+        }
+
+        if ($eventSearch !== '') {
+            $pattern = '%'.mb_strtolower($eventSearch).'%';
+            $events->where(function (Builder $search) use ($pattern): void {
+                foreach (['event', 'route_name', 'subject_type', 'action_name'] as $column) {
+                    $search->orWhereRaw('LOWER('.$column.') LIKE ?', [$pattern]);
+                }
+            });
+        }
+
+        return $events;
+    }
+
+    /** @return array{direction: 'up'|'down'|'stable'|'new', label: string, previous: int, percentage: ?float} */
+    private function comparison(int $current, int $previous): array
+    {
+        if ($previous === 0) {
+            return [
+                'direction' => $current === 0 ? 'stable' : 'new',
+                'label' => $current === 0 ? 'Stable' : 'Nouvelle activité',
+                'previous' => 0,
+                'percentage' => null,
+            ];
+        }
+
+        $change = round(($current - $previous) / $previous * 100, 1);
+
+        return [
+            'direction' => $change > 0 ? 'up' : ($change < 0 ? 'down' : 'stable'),
+            'label' => ($change > 0 ? '+' : '').number_format($change, 1, ',', ' ').' %',
+            'previous' => $previous,
+            'percentage' => $change,
+        ];
+    }
+
+    /**
+     * @param  Builder<PortfolioAnalyticsPresence>  $presence
+     * @return list<array{route: string, visitors: int}>
+     */
+    private function activePages(Builder $presence): array
+    {
+        return $presence
+            ->whereNotNull('route_name')
+            ->select('route_name')
+            ->selectRaw('COUNT(*) as visitors')
+            ->groupBy('route_name')
+            ->orderByDesc('visitors')
+            ->limit(8)
+            ->get()
+            ->map(fn (object $page): array => [
+                'route' => (string) $page->route_name,
+                'visitors' => (int) $page->visitors,
+            ])
+            ->all();
+    }
+
+    private function safeCsvCell(?string $value): string
+    {
+        $value = trim((string) $value);
+
+        return preg_match('/^[=+@\-\t\r]/u', $value) === 1 ? "'".$value : $value;
     }
 
     /**
@@ -363,13 +595,12 @@ class BuildPortfolioAnalyticsDashboard
      * @param  Builder<PortfolioAnalyticsEvent>  $events
      * @return Collection<int, PortfolioAnalyticsEvent>
      */
-    private function recentEvents(Builder $events): Collection
+    private function recentEvents(Builder $events, int $limit): Collection
     {
         return $events
-            ->whereIn('event', ['page_view', 'user_action', 'formation_registration', 'module_completed', 'search', 'contact_submitted', 'assistant_question'])
             ->with('user:id,name,first_name,last_name')
             ->latest('created_at')
-            ->limit(24)
+            ->limit($limit)
             ->get([
                 'id',
                 'user_id',

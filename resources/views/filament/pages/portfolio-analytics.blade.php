@@ -108,8 +108,13 @@
         ];
     @endphp
 
-    <div class="space-y-6 transition-opacity duration-200" data-preserve-scroll wire:poll.30s.visible
-        wire:loading.class="opacity-65" wire:target="period">
+    @if ($autoRefresh)
+        <div class="space-y-6 transition-opacity duration-200" data-preserve-scroll wire:poll.30s.visible="refreshIfEnabled"
+            wire:loading.class="opacity-65" wire:target="period,eventFilter,eventSearch,refreshNow">
+    @else
+        <div class="space-y-6 transition-opacity duration-200" data-preserve-scroll
+            wire:loading.class="opacity-65" wire:target="period,eventFilter,eventSearch,refreshNow">
+    @endif
         <section
             class="grid gap-5 rounded-xl border border-emerald-100/80 bg-gradient-to-br from-white via-white to-emerald-50/60 p-5 dark:border-emerald-900/40 dark:from-gray-900 dark:via-gray-900 dark:to-emerald-950/20 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
             <div class="min-w-0">
@@ -142,6 +147,16 @@
                     </svg>
                     {{ __('Actualisation…') }}
                 </span>
+                <button type="button" wire:click="refreshNow" wire:loading.attr="disabled" wire:target="refreshNow"
+                    class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-gray-200/70 bg-white/80 px-3.5 py-2 text-sm font-semibold text-gray-700 transition-colors hover:border-emerald-300 hover:bg-white hover:text-emerald-800 disabled:cursor-wait disabled:opacity-60 dark:border-gray-700/70 dark:bg-gray-950/60 dark:text-gray-200 dark:hover:border-emerald-700 dark:hover:bg-gray-950 dark:hover:text-emerald-300">
+                    <x-filament::icon icon="heroicon-o-arrow-path" class="size-4" aria-hidden="true" />
+                    {{ __('Actualiser') }}
+                </button>
+                <button type="button" wire:click="toggleAutoRefresh" aria-pressed="{{ $autoRefresh ? 'true' : 'false' }}"
+                    class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-gray-200/70 bg-white/80 px-3.5 py-2 text-sm font-semibold text-gray-700 transition-colors hover:border-emerald-300 hover:bg-white hover:text-emerald-800 dark:border-gray-700/70 dark:bg-gray-950/60 dark:text-gray-200 dark:hover:border-emerald-700 dark:hover:bg-gray-950 dark:hover:text-emerald-300">
+                    <x-filament::icon :icon="$autoRefresh ? 'heroicon-o-pause' : 'heroicon-o-play'" class="size-4" aria-hidden="true" />
+                    {{ $autoRefresh ? __('Mettre en pause') : __('Reprendre') }}
+                </button>
                 @if ($canViewPulse)
                     <a href="{{ url('/' . trim((string) config('pulse.path', 'pulse'), '/')) }}"
                         class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-gray-200/70 bg-white/80 px-3.5 py-2 text-sm font-semibold text-gray-700 transition-colors hover:border-emerald-300 hover:bg-white hover:text-emerald-800 dark:border-gray-700/70 dark:bg-gray-950/60 dark:text-gray-200 dark:hover:border-emerald-700 dark:hover:bg-gray-950 dark:hover:text-emerald-300">
@@ -213,11 +228,44 @@
                         {{ __('Aucun visiteur actif pour le moment.') }}</p>
                 @endforelse
             </div>
+            <div class="border-t border-gray-100/80 px-5 py-4 dark:border-gray-800/70 sm:px-6">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-700 dark:text-gray-200">
+                            {{ __('Pages actives maintenant') }}</h3>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            {{ __('Pages ouvertes par les visiteurs présents dans la fenêtre de cinq minutes.') }}</p>
+                    </div>
+                    <span class="text-xs tabular-nums text-gray-500 dark:text-gray-400">
+                        {{ number_format(array_sum(array_column($activePages, 'visitors')), 0, ',', ' ') }}
+                        {{ __('présence(s) sur ces pages') }}
+                    </span>
+                </div>
+                @if ($activePages !== [])
+                    <ul class="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4" aria-label="{{ __('Pages actives') }}">
+                        @foreach ($activePages as $activePage)
+                            <li wire:key="analytics-active-page-{{ $loop->index }}-{{ Str::slug($activePage['route']) }}"
+                                class="flex min-w-0 items-center justify-between gap-3 rounded-lg bg-gray-50 px-3 py-2.5 dark:bg-gray-950/60">
+                                <span class="truncate text-xs font-medium text-gray-700 dark:text-gray-200">
+                                    {{ $activePage['route'] }}</span>
+                                <span class="shrink-0 rounded-full bg-emerald-100 px-2 py-1 text-[11px] font-semibold tabular-nums text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300">
+                                    {{ number_format($activePage['visitors'], 0, ',', ' ') }}
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="mt-3 rounded-lg border border-dashed border-gray-200 px-3 py-3 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                        {{ __('Aucune page ne remonte pour le moment.') }}</p>
+                @endif
+            </div>
         </section>
 
         <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" aria-label="{{ __('Indicateurs d’audience') }}">
             @foreach ($metrics as $metric)
-                @php($tone = $metricTones[$metric['tone']] ?? $metricTones['emerald'])
+                @php
+                    $tone = $metricTones[$metric['tone']] ?? $metricTones['emerald'];
+                @endphp
                 <article wire:key="portfolio-analytics-metric-{{ Str::slug($metric['label']) }}"
                     class="relative overflow-hidden rounded-xl border {{ $tone['border'] }} bg-white p-5 dark:bg-gray-900">
                     <div class="flex items-start justify-between gap-3">
@@ -242,6 +290,24 @@
                         </span>
                     </div>
                     <p class="mt-3 text-xs leading-5 text-gray-500 dark:text-gray-400">{{ $metric['detail'] }}</p>
+                    @if (isset($metric['comparison']))
+                        @php
+                            $comparison = $metric['comparison'];
+                            $comparisonTone = match ($comparison['direction']) {
+                                'up' => 'text-emerald-700 dark:text-emerald-300',
+                                'down' => 'text-rose-700 dark:text-rose-300',
+                                'new' => 'text-blue-700 dark:text-blue-300',
+                                default => 'text-gray-500 dark:text-gray-400',
+                            };
+                        @endphp
+                        <p class="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] {{ $comparisonTone }}">
+                            <span class="font-semibold">{{ $comparison['label'] }}</span>
+                            <span class="text-gray-500 dark:text-gray-400">
+                                {{ __('vs') }} {{ number_format($comparison['previous'], 0, ',', ' ') }}
+                                {{ __('sur la période équivalente') }} · {{ $comparisonPeriodLabel }}
+                            </span>
+                        </p>
+                    @endif
                 </article>
             @endforeach
         </section>
@@ -275,7 +341,7 @@
         </section>
 
         <section class="grid gap-5 xl:grid-cols-4" aria-label="{{ __('Profil et provenance des visiteurs') }}">
-            <?php foreach ($analyticsSections as $section) { ?>
+            @foreach ($analyticsSections as $section)
                 <article
                     class="rounded-xl border border-gray-200/70 bg-white p-5 dark:border-gray-800/70 dark:bg-gray-900">
                     <header class="flex min-h-14 items-start gap-3">
@@ -290,8 +356,8 @@
                         </div>
                     </header>
                     <div class="mt-4 space-y-4">
-                        <?php if ($section['items'] !== []) { foreach ($section['items'] as $item) { ?>
-                            <?php
+                        @forelse ($section['items'] as $item)
+                            @php
                                 $itemKey = mb_strtolower((string) $item['label']);
                                 $itemIcon = match ($itemKey) {
                                     'windows' => 'windows',
@@ -335,21 +401,21 @@
                                     'heroicon-o-link' => 'text-amber-600 dark:text-amber-400',
                                     default => 'text-gray-600 dark:text-gray-300',
                                 };
-                            ?>
+                            @endphp
                             <div class="group">
                                 <div class="flex items-center gap-2.5">
                                     <span
                                         class="grid size-8 shrink-0 place-items-center rounded-lg border border-gray-200/70 bg-gray-50 text-gray-600 dark:border-gray-700 dark:bg-gray-950/70 dark:text-gray-300"
                                         aria-hidden="true">
-                                        <?php if ($itemIcon === 'windows') { ?>
+                                        @if ($itemIcon === 'windows')
                                             <svg class="size-4 {{ $itemIconTone }}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3V5.5Zm8.5-1.3L21 2.8v8.7h-9.5V4.2ZM3 12.5h7.5v7.1L3 18.5v-6Zm8.5 0H21v8.7l-9.5-1.4v-7.3Z" /></svg>
-                                        <?php } elseif ($itemIcon === 'linkedin') { ?>
+                                        @elseif ($itemIcon === 'linkedin')
                                             <svg class="size-4 {{ $itemIconTone }}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z" /></svg>
-                                        <?php } elseif (str_starts_with($itemIcon, 'si-')) { ?>
+                                        @elseif (str_starts_with($itemIcon, 'si-'))
                                             <x-dynamic-component :component="$itemIcon" class="size-4 {{ $itemIconTone }}" />
-                                        <?php } else { ?>
+                                        @else
                                             <x-filament::icon :icon="$itemIcon" class="size-4 {{ $itemIconTone }}" />
-                                        <?php } ?>
+                                        @endif
                                     </span>
                                     <div class="min-w-0 flex-1">
                                         <p class="truncate text-xs font-semibold text-gray-800 dark:text-gray-100">
@@ -373,7 +439,7 @@
                                         style="width: 0%"></div>
                                 </div>
                             </div>
-                        <?php } } else { ?>
+                        @empty
                                 <div role="status"
                                     class="flex min-h-36 flex-col items-center justify-center rounded-lg border border-dashed border-gray-200/70 bg-gray-50/70 px-4 py-5 text-center dark:border-gray-700 dark:bg-gray-950/40">
                                     <span
@@ -387,10 +453,10 @@
                                         {{ $section['key'] === 'social' ? __('Les visites sociales sont mesurées après consentement analytique. GauDev reconnaît aussi utm_source et les navigateurs intégrés qui masquent le référent.') : __('Les premières visites consenties alimenteront cette répartition.') }}
                                     </p>
                                 </div>
-                        <?php } ?>
+                        @endforelse
                     </div>
                     </article>
-            <?php } ?>
+            @endforeach
             </section>
 
             <section class="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
@@ -536,8 +602,35 @@
                             {{ __('Les formulaires, actions HTTP et appels Livewire sont enregistrés sans leur contenu.') }}
                         </p>
                     </div>
-                    <span class="text-xs font-medium text-gray-400">{{ __('24 événements récents') }}</span>
                 </header>
+                <div class="grid gap-3 border-b border-gray-100/80 bg-gray-50/50 p-4 dark:border-gray-800/70 dark:bg-gray-950/30 sm:grid-cols-[minmax(12rem,1fr)_minmax(12rem,0.7fr)_auto] sm:items-end sm:px-6">
+                    <label class="block min-w-0">
+                        <span class="mb-1.5 block text-xs font-medium text-gray-600 dark:text-gray-300">{{ __('Rechercher dans le journal') }}</span>
+                        <input type="search" maxlength="80" wire:model.live.debounce.350ms="eventSearch"
+                            placeholder="{{ __('Type, route ou action…') }}"
+                            class="min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm text-gray-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                            aria-label="{{ __('Rechercher dans les événements') }}" />
+                    </label>
+                    <label class="block min-w-0">
+                        <span class="mb-1.5 block text-xs font-medium text-gray-600 dark:text-gray-300">{{ __('Type d’événement') }}</span>
+                        <x-listbox-select id="analytics-event-filter" aria-label="{{ __('Filtrer par type d’événement') }}"
+                            wire:model.live="eventFilter" :options="$eventFilterOptions" class="w-full" />
+                    </label>
+                    <button type="button" wire:click="exportEvents" wire:loading.attr="disabled" wire:target="exportEvents"
+                        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-wait disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500">
+                        <x-filament::icon icon="heroicon-o-arrow-down-tray" class="size-4" aria-hidden="true" />
+                        {{ __('Exporter CSV') }}
+                        <span wire:loading wire:target="exportEvents" role="status" class="sr-only">{{ __('Préparation…') }}</span>
+                    </button>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 sm:col-span-3" role="status" aria-live="polite">
+                        {{ number_format($recentEvents->count(), 0, ',', ' ') }}
+                        {{ __('événement(s) affiché(s) sur') }}
+                        {{ number_format($recentEventCount, 0, ',', ' ') }}.
+                        @if ($recentEventCount > 120)
+                            {{ __('Affichage limité aux 120 résultats les plus récents.') }}
+                        @endif
+                    </p>
+                </div>
                 <div class="overflow-x-auto">
                     <table class="w-full min-w-[880px] text-left text-sm">
                         <thead
@@ -628,13 +721,22 @@
                             <tr>
                                 <td colspan="6"
                                     class="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
-                                    {{ __('Aucune donnée disponible. Les statistiques apparaîtront après les visites avec consentement analytique ou les actions d’un membre connecté.') }}
+                                    {{ $eventSearch !== '' || $eventFilter !== 'all' ? __('Aucun événement ne correspond à ces filtres.') : __('Aucune donnée disponible. Les statistiques apparaîtront après les visites avec consentement analytique ou les actions d’un membre connecté.') }}
                                 </td>
                             </tr>
                             <?php endif; ?>
                         </tbody>
                     </table>
                 </div>
+                @if ($hasMoreRecentEvents)
+                    <div class="border-t border-gray-100 px-4 py-3 text-center dark:border-gray-800">
+                        <button type="button" wire:click="loadMoreEvents" wire:loading.attr="disabled" wire:target="loadMoreEvents"
+                            class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:border-emerald-300 hover:text-emerald-800 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:border-emerald-700 dark:hover:text-emerald-300">
+                            <x-filament::icon icon="heroicon-o-chevron-down" class="size-4" aria-hidden="true" />
+                            {{ __('Afficher 24 événements de plus') }}
+                        </button>
+                    </div>
+                @endif
             </section>
 
             <footer
