@@ -239,11 +239,13 @@
         <flux:sidebar.nav
             class="shrink-0 border-t border-zinc-200 pt-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] dark:border-zinc-700">
             <flux:sidebar.group class="grid">
-                <div
-                    class="flex items-center justify-between gap-3 rounded-lg border border-zinc-200/70 bg-white/70 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950/50 mb-2">
-                    <span class="text-xs font-medium text-zinc-600 dark:text-zinc-400">{{ __('Langue') }}</span>
-                    <x-language-switcher />
-                </div>
+                @if ($settings->filament_language_switcher_enabled)
+                    <div
+                        class="flex items-center justify-between gap-3 rounded-lg border border-zinc-200/70 bg-white/70 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950/50 mb-2">
+                        <span class="text-xs font-medium text-zinc-600 dark:text-zinc-400">{{ __('Langue') }}</span>
+                        <x-language-switcher />
+                    </div>
+                @endif
                 @auth
                     <x-desktop-user-menu />
                 @else
