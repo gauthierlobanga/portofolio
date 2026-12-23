@@ -209,7 +209,7 @@ class BuildPortfolioAnalyticsDashboard
                 (clone $pageViews)->where('traffic_source', 'social'),
                 'social_network',
             ),
-            'topPages' => $this->topPages(clone $pageViews),
+            'topPages' => $this->topPages(clone $pageViews, $pageViewCount),
             'activePages' => $this->activePages(clone $presenceWindow),
             'eventFilter' => $eventFilter,
             'eventFilterOptions' => self::EVENT_LABELS,
@@ -292,7 +292,7 @@ class BuildPortfolioAnalyticsDashboard
 
             foreach ($events->cursor() as $event) {
                 fputcsv($stream, [
-                    $event->created_at?->utc()->toIso8601String() ?? '',
+                    CarbonImmutable::parse((string) $event->getRawOriginal('created_at'))->utc()->toIso8601String(),
                     $this->safeCsvCell($event->event),
                     $this->safeCsvCell($event->route_name),
                     $this->safeCsvCell($event->device_type),
@@ -345,19 +345,19 @@ class BuildPortfolioAnalyticsDashboard
 
         return [
             'is_global' => false,
-            'formation_ids' => $formationIds,
-            'module_ids' => FormationModule::query()
+            'formation_ids' => array_values($formationIds),
+            'module_ids' => array_values(FormationModule::query()
                 ->whereIn('formation_id', $formationIds)
                 ->pluck('id')
                 ->map(fn ($id): string => (string) $id)
-                ->all(),
-            'learner_ids' => FormationRegistration::query()
+                ->all()),
+            'learner_ids' => array_values(FormationRegistration::query()
                 ->whereIn('formation_id', $formationIds)
                 ->withActiveAccess()
                 ->distinct()
                 ->pluck('user_id')
                 ->map(fn ($id): string => (string) $id)
-                ->all(),
+                ->all()),
         ];
     }
 
@@ -444,7 +444,7 @@ class BuildPortfolioAnalyticsDashboard
      */
     private function activePages(Builder $presence): array
     {
-        return $presence
+        return array_values($presence
             ->whereNotNull('route_name')
             ->select('route_name')
             ->selectRaw('COUNT(*) as visitors')
@@ -452,11 +452,11 @@ class BuildPortfolioAnalyticsDashboard
             ->orderByDesc('visitors')
             ->limit(8)
             ->get()
-            ->map(fn (object $page): array => [
-                'route' => (string) $page->route_name,
-                'visitors' => (int) $page->visitors,
+            ->map(fn (PortfolioAnalyticsPresence $page): array => [
+                'route' => (string) $page->getAttribute('route_name'),
+                'visitors' => (int) $page->getAttribute('visitors'),
             ])
-            ->all();
+            ->all());
     }
 
     private function safeCsvCell(?string $value): string
@@ -549,15 +549,15 @@ class BuildPortfolioAnalyticsDashboard
             return [];
         }
 
-        $rows = $query
-            ->whereNotNull($column)
+        $dimensionQuery = (clone $query)->whereNotNull($column);
+        $total = (int) (clone $dimensionQuery)->count();
+        $rows = $dimensionQuery
             ->select($column.' as dimension')
             ->selectRaw('COUNT(*) as aggregate, COUNT(DISTINCT visitor_id) as visitors')
             ->groupBy($column)
             ->orderByDesc('aggregate')
             ->limit(10)
             ->get();
-        $total = (int) $rows->sum('aggregate');
 
         return $rows
             ->map(fn (object $row): array => [
@@ -571,11 +571,11 @@ class BuildPortfolioAnalyticsDashboard
 
     /**
      * @param  Builder<PortfolioAnalyticsEvent>  $pageViews
-     * @return list<array{route: string, views: int, visitors: int}>
+     * @return list<array{route: string, views: int, visitors: int, percentage: float}>
      */
-    private function topPages(Builder $pageViews): array
+    private function topPages(Builder $pageViews, int $totalPageViews): array
     {
-        return $pageViews
+        return array_values($pageViews
             ->whereNotNull('route_name')
             ->select('route_name')
             ->selectRaw('COUNT(*) as views, COUNT(DISTINCT visitor_id) as visitors')
@@ -585,10 +585,13 @@ class BuildPortfolioAnalyticsDashboard
             ->get()
             ->map(fn (object $event): array => [
                 'route' => (string) $event->route_name,
-                'views' => (int) $event->views,
-                'visitors' => (int) $event->visitors,
+                'views' => (int) $event->getAttribute('views'),
+                'visitors' => (int) $event->getAttribute('visitors'),
+                'percentage' => $totalPageViews > 0
+                    ? round((int) $event->getAttribute('views') / $totalPageViews * 100, 1)
+                    : 0.0,
             ])
-            ->all();
+            ->all());
     }
 
     /**

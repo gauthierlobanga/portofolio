@@ -76,15 +76,6 @@
                 'iconTone' => 'bg-violet-50 text-violet-700 dark:bg-violet-400/10 dark:text-violet-300',
             ],
             [
-                'key' => 'sources',
-                'title' => 'Sources de trafic',
-                'description' => 'Origine des visites sur la période',
-                'items' => $sources,
-                'color' => 'bg-emerald-500',
-                'icon' => 'heroicon-o-arrow-trending-up',
-                'iconTone' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300',
-            ],
-            [
                 'key' => 'social',
                 'title' => 'Réseaux sociaux',
                 'description' => 'Visites référées par réseau',
@@ -94,7 +85,6 @@
                 'iconTone' => 'bg-amber-50 text-amber-800 dark:bg-amber-400/10 dark:text-amber-300',
             ],
         ];
-        $maxPageViews = max(1, (int) collect($topPages)->max('views'));
         $activityChartData = [
             'labels' => array_column($activityHistory, 'label'),
             'series' => [
@@ -103,6 +93,32 @@
                     'label' => 'Actions suivies',
                     'data' => array_column($activityHistory, 'actions'),
                     'color' => '#8b5cf6',
+                ],
+            ],
+        ];
+        $topPagesChartData = [
+            'type' => 'bar',
+            'labels' => array_column($topPages, 'route'),
+            'series' => [
+                [
+                    'label' => 'Pages vues',
+                    'data' => array_column($topPages, 'views'),
+                    'visitors' => array_column($topPages, 'visitors'),
+                    'percentages' => array_column($topPages, 'percentage'),
+                    'color' => '#3b82f6',
+                ],
+            ],
+        ];
+        $sourceChartData = [
+            'type' => 'bar',
+            'labels' => array_column($sources, 'label'),
+            'series' => [
+                [
+                    'label' => 'Pages vues',
+                    'data' => array_column($sources, 'count'),
+                    'visitors' => array_column($sources, 'visitors'),
+                    'percentages' => array_column($sources, 'percentage'),
+                    'color' => '#10b981',
                 ],
             ],
         ];
@@ -340,7 +356,7 @@
             </div>
         </section>
 
-        <section class="grid gap-5 xl:grid-cols-4" aria-label="{{ __('Profil et provenance des visiteurs') }}">
+        <section class="grid gap-5 xl:grid-cols-3" aria-label="{{ __('Profil des visiteurs') }}">
             @foreach ($analyticsSections as $section)
                 <article
                     class="rounded-xl border border-gray-200/70 bg-white p-5 dark:border-gray-800/70 dark:bg-gray-900">
@@ -459,7 +475,7 @@
             @endforeach
             </section>
 
-            <section class="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+            <section class="grid gap-5 xl:grid-cols-3" aria-label="{{ __('Pages consultées, sources et conversions') }}">
                 <article
                     class="overflow-hidden rounded-xl border border-gray-200/70 bg-white dark:border-gray-800/70 dark:bg-gray-900">
                     <header
@@ -482,70 +498,121 @@
                             {{ count($topPages) }} / 10
                         </span>
                     </header>
-                    <div class="divide-y divide-gray-100 dark:divide-gray-800">
-                        <?php if ($topPages !== []) { foreach ($topPages as $topPageIndex => $topPage) {
-                                $rank = $topPageIndex + 1;
-                                $rankTone = match ($rank) {
-                                    1 => 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300',
-                                    2 => 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200',
-                                    3 => 'bg-orange-100 text-orange-800 dark:bg-orange-400/15 dark:text-orange-300',
-                                    default => 'bg-gray-50 text-gray-500 dark:bg-gray-950 dark:text-gray-400',
-                                };
-                        ?>
-                            <article
-                                class="flex items-center gap-3.5 px-5 py-4 transition-colors hover:bg-gray-50/70 dark:hover:bg-gray-800/30 sm:gap-4 sm:px-6">
-                                <span
-                                    class="grid size-9 shrink-0 place-items-center rounded-lg text-xs font-bold tabular-nums {{ $rankTone }}"
-                                    aria-label="{{ __('Rang :rank', ['rank' => $rank]) }}">{{ str_pad((string) $rank, 2, '0', STR_PAD_LEFT) }}</span>
-                                <div class="min-w-0 flex-1">
-                                    <div class="flex min-w-0 items-center gap-2">
-                                        <x-filament::icon icon="heroicon-o-link" class="size-4 shrink-0 text-gray-400"
-                                            aria-hidden="true" />
-                                        <flux:tooltip content="{{ $topPage['route'] }}" position="top">
-                                            <p class="truncate text-sm font-semibold text-gray-800 dark:text-gray-100">{{ $topPage['route'] }}</p>
-                                        </flux:tooltip>
-                                    </div>
-                                    <div class="ml-6 mt-2 h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"
-                                        role="progressbar"
-                                        aria-label="{{ __('Vues de :page', ['page' => $topPage['route']]) }}"
-                                        aria-valuemin="0" aria-valuemax="{{ $maxPageViews }}"
-                                        aria-valuenow="{{ $topPage['views'] }}"
-                                        data-analytics-progress="{{ min(100, ($topPage['views'] / $maxPageViews) * 100) }}">
-                                        <div data-analytics-progress-fill
-                                            class="h-full rounded-full bg-blue-500 transition-[width] duration-1000 ease-out motion-reduce:transition-none dark:bg-blue-400"
-                                            style="width: 0%"></div>
-                                    </div>
-                                </div>
-                                <div class="w-16 shrink-0 text-right sm:w-20">
-                                    <p class="text-sm font-bold tabular-nums text-gray-950 dark:text-white">
-                                        {{ number_format($topPage['views'], 0, ',', ' ') }}</p>
-                                    <p class="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-gray-400">
-                                        {{ __('vues') }}</p>
-                                </div>
-                                <div
-                                    class="hidden w-20 shrink-0 border-l border-gray-100/80 pl-4 text-right dark:border-gray-800/70 sm:block">
-                                    <p class="text-sm font-semibold tabular-nums text-gray-700 dark:text-gray-200">
-                                        {{ number_format($topPage['visitors'], 0, ',', ' ') }}</p>
-                                    <p class="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-gray-400">
-                                        {{ __('visiteurs') }}</p>
-                                </div>
-                            </article>
-                        <?php } } else { ?>
-                            <div role="status"
-                                class="flex min-h-56 flex-col items-center justify-center px-6 py-8 text-center">
-                                <span
-                                    class="grid size-12 place-items-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-400/10 dark:text-blue-300">
-                                    <x-filament::icon icon="heroicon-o-document-magnifying-glass" class="size-6"
-                                        aria-hidden="true" />
-                                </span>
-                                <h3 class="mt-4 text-sm font-semibold text-gray-900 dark:text-white">
-                                    {{ __('Aucune page mesurée pour cette période') }}</h3>
-                                <p class="mt-1 max-w-sm text-xs leading-5 text-gray-500 dark:text-gray-400">
-                                    {{ __('Les pages apparaîtront ici après une visite enregistrée avec le consentement analytique.') }}
-                                </p>
+                    @if ($topPages !== [])
+                        <div class="p-4 sm:px-5 sm:py-3">
+                            <div class="relative min-w-0"
+                                style="height: {{ max(190, min(320, count($topPages) * 28 + 38)) }}px"
+                                data-portfolio-bar-chart="{{ json_encode($topPagesChartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
+                                <canvas wire:ignore data-portfolio-chart-canvas class="block h-full w-full" role="img"
+                                    tabindex="0"
+                                    aria-label="{{ __('Graphique horizontal des pages les plus consultées. Les infobulles donnent le nombre de visiteurs uniques et la part des vues.') }}"></canvas>
                             </div>
-                        <?php } ?>
-                    </div>
+                            <table class="sr-only">
+                                <caption>{{ __('Données accessibles du graphique des pages les plus consultées') }}</caption>
+                                <thead>
+                                    <tr>
+                                        <th>{{ __('Page') }}</th>
+                                        <th>{{ __('Pages vues') }}</th>
+                                        <th>{{ __('Visiteurs uniques') }}</th>
+                                        <th>{{ __('Part des vues') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($topPages as $topPage)
+                                        <tr>
+                                            <th>{{ $topPage['route'] }}</th>
+                                            <td>{{ $topPage['views'] }}</td>
+                                            <td>{{ $topPage['visitors'] }}</td>
+                                            <td>{{ number_format($topPage['percentage'], 1, ',', ' ') }} %</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @else
+                        <div role="status"
+                            class="flex min-h-56 flex-col items-center justify-center px-6 py-8 text-center">
+                            <span
+                                class="grid size-12 place-items-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-400/10 dark:text-blue-300">
+                                <x-filament::icon icon="heroicon-o-document-magnifying-glass" class="size-6"
+                                    aria-hidden="true" />
+                            </span>
+                            <h3 class="mt-4 text-sm font-semibold text-gray-900 dark:text-white">
+                                {{ __('Aucune page mesurée pour cette période') }}</h3>
+                            <p class="mt-1 max-w-sm text-xs leading-5 text-gray-500 dark:text-gray-400">
+                                {{ __('Les pages apparaîtront ici après une visite enregistrée avec le consentement analytique.') }}
+                            </p>
+                        </div>
+                    @endif
+                </article>
+
+                <article
+                    class="overflow-hidden rounded-xl border border-gray-200/70 bg-white dark:border-gray-800/70 dark:bg-gray-900">
+                    <header
+                        class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100/80 px-5 py-4 dark:border-gray-800/70 sm:px-6">
+                        <div class="flex items-center gap-3">
+                            <span
+                                class="grid size-10 place-items-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
+                                <x-filament::icon icon="heroicon-o-arrow-trending-up" class="size-5" aria-hidden="true" />
+                            </span>
+                            <div>
+                                <h2 class="text-sm font-semibold text-gray-950 dark:text-white">
+                                    {{ __('Sources de trafic') }}</h2>
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                    {{ __('Origine des visites consenties') }}</p>
+                            </div>
+                        </div>
+                        <span
+                            class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+                            <x-filament::icon icon="heroicon-o-bars-3-bottom-left" class="size-4" aria-hidden="true" />
+                            {{ count($sources) }} / 10
+                        </span>
+                    </header>
+                    @if ($sources !== [])
+                        <div class="p-4 sm:px-5 sm:py-3">
+                            <div class="relative min-w-0"
+                                style="height: {{ max(190, min(320, count($sources) * 28 + 38)) }}px"
+                                data-portfolio-bar-chart="{{ json_encode($sourceChartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
+                                <canvas wire:ignore data-portfolio-chart-canvas class="block h-full w-full" role="img"
+                                    tabindex="0"
+                                    aria-label="{{ __('Graphique horizontal des sources de trafic. Les infobulles indiquent les visites, les visiteurs uniques et leur part.') }}"></canvas>
+                            </div>
+                            <table class="sr-only">
+                                <caption>{{ __('Données accessibles du graphique des sources de trafic') }}</caption>
+                                <thead>
+                                    <tr>
+                                        <th>{{ __('Source') }}</th>
+                                        <th>{{ __('Pages vues') }}</th>
+                                        <th>{{ __('Visiteurs uniques') }}</th>
+                                        <th>{{ __('Part des vues') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($sources as $source)
+                                        <tr>
+                                            <th>{{ $source['label'] }}</th>
+                                            <td>{{ $source['count'] }}</td>
+                                            <td>{{ $source['visitors'] }}</td>
+                                            <td>{{ number_format($source['percentage'], 1, ',', ' ') }} %</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @else
+                        <div role="status"
+                            class="flex min-h-56 flex-col items-center justify-center px-6 py-8 text-center">
+                            <span
+                                class="grid size-12 place-items-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
+                                <x-filament::icon icon="heroicon-o-arrow-trending-up" class="size-6" aria-hidden="true" />
+                            </span>
+                            <h3 class="mt-4 text-sm font-semibold text-gray-900 dark:text-white">
+                                {{ __('Aucune source détectée pour cette période') }}</h3>
+                            <p class="mt-1 max-w-sm text-xs leading-5 text-gray-500 dark:text-gray-400">
+                                {{ __('Les sources apparaîtront après une visite enregistrée avec le consentement analytique.') }}
+                            </p>
+                        </div>
+                    @endif
                 </article>
 
                 <article

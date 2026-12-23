@@ -80,6 +80,12 @@ it('compares matching periods and filters the event journal while aggregating ac
         ->and($dashboard['metrics'][3]['comparison']['label'])->toBe('+200,0 %')
         ->and($dashboard['recentEventCount'])->toBe(2)
         ->and($dashboard['recentEvents'])->toHaveCount(2)
+        ->and($dashboard['topPages'][0])->toBe([
+            'route' => 'formations.show',
+            'views' => 2,
+            'visitors' => 1,
+            'percentage' => 66.7,
+        ])
         ->and($dashboard['activePages'][0])->toBe(['route' => 'formations.show', 'visitors' => 2]);
 
     CarbonImmutable::setTestNow();
@@ -130,6 +136,23 @@ it('exports only filtered analytics dimensions and protects CSV formula values',
     CarbonImmutable::setTestNow();
 });
 
+it('calculates source percentages against all tracked page views', function (): void {
+    $viewer = User::factory()->create();
+    $viewer->assignRole(Role::findOrCreate('super_admin', 'web'));
+
+    foreach (range(1, 11) as $sourceNumber) {
+        PortfolioAnalyticsEvent::factory()->create([
+            'event' => 'page_view',
+            'traffic_source' => 'source-'.$sourceNumber,
+        ]);
+    }
+
+    $dashboard = app(BuildPortfolioAnalyticsDashboard::class)($viewer);
+
+    expect($dashboard['sources'])->toHaveCount(10)
+        ->and($dashboard['sources'][0]['percentage'])->toBe(9.1);
+});
+
 it('blocks inactive or non-admin users from accessing analytics exports', function (): void {
     $viewer = User::factory()->create();
     $page = new PortfolioAnalytics;
@@ -153,6 +176,12 @@ it('blocks inactive or non-admin users from accessing analytics exports', functi
 it('renders the analytics controls in the Filament page for an active panel administrator', function (): void {
     $admin = User::factory()->create();
     $admin->assignRole(Role::findOrCreate('super_admin', 'web'));
+    PortfolioAnalyticsEvent::factory()->create([
+        'event' => 'page_view',
+        'route_name' => 'home',
+        'traffic_source' => 'direct',
+        'created_at' => now()->subHour(),
+    ]);
 
     $this->actingAs($admin)
         ->get(route('filament.admin.pages.portfolio-analytics'))
@@ -161,5 +190,8 @@ it('renders the analytics controls in the Filament page for an active panel admi
         ->assertSee('Rechercher dans le journal')
         ->assertSee('Exporter CSV')
         ->assertSee('Mettre en pause')
-        ->assertSee('période équivalente');
+        ->assertSee('période équivalente')
+        ->assertSee('Pages les plus consultées')
+        ->assertSee('Sources de trafic')
+        ->assertSee('data-portfolio-bar-chart', false);
 });
