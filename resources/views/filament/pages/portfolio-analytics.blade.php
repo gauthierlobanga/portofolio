@@ -169,17 +169,10 @@
         ];
     @endphp
 
-    @if ($autoRefresh)
-        <div class="min-w-0 w-full max-w-full overflow-x-clip space-y-6 transition-opacity duration-200"
-            data-portfolio-analytics-page
-            data-preserve-scroll wire:poll.30s.visible="refreshIfEnabled" wire:loading.class="opacity-65"
-            wire:target="period,eventFilter,eventSearch,refreshNow">
-        @else
-            <div class="min-w-0 w-full max-w-full overflow-x-clip space-y-6 transition-opacity duration-200"
-                data-portfolio-analytics-page
-                data-preserve-scroll wire:loading.class="opacity-65"
-                wire:target="period,eventFilter,eventSearch,refreshNow">
-    @endif
+    <div class="min-w-0 w-full max-w-full overflow-x-clip space-y-6 transition-opacity duration-200"
+        data-portfolio-analytics-page data-preserve-scroll
+        @if ($autoRefresh) wire:poll.30s.visible="refreshIfEnabled" @endif
+        wire:loading.class="opacity-65" wire:target="period,eventFilter,eventSearch,refreshNow">
     <section
         class="grid min-w-0 gap-5 rounded-xl border border-emerald-100/80 bg-gradient-to-br from-white via-white to-emerald-50/60 p-5 dark:border-emerald-900/40 dark:from-gray-900 dark:via-gray-900 dark:to-emerald-950/20 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
         <div class="min-w-0">
@@ -195,7 +188,7 @@
                 Appareils et provenance sont mesurés avec consentement analytique. Actualisation automatique toutes
                 les 30 secondes.</p>
         </div>
-        <div class="grid items-center gap-2 sm:grid-cols-[minmax(13rem,auto)_auto] sm:justify-end">
+        <div class="grid min-w-0 items-center gap-2 sm:grid-cols-[minmax(13rem,auto)_auto] sm:justify-end">
             <x-listbox-select id="analytics-period" aria-label="{{ __('Période d’analyse') }}" wire:model.live="period"
                 :options="$periodOptions" class="w-full sm:w-52" />
             <span wire:loading wire:target="period" role="status"
@@ -228,7 +221,7 @@
     </section>
 
     <section
-        class="relative rounded-xl border border-gray-200/70 bg-white dark:border-gray-800/70 dark:bg-gray-900"
+        class="relative min-w-0 overflow-x-clip rounded-xl border border-gray-200/70 bg-white dark:border-gray-800/70 dark:bg-gray-900"
         aria-labelledby="analytics-online-heading">
         <header
             class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100/80 px-5 py-4 dark:border-gray-800/70 sm:px-6">
@@ -268,9 +261,39 @@
                     };
                     $tooltipId = 'analytics-presence-tooltip-'.Str::slug($presence->visitor_id);
                 @endphp
-                <div wire:key="analytics-presence-{{ $presence->visitor_id }}" class="group relative">
+                <div wire:key="analytics-presence-{{ $presence->visitor_id }}" class="group relative"
+                    x-data="{
+                        tooltipPosition: { left: '12px', top: '12px' },
+                        positionTooltip() {
+                            const trigger = this.$refs.trigger;
+                            const tooltip = this.$refs.tooltip;
+
+                            if (! trigger || ! tooltip) {
+                                return;
+                            }
+
+                            const triggerRect = trigger.getBoundingClientRect();
+                            const tooltipRect = tooltip.getBoundingClientRect();
+                            const gutter = 12;
+                            const maxLeft = Math.max(gutter, window.innerWidth - tooltipRect.width - gutter);
+                            const left = Math.min(
+                                Math.max(gutter, triggerRect.left + triggerRect.width / 2 - tooltipRect.width / 2),
+                                maxLeft,
+                            );
+                            const belowTop = triggerRect.bottom + gutter;
+                            const maxTop = Math.max(gutter, window.innerHeight - tooltipRect.height - gutter);
+                            const top = belowTop <= maxTop ? belowTop : Math.max(gutter, triggerRect.top - tooltipRect.height - gutter);
+
+                            this.tooltipPosition = { left: `${left}px`, top: `${top}px` };
+                        },
+                    }"
+                    x-on:mouseenter="positionTooltip()"
+                    x-on:focusin="positionTooltip()"
+                    x-on:resize.window="if ($el.matches(':hover') || $el.contains(document.activeElement)) positionTooltip()"
+                    x-on:scroll.window.passive="if ($el.matches(':hover') || $el.contains(document.activeElement)) positionTooltip()">
                     <button type="button" aria-label="{{ __('Détails de présence : :name', ['name' => $displayName]) }}"
                         aria-describedby="{{ $tooltipId }}"
+                        x-ref="trigger"
                         class="flex size-12 items-center justify-center rounded-full outline-none ring-2 ring-white transition-transform hover:-translate-y-0.5 focus-visible:ring-emerald-500 dark:ring-gray-900">
                         @if ($presence->user)
                             <x-user-avatar :user="$presence->user" size="size-11" shape="rounded-full" />
@@ -283,8 +306,8 @@
                         <span class="absolute bottom-0.5 right-0.5 size-2.5 rounded-full border-2 border-white bg-emerald-500 dark:border-gray-900"
                             aria-hidden="true"></span>
                     </button>
-                    <div id="{{ $tooltipId }}" role="tooltip"
-                        class="pointer-events-none invisible absolute left-1/2 top-[calc(100%+0.65rem)] z-30 w-64 -translate-x-1/2 rounded-lg border border-gray-200 bg-white p-3 text-left opacity-0 shadow-xl transition duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 dark:border-gray-700 dark:bg-gray-950 motion-reduce:transition-none">
+                    <div id="{{ $tooltipId }}" x-ref="tooltip" x-bind:style="tooltipPosition" role="tooltip"
+                        class="pointer-events-none invisible fixed z-50 w-64 max-w-[calc(100vw-1.5rem)] rounded-lg border border-gray-200 bg-white p-3 text-left opacity-0 shadow-xl transition duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 dark:border-gray-700 dark:bg-gray-950 motion-reduce:transition-none">
                         <p class="truncate text-xs font-semibold text-gray-950 dark:text-white">{{ $displayName }}</p>
                         <p class="mt-1 text-[11px] leading-5 text-gray-600 dark:text-gray-300">
                             {{ $presenceBrowser }} · {{ $presenceDevice }} · {{ ucfirst($presence->platform) }}
@@ -346,7 +369,7 @@
             <article wire:key="portfolio-analytics-metric-{{ Str::slug($metric['label']) }}"
                 class="relative min-w-0 overflow-hidden rounded-xl border {{ $tone['border'] }} bg-white p-5 dark:bg-gray-900">
                 <div class="flex items-start justify-between gap-3">
-                    <div>
+                    <div class="min-w-0">
                         <p class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ $metric['label'] }}</p>
                         <p class="mt-3 text-3xl font-bold tracking-tight tabular-nums text-gray-950 dark:text-white">
                             {{ number_format($metric['value'], 0, ',', ' ') }}</p>
@@ -555,7 +578,7 @@
                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('Répartition des visites consenties par navigateur') }}</p>
             </header>
             @if ($browsers !== [])
-                <div class="grid gap-4 p-4 sm:p-5 lg:grid-cols-2">
+                <div class="grid min-w-0 gap-4 p-4 sm:p-5 lg:grid-cols-2">
                     <div class="min-w-0">
                         <p class="mb-2 text-xs font-medium text-gray-600 dark:text-gray-300">{{ __('Visites par navigateur') }}</p>
                         <div class="relative h-56 min-w-0" data-portfolio-bar-chart="{{ json_encode($browserChartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
@@ -906,9 +929,9 @@
         </article>
 
         <article
-            class="rounded-xl border border-gray-200/70 bg-white p-5 dark:border-gray-800/70 dark:bg-gray-900 sm:p-6">
+            class="min-w-0 rounded-xl border border-gray-200/70 bg-white p-5 dark:border-gray-800/70 dark:bg-gray-900 sm:p-6">
             <div class="flex items-start justify-between gap-3">
-                <div>
+                <div class="min-w-0">
                     <h2 class="text-sm font-semibold text-gray-950 dark:text-white">
                         {{ __('Parcours des formations') }}</h2>
                     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
