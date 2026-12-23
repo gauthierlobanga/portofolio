@@ -503,8 +503,9 @@
                             <div class="relative min-w-0"
                                 style="height: {{ max(190, min(320, count($topPages) * 28 + 38)) }}px"
                                 data-portfolio-bar-chart="{{ json_encode($topPagesChartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
-                                <canvas wire:ignore data-portfolio-chart-canvas class="block h-full w-full" role="img"
-                                    tabindex="0"
+                                <canvas wire:ignore data-portfolio-chart-canvas
+                                    class="block h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-gray-900"
+                                    role="img" tabindex="0"
                                     aria-label="{{ __('Graphique horizontal des pages les plus consultées. Les infobulles donnent le nombre de visiteurs uniques et la part des vues.') }}"></canvas>
                             </div>
                             <table class="sr-only">
@@ -573,8 +574,9 @@
                             <div class="relative min-w-0"
                                 style="height: {{ max(190, min(320, count($sources) * 28 + 38)) }}px"
                                 data-portfolio-bar-chart="{{ json_encode($sourceChartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
-                                <canvas wire:ignore data-portfolio-chart-canvas class="block h-full w-full" role="img"
-                                    tabindex="0"
+                                <canvas wire:ignore data-portfolio-chart-canvas
+                                    class="block h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-gray-900"
+                                    role="img" tabindex="0"
                                     aria-label="{{ __('Graphique horizontal des sources de trafic. Les infobulles indiquent les visites, les visiteurs uniques et leur part.') }}"></canvas>
                             </div>
                             <table class="sr-only">
@@ -806,12 +808,19 @@
                 @endif
             </section>
 
-            <footer
-                class="flex flex-col gap-2 rounded-lg border border-gray-200/70 bg-gray-50 px-4 py-3 text-xs leading-5 text-gray-500 dark:border-gray-800/70 dark:bg-gray-900/60 dark:text-gray-400 sm:flex-row sm:items-start sm:justify-between">
-                <p>Présence, pages, appareils, sources et journal d’actions sont mesurés uniquement après consentement
+            <x-filament::callout icon="heroicon-o-shield-check" color="info">
+                <x-slot name="heading">Confidentialité des mesures</x-slot>
+                <x-slot name="description">
+                    Présence, pages, appareils, sources et journal d’actions sont mesurés uniquement après consentement
                     analytique. Les comptes sont liés au journal ; aucune adresse IP, valeur de formulaire ou contenu
-                    Livewire n’est conservé.</p>
-                <p class="shrink-0">Mis à jour {{ $refreshedAt }} · Conservation 90 jours</p>
-            </footer>
+                    Livewire n’est conservé.
+                </x-slot>
+                <x-slot name="footer">
+                    <div class="flex flex-col gap-1 text-xs leading-5 text-gray-500 dark:text-gray-400 sm:flex-row sm:items-center sm:justify-between">
+                        <span>Mis à jour {{ $refreshedAt }}</span>
+                        <span>Conservation des données : 90 jours</span>
+                    </div>
+                </x-slot>
+            </x-filament::callout>
         </div>
     </x-filament-panels::page>

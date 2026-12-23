@@ -228,9 +228,11 @@ function syncChart(element) {
             borderWidth: isBarChart ? 0 : 1.5,
             borderCapStyle: "round",
             borderJoinStyle: "round",
-            borderRadius: isBarChart ? 7 : 0,
+            borderRadius: 0,
             borderSkipped: false,
-            maxBarThickness: isBarChart ? 22 : undefined,
+            barPercentage: isBarChart ? 0.65 : undefined,
+            categoryPercentage: isBarChart ? 0.7 : undefined,
+            maxBarThickness: isBarChart ? 12 : undefined,
             fill: !isBarChart,
             tension: 0.36,
             spanGaps: true,
@@ -249,7 +251,6 @@ function syncChart(element) {
     entry.chart.options.indexAxis = isBarChart ? "y" : "x";
     entry.chart.options.scales.x.ticks.color = theme.text;
     entry.chart.options.scales.y.ticks.color = theme.text;
-    entry.chart.options.scales.x.grid.color = theme.border;
     entry.chart.options.plugins.tooltip.backgroundColor = theme.background;
     entry.chart.options.plugins.tooltip.titleColor = theme.text;
     entry.chart.options.plugins.tooltip.bodyColor = theme.text;
@@ -351,7 +352,7 @@ async function initializeChart(element, retry = 0) {
                         borderColor: theme.border,
                         borderWidth: 1,
                         padding: 12,
-                        cornerRadius: 10,
+                        cornerRadius: 0,
                         displayColors: true,
                         usePointStyle: true,
                         callbacks: {
@@ -384,8 +385,7 @@ async function initializeChart(element, retry = 0) {
                     x: {
                         beginAtZero: isBarChart,
                         grid: {
-                            display: isBarChart,
-                            color: theme.border,
+                            display: false,
                         },
                         border: {
                             display: false,
@@ -395,7 +395,7 @@ async function initializeChart(element, retry = 0) {
                             autoSkip: true,
                             maxTicksLimit: isBarChart ? 5 : 9,
                             maxRotation: 0,
-                            padding: 10,
+                            padding: 8,
                             callback(value) {
                                 return isBarChart
                                     ? numberFormatter.format(Number(value))
