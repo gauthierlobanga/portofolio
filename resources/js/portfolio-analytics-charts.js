@@ -1,10 +1,57 @@
-const selector = "[data-portfolio-activity-chart]";
+const selector = "[data-portfolio-activity-chart], [data-portfolio-bar-chart]";
 const progressSelector = "[data-analytics-progress]";
 const progressFillSelector = "[data-analytics-progress-fill]";
 const charts = new Map();
 const observedProgressBars = new Set();
 const revealedProgressBars = new WeakSet();
 const numberFormatter = new Intl.NumberFormat("fr-FR");
+const barValueLabelsPlugin = {
+    id: "gaudev-bar-value-labels",
+    afterDatasetsDraw(chart) {
+        if (chart.config.type !== "bar") {
+            return;
+        }
+
+        const { ctx } = chart;
+        const theme = chartTheme();
+
+        ctx.save();
+        ctx.font = '600 10px ui-sans-serif, system-ui, sans-serif';
+        ctx.textBaseline = "middle";
+
+        chart.data.datasets.forEach((dataset, datasetIndex) => {
+            if (!chart.isDatasetVisible(datasetIndex)) {
+                return;
+            }
+
+            const meta = chart.getDatasetMeta(datasetIndex);
+
+            meta.data.forEach((bar, dataIndex) => {
+                const value = Number(dataset.data[dataIndex] ?? 0);
+                const label = dataset.valueLabels?.[dataIndex] ?? numberFormatter.format(value);
+                const { x, y, base } = bar.getProps(["x", "y", "base"], true);
+                const width = ctx.measureText(label).width;
+                const outsideX = x + 8;
+
+                if (outsideX + width <= chart.width - 6) {
+                    ctx.fillStyle = theme.text;
+                    ctx.textAlign = "left";
+                    ctx.fillText(label, outsideX, y);
+
+                    return;
+                }
+
+                if (x - base >= width + 14) {
+                    ctx.fillStyle = "#ffffff";
+                    ctx.textAlign = "right";
+                    ctx.fillText(label, x - 7, y);
+                }
+            });
+        });
+
+        ctx.restore();
+    },
+};
 let chartModulePromise;
 let mountFrame = null;
 let isNavigating = false;
@@ -142,7 +189,7 @@ function chartTheme() {
 
 function readChartData(element) {
     try {
-        const data = JSON.parse(element.dataset.portfolioActivityChart ?? "{}");
+        const data = JSON.parse(element.dataset.portfolioBarChart ?? element.dataset.portfolioActivityChart ?? "{}");
 
         if (!Array.isArray(data.labels) || !Array.isArray(data.series)) {
             return null;
@@ -163,28 +210,45 @@ function syncChart(element) {
     }
 
     const theme = chartTheme();
+    const isBarChart = data.type === "bar";
 
     entry.chart.data.labels = data.labels;
-    entry.chart.data.datasets = data.series.map((series) => ({
-        label: series.label,
-        data: series.data,
-        borderColor: series.color,
-        backgroundColor: `${series.color}1a`,
-        pointBackgroundColor: series.color,
-        pointBorderColor: theme.background,
-        pointBorderWidth: 2,
-        pointRadius: (context) => context.dataIndex === context.dataset.data.length - 1 ? 3 : 0,
-        pointHoverRadius: 6,
-        pointHitRadius: 10,
-        borderWidth: 1.5,
-        borderCapStyle: "round",
-        borderJoinStyle: "round",
-        fill: true,
-        tension: 0.36,
-        spanGaps: true,
-    }));
+    entry.chart.data.datasets = data.series.map((series) => {
+        const dataset = {
+            label: series.label,
+            data: series.data,
+            borderColor: series.color,
+            backgroundColor: isBarChart ? series.color : `${series.color}1a`,
+            pointBackgroundColor: series.color,
+            pointBorderColor: theme.background,
+            pointBorderWidth: 2,
+            pointRadius: (context) => context.dataIndex === context.dataset.data.length - 1 ? 3 : 0,
+            pointHoverRadius: 6,
+            pointHitRadius: 10,
+            borderWidth: isBarChart ? 0 : 1.5,
+            borderCapStyle: "round",
+            borderJoinStyle: "round",
+            borderRadius: 0,
+            borderSkipped: false,
+            barPercentage: isBarChart ? 0.65 : undefined,
+            categoryPercentage: isBarChart ? 0.7 : undefined,
+            maxBarThickness: isBarChart ? 12 : undefined,
+            fill: !isBarChart,
+            tension: 0.36,
+            spanGaps: true,
+        };
+
+        if (isBarChart) {
+            dataset.visitors = series.visitors ?? [];
+            dataset.percentages = series.percentages ?? [];
+            dataset.valueLabels = series.valueLabels ?? [];
+        }
+
+        return dataset;
+    });
 
     entry.chart.options.color = theme.text;
+    entry.chart.options.indexAxis = isBarChart ? "y" : "x";
     entry.chart.options.scales.x.ticks.color = theme.text;
     entry.chart.options.scales.y.ticks.color = theme.text;
     entry.chart.options.plugins.tooltip.backgroundColor = theme.background;
@@ -195,7 +259,7 @@ function syncChart(element) {
 }
 
 async function initializeChart(element, retry = 0) {
-    const canvas = element.querySelector("[data-portfolio-activity-canvas]");
+    const canvas = element.querySelector("[data-portfolio-chart-canvas], [data-portfolio-activity-canvas]");
     const data = readChartData(element);
 
     if (!(canvas instanceof HTMLCanvasElement) || !data) {
@@ -251,8 +315,9 @@ async function initializeChart(element, retry = 0) {
 
         Chart.getChart(canvas)?.destroy();
         const theme = chartTheme();
+        const isBarChart = data.type === "bar";
         entry.chart = new Chart(canvas, {
-            type: "line",
+            type: data.type ?? "line",
             data: {
                 labels: [],
                 datasets: [],
@@ -261,10 +326,10 @@ async function initializeChart(element, retry = 0) {
                 responsive: true,
                 maintainAspectRatio: false,
                 normalized: true,
-                animation: {
-                    duration: 900,
-                    easing: "easeOutQuart",
-                },
+                indexAxis: isBarChart ? "y" : "x",
+                animation: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                    ? false
+                    : { duration: 700, easing: "easeOutQuart" },
                 interaction: {
                     mode: "index",
                     intersect: false,
@@ -273,7 +338,7 @@ async function initializeChart(element, retry = 0) {
                 layout: {
                     padding: {
                         top: 8,
-                        right: 8,
+                        right: isBarChart ? 46 : 8,
                     },
                 },
                 plugins: {
@@ -287,18 +352,38 @@ async function initializeChart(element, retry = 0) {
                         borderColor: theme.border,
                         borderWidth: 1,
                         padding: 12,
-                        cornerRadius: 10,
+                        cornerRadius: 0,
                         displayColors: true,
                         usePointStyle: true,
                         callbacks: {
+                            title(context) {
+                                return context[0]?.label ?? "";
+                            },
                             label(context) {
                                 return `${context.dataset.label} : ${numberFormatter.format(Number(context.raw ?? 0))}`;
+                            },
+                            afterLabel(context) {
+                                const index = context.dataIndex;
+                                const lines = [];
+                                const visitors = context.dataset.visitors?.[index];
+                                const percentage = context.dataset.percentages?.[index];
+
+                                if (visitors !== undefined) {
+                                    lines.push(`${numberFormatter.format(Number(visitors))} visiteurs uniques`);
+                                }
+
+                                if (percentage !== undefined) {
+                                    lines.push(`${numberFormatter.format(Number(percentage))} % du total`);
+                                }
+
+                                return lines;
                             },
                         },
                     },
                 },
                 scales: {
                     x: {
+                        beginAtZero: isBarChart,
                         grid: {
                             display: false,
                         },
@@ -308,13 +393,18 @@ async function initializeChart(element, retry = 0) {
                         ticks: {
                             color: theme.text,
                             autoSkip: true,
-                            maxTicksLimit: 9,
+                            maxTicksLimit: isBarChart ? 5 : 9,
                             maxRotation: 0,
-                            padding: 10,
+                            padding: 8,
+                            callback(value) {
+                                return isBarChart
+                                    ? numberFormatter.format(Number(value))
+                                    : this.getLabelForValue(value);
+                            },
                         },
                     },
                     y: {
-                        beginAtZero: true,
+                        beginAtZero: !isBarChart,
                         grid: {
                             display: false,
                         },
@@ -323,19 +413,29 @@ async function initializeChart(element, retry = 0) {
                         },
                         ticks: {
                             color: theme.text,
-                            precision: 0,
-                            maxTicksLimit: 5,
-                            padding: 10,
+                            precision: isBarChart ? undefined : 0,
+                            maxTicksLimit: isBarChart ? 10 : 5,
+                            padding: isBarChart ? 6 : 10,
+                            callback(value) {
+                                if (!isBarChart) {
+                                    return this.getLabelForValue(value);
+                                }
+
+                                const label = this.getLabelForValue(value);
+
+                                return label.length > 24 ? `${label.slice(0, 23)}…` : label;
+                            },
                         },
                     },
                 },
             },
+            plugins: [barValueLabelsPlugin],
         });
 
         entry.observer = new MutationObserver(() => syncChart(element));
         entry.observer.observe(element, {
             attributes: true,
-            attributeFilter: ["data-portfolio-activity-chart"],
+            attributeFilter: ["data-portfolio-activity-chart", "data-portfolio-bar-chart"],
         });
 
         syncChart(element);
