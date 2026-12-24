@@ -30,3 +30,9 @@ it('renders the offline page with retry support', function (): void {
         ->assertSee('Vous êtes hors ligne pour le moment.')
         ->assertSee('Réessayer');
 });
+
+it('declares the square PNG favicon in the public page head', function (): void {
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('<link id="favicon-png" rel="icon" type="image/png" sizes="192x192" href="'.asset('pwa-192.png').'">', false);
+});

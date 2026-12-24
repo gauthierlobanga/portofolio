@@ -154,6 +154,7 @@
 {{-- Favicon --}}
 <link id="favicon-svg" rel="icon" type="image/svg+xml" href="{{ $faviconUrl }}"
     data-favicon-href="{{ $faviconUrl }}">
+<link id="favicon-png" rel="icon" type="image/png" sizes="192x192" href="{{ asset('pwa-192.png') }}">
 <link id="favicon-ico" rel="alternate icon" type="image/x-icon"
     href="{{ \App\Support\Branding\Favicon::centralIcoUrl() }}">
 <link id="apple-touch-icon" rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
