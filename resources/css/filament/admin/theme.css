@@ -243,3 +243,30 @@
         overflow-x: clip;
     }
 }
+
+[data-portfolio-analytics-breakdown] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+[data-portfolio-analytics-breakdown] > * {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+
+[data-portfolio-analytics-breakdown] canvas {
+    display: block;
+    width: 100% !important;
+    max-width: 100%;
+}
+
+@media (min-width: 80rem) {
+    [data-portfolio-analytics-breakdown] {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
