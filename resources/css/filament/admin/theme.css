@@ -220,6 +220,18 @@
         max-width: 100%;
     }
 
+    .fi-body:has([data-portfolio-analytics-page]) .fi-layout {
+        display: block;
+    }
+
+    .fi-body:has([data-portfolio-analytics-page]) .fi-main-ctn {
+        flex: none;
+    }
+
+    .fi-body:has([data-portfolio-analytics-page]) .fi-main {
+        margin-inline: 0;
+    }
+
     .fi-body:has([data-portfolio-analytics-page]) .fi-layout,
     .fi-body:has([data-portfolio-analytics-page]) .fi-main {
         overflow-x: clip;
