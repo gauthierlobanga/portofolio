@@ -145,6 +145,11 @@
         }
     },
     "config": {
+        "audit": {
+            "ignore": {
+                "PKSA-fzw3-cjhk-3239": "GauDev currently has no Filament import action or direct OpenSpout reader, so crafted ODS/XLSX files are not parsed by application code. Recheck and remove this exception when spreadsheet imports are introduced or Filament supports OpenSpout 5.17+."
+            }
+        },
         "optimize-autoloader": true,
         "preferred-install": "dist",
         "sort-packages": true,
