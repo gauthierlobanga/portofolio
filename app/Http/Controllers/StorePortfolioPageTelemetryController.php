@@ -15,7 +15,7 @@ class StorePortfolioPageTelemetryController extends Controller
     {
         $data = $request->validate([
             'route_name' => ['required', 'string', 'max:80', 'regex:/^[a-z0-9._-]+$/i'],
-            'load_ms' => ['required', 'integer', 'between:0,120000'],
+            'load_ms' => ['nullable', 'integer', 'between:0,120000'],
             'fcp_ms' => ['nullable', 'integer', 'between:0,120000'],
             'lcp_ms' => ['nullable', 'integer', 'between:0,120000'],
             'interaction_ms' => ['nullable', 'integer', 'between:0,120000'],
