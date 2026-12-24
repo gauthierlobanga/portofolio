@@ -1,4 +1,6 @@
 const selector = "[data-portfolio-activity-chart], [data-portfolio-bar-chart]";
+const analyticsPageSelector = "[data-portfolio-analytics-page]";
+const analyticsLayoutScrollTargets = ".fi-layout, .fi-main-ctn, .fi-main, .fi-page, .fi-page-main, .fi-page-content";
 const progressSelector = "[data-analytics-progress]";
 const progressFillSelector = "[data-analytics-progress-fill]";
 const charts = new Map();
@@ -88,6 +90,26 @@ let mountFrame = null;
 let isNavigating = false;
 let livewireMorphHookRegistered = false;
 let progressObserver = null;
+
+function resetMobileAnalyticsHorizontalScroll() {
+    if (!document.querySelector(analyticsPageSelector) || !window.matchMedia("(max-width: 63.999rem)").matches) {
+        return;
+    }
+
+    if (window.scrollX !== 0) {
+        window.scrollTo({ left: 0, top: window.scrollY, behavior: "auto" });
+    }
+
+    document.querySelectorAll(analyticsLayoutScrollTargets).forEach((element) => {
+        if (element.scrollLeft !== 0) {
+            element.scrollLeft = 0;
+        }
+    });
+}
+
+function scheduleMobileAnalyticsHorizontalScrollReset() {
+    window.requestAnimationFrame(resetMobileAnalyticsHorizontalScroll);
+}
 
 window.filamentChartJsGlobalPlugins ??= [];
 window.filamentChartJsGlobalPlugins.push({
@@ -604,12 +626,17 @@ if (document.readyState === "loading") {
         observeChartContainers();
         mountCharts();
         mountProgressBars();
+        scheduleMobileAnalyticsHorizontalScrollReset();
     }, { once: true });
 } else {
     observeChartContainers();
     mountCharts();
     mountProgressBars();
+    scheduleMobileAnalyticsHorizontalScrollReset();
 }
+
+window.addEventListener("pageshow", scheduleMobileAnalyticsHorizontalScrollReset);
+window.addEventListener("resize", scheduleMobileAnalyticsHorizontalScrollReset, { passive: true });
 
 document.addEventListener("livewire:navigating", () => {
     isNavigating = true;
@@ -620,6 +647,7 @@ document.addEventListener("livewire:navigated", () => {
     isNavigating = false;
     mountCharts();
     mountProgressBars();
+    scheduleMobileAnalyticsHorizontalScrollReset();
 });
 document.addEventListener("livewire:init", attachLivewireMorphHook, { once: true });
 
