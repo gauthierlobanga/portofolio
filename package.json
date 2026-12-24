@@ -12,7 +12,7 @@
         "@laravel/passkeys": "^0.2.0",
         "@pusher/push-notifications-web": "^1.1.0",
         "@tailwindcss/vite": "^4.1.11",
-        "apexcharts": "^3.54.1",
+        "apexcharts": "^8.10.1",
         "chart.js": "^4.6.1",
         "concurrently": "^9.0.1",
         "flowbite": "^4.0.2",
