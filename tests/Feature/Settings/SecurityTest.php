@@ -32,6 +32,38 @@ test('security settings page can be rendered', function () {
     $response->assertSee('Activer la double authentification');
 });
 
+test('login offers passkey autofill and keeps the password form available', function () {
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertSee('data-autofill="true"', false)
+        ->assertSee('autocomplete="email webauthn"', false)
+        ->assertSee('name="password"', false);
+});
+
+test('a passkey with a uuid can be confirmed and deleted from security settings', function () {
+    $user = User::factory()->create();
+    $passkey = $user->passkeys()->create([
+        'name' => 'Ordinateur personnel',
+        'credential_id' => 'credential-'.fake()->uuid(),
+        'credential' => ['aaguid' => null],
+    ]);
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()]);
+
+    $component = Livewire::test('pages::settings.security')
+        ->assertSee('Ordinateur personnel')
+        ->call('confirmDelete', $passkey->id)
+        ->assertSet('deletingPasskeyId', $passkey->id)
+        ->assertSet('showDeleteModal', true);
+
+    $component->call('deletePasskey')
+        ->assertSet('deletingPasskeyId', null)
+        ->assertSet('showDeleteModal', false);
+
+    $this->assertDatabaseMissing('passkeys', ['id' => $passkey->id]);
+});
+
 test('security settings page requires password confirmation when enabled', function () {
     $user = User::factory()->create();
 

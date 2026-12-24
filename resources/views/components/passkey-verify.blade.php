@@ -4,13 +4,21 @@
     'label' => __('Se connecter avec une clé d’accès'),
     'loadingLabel' => __('Authentification en cours...'),
     'separator' => __('Ou continuer avec votre email'),
+    'autofill' => false,
+    'errorMessage' => __('La clé d’accès n’a pas pu être utilisée. Réessayez ou connectez-vous avec votre mot de passe.'),
 ])
 
 @assets
 @vite('resources/js/passkeys.js')
 @endassets
 
-<div x-data="passkeyVerify()" data-options-route="{{ route($optionsRoute) }}" data-submit-route="{{ route($submitRoute) }}">
+<div
+    x-data="passkeyVerify()"
+    data-options-route="{{ route($optionsRoute) }}"
+    data-submit-route="{{ route($submitRoute) }}"
+    data-autofill="{{ $autofill ? 'true' : 'false' }}"
+    data-error-message="{{ $errorMessage }}"
+>
     <template x-if="supported">
         <div>
             {{-- Bouton principal --}}
@@ -33,7 +41,7 @@
             </button>
 
             {{-- Message d’erreur --}}
-            <p x-show="error" x-text="error" x-cloak
+            <p x-show="error" x-text="error" x-cloak role="alert"
                class="mt-3 text-sm text-center text-red-600 dark:text-red-400"></p>
 
             {{-- Séparateur --}}
