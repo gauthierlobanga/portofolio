@@ -35,7 +35,7 @@ new #[Title('Paramètres de sécurité')] class extends Component {
     public bool $showDeleteModal = false;
 
     #[Locked]
-    public ?int $deletingPasskeyId = null;
+    public ?string $deletingPasskeyId = null;
 
     #[Locked]
     public string $deletingPasskeyName = '';
@@ -93,6 +93,12 @@ new #[Title('Paramètres de sécurité')] class extends Component {
      */
     public function loadPasskeys(): void
     {
+        if (! Features::canManagePasskeys()) {
+            $this->passkeys = [];
+
+            return;
+        }
+
         $this->passkeys = auth()->user()->passkeys()
             ->select(['id', 'name', 'credential', 'created_at', 'last_used_at'])
             ->latest()
@@ -110,8 +116,10 @@ new #[Title('Paramètres de sécurité')] class extends Component {
     /**
      * Show the delete confirmation modal.
      */
-    public function confirmDelete(int $passkeyId): void
+    public function confirmDelete(string $passkeyId): void
     {
+        abort_unless(Features::canManagePasskeys(), 403);
+
         $passkey = auth()->user()->passkeys()->findOrFail($passkeyId);
 
         $this->deletingPasskeyId = $passkey->id;
@@ -124,7 +132,7 @@ new #[Title('Paramètres de sécurité')] class extends Component {
      */
     public function deletePasskey(DeletePasskey $deletePasskey): void
     {
-        if (! $this->deletingPasskeyId) {
+        if (! Features::canManagePasskeys() || ! $this->deletingPasskeyId) {
             return;
         }
 
@@ -254,6 +262,9 @@ new #[Title('Paramètres de sécurité')] class extends Component {
         <section class="mt-12 pt-8 border-t border-zinc-200/80 dark:border-zinc-800/80">
             <flux:heading size="lg">{{ __('Clés d’accès') }}</flux:heading>
             <flux:subheading>{{ __('Gérez les clés d’accès qui vous permettent de vous connecter sans mot de passe.') }}</flux:subheading>
+            <p class="mt-1 max-w-2xl text-sm leading-6 text-zinc-500 dark:text-zinc-400">
+                {{ __('Votre empreinte, votre visage ou le code de votre appareil reste sur celui-ci. GauDev ne reçoit ni ne stocke vos données biométriques.') }}
+            </p>
 
             <div class="mt-6 flex flex-col w-full mx-auto space-y-6 text-sm" wire:cloak>
                 <div class="overflow-hidden rounded-2xl border border-zinc-200/80 bg-zinc-50/50 dark:border-zinc-800/80 dark:bg-zinc-900/50">
@@ -285,7 +296,7 @@ new #[Title('Paramètres de sécurité')] class extends Component {
                                 size="sm"
                                 icon="trash"
                                 icon:variant="outline"
-                                wire:click="confirmDelete({{ $passkey['id'] }})"
+                                wire:click="confirmDelete(@js($passkey['id']))"
                                 aria-label="{{ __('Supprimer la clé d’accès :name', ['name' => $passkey['name']]) }}"
                                 class="text-red-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/50"
                             />
