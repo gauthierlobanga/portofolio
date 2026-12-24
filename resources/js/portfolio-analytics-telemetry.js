@@ -53,11 +53,11 @@ if (routeName && endpoint && csrfToken && !excludedRoute) {
         const firstContentfulPaint = performance.getEntriesByName("first-contentful-paint")[0];
         const loadMs = navigation?.loadEventEnd > 0
             ? navigation.loadEventEnd - navigation.startTime
-            : performance.now();
+            : null;
 
         return {
             route_name: routeName,
-            load_ms: Math.round(Math.max(0, loadMs)),
+            load_ms: loadMs !== null ? Math.round(Math.max(0, loadMs)) : null,
             fcp_ms: firstContentfulPaint ? Math.round(Math.max(0, firstContentfulPaint.startTime)) : null,
             lcp_ms: latestLcp ? Math.round(Math.max(0, latestLcp.startTime)) : null,
             interaction_ms: maxInteractionDuration > 0 ? Math.round(maxInteractionDuration) : null,

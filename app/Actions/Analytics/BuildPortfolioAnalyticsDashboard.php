@@ -486,7 +486,7 @@ class BuildPortfolioAnalyticsDashboard
             'seo_canonical' => 'URL canonique',
             'seo_h1' => 'Un titre H1',
             'seo_open_graph' => 'Open Graph',
-            'seo_indexable' => 'Indexabilité',
+            'seo_indexable' => 'Meta robots sans noindex',
         ];
         $seoSampleCount = 0;
         $seoScoreTotal = 0;

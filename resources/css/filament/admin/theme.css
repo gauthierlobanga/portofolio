@@ -220,8 +220,53 @@
         max-width: 100%;
     }
 
+    .fi-body:has([data-portfolio-analytics-page]) .fi-layout {
+        display: block;
+        width: 100vw;
+        max-width: 100vw;
+    }
+
+    .fi-body:has([data-portfolio-analytics-page]) .fi-main-ctn {
+        flex: none;
+        width: 100vw;
+        max-width: 100vw;
+    }
+
+    .fi-body:has([data-portfolio-analytics-page]) .fi-main {
+        margin-inline: 0;
+        width: 100%;
+        max-width: none;
+    }
+
     .fi-body:has([data-portfolio-analytics-page]) .fi-layout,
     .fi-body:has([data-portfolio-analytics-page]) .fi-main {
         overflow-x: clip;
+    }
+}
+
+[data-portfolio-analytics-breakdown] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+[data-portfolio-analytics-breakdown] > * {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+
+[data-portfolio-analytics-breakdown] canvas {
+    display: block;
+    width: 100% !important;
+    max-width: 100%;
+}
+
+@media (min-width: 80rem) {
+    [data-portfolio-analytics-breakdown] {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
