@@ -22,7 +22,7 @@
 
         <x-auth-session-status :status="session('status')" />
 
-        <x-passkey-verify />
+        <x-passkey-verify :autofill="true" />
 
         @php($socialProviders = app(\App\Services\SocialiteService::class)->getEnabledProviders())
         @if ($socialProviders !== [])
@@ -52,7 +52,7 @@
                 type="email"
                 required
                 autofocus
-                autocomplete="email"
+                autocomplete="email webauthn"
                 placeholder="vous@exemple.com"
             />
 

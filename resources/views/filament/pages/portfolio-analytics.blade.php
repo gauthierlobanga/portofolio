@@ -287,11 +287,11 @@
                             positionTooltip() {
                                 const trigger = this.$refs.trigger;
                                 const tooltip = this.$refs.tooltip;
-
+                        
                                 if (!trigger || !tooltip) {
                                     return;
                                 }
-
+                        
                                 const triggerRect = trigger.getBoundingClientRect();
                                 const tooltipRect = tooltip.getBoundingClientRect();
                                 const gutter = 12;
@@ -303,7 +303,7 @@
                                 const belowTop = triggerRect.bottom + gutter;
                                 const maxTop = Math.max(gutter, window.innerHeight - tooltipRect.height - gutter);
                                 const top = belowTop <= maxTop ? belowTop : Math.max(gutter, triggerRect.top - tooltipRect.height - gutter);
-
+                        
                                 this.tooltipPosition = { left: `${left}px`, top: `${top}px` };
                             },
                         }" x-on:mouseenter="positionTooltip()" x-on:focusin="positionTooltip()"
@@ -902,11 +902,12 @@
                 </div>
             @endif
         </section>
-        <section class="grid min-w-0 w-full max-w-full grid-cols-1 gap-5 xl:grid-cols-3"
-            data-portfolio-analytics-breakdown
-            aria-label="{{ __('Pages consultées, sources et conversions') }}">
+
+        {{-- Pages consultées, sources et conversions --}}
+        <section class="grid w-full min-w-0 max-w-full grid-cols-1 gap-5"
+            data-portfolio-analytics-breakdown aria-label="{{ __('Pages consultées, sources et conversions') }}">
             <article
-                class="min-w-0 overflow-hidden rounded-xl border border-gray-200/70 bg-white dark:border-gray-800/70 dark:bg-gray-900">
+                class="min-w-0 w-full max-w-full overflow-hidden rounded-xl border border-gray-200/70 bg-white dark:border-gray-800/70 dark:bg-gray-900">
                 <header
                     class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100/80 px-5 py-4 dark:border-gray-800/70 sm:px-6">
                     <div class="flex items-center gap-3">
@@ -929,7 +930,7 @@
                 </header>
                 @if ($topPages !== [])
                     <div class="p-4 sm:px-5 sm:py-3">
-                        <div class="relative min-w-0 w-full max-w-full overflow-hidden"
+                        <div class="relative w-full min-w-0 max-w-full overflow-hidden"
                             style="height: {{ max(190, min(320, count($topPages) * 28 + 38)) }}px"
                             data-portfolio-bar-chart="{{ json_encode($topPagesChartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
                             <canvas wire:ignore data-portfolio-chart-canvas
@@ -978,7 +979,7 @@
             </article>
 
             <article
-                class="min-w-0 overflow-hidden rounded-xl border border-gray-200/70 bg-white dark:border-gray-800/70 dark:bg-gray-900">
+                class="min-w-0 w-full max-w-full overflow-hidden rounded-xl border border-gray-200/70 bg-white dark:border-gray-800/70 dark:bg-gray-900">
                 <header
                     class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100/80 px-5 py-4 dark:border-gray-800/70 sm:px-6">
                     <div class="flex items-center gap-3">
@@ -1002,7 +1003,7 @@
                 </header>
                 @if ($sources !== [])
                     <div class="p-4 sm:px-5 sm:py-3">
-                        <div class="relative min-w-0 w-full max-w-full overflow-hidden"
+                        <div class="relative w-full min-w-0 max-w-full overflow-hidden"
                             style="height: {{ max(190, min(320, count($sources) * 28 + 38)) }}px"
                             data-portfolio-bar-chart="{{ json_encode($sourceChartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
                             <canvas wire:ignore data-portfolio-chart-canvas
@@ -1050,7 +1051,7 @@
             </article>
 
             <article
-                class="min-w-0 overflow-hidden rounded-xl border border-gray-200/70 bg-white p-5 dark:border-gray-800/70 dark:bg-gray-900 sm:p-6">
+                class="min-w-0 w-full max-w-full overflow-hidden rounded-xl border border-gray-200/70 bg-white p-5 dark:border-gray-800/70 dark:bg-gray-900 sm:p-6">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                         <h2 class="text-sm font-semibold text-gray-950 dark:text-white">
@@ -1090,6 +1091,8 @@
                 </div>
             </article>
         </section>
+        {{-- Pages consultées, sources et conversions --}}
+
         <section
             class="min-w-0 overflow-hidden rounded-xl border border-gray-200/70 bg-white dark:border-gray-800/70 dark:bg-gray-900"
             aria-labelledby="analytics-events-heading">

@@ -1,6 +1,6 @@
 const selector = "[data-portfolio-activity-chart], [data-portfolio-bar-chart]";
 const analyticsPageSelector = "[data-portfolio-analytics-page]";
-const analyticsLayoutScrollTargets = ".fi-layout, .fi-main-ctn, .fi-main, .fi-page, .fi-page-main, .fi-page-content";
+const analyticsLayoutScrollTargets = ".fi-body, .fi-layout, .fi-main-ctn, .fi-main, .fi-page, .fi-page-main, .fi-page-content, [data-portfolio-analytics-page]";
 const progressSelector = "[data-analytics-progress]";
 const progressFillSelector = "[data-analytics-progress-fill]";
 const charts = new Map();
@@ -522,6 +522,7 @@ async function initializeChart(element, retry = 0) {
         window.requestAnimationFrame(() => {
             if (charts.get(element) === entry) {
                 entry.chart?.resize();
+                scheduleMobileAnalyticsHorizontalScrollReset();
             }
         });
     };

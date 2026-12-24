@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Route;
+use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function (): void {
@@ -135,6 +136,16 @@ it('exports only filtered analytics dimensions and protects CSV formula values',
         ->and($csv)->not->toContain('old.archive');
 
     CarbonImmutable::setTestNow();
+});
+
+it('downloads the CSV instead of rendering the analytics page from the export action', function (): void {
+    $admin = User::factory()->create();
+    $admin->assignRole(Role::findOrCreate('super_admin', 'web'));
+    $this->actingAs($admin);
+
+    Livewire::test(PortfolioAnalytics::class)
+        ->call('exportEvents')
+        ->assertFileDownloaded(contentType: 'text/csv; charset=UTF-8');
 });
 
 it('calculates source percentages against all tracked page views', function (): void {
