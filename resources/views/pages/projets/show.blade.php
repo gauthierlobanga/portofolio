@@ -105,14 +105,34 @@ new #[Layout('layouts::main')] class extends Component
     #[Computed]
     public function galleryImages()
     {
+        $projectTitle = $this->project->localized('title');
+
         return $this->project->getMedia('gallery')->map(
-            fn ($media) => [
-                'url' => $media->getUrl(),
-                'thumb' => $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $media->getUrl(),
-                'title' => $media->getCustomProperty('title') ?: $media->name,
-                'description' => $media->getCustomProperty('description') ?: '',
-                'alt' => $media->getCustomProperty('alt') ?: $this->project->localized('title').' – '.($media->name ?: 'Galerie'),
-            ],
+            function ($media, int $index) use ($projectTitle): array {
+                $number = $index + 1;
+                $fallbackDescription = __('Capture :number du projet :project', [
+                    'number' => $number,
+                    'project' => $projectTitle,
+                ]);
+                $title = trim((string) $media->getCustomProperty('title')) ?: trim((string) $media->name);
+                $description = trim((string) $media->getCustomProperty('description'))
+                    ?: trim((string) $media->getCustomProperty('alt'))
+                    ?: $fallbackDescription;
+                $optimizedUrl = $media->hasGeneratedConversion('webp')
+                    ? $media->getUrl('webp')
+                    : $media->getUrl();
+
+                return [
+                    'id' => (string) $media->getKey(),
+                    'url' => $optimizedUrl,
+                    'thumb' => $media->hasGeneratedConversion('thumb')
+                        ? $media->getUrl('thumb')
+                        : $optimizedUrl,
+                    'title' => $title ?: __('Image :number', ['number' => $number]),
+                    'description' => $description,
+                    'alt' => trim((string) $media->getCustomProperty('alt')) ?: $description,
+                ];
+            },
         );
     }
 
@@ -389,13 +409,6 @@ new #[Layout('layouts::main')] class extends Component
 
                 {{-- Galerie --}}
                 @if ($this->galleryImages->isNotEmpty())
-                    @php
-                        $galleryJson = json_encode(
-                            $this->galleryImages->values()->toArray(),
-                            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
-                        );
-                    @endphp
-
                     <section id="galerie" class="relative isolate scroll-mt-24 overflow-hidden rounded-md border border-emerald-950/[0.07] bg-linear-to-br from-white via-white to-emerald-50/45 p-5 shadow-sm shadow-emerald-950/[0.03] sm:p-7 dark:border-white/[0.07] dark:from-[#0c1815] dark:via-[#0c1815] dark:to-emerald-950/15">
                         <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-linear-to-r from-emerald-600 via-teal-400 to-transparent dark:from-emerald-300 dark:via-teal-400"></div>
                         <div class="relative mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-emerald-950/[0.06] pb-4 dark:border-white/[0.06]">
@@ -415,40 +428,104 @@ new #[Layout('layouts::main')] class extends Component
                         </div>
 
                         <div x-data="{
-                            images: {{ $galleryJson }},
+                            images: @js($this->galleryImages->values()),
                             lightboxOpen: false,
+                            imageLoading: false,
+                            imageFailed: false,
                             activeIndex: 0,
-                            get activeImage() { return this.images[this.activeIndex]; },
-                            open(index) {
+                            previousBodyOverflow: '',
+                            returnFocusTarget: null,
+                            preloadedImage: null,
+                            get activeImage() { return this.images[this.activeIndex] ?? null; },
+                            open(index, trigger) {
+                                if (!this.images[index]) return;
+
                                 this.activeIndex = index;
+                                this.imageLoading = true;
+                                this.imageFailed = false;
+                                this.returnFocusTarget = trigger;
+                                this.previousBodyOverflow = document.body.style.overflow;
                                 this.lightboxOpen = true;
                                 document.body.style.overflow = 'hidden';
+                                this.$nextTick(() => {
+                                    this.$refs.closeButton?.focus();
+                                    this.preloadNext();
+                                });
                             },
                             close() {
+                                if (!this.lightboxOpen) return;
+
                                 this.lightboxOpen = false;
-                                document.body.style.overflow = '';
+                                this.imageLoading = false;
+                                this.imageFailed = false;
+                                document.body.style.overflow = this.previousBodyOverflow;
+                                const trigger = this.returnFocusTarget;
+                                this.returnFocusTarget = null;
+                                this.$nextTick(() => trigger?.focus());
                             },
-                            prev() { this.activeIndex = (this.activeIndex - 1 + this.images.length) % this.images.length; },
-                            next() { this.activeIndex = (this.activeIndex + 1) % this.images.length; },
+                            setActive(index) {
+                                if (this.images.length === 0) return;
+
+                                this.activeIndex = (index + this.images.length) % this.images.length;
+                                this.imageLoading = true;
+                                this.imageFailed = false;
+                                this.preloadNext();
+                            },
+                            prev() { this.setActive(this.activeIndex - 1); },
+                            next() { this.setActive(this.activeIndex + 1); },
+                            preloadNext() {
+                                if (this.images.length < 2) return;
+
+                                const nextImage = this.images[(this.activeIndex + 1) % this.images.length];
+                                if (!nextImage?.url) return;
+
+                                this.preloadedImage = new Image();
+                                this.preloadedImage.decoding = 'async';
+                                this.preloadedImage.src = nextImage.url;
+                            },
+                            trapFocus(event) {
+                                const buttons = Array.from(this.$refs.dialog?.querySelectorAll('button:not([disabled])') ?? [])
+                                    .filter((button) => button.getClientRects().length > 0);
+                                if (buttons.length === 0) return;
+
+                                const first = buttons[0];
+                                const last = buttons[buttons.length - 1];
+                                if (event.shiftKey && document.activeElement === first) {
+                                    event.preventDefault();
+                                    last.focus();
+                                } else if (!event.shiftKey && document.activeElement === last) {
+                                    event.preventDefault();
+                                    first.focus();
+                                }
+                            },
                         }" @keydown.escape.window="close()"
                             @keydown.arrow-left.window="lightboxOpen && prev()"
-                            @keydown.arrow-right.window="lightboxOpen && next()">
+                            @keydown.arrow-right.window="lightboxOpen && next()"
+                            x-on:livewire:navigating.window="close()" @pagehide.window="close()">
 
                             <div class="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
                                 @foreach ($this->galleryImages as $index => $image)
-                                    <button type="button" @click="open({{ $index }})"
+                                    <button type="button" @click="open({{ $index }}, $event.currentTarget)"
+                                        aria-label="{{ __('Agrandir l’image') }} {{ $index + 1 }} : {{ $image['title'] }}"
                                         class="group flex min-w-0 cursor-zoom-in flex-col overflow-hidden rounded-sm border border-emerald-950/[0.07] bg-white text-left transition-colors duration-200 hover:border-emerald-700/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/35 focus-visible:ring-offset-2 dark:border-white/[0.07] dark:bg-[#0c1815] dark:hover:border-emerald-300/25 dark:focus-visible:ring-offset-[#0c1815]">
-                                        <span class="relative grid aspect-[4/3] w-full place-items-center overflow-hidden bg-[#f4faf7] p-2.5 sm:p-3 dark:bg-[#08120e]">
-                                            <img loading="lazy" decoding="async" src="{{ $image['thumb'] }}"
-                                                alt="{{ $image['alt'] }}"
+                                        <span x-data="{ imageFailed: false }" class="relative grid aspect-[4/3] w-full place-items-center overflow-hidden bg-[#f4faf7] p-2.5 sm:p-3 dark:bg-[#08120e]">
+                                            <img x-show="!imageFailed" loading="lazy" decoding="async" src="{{ $image['thumb'] }}"
+                                                alt="{{ $image['alt'] }}" x-on:error="imageFailed = true"
                                                 class="size-full object-contain transition-transform duration-200 group-hover:scale-[1.015] motion-reduce:transition-none">
+                                            <span x-cloak x-show="imageFailed" role="status" class="flex flex-col items-center gap-2 text-center text-xs text-[#536c62] dark:text-[#a4b9b0]">
+                                                <flux:icon.photo class="size-6" aria-hidden="true" />
+                                                {{ __('Aperçu indisponible') }}
+                                            </span>
                                             <span class="absolute right-2 top-2 rounded-sm border border-white/15 bg-zinc-950/65 px-1.5 py-0.5 font-mono text-[10px] text-white/90 backdrop-blur-sm">{{ sprintf('%02d', $index + 1) }}</span>
                                             <span class="absolute bottom-2 right-2 grid size-7 place-items-center border border-white/15 bg-zinc-950/60 text-white/90 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
                                                 <flux:icon.magnifying-glass-plus class="size-3.5" aria-hidden="true" />
                                             </span>
                                         </span>
-                                        <span class="flex min-h-10 items-center justify-between gap-3 border-t border-emerald-950/[0.06] px-3 py-2 dark:border-white/[0.06]">
-                                            <span class="line-clamp-1 text-xs font-medium text-[#345448] dark:text-[#b8cdc4]">{{ $image['title'] ?: __('Aperçu du projet') }}</span>
+                                        <span class="flex min-h-[4.25rem] items-start justify-between gap-3 border-t border-emerald-950/[0.06] px-3 py-2.5 dark:border-white/[0.06]">
+                                            <span class="min-w-0 flex-1">
+                                                <span class="block line-clamp-1 text-xs font-semibold text-[#345448] dark:text-[#d2e2da]">{{ $image['title'] }}</span>
+                                                <span class="mt-1 block line-clamp-2 text-[11px] leading-relaxed text-[#71877e] dark:text-[#91a89f]">{{ $image['description'] }}</span>
+                                            </span>
                                             <flux:icon.arrow-up-right class="size-3.5 shrink-0 text-[#91a89f] transition-colors group-hover:text-emerald-700 dark:group-hover:text-emerald-300" aria-hidden="true" />
                                         </span>
                                     </button>
@@ -461,55 +538,73 @@ new #[Layout('layouts::main')] class extends Component
                                     x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
                                     x-transition:leave="transition ease-in duration-150"
                                     x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
-                                    class="fixed inset-0 z-200 flex flex-col bg-zinc-950/95 backdrop-blur-sm" wire:cloak>
-                                    <div class="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3 sm:px-6">
-                                        <div class="flex items-center gap-3">
-                                            <span class="rounded-xs bg-emerald-500/20 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-300">
+                                    class="fixed inset-0 z-200 flex flex-col bg-[#f8fbf9]/[0.98] text-[#14251d] backdrop-blur-sm motion-reduce:transition-none dark:bg-zinc-950/95 dark:text-white"
+                                    role="dialog" aria-modal="true" aria-label="{{ __('Galerie du projet') }}"
+                                    x-ref="dialog" @keydown.tab="trapFocus($event)" @click.self="close()" x-cloak>
+                                    <div class="flex shrink-0 items-center justify-between gap-3 border-b border-emerald-950/10 bg-white/80 px-4 py-3 dark:border-white/10 dark:bg-black/10 sm:px-6">
+                                        <div class="flex min-w-0 items-center gap-3">
+                                            <span aria-live="polite" aria-atomic="true" class="shrink-0 rounded-xs bg-emerald-600/10 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300">
                                                 {{ __('Galerie') }} <span x-text="activeIndex + 1"></span>/<span x-text="images.length"></span>
                                             </span>
-                                            <p class="hidden max-w-xs truncate text-sm font-medium text-white sm:block" x-text="activeImage?.title || ''"></p>
+                                            <p class="min-w-0 truncate text-sm font-semibold text-[#14251d] dark:text-white" x-text="activeImage?.title || ''"></p>
                                         </div>
-                                        <button type="button" @click="close()"
-                                            class="grid size-9 place-items-center rounded-xs border border-white/15 bg-white/5 text-white transition hover:bg-white/15"
+                                        <button x-ref="closeButton" type="button" @click="close()"
+                                            class="grid size-11 shrink-0 place-items-center rounded-xs border border-emerald-950/10 bg-white text-[#345448] transition-colors hover:border-emerald-700/30 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:bg-white/15"
                                             aria-label="{{ __('Fermer') }}">
                                             <flux:icon.x-mark class="size-5" aria-hidden="true" />
                                         </button>
                                     </div>
 
-                                    <div class="relative flex flex-1 items-center justify-center overflow-hidden px-14 py-4 sm:px-20">
-                                        <button type="button" @click="prev()"
-                                            class="absolute left-3 z-10 grid size-10 place-items-center rounded-xs border border-white/15 bg-white/5 text-white transition hover:border-emerald-400/50 hover:bg-emerald-500/20 sm:left-5"
+                                    <div class="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-14 py-4 sm:px-20">
+                                        <button x-show="images.length > 1" type="button" @click="prev()"
+                                            class="absolute left-2 z-10 grid size-11 place-items-center rounded-xs border border-emerald-950/10 bg-white/90 text-[#345448] transition-colors hover:border-emerald-600/30 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:border-emerald-400/50 dark:hover:bg-emerald-500/20 sm:left-5"
                                             aria-label="{{ __('Image précédente') }}">
                                             <flux:icon.chevron-left class="size-5" aria-hidden="true" />
                                         </button>
 
-                                        <div class="flex max-h-full max-w-5xl flex-col items-center gap-4">
-                                            <img :src="activeImage?.url" :alt="activeImage?.alt || ''"
-                                                class="max-h-[60vh] w-auto max-w-full rounded-xs object-contain sm:max-h-[66vh]">
-                                            <div class="w-full max-w-2xl text-center" x-show="activeImage?.title || activeImage?.description">
-                                                <p class="text-sm font-semibold text-white" x-text="activeImage?.title"></p>
-                                                <p class="mt-1 text-xs leading-relaxed text-zinc-400" x-text="activeImage?.description" x-show="activeImage?.description"></p>
+                                        <div class="relative flex min-h-[14rem] w-full max-w-5xl flex-col items-center justify-center gap-4 sm:min-h-[22rem]">
+                                            <div x-show="imageLoading" role="status" class="absolute inset-0 z-10 grid place-content-center justify-items-center gap-3 bg-[#f8fbf9]/85 text-sm text-[#536c62] dark:bg-zinc-950/75 dark:text-zinc-300">
+                                                <span aria-hidden="true" class="size-7 animate-spin rounded-full border-2 border-emerald-700/20 border-t-emerald-700 motion-reduce:animate-none dark:border-emerald-300/20 dark:border-t-emerald-300"></span>
+                                                {{ __('Chargement de l’image…') }}
+                                            </div>
+                                            <div x-show="imageFailed" role="alert" class="absolute inset-0 z-10 grid place-content-center justify-items-center gap-3 bg-[#f8fbf9]/95 px-6 text-center text-sm text-[#536c62] dark:bg-zinc-950/90 dark:text-zinc-300">
+                                                <flux:icon.exclamation-triangle class="size-7 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                                                {{ __('Impossible de charger cette image. Réessayez ou choisissez une autre image.') }}
+                                            </div>
+                                            <template x-if="activeImage">
+                                                <img x-show="!imageFailed" :src="activeImage.url" :alt="activeImage.alt || activeImage.description || ''"
+                                                    loading="eager" decoding="async" fetchpriority="high"
+                                                    @load="imageLoading = false; imageFailed = false"
+                                                    x-on:error="imageLoading = false; imageFailed = true"
+                                                    :class="imageLoading ? 'opacity-0' : 'opacity-100'"
+                                                    class="max-h-[56vh] w-auto max-w-full rounded-xs object-contain transition-opacity duration-150 motion-reduce:transition-none sm:max-h-[62vh]">
+                                            </template>
+                                            <div class="w-full max-w-2xl rounded-sm border border-emerald-950/10 bg-white/90 px-4 py-3 text-center dark:border-white/10 dark:bg-white/[0.04]">
+                                                <p class="text-sm font-semibold text-[#14251d] dark:text-white" x-text="activeImage?.title || ''"></p>
+                                                <p class="mt-1 text-xs leading-relaxed text-[#536c62] dark:text-zinc-400" x-text="activeImage?.description || activeImage?.alt || ''"></p>
                                             </div>
                                         </div>
 
-                                        <button type="button" @click="next()"
-                                            class="absolute right-3 z-10 grid size-10 place-items-center rounded-xs border border-white/15 bg-white/5 text-white transition hover:border-emerald-400/50 hover:bg-emerald-500/20 sm:right-5"
+                                        <button x-show="images.length > 1" type="button" @click="next()"
+                                            class="absolute right-2 z-10 grid size-11 place-items-center rounded-xs border border-emerald-950/10 bg-white/90 text-[#345448] transition-colors hover:border-emerald-600/30 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:border-emerald-400/50 dark:hover:bg-emerald-500/20 sm:right-5"
                                             aria-label="{{ __('Image suivante') }}">
                                             <flux:icon.chevron-right class="size-5" aria-hidden="true" />
                                         </button>
                                     </div>
 
-                                    <div class="shrink-0 border-t border-white/10 bg-zinc-900/70 px-4 py-3">
+                                    <div class="shrink-0 border-t border-emerald-950/10 bg-white/85 px-4 py-3 dark:border-white/10 dark:bg-zinc-900/70">
                                         <div class="flex items-center justify-center gap-2 overflow-x-auto pb-1">
-                                            <template x-for="(img, i) in images" :key="i">
-                                                <button type="button" @click="activeIndex = i"
+                                            <template x-for="(img, i) in images" :key="img.id || i">
+                                                <button type="button" @click="setActive(i)"
                                                     :class="activeIndex === i ? 'opacity-100 ring-2 ring-emerald-400' : 'opacity-45 hover:opacity-80'"
-                                                    class="relative h-12 w-16 shrink-0 overflow-hidden rounded-xs transition">
-                                                    <img :src="img.thumb" :alt="img.alt || ''" class="h-full w-full object-cover">
+                                                    :aria-current="activeIndex === i ? 'true' : null"
+                                                    :aria-label="'Afficher l’image ' + (i + 1) + ' : ' + (img.title || '')"
+                                                    class="relative h-12 w-16 shrink-0 overflow-hidden rounded-xs border border-emerald-950/10 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/50 dark:border-white/10">
+                                                    <img :src="img.thumb" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover">
                                                 </button>
                                             </template>
                                         </div>
-                                        <p class="mt-2 text-center text-[11px] text-zinc-400">{{ __('← → pour naviguer ·') }} <kbd class="rounded-xs bg-zinc-800 px-1.5 py-0.5 font-mono text-zinc-300">Esc</kbd> {{ __('pour fermer') }}</p>
+                                        <p class="mt-2 text-center text-[11px] text-[#71877e] dark:text-zinc-400">{{ __('← → pour naviguer ·') }} <kbd class="rounded-xs border border-emerald-950/10 bg-white px-1.5 py-0.5 font-mono text-[#345448] dark:border-white/10 dark:bg-zinc-800 dark:text-zinc-300">Esc</kbd> {{ __('pour fermer') }}</p>
                                     </div>
                                 </div>
                             </template>
