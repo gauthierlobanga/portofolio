@@ -1,84 +1,62 @@
-@props(['stats' => [], 'about' => null])
-    <section wire:cloak
-        class="relative flex flex-col items-start gap-x-10 gap-y-8 overflow-hidden border-b border-zinc-200 px-5 py-10 xs:px-8 sm:py-16 lg:px-15 lg:py-20 dark:border-zinc-800 max-w-7xl mx-auto"
-        x-data="{ shown: false }" x-intersect.once="shown = true">
+@props(['about' => null])
 
-        {{-- Ambiance lumineuse de fond --}}
-        <div class="pointer-events-none absolute inset-0 z-0">
-            <div
-                class="absolute -top-40 right-0 h-150 w-150 rounded-full bg-linear-to-br from-emerald-200/20 to-teal-100/0 blur-3xl dark:from-emerald-500/5 dark:to-transparent">
-            </div>
-            <div
-                class="absolute -bottom-20 -left-20 h-125 w-125 rounded-full bg-linear-to-tr from-zinc-200/40 to-emerald-100/0 blur-3xl dark:from-zinc-900/50 dark:to-transparent">
-            </div>
-            <div
-                class="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-size-[14px_24px] mask-[radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]">
-            </div>
+@php
+    $projectTitle = $about?->project_hero_title ?: 'Des projets qui donnent vie aux idées.';
+    $projectSubtitle =
+        $about?->project_hero_subtitle ?:
+        'Explorez les réalisations de la communauté GauDev, des interfaces web aux applications complètes.';
+    $projectBadge = $about?->project_hero_badge ?: 'Projets GauDev';
+    $projectWords = preg_split('/\s+/u', trim($projectTitle)) ?: [];
+    $projectAccent = count($projectWords) > 1 ? array_pop($projectWords) : null;
+@endphp
+
+<section
+    class="site-editorial-hero relative isolate overflow-hidden border-b border-emerald-950/10 bg-[#f4faf7] dark:border-zinc-800 dark:bg-[#06100d]">
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+        <div
+            class="absolute inset-0 opacity-60 [background-image:linear-gradient(rgba(15,23,42,.045)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,.045)_1px,transparent_1px)] [background-size:56px_56px] dark:opacity-30 dark:[background-image:linear-gradient(rgba(148,163,184,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,.08)_1px,transparent_1px)]">
         </div>
-
-        {{-- Contenu principal (à gauche) --}}
-        <div class="relative z-10 w-full max-w-3xl">
-            {{-- Badge --}}
-            <div class="inline-flex items-center gap-2.5 rounded-full border border-zinc-200 bg-white/80 px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.15em] text-zinc-500 shadow-[0_1px_2px_rgba(0,0,0,0.02)] backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-400"
-                :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'">
-                <span class="relative flex h-1.5 w-1.5">
-                    <span
-                        class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-                    <span
-                        class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
-                </span>
-                Projets
-            </div>
-
-            {{-- Titre --}}
-            <h1 class="mt-6 text-pretty text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight text-zinc-950 font-serif dark:text-zinc-50 transition-all duration-500 delay-100 ease-[cubic-bezier(0.16,1,0.3,1)]"
-                :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'">
-                {!! $about->project_banner_title ?:
-                    'Nos <span class="relative inline-block bg-linear-to-r from-emerald-600 via-emerald-500 to-teal-600 bg-clip-text text-transparent dark:from-emerald-400 dark:via-emerald-300 dark:to-teal-400">projets</span>' !!}
-            </h1>
-
-            {{-- Sous‑titre --}}
-            <p class="mt-4 max-w-xl text-lg leading-relaxed text-zinc-600/90 dark:text-zinc-400 font-sans transition-all duration-500 delay-200 ease-[cubic-bezier(0.16,1,0.3,1)]"
-                :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'">
-                {{ $about->project_banner_subtitle ?: 'Découvrez l\'impact de nos actions sur le terrain au profit des communautés agricoles.' }}
-            </p>
-
-            {{-- Statistiques --}}
-            <div class="mt-8 flex flex-wrap gap-5 transition-all duration-500 delay-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
-                :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'">
-                @foreach ($stats as $label => $value)
-                    <div x-data="hoverStatsCard()" class="group relative px-4 py-3 text-center">
-                        <div x-ref="background"
-                            class="absolute inset-0 rounded-lg bg-zinc-100 transition duration-300 ease-out group-hover:bg-emerald-100/50 dark:bg-zinc-800 dark:group-hover:bg-emerald-900/20"
-                            aria-hidden="true"></div>
-                        <div class="relative z-10 flex flex-col items-center gap-0.5">
-                            <span
-                                class="text-xs font-semibold uppercase tracking-widest text-zinc-500 mix-blend-luminosity dark:text-zinc-400">{{ $label }}</span>
-                            <span class="text-xl font-bold text-zinc-900 dark:text-white">{{ $value }}</span>
-                        </div>
-                        <div x-ref="topLeftCorner" class="absolute top-0 left-0" aria-hidden="true">
-                            <svg class="h-2.5 text-emerald-500" viewBox="0 0 11 11" fill="none">
-                                <path d="M9.5 0.5H0.5V9.5" stroke="currentColor" stroke-linecap="round" />
-                            </svg>
-                        </div>
-                        <div x-ref="bottomLeftCorner" class="absolute bottom-0 left-0" aria-hidden="true">
-                            <svg class="h-2.5 -scale-y-100 text-emerald-500" viewBox="0 0 11 11" fill="none">
-                                <path d="M9.5 0.5H0.5V9.5" stroke="currentColor" stroke-linecap="round" />
-                            </svg>
-                        </div>
-                        <div x-ref="topRightCorner" class="absolute top-0 right-0" aria-hidden="true">
-                            <svg class="h-2.5 -scale-x-100 text-emerald-500" viewBox="0 0 11 11" fill="none">
-                                <path d="M9.5 0.5H0.5V9.5" stroke="currentColor" stroke-linecap="round" />
-                            </svg>
-                        </div>
-                        <div x-ref="bottomRightCorner" class="absolute right-0 bottom-0" aria-hidden="true">
-                            <svg class="h-2.5 -scale-x-100 -scale-y-100 text-emerald-500" viewBox="0 0 11 11"
-                                fill="none">
-                                <path d="M9.5 0.5H0.5V9.5" stroke="currentColor" stroke-linecap="round" />
-                            </svg>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
+        <div
+            class="absolute -right-44 top-1/2 size-[38rem] -translate-y-1/2 rounded-full border border-emerald-900/10 dark:border-emerald-300/10">
         </div>
-    </section>
+        <div
+            class="absolute -right-12 top-1/2 size-[24rem] -translate-y-1/2 rounded-full border border-emerald-700/20 dark:border-emerald-400/20">
+        </div>
+    </div>
+
+    <div class="relative z-10 mx-auto max-w-7xl px-5 pb-14 pt-8 sm:px-8 sm:pb-20 sm:pt-10 lg:px-10 lg:pb-24">
+        <nav aria-label="{{ __('Fil d’Ariane') }}"
+            class="mb-10 flex items-center gap-3 text-sm text-slate-600 dark:text-slate-400 sm:mb-14">
+            <a href="{{ route('home') }}" wire:navigate
+                class="hover:text-emerald-800 dark:hover:text-emerald-300">{{ __('Accueil') }}</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page" class="font-medium text-slate-900 dark:text-slate-100">{{ __('Réalisations') }}</span>
+        </nav>
+
+        <div class="grid items-center gap-10 lg:grid-cols-12 lg:gap-8">
+            <div class="max-w-3xl lg:col-span-7">
+                <p class="site-eyebrow mb-5">{{ $projectBadge }}</p>
+                <h1
+                    class="site-public-hero-title max-w-4xl text-pretty font-bold tracking-tight text-slate-950 dark:text-white">
+                    @if ($projectAccent)
+                        {{ implode(' ', $projectWords) }} <span
+                            class="text-emerald-800 dark:text-emerald-400">{{ $projectAccent }}</span>
+                    @else
+                        <span class="text-emerald-800 dark:text-emerald-400">{{ $projectTitle }}</span>
+                    @endif
+                </h1>
+                <p
+                    class="site-public-hero-subtitle mt-6 max-w-2xl text-slate-600 dark:text-slate-300">
+                    {{ $projectSubtitle }}</p>
+                <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+                    <a href="#scroll-to-reference" class="site-button-primary">{{ __('Parcourir les projets') }}
+                        <flux:icon.arrow-down class="size-4" /></a>
+                    <a href="{{ route('contact') }}" wire:navigate class="site-button-secondary">{{ __('Parler de votre
+                        projet') }}</a>
+                </div>
+            </div>
+
+            <x-index-hero-visual type="projects" class="lg:col-span-5" />
+        </div>
+    </div>
+</section>

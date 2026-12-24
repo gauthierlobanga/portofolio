@@ -29,6 +29,12 @@ class FormationCategoriesTable
                     ->copyable()
                     ->tooltip(fn ($record) => $record->color),
 
+                TextColumn::make('icon')
+                    ->label('Icône')
+                    ->icon(fn (?string $state): ?string => filled($state) ? $state : null)
+                    ->placeholder('—')
+                    ->toggleable(),
+
                 TextColumn::make('sort_order')
                     ->label('Ordre')
                     ->numeric()

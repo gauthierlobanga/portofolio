@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\PostLikes;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Clusters\Posts\PostsCluster;
 use App\Filament\Resources\PostLikes\Pages\CreatePostLike;
 use App\Filament\Resources\PostLikes\Pages\EditPostLike;
@@ -11,10 +12,23 @@ use App\Filament\Resources\PostLikes\Tables\PostLikesTable;
 use App\Models\PostLike;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 
 class PostLikeResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Articles appréciés';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Share;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedHeart;
+
+    protected static ?int $navigationSort = 3;
+
+    protected static ?string $modelLabel = 'article apprécié';
+
+    protected static ?string $pluralModelLabel = 'articles appréciés';
+
     protected static ?string $model = PostLike::class;
 
     protected static ?string $cluster = PostsCluster::class;

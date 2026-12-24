@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Categories;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Clusters\Posts\PostsCluster;
 use App\Filament\Resources\Categories\Pages\CreateCategory;
 use App\Filament\Resources\Categories\Pages\EditCategory;
@@ -19,13 +20,21 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class CategoryResource extends Resource
 {
-    protected static ?string $model = PostCategory::class;
+    protected static ?string $navigationLabel = 'Catégories d’articles';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Blog;
 
-    protected static string|BackedEnum|null $activeNavigationIcon = Heroicon::Tag;
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
 
     protected static ?int $navigationSort = 2;
+
+    protected static ?string $modelLabel = 'catégorie d’article';
+
+    protected static ?string $pluralModelLabel = 'catégories d’articles';
+
+    protected static ?string $model = PostCategory::class;
+
+    protected static string|BackedEnum|null $activeNavigationIcon = Heroicon::Tag;
 
     protected static ?string $cluster = PostsCluster::class;
 

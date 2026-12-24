@@ -40,6 +40,7 @@ class SkillCategorySeeder extends Seeder
 
             // -------- CMS & E‑commerce --------
             ['name' => 'CMS & E‑commerce', 'color' => '#d97706', 'icon' => 'shopping-cart', 'sort_order' => 16],
+            ['name' => 'Tests & qualité', 'color' => '#0f766e', 'icon' => 'check-badge', 'sort_order' => 17],
         ];
 
         foreach ($categories as $category) {

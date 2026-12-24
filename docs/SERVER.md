@@ -122,15 +122,15 @@ nano .env
 ```
 APP_NAME=Gaudev
 APP_ENV=production
-APP_DEBUG=true   # (à passer à false en production stable)
+APP_DEBUG=false
 APP_URL=https://gaudev.cadersaasbl.com
 
 DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
+DB_HOST=<hote-mysql>
 DB_PORT=3306
-DB_DATABASE=u639795089_gaudev_db
-DB_USERNAME=u639795089_gaudev_admin
-DB_PASSWORD=Gaudev@082333
+DB_DATABASE=<nom-de-la-base>
+DB_USERNAME=<utilisateur-de-la-base>
+DB_PASSWORD=<secret-a-definir-hors-du-depot>
 
 CACHE_STORE=database
 SESSION_DRIVER=database

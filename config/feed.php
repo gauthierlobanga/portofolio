@@ -8,7 +8,7 @@ return [
         'posts' => [
             'items' => [Post::class, 'getFeedItems'],
             'url' => '/feed/posts',
-            'title' => 'CADERSA ASBL - Articles et Actualités',
+            'title' => 'GauDev - Articles et Actualités',
             'description' => 'Toutes les actualités et publications de CADERSA.',
             'language' => 'fr-FR',
             'image' => '',
@@ -20,7 +20,7 @@ return [
         'projects' => [
             'items' => [Project::class, 'getFeedItems'],
             'url' => '/feed/projects',
-            'title' => 'CADERSA ASBL - Projets',
+            'title' => 'GauDev - Projets',
             'description' => 'Découvrez les projets récents de CADERSA.',
             'language' => 'fr-FR',
             'image' => '',

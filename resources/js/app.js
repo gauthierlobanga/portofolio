@@ -1,8 +1,22 @@
 import { gsap } from "gsap";
 import intersect from "@alpinejs/intersect";
+import { Livewire, Alpine } from "../../vendor/livewire/livewire/dist/livewire.esm";
 // Import flowbite locally (avoid CDN / tracking prevention issues)
 import "flowbite";
 import autoAnimate from "@formkit/auto-animate";
+import "./gaudev-logo-ui";
+import "./announcement-countdown";
+import "./learner-dashboard-charts";
+import "./portfolio-analytics-charts";
+import "./portfolio-analytics-telemetry";
+import "./push-notifications";
+import "./trainer-reviewed-submissions-charts";
+import "./trainer-corrections-heatmap";
+import "./submission-code-viewer";
+import "./rich-code-blocks";
+import "./google-analytics";
+import { registerAssistantRobotMotion } from "./assistant-robot-motion";
+import { registerHeroSvgMotion } from "./hero-svg-motion";
 
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
@@ -10,21 +24,61 @@ import { SplitText } from "gsap/SplitText";
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, SplitText);
 
-// Livewire 4 bundle son propre Alpine — ne jamais importer alpinejs séparément.
-// On enregistre le plugin Intersect et toutes les données Alpine via l'événement
-// alpine:init, qui est déclenché par l'Alpine de Livewire/Flux AVANT le start().
-// Cela garantit que $flux et les autres magics Flux sont déjà disponibles.
+// Livewire 4 fournit son propre Alpine. Démarrer ce bundle après Flux permet
+// d'enregistrer les composants et plugins avant l'initialisation d'Alpine.
+window.Alpine = Alpine;
 
 globalThis.gsap = globalThis.gsap || gsap;
 globalThis.SplitText = globalThis.SplitText || SplitText;
 globalThis.ScrollTrigger = globalThis.ScrollTrigger || ScrollTrigger;
 globalThis.autoAnimate = globalThis.autoAnimate || autoAnimate;
 
+const userPrefersReducedMotion = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const ensureMainContentSkipTarget = () => {
+    const mainContent =
+        document.querySelector("[data-flux-main]") ||
+        document.querySelector("main");
+
+    if (!mainContent) return;
+
+    mainContent.id = "main-content";
+    mainContent.tabIndex = -1;
+};
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", ensureMainContentSkipTarget, {
+        once: true,
+    });
+} else {
+    ensureMainContentSkipTarget();
+}
+
+document.addEventListener("livewire:navigated", ensureMainContentSkipTarget);
+
 if (typeof window !== "undefined") {
     window.gsap = window.gsap || gsap;
     window.SplitText = window.SplitText || SplitText;
     window.ScrollTrigger = window.ScrollTrigger || ScrollTrigger;
     window.autoAnimate = window.autoAnimate || autoAnimate;
+    window.loadApexCharts = window.loadApexCharts || (() => {
+        let apexChartsPromise;
+
+        return (callback) => {
+            apexChartsPromise ??= import("apexcharts").then(({ default: ApexCharts }) => {
+                window.ApexCharts = window.ApexCharts || ApexCharts;
+
+                return window.ApexCharts;
+            });
+
+            if (typeof callback === "function") {
+                apexChartsPromise.then(callback);
+            }
+
+            return apexChartsPromise;
+        };
+    })();
 }
 
 // Le plugin Intersect doit être enregistré sur l'instance Alpine de Livewire.
@@ -35,6 +89,498 @@ document.addEventListener("alpine:init", () => {
 
     // Plugin Intersect (x-intersect)
     Alpine.plugin(intersect);
+    registerAssistantRobotMotion(Alpine, gsap);
+    registerHeroSvgMotion(Alpine, gsap);
+
+    Alpine.data("pwaStatus", () => ({
+        offline: !navigator.onLine,
+        installAvailable: false,
+        iosInstallAvailable: false,
+        installCardVisible: false,
+        installCardTimer: null,
+        displayModeQuery: null,
+        displayModeChangeHandler: null,
+        installDialogOpen: false,
+        installError: false,
+        isInstalled: false,
+        updateAvailable: false,
+        installPrompt: null,
+        waitingWorker: null,
+        init() {
+            this.isInstalled = this.isStandalone();
+            this.updateIosInstallState();
+            this.displayModeQuery = window.matchMedia("(display-mode: standalone)");
+            this.displayModeChangeHandler = (event) => {
+                if (event.matches) this.markInstalled();
+            };
+            this.displayModeQuery.addEventListener?.("change", this.displayModeChangeHandler);
+            if (this.iosInstallAvailable) this.scheduleInstallCard();
+            window.addEventListener("online", () => {
+                this.offline = false;
+            });
+            window.addEventListener("offline", () => {
+                this.offline = true;
+            });
+            window.addEventListener("beforeinstallprompt", (event) => {
+                event.preventDefault();
+                if (this.isInstalled || this.isStandalone()) {
+                    this.markInstalled();
+                    return;
+                }
+                this.installPrompt = event;
+                this.iosInstallAvailable = false;
+                this.installAvailable = true;
+                this.scheduleInstallCard();
+            });
+            window.addEventListener("appinstalled", () => {
+                this.markInstalled();
+            });
+
+            if ("serviceWorker" in navigator) {
+                navigator.serviceWorker.register("/sw.js")
+                    .then((registration) => {
+                        if (registration.waiting) {
+                            this.waitingWorker = registration.waiting;
+                            this.updateAvailable = true;
+                        }
+                        registration.addEventListener("updatefound", () => {
+                            const worker = registration.installing;
+                            if (!worker) return;
+                            worker.addEventListener("statechange", () => {
+                                if (worker.state === "installed" && navigator.serviceWorker.controller) {
+                                    this.waitingWorker = worker;
+                                    this.updateAvailable = true;
+                                }
+                            });
+                        });
+                    })
+                    .catch((error) => {
+                        console.error("GauDev PWA: service worker registration failed.", error);
+                    });
+
+                navigator.serviceWorker.addEventListener("controllerchange", () => {
+                    window.location.reload();
+                });
+            }
+        },
+        destroy() {
+            this.clearInstallCardTimer();
+            this.displayModeQuery?.removeEventListener?.("change", this.displayModeChangeHandler);
+        },
+        isStandalone() {
+            return window.matchMedia?.("(display-mode: standalone)").matches === true
+                || window.navigator.standalone === true;
+        },
+        markInstalled() {
+            this.isInstalled = true;
+            this.installAvailable = false;
+            this.iosInstallAvailable = false;
+            this.installCardVisible = false;
+            this.installPrompt = null;
+            this.clearInstallCardTimer();
+            this.closeInstallDialog();
+        },
+        updateIosInstallState() {
+            const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+            this.iosInstallAvailable =
+                isIos
+                && !this.installAvailable
+                && !this.isInstalled
+                && !this.isStandalone();
+        },
+        scheduleInstallCard() {
+            this.clearInstallCardTimer();
+            this.installCardVisible = false;
+            this.installCardTimer = window.setTimeout(() => {
+                this.installCardVisible = !this.isInstalled
+                    && !this.isStandalone()
+                    && (this.installAvailable || this.iosInstallAvailable);
+                if (this.isStandalone()) this.markInstalled();
+                this.installCardTimer = null;
+            }, 2200);
+        },
+        clearInstallCardTimer() {
+            if (this.installCardTimer === null) return;
+
+            window.clearTimeout(this.installCardTimer);
+            this.installCardTimer = null;
+        },
+        openInstallDialog() {
+            if (this.isInstalled || this.isStandalone()) {
+                this.markInstalled();
+                return;
+            }
+
+            this.installError = false;
+            this.installDialogOpen = true;
+            this.$nextTick(() => {
+                const dialog = this.$refs.installDialog;
+
+                if (dialog && !dialog.open && typeof dialog.showModal === "function") {
+                    dialog.showModal();
+                }
+            });
+        },
+        closeInstallDialog() {
+            const dialog = this.$refs.installDialog;
+
+            if (dialog?.open && typeof dialog.close === "function") {
+                dialog.close();
+            }
+
+            this.installDialogOpen = false;
+        },
+        async installApplication() {
+            if (this.isInstalled || this.isStandalone()) {
+                this.markInstalled();
+                return;
+            }
+
+            if (!this.installPrompt) {
+                this.installError = true;
+
+                return;
+            }
+
+            const installPrompt = this.installPrompt;
+            this.installPrompt = null;
+
+            try {
+                await installPrompt.prompt();
+                await installPrompt.userChoice;
+                this.installAvailable = false;
+                this.closeInstallDialog();
+            } catch (error) {
+                console.error("GauDev PWA: unable to open the browser installation prompt.", error);
+                this.installAvailable = false;
+                this.installError = true;
+            }
+        },
+        dismissInstall() {
+            this.clearInstallCardTimer();
+            this.installCardVisible = false;
+            this.installAvailable = false;
+            this.iosInstallAvailable = false;
+        },
+        applyUpdate() {
+            if (!this.waitingWorker) {
+                window.location.reload();
+                return;
+            }
+            this.waitingWorker.postMessage({ type: "SKIP_WAITING" });
+        },
+    }));
+
+    Alpine.data("campusPrivateConversation", (config) => ({
+        channel: null,
+        typing: false,
+        typingStopTimer: null,
+        typingIndicatorTimer: null,
+        viewOnceImageUrl: null,
+        viewOnceOpen: false,
+        viewOnceError: "",
+        pressTimer: null,
+        swipeStartX: 0,
+        swipeStartY: 0,
+        selectedMessageIds: [],
+        mediaRecorder: null,
+        voiceChunks: [],
+        voiceStream: null,
+        voiceSeconds: 0,
+        voiceTimer: null,
+        online: navigator.onLine,
+        queueOfflineMessage(text) {
+            const value = String(text ?? "").trim();
+            if (!value) return;
+            const key = "gaudev-campus-offline-message-queue";
+            const queue = JSON.parse(window.localStorage.getItem(key) || "[]");
+            queue.push({ text: value, createdAt: new Date().toISOString() });
+            window.localStorage.setItem(key, JSON.stringify(queue.slice(-50)));
+            this.haptic("light");
+        },
+        async flushOfflineQueue() {
+            const key = "gaudev-campus-offline-message-queue";
+            const queue = JSON.parse(window.localStorage.getItem(key) || "[]");
+            if (queue.length === 0) return;
+            for (const item of queue) {
+                this.$wire.messageBody = String(item.text ?? "");
+                await this.$nextTick();
+                await this.$wire.sendMessage();
+            }
+            window.localStorage.removeItem(key);
+            this.haptic("success");
+        },
+        async toggleVoiceRecording() {
+            if (this.mediaRecorder?.state === "recording") {
+                this.mediaRecorder.stop();
+                window.clearInterval(this.voiceTimer);
+                this.haptic("success");
+                return;
+            }
+
+            if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") return;
+
+            try {
+                this.voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                this.voiceChunks = [];
+                this.voiceSeconds = 0;
+                this.mediaRecorder = new MediaRecorder(this.voiceStream);
+                this.mediaRecorder.addEventListener("dataavailable", (event) => {
+                    if (event.data.size > 0) this.voiceChunks.push(event.data);
+                });
+                this.mediaRecorder.addEventListener("stop", () => {
+                    const blob = new Blob(this.voiceChunks, { type: this.mediaRecorder?.mimeType || "audio/webm" });
+                    const extension = blob.type.includes("mp4") ? "m4a" : "webm";
+                    const file = new File([blob], `message-vocale-${Date.now()}.${extension}`, { type: blob.type });
+                    const transfer = new DataTransfer();
+                    transfer.items.add(file);
+                    const input = document.querySelector("#campus-private-message-voice");
+                    if (input) {
+                        input.files = transfer.files;
+                        input.dispatchEvent(new Event("change", { bubbles: true }));
+                    }
+                    this.voiceStream?.getTracks().forEach((track) => track.stop());
+                    this.voiceStream = null;
+                });
+                this.mediaRecorder.start();
+                this.voiceTimer = window.setInterval(() => {
+                    this.voiceSeconds++;
+                    if (this.voiceSeconds >= 300) this.toggleVoiceRecording();
+                }, 1000);
+                this.haptic("light");
+            } catch {
+                this.voiceStream?.getTracks().forEach((track) => track.stop());
+                this.voiceStream = null;
+            }
+        },
+        haptic(pattern = "light") {
+            if (!("vibrate" in navigator) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            const patterns = {
+                light: 12,
+                success: [10, 35, 10],
+                danger: [18, 45, 18],
+                select: 8,
+            };
+            navigator.vibrate(patterns[pattern] ?? 12);
+        },
+        beginLongPress(messageId) {
+            window.clearTimeout(this.pressTimer);
+            this.pressTimer = window.setTimeout(() => {
+                this.haptic("select");
+                this.$wire.enterSelectionMode(messageId);
+            }, 520);
+        },
+        cancelLongPress() {
+            window.clearTimeout(this.pressTimer);
+        },
+        beginSwipe(event) {
+            this.swipeStartX = event.changedTouches?.[0]?.clientX ?? event.clientX ?? 0;
+            this.swipeStartY = event.changedTouches?.[0]?.clientY ?? event.clientY ?? 0;
+        },
+        completeSwipe(event, messageId) {
+            const endX = event.changedTouches?.[0]?.clientX ?? event.clientX ?? this.swipeStartX;
+            const endY = event.changedTouches?.[0]?.clientY ?? event.clientY ?? this.swipeStartY;
+            if (Math.abs(endY - this.swipeStartY) > 28) return;
+            if (endX - this.swipeStartX > 72) {
+                this.haptic("light");
+                this.$wire.replyToMessage(messageId);
+            }
+        },
+        async copyMessage(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                this.haptic("success");
+            } catch {
+                return;
+            }
+        },
+        async shareMessage(text) {
+            if (navigator.share) {
+                try {
+                    await navigator.share({ text });
+                    this.haptic("success");
+                } catch {
+                    return;
+                }
+            } else {
+                await this.copyMessage(text);
+            }
+        },
+        init() {
+            window.addEventListener("online", () => {
+                this.online = true;
+                this.haptic("success");
+                this.flushOfflineQueue();
+            });
+            window.addEventListener("offline", () => {
+                this.online = false;
+                this.haptic("light");
+            });
+            window.addEventListener("campus-private-export-messages", (event) => {
+                const detail = event.detail ?? {};
+                const blob = new Blob([String(detail.text ?? "")], { type: "text/plain;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const anchor = document.createElement("a");
+                anchor.href = url;
+                anchor.download = String(detail.filename ?? "conversation.txt");
+                document.body.appendChild(anchor);
+                anchor.click();
+                anchor.remove();
+                URL.revokeObjectURL(url);
+            });
+            window.addEventListener("campus-private-selection-haptic", (event) => {
+                this.haptic(event.detail?.pattern ?? "success");
+            });
+
+            if (!window.Echo || !config.channel) return;
+
+            this.channel = window.Echo.private(config.channel);
+            this.channel.listenForWhisper("typing", (payload) => {
+                if (String(payload?.user_id ?? "") === String(config.userId ?? "")) return;
+
+                this.typing = true;
+                window.clearTimeout(this.typingIndicatorTimer);
+                this.typingIndicatorTimer = window.setTimeout(() => {
+                    this.typing = false;
+                }, 1800);
+            });
+            this.channel.listenForWhisper("typing-stopped", () => {
+                this.typing = false;
+                window.clearTimeout(this.typingIndicatorTimer);
+            });
+        },
+        broadcastTyping() {
+            if (!this.channel) return;
+
+            this.channel.whisper("typing", { user_id: String(config.userId ?? "") });
+            window.clearTimeout(this.typingStopTimer);
+            this.typingStopTimer = window.setTimeout(() => this.stopTyping(), 1200);
+        },
+        stopTyping() {
+            window.clearTimeout(this.typingStopTimer);
+            if (this.channel) {
+                this.channel.whisper("typing-stopped", { user_id: String(config.userId ?? "") });
+            }
+        },
+        insertEmoji(emoji) {
+            const textarea = this.$refs.messageInput;
+            if (!textarea || typeof emoji !== "string") return;
+
+            const currentValue = textarea.value ?? "";
+            const start = textarea.selectionStart ?? currentValue.length;
+            const end = textarea.selectionEnd ?? start;
+            const nextValue = `${currentValue.slice(0, start)}${emoji}${currentValue.slice(end)}`;
+            const cursorPosition = start + emoji.length;
+
+            textarea.value = nextValue;
+            textarea.setSelectionRange(cursorPosition, cursorPosition);
+            textarea.dispatchEvent(new InputEvent("input", {
+                bubbles: true,
+                inputType: "insertText",
+                data: emoji,
+            }));
+            this.$wire.messageBody = nextValue;
+            this.$nextTick(() => textarea.focus({ preventScroll: true }));
+        },
+        async openViewOnce(url) {
+            if (!url) return;
+
+            this.viewOnceError = "";
+            try {
+                const response = await fetch(url, {
+                    method: "POST",
+                    headers: {
+                        Accept: "image/*",
+                        ...(config.csrfToken ? { "X-CSRF-TOKEN": config.csrfToken } : {}),
+                    },
+                    credentials: "same-origin",
+                });
+
+                if (!response.ok) {
+                    this.viewOnceError = response.status === 410
+                        ? config.viewOnceExpired
+                        : config.viewOnceDenied;
+                    return;
+                }
+
+                this.closeViewOnce();
+                this.viewOnceImageUrl = URL.createObjectURL(await response.blob());
+                this.viewOnceOpen = true;
+            } catch {
+                this.viewOnceError = config.viewOnceConnection;
+            }
+        },
+        closeViewOnce() {
+            if (this.viewOnceImageUrl) {
+                URL.revokeObjectURL(this.viewOnceImageUrl);
+            }
+
+            this.viewOnceImageUrl = null;
+            this.viewOnceOpen = false;
+        },
+        destroy() {
+            this.stopTyping();
+            window.clearTimeout(this.typingIndicatorTimer);
+            this.closeViewOnce();
+            if (this.channel && window.Echo) {
+                window.Echo.leave(config.channel);
+            }
+        },
+    }));
+
+    Alpine.data("liveNotificationAlert", (config) => ({
+        notification: null,
+        dismissTimer: null,
+        init() {
+            const dismissedNotificationId = window.sessionStorage.getItem("gaudev-pending-notification");
+            const initialNotification = config.initialNotification;
+
+            if (typeof initialNotification?.id !== "string" || dismissedNotificationId === initialNotification.id) return;
+
+            this.show(initialNotification);
+        },
+        receive(notification) {
+            if (!notification || typeof notification.id !== "string") return;
+
+            this.show({
+                id: notification.id,
+                title: String(notification.title ?? "Nouvelle notification"),
+                message: String(notification.message ?? "Une nouvelle activité nécessite votre attention."),
+            });
+        },
+        show(notification) {
+            window.clearTimeout(this.dismissTimer);
+            this.notification = notification;
+            window.sessionStorage.setItem("gaudev-pending-notification", notification.id);
+            this.dismissTimer = window.setTimeout(() => this.dismiss(), 8000);
+        },
+        dismiss() {
+            window.clearTimeout(this.dismissTimer);
+
+            if (this.notification?.id) {
+                window.sessionStorage.setItem("gaudev-pending-notification", this.notification.id);
+            }
+
+            this.notification = null;
+        },
+        visited(notificationId) {
+            if (!notificationId || this.notification?.id !== String(notificationId)) return;
+
+            window.clearTimeout(this.dismissTimer);
+            window.sessionStorage.removeItem("gaudev-pending-notification");
+            this.notification = null;
+        },
+        open() {
+            if (!this.notification?.id) return;
+
+            window.clearTimeout(this.dismissTimer);
+            window.sessionStorage.removeItem("gaudev-pending-notification");
+            window.location.assign(config.urlTemplate.replace("NOTIFICATION_ID_PLACEHOLDER", encodeURIComponent(this.notification.id)));
+        },
+        destroy() {
+            window.clearTimeout(this.dismissTimer);
+        },
+    }));
 
     // Extension autoAnimate
     Alpine.autoAnimate = Alpine.autoAnimate || autoAnimate;
@@ -75,7 +621,7 @@ document.addEventListener("alpine:init", () => {
 
 // ---------- Utilitaires sécurisés ----------
 const safeGsapFromTo = (target, fromVars, toVars) => {
-    if (typeof gsap === "undefined") return;
+    if (userPrefersReducedMotion() || typeof gsap === "undefined") return;
     const arr = gsap.utils
         ? gsap.utils.toArray(target)
         : Array.isArray(target)
@@ -86,7 +632,7 @@ const safeGsapFromTo = (target, fromVars, toVars) => {
 };
 
 const safeGsapTo = (target, vars) => {
-    if (typeof gsap === "undefined") return;
+    if (userPrefersReducedMotion() || typeof gsap === "undefined") return;
     const arr = gsap.utils
         ? gsap.utils.toArray(target)
         : Array.isArray(target)
@@ -103,7 +649,11 @@ document.addEventListener("alpine:init", () => {
 
     Alpine.data("buttonAnimation", () => ({
         init() {
-            if (typeof gsap === "undefined" || typeof SplitText === "undefined")
+            if (
+                userPrefersReducedMotion() ||
+                typeof gsap === "undefined" ||
+                typeof SplitText === "undefined"
+            )
                 return;
             const button = this.$el.querySelector("a");
             if (!button) return;
@@ -164,6 +714,59 @@ document.addEventListener("alpine:init", () => {
         init() {},
     }));
 
+    Alpine.data("phoneInput", (config) => ({
+        countries: config.countries,
+        numberModel: config.numberModel,
+        countryModel: config.countryModel,
+        number: config.number,
+        selectedIso: config.country,
+        disabled: config.disabled,
+        search: "",
+        open: false,
+        activeIndex: 0,
+        get selectedCountry() {
+            return this.countries.find((country) => country.iso2 === this.selectedIso) ?? this.countries[0] ?? null;
+        },
+        get filteredCountries() {
+            const query = this.normalize(this.search.trim());
+            if (!query) return this.countries;
+
+            return this.countries.filter((country) =>
+                [country.name, country.iso2, country.calling_code].some((value) =>
+                    this.normalize(value).includes(query),
+                ),
+            );
+        },
+        normalize(value) {
+            return String(value ?? "")
+                .toLocaleLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "");
+        },
+        choose(country) {
+            this.selectedIso = country.iso2;
+            this.open = false;
+            this.search = "";
+            this.activeIndex = 0;
+        },
+        moveActive(direction) {
+            const count = this.filteredCountries.length;
+            if (count === 0) return;
+
+            this.activeIndex = Math.max(0, Math.min(count - 1, this.activeIndex + direction));
+            this.$nextTick(() => this.$el.querySelector('[data-phone-option-active="true"]')?.scrollIntoView({ block: "nearest" }));
+        },
+        openMenu() {
+            if (this.disabled) return;
+
+            this.open = true;
+            this.search = "";
+            const selectedIndex = this.filteredCountries.findIndex((country) => country.iso2 === this.selectedIso);
+            this.activeIndex = Math.max(0, selectedIndex);
+            this.$nextTick(() => this.$refs.search?.focus());
+        },
+    }));
+
     // fileUploadFormComponent (utilisé par les champs d'upload de fichiers)
     Alpine.data("fileUploadFormComponent", (config) => ({
         state: config.state,
@@ -201,6 +804,7 @@ document.addEventListener("alpine:init", () => {
         editor: null,
         initialCode,
         editorLoaded: false,
+        saveTimeout: null,
 
         init() {
             const loadEditor = () => {
@@ -224,21 +828,20 @@ document.addEventListener("alpine:init", () => {
 
                 this.editor.getSession().on('change', () => {
                     if (this.$wire) {
-                        this.$wire.set(`answers.${this.questionId}`, this.editor.getValue());
+                        clearTimeout(this.saveTimeout);
+                        this.saveTimeout = setTimeout(() => {
+                            this.$wire.set(`answers.${this.questionId}`, this.editor.getValue());
+                        }, 500);
                     }
                 });
             };
 
-            if (typeof window.ace === 'undefined') {
-                const script = document.createElement('script');
-                script.src = 'https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/ace.js';
-                script.onload = loadEditor;
-                script.onerror = () => {
-                    console.error('Ace editor failed to load.');
-                };
-                document.head.appendChild(script);
-            } else {
+            if (typeof window.ace !== 'undefined') {
                 loadEditor();
+            } else {
+                window.loadGaudevAceEditor()
+                    .then(loadEditor)
+                    .catch(() => console.error('Ace editor failed to load.'));
             }
         },
     }));
@@ -274,15 +877,43 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("scrollToTop", () => ({
         show: false,
         hovering: false,
+        updateVisibility: null,
+        lastScrollTarget: null,
         init() {
-            window.addEventListener(
-                "scroll",
-                () => {
-                    this.show = window.scrollY > 300;
-                },
-                { passive: true },
-            );
-            this.show = window.scrollY > 300;
+            this.updateVisibility = (event) => {
+                const main = document.querySelector("[data-flux-main]");
+                const eventTarget = event?.target;
+
+                if (
+                    eventTarget instanceof Element &&
+                    eventTarget !== document.documentElement &&
+                    eventTarget !== document.body &&
+                    eventTarget.scrollTop > 0
+                ) {
+                    this.lastScrollTarget = eventTarget;
+                }
+
+                const scrollTop = Math.max(
+                    window.scrollY || 0,
+                    document.documentElement.scrollTop || 0,
+                    document.body.scrollTop || 0,
+                    main?.scrollTop || 0,
+                    this.lastScrollTarget?.isConnected
+                        ? this.lastScrollTarget.scrollTop || 0
+                        : 0,
+                );
+
+                this.show = scrollTop > 240;
+            };
+
+            window.addEventListener("scroll", this.updateVisibility, {
+                passive: true,
+            });
+            document.addEventListener("scroll", this.updateVisibility, {
+                capture: true,
+                passive: true,
+            });
+            this.updateVisibility();
 
             this.$nextTick(() => {
                 const button = this.$el.querySelector("button");
@@ -292,6 +923,10 @@ document.addEventListener("alpine:init", () => {
                 const arrow = button.querySelector("svg");
 
                 if (
+                    textWrapper &&
+                    arrow &&
+                    !userPrefersReducedMotion() &&
+                    window.matchMedia("(min-width: 640px)").matches &&
                     typeof window.SplitText !== "undefined" &&
                     typeof window.gsap !== "undefined"
                 ) {
@@ -351,8 +986,39 @@ document.addEventListener("alpine:init", () => {
                 }
             });
         },
+        destroy() {
+            if (!this.updateVisibility) return;
+
+            window.removeEventListener("scroll", this.updateVisibility);
+            document.removeEventListener("scroll", this.updateVisibility, true);
+        },
         scrollToTop() {
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            const behavior = userPrefersReducedMotion() ? "auto" : "smooth";
+            const main = document.querySelector("[data-flux-main]");
+            const scrollTargets = new Set([
+                this.lastScrollTarget,
+                main,
+                document.scrollingElement,
+                document.documentElement,
+                document.body,
+            ]);
+
+            for (const target of scrollTargets) {
+                if (!target) continue;
+
+                if (target === document.body || target === document.documentElement) {
+                    continue;
+                }
+
+                if (typeof target.scrollTo === "function") {
+                    target.scrollTo({ top: 0, behavior });
+                } else {
+                    target.scrollTop = 0;
+                }
+            }
+
+            window.scrollTo({ top: 0, behavior });
+            this.lastScrollTarget = document.querySelector("[data-flux-main]");
         },
     }));
 
@@ -366,6 +1032,7 @@ document.addEventListener("alpine:init", () => {
                 const arrow = link.querySelector("svg");
 
                 if (
+                    !userPrefersReducedMotion() &&
                     typeof window.SplitText !== "undefined" &&
                     typeof window.gsap !== "undefined"
                 ) {
@@ -425,9 +1092,21 @@ document.addEventListener("alpine:init", () => {
             });
         },
         scrollToBottom() {
-            window.scrollTo({
-                top: document.body.scrollHeight,
-                behavior: "smooth",
+            const main = document.querySelector("[data-flux-main]");
+            const mainOverflowY = main
+                ? window.getComputedStyle(main).overflowY
+                : "visible";
+            const mainOwnsScroll =
+                main &&
+                ["auto", "scroll", "overlay"].includes(mainOverflowY) &&
+                main.scrollHeight > main.clientHeight;
+            const scrollTarget = mainOwnsScroll
+                ? main
+                : document.scrollingElement || document.documentElement;
+
+            scrollTarget.scrollTo({
+                top: scrollTarget.scrollHeight,
+                behavior: userPrefersReducedMotion() ? "auto" : "smooth",
             });
         },
     }));
@@ -452,10 +1131,32 @@ document.addEventListener("alpine:init", () => {
         },
     }));
 
+    Alpine.data("progressReveal", (targetValue = 0) => ({
+        target: Math.min(100, Math.max(0, Number(targetValue) || 0)),
+        visible: false,
+        init() {
+            this.visible = userPrefersReducedMotion();
+        },
+        reveal() {
+            this.visible = true;
+        },
+        get animatedWidth() {
+            return `${this.visible ? this.target : 0}%`;
+        },
+    }));
+
+    Alpine.data("viewportReveal", () => ({
+        visible: userPrefersReducedMotion(),
+        reveal() {
+            this.visible = true;
+        },
+    }));
+
     Alpine.data("socialShare", () => ({
         shareUrl: "",
         shareTitle: "",
         copied: false,
+        copyFailed: false,
         init() {
             this.shareUrl = this.$el.dataset.shareUrl || "";
             this.shareTitle = this.$el.dataset.shareTitle || "";
@@ -470,7 +1171,7 @@ document.addEventListener("alpine:init", () => {
                     whatsapp: `https://api.whatsapp.com/send?text=${encodeURIComponent(`${this.shareTitle} - ${this.shareUrl}`)}`,
                 };
                 const url = urls[provider];
-                if (url) window.open(url, "_blank");
+                if (url) window.open(url, "_blank", "noopener,noreferrer");
             } else {
                 // Fallback : utiliser l'API Web Share si disponible, sinon copier le lien
                 if (navigator.share) {
@@ -485,96 +1186,45 @@ document.addEventListener("alpine:init", () => {
                 }
             }
         },
-        copyLink() {
-            navigator.clipboard
-                .writeText(this.shareUrl || window.location.href)
-                .then(() => {
-                    this.copied = true;
-                    setTimeout(() => {
-                        this.copied = false;
-                    }, 3000);
-                });
-        },
-    }));
+        async copyLink() {
+            const url = this.shareUrl || window.location.href;
 
-    Alpine.data("footerScrollReveal", () => ({
-        init() {
-            this.$nextTick(() => {
-                if (
-                    typeof gsap === "undefined" ||
-                    typeof ScrollTrigger === "undefined"
-                ) {
-                    return;
+            try {
+                if (navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(url);
+                } else {
+                    const input = document.createElement("textarea");
+                    input.value = url;
+                    input.setAttribute("readonly", "");
+                    input.style.position = "fixed";
+                    input.style.opacity = "0";
+                    document.body.append(input);
+                    input.select();
+
+                    const copied = document.execCommand("copy");
+                    input.remove();
+
+                    if (!copied) throw new Error("Clipboard copy failed");
                 }
 
-                const animations = {
-                    "enter-from-left": {
-                        x: -60,
-                        opacity: 0,
-                        duration: 0.8,
-                        ease: "power3.out",
-                    },
-                    "enter-from-right": {
-                        x: 60,
-                        opacity: 0,
-                        duration: 0.8,
-                        ease: "power3.out",
-                    },
-                    "enter-from-left-staggered": {
-                        x: -40,
-                        opacity: 0,
-                        duration: 0.6,
-                        ease: "power2.out",
-                        stagger: 0.1,
-                    },
-                    "text-reveal-words": {
-                        y: 20,
-                        opacity: 0,
-                        duration: 0.6,
-                        ease: "power3.out",
-                        stagger: 0.05,
-                    },
-                };
+                this.copyFailed = false;
+                this.copied = true;
+            } catch {
+                this.copied = false;
+                this.copyFailed = true;
+            }
 
-                const elements = Array.from(
-                    this.$el.querySelectorAll("[data-animate]"),
-                );
-                elements.forEach((el) => {
-                    const type = el.dataset.animate;
-                    const config =
-                        animations[type] || animations["enter-from-left"];
-
-                    if (type === "text-reveal-words") {
-                        const split = new SplitText(el, { type: "words" });
-                        gsap.from(split.words, {
-                            ...config,
-                            scrollTrigger: {
-                                trigger: el,
-                                start: "top 85%",
-                                toggleActions: "play none none none",
-                            },
-                        });
-                    } else {
-                        gsap.from(el, {
-                            ...config,
-                            scrollTrigger: {
-                                trigger: el,
-                                start: "top 85%",
-                                toggleActions: "play none none none",
-                            },
-                        });
-                    }
-                });
-
-                ScrollTrigger.refresh();
-            });
+            setTimeout(() => {
+                this.copied = false;
+                this.copyFailed = false;
+            }, 3000);
         },
     }));
 
     Alpine.data("footerCitationReveal", () => ({
         init() {
             this.$nextTick(() => {
-                if (typeof gsap === "undefined") {
+                if (userPrefersReducedMotion() || typeof gsap === "undefined") {
                     return;
                 }
 
@@ -619,6 +1269,7 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("returnToTopButton", () => ({
         init() {
             if (
+                userPrefersReducedMotion() ||
                 typeof gsap === "undefined" ||
                 typeof SplitText === "undefined"
             ) {
@@ -663,13 +1314,16 @@ document.addEventListener("alpine:init", () => {
             button.addEventListener("mouseleave", () => tl.reverse());
         },
         scrollToTop() {
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            window.scrollTo({
+                top: 0,
+                behavior: userPrefersReducedMotion() ? "auto" : "smooth",
+            });
         },
     }));
 
     Alpine.data("hoverStatsCard", () => ({
         init() {
-            if (typeof gsap === "undefined") {
+            if (userPrefersReducedMotion() || typeof gsap === "undefined") {
                 return;
             }
 
@@ -725,7 +1379,7 @@ document.addEventListener("alpine:init", () => {
 
     Alpine.data("rotatingBadge", () => ({
         init() {
-            if (typeof gsap === "undefined") {
+            if (userPrefersReducedMotion() || typeof gsap === "undefined") {
                 return;
             }
 
@@ -784,7 +1438,7 @@ document.addEventListener("alpine:init", () => {
 
     Alpine.data("buttonTextReveal", () => ({
         init() {
-            if (typeof gsap === "undefined") return;
+            if (userPrefersReducedMotion() || typeof gsap === "undefined") return;
             const link = this.$el.querySelector("a");
             if (!link) return;
 
@@ -844,6 +1498,8 @@ document.addEventListener("alpine:init", () => {
 
     Alpine.data("autoAnimateGrid", () => ({
         init() {
+            if (userPrefersReducedMotion()) return;
+
             if (
                 typeof Alpine === "undefined" ||
                 typeof Alpine.autoAnimate === "undefined"
@@ -961,6 +1617,12 @@ document.addEventListener("alpine:init", () => {
         },
         animate() {
             if (!this.parsedTarget || this.count) return;
+            if (userPrefersReducedMotion()) {
+                this.count = this.parsedTarget;
+
+                return;
+            }
+
             const start = performance.now();
             const duration = 1100;
             const target = this.parsedTarget;
@@ -1160,6 +1822,7 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("teamMemberGrid", () => ({
         init() {
             if (
+                userPrefersReducedMotion() ||
                 typeof gsap === "undefined" ||
                 typeof ScrollTrigger === "undefined"
             ) {
@@ -1209,7 +1872,7 @@ document.addEventListener("alpine:init", () => {
 
     Alpine.data("HeroReveal", () => ({
         init() {
-            if (typeof gsap === "undefined") return;
+            if (userPrefersReducedMotion() || typeof gsap === "undefined") return;
 
             const refs = this.$refs;
             if (
@@ -1383,6 +2046,7 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("homeHeroReveal", () => ({
         init() {
             if (
+                userPrefersReducedMotion() ||
                 typeof gsap === "undefined" ||
                 typeof SplitText === "undefined" ||
                 typeof ScrollTrigger === "undefined"
@@ -1469,6 +2133,7 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("aboutHeroReveal", () => ({
         init() {
             if (
+                userPrefersReducedMotion() ||
                 typeof gsap === "undefined" ||
                 typeof SplitText === "undefined" ||
                 typeof ScrollTrigger === "undefined"
@@ -1555,6 +2220,7 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("aboutQuoteReveal", () => ({
         init() {
             if (
+                userPrefersReducedMotion() ||
                 typeof gsap === "undefined" ||
                 typeof ScrollTrigger === "undefined"
             )
@@ -1663,6 +2329,7 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("serviceHeroReveal", () => ({
         init() {
             if (
+                userPrefersReducedMotion() ||
                 typeof gsap === "undefined" ||
                 typeof SplitText === "undefined" ||
                 typeof ScrollTrigger === "undefined"
@@ -1719,6 +2386,7 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("projectShowHeroReveal", () => ({
         init() {
             if (
+                userPrefersReducedMotion() ||
                 typeof gsap === "undefined" ||
                 typeof SplitText === "undefined" ||
                 typeof ScrollTrigger === "undefined"
@@ -1782,6 +2450,363 @@ document.addEventListener("alpine:init", () => {
                 );
         },
     }));
+
+    Alpine.data("googleAgendaBoard", () => ({
+        events: [],
+        view: "month",
+        weekStartsOn: 1,
+        dayStartHour: 8,
+        dayEndHour: 20,
+        activeType: "all",
+        searchQuery: "",
+        showWeekends: true,
+        cursorIso: "",
+        miniCursorIso: "",
+        selectedIso: "",
+        selectedEvent: null,
+        categoryStyles: {
+            mentorat: { label: "Mentorat", iconClass: "text-violet-700 dark:text-violet-300" },
+            atelier: { label: "Atelier", iconClass: "text-amber-700 dark:text-amber-300" },
+            visioconference: { label: "Visio", iconClass: "text-sky-700 dark:text-sky-300" },
+            presentation: { label: "Présentation", iconClass: "text-rose-700 dark:text-rose-300" },
+            formation: { label: "Formation", iconClass: "text-emerald-700 dark:text-emerald-300" },
+        },
+
+        init() {
+            const raw = this.$el?.dataset?.calendarConfig;
+            if (raw) {
+                try {
+                    const cfg = JSON.parse(raw);
+                    this.events = Array.isArray(cfg.events) ? cfg.events : [];
+                    this.view = cfg.initialView === "agenda" ? "planning" : (cfg.initialView || "month");
+                    this.weekStartsOn = Number(cfg.weekStartsOn ?? 1);
+                    this.dayStartHour = Number(cfg.dayStartHour ?? 8);
+                    this.dayEndHour = Number(cfg.dayEndHour ?? 20);
+                    this.showWeekends = cfg.showWeekends !== false;
+                } catch {}
+            }
+
+            const today = this.toIso(new Date());
+            this.cursorIso = today;
+            this.miniCursorIso = today;
+            this.selectedIso = today;
+        },
+
+        toIso(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, "0");
+            const d = String(date.getDate()).padStart(2, "0");
+            return `${y}-${m}-${d}`;
+        },
+
+        fromIso(iso) {
+            const parts = String(iso || "").split("-").map(Number);
+            if (parts.length !== 3 || parts.some(Number.isNaN)) {
+                return new Date();
+            }
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        },
+
+        goToday() {
+            const today = this.toIso(new Date());
+            this.cursorIso = today;
+            this.miniCursorIso = today;
+            this.selectedIso = today;
+            this.selectedEvent = null;
+        },
+
+        navigate(delta) {
+            const d = this.fromIso(this.cursorIso);
+            if (this.view === "day") {
+                d.setDate(d.getDate() + delta);
+            } else if (this.view === "fourDay") {
+                d.setDate(d.getDate() + delta * 4);
+            } else if (this.view === "week") {
+                d.setDate(d.getDate() + delta * 7);
+            } else if (this.view === "year") {
+                d.setFullYear(d.getFullYear() + delta);
+            } else {
+                d.setMonth(d.getMonth() + delta);
+            }
+            this.cursorIso = this.toIso(d);
+            this.miniCursorIso = this.cursorIso;
+            this.selectedIso = this.cursorIso;
+            this.selectedEvent = null;
+        },
+
+        selectDate(iso) {
+            this.selectedIso = iso;
+            this.cursorIso = iso;
+            this.miniCursorIso = iso;
+            this.selectedEvent = null;
+        },
+
+        openEvent(ev) {
+            this.selectedEvent = ev;
+            if (ev?.dateIso) {
+                this.selectedIso = ev.dateIso;
+                this.cursorIso = ev.dateIso;
+                this.miniCursorIso = ev.dateIso;
+            }
+        },
+
+        setView(view) {
+            this.view = view;
+            this.selectedEvent = null;
+        },
+
+        selectMonth(iso) {
+            const date = this.fromIso(iso);
+            date.setDate(1);
+            this.cursorIso = this.toIso(date);
+            this.miniCursorIso = this.cursorIso;
+            this.selectedIso = this.cursorIso;
+            this.view = "month";
+        },
+
+        navigateMiniMonth(delta) {
+            const date = this.fromIso(this.miniCursorIso || this.cursorIso);
+            date.setDate(1);
+            date.setMonth(date.getMonth() + delta);
+            this.miniCursorIso = this.toIso(date);
+        },
+
+        get filteredEvents() {
+            const query = this.searchQuery.trim().toLocaleLowerCase("fr-FR");
+            return this.events
+                .filter((event) => this.activeType === "all" || event.type === this.activeType)
+                .filter((event) => {
+                    if (!query) return true;
+                    return [event.title, event.description, event.formation, event.location, event.typeLabel]
+                        .filter(Boolean)
+                        .some((value) => String(value).toLocaleLowerCase("fr-FR").includes(query));
+                })
+                .sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso)) || String(a.time).localeCompare(String(b.time)));
+        },
+
+        get categories() {
+            const types = new Map();
+            for (const event of this.events) {
+                if (!event.type || types.has(event.type)) continue;
+                const style = this.categoryStyles[event.type] || {};
+                types.set(event.type, {
+                    key: event.type,
+                    label: style.label || event.typeLabel || "Événement",
+                    iconClass: style.iconClass || "text-emerald-700 dark:text-emerald-300",
+                });
+            }
+            return [...types.values()];
+        },
+
+        get visibleEvents() {
+            return this.filteredEvents;
+        },
+
+        eventsForDate(iso) {
+            return this.filteredEvents.filter((e) => e.dateIso === iso);
+        },
+
+        eventsForDateAndHour(iso, hour) {
+            return this.filteredEvents.filter(
+                (e) => e.dateIso === iso && Number(e.hour) === Number(hour),
+            );
+        },
+
+        get periodTitle() {
+            const d = this.fromIso(this.cursorIso);
+            if (this.view === "day") {
+                return new Intl.DateTimeFormat("fr-FR", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                }).format(d);
+            }
+            if (this.view === "year") return String(d.getFullYear());
+            if (this.view === "fourDay") {
+                const end = new Date(d);
+                end.setDate(end.getDate() + 3);
+                const format = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
+                return `${format.format(d)} – ${format.format(end)} ${end.getFullYear()}`;
+            }
+            if (this.view === "week") {
+                const first = this.visibleWeekDays[0];
+                const last = this.visibleWeekDays[this.visibleWeekDays.length - 1];
+                if (first && last) {
+                    const start = this.fromIso(first.iso);
+                    const end = this.fromIso(last.iso);
+                    const sameMonth = start.getMonth() === end.getMonth();
+                    const startLabel = new Intl.DateTimeFormat("fr-FR", {
+                        day: "numeric",
+                        ...(sameMonth ? {} : { month: "short" }),
+                    }).format(start);
+                    const endLabel = new Intl.DateTimeFormat("fr-FR", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                    }).format(end);
+                    return `${startLabel} – ${endLabel}`;
+                }
+            }
+            return new Intl.DateTimeFormat("fr-FR", {
+                month: "long",
+                year: "numeric",
+            }).format(d);
+        },
+
+        get miniMonthTitle() {
+            return new Intl.DateTimeFormat("fr-FR", {
+                month: "long",
+                year: "numeric",
+            }).format(this.fromIso(this.miniCursorIso || this.cursorIso));
+        },
+
+        get selectedDateFormatted() {
+            const d = this.fromIso(this.selectedIso);
+            return new Intl.DateTimeFormat("fr-FR", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+            }).format(d);
+        },
+
+        get weekdayHeaders() {
+            return this.weekStartsOn === 0
+                ? ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"]
+                : ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+        },
+
+        get hourSlots() {
+            const hours = [];
+            for (let h = this.dayStartHour; h <= this.dayEndHour; h++) {
+                hours.push(h);
+            }
+            return hours;
+        },
+
+        get weekDays() {
+            const base = this.fromIso(this.cursorIso);
+            const day = base.getDay();
+            const diff =
+                this.weekStartsOn === 0
+                    ? -day
+                    : day === 0
+                      ? -6
+                      : 1 - day;
+            const start = new Date(base);
+            start.setDate(base.getDate() + diff);
+            const todayIso = this.toIso(new Date());
+            const days = [];
+            for (let i = 0; i < 7; i++) {
+                const cur = new Date(start);
+                cur.setDate(start.getDate() + i);
+                const iso = this.toIso(cur);
+                days.push({
+                    iso,
+                    day: cur.getDate(),
+                    shortName: new Intl.DateTimeFormat("fr-FR", {
+                        weekday: "short",
+                    }).format(cur),
+                    isToday: iso === todayIso,
+                });
+            }
+            return days;
+        },
+
+        get visibleWeekDays() {
+            const weekDays = this.weekDays;
+            if (this.view === "day") {
+                return weekDays.filter((day) => day.iso === this.cursorIso);
+            }
+            let days = weekDays;
+            if (!this.showWeekends) days = days.filter((day) => {
+                const weekday = this.fromIso(day.iso).getDay();
+                return weekday !== 0 && weekday !== 6;
+            });
+            if (this.view === "fourDay") {
+                const start = this.fromIso(this.cursorIso);
+                return Array.from({ length: 4 }, (_, index) => {
+                    const date = new Date(start);
+                    date.setDate(start.getDate() + index);
+                    const iso = this.toIso(date);
+                    return {
+                        iso,
+                        day: date.getDate(),
+                        shortName: new Intl.DateTimeFormat("fr-FR", { weekday: "short" }).format(date),
+                        isToday: iso === this.toIso(new Date()),
+                    };
+                }).filter((day) => {
+                    if (this.showWeekends) return true;
+                    const weekday = this.fromIso(day.iso).getDay();
+                    return weekday !== 0 && weekday !== 6;
+                });
+            }
+            return days;
+        },
+
+        get miniMonthCells() {
+            const current = this.fromIso(this.miniCursorIso || this.cursorIso);
+            const firstOfMonth = new Date(current.getFullYear(), current.getMonth(), 1);
+            const startDay = firstOfMonth.getDay();
+            const offset = this.weekStartsOn === 0 ? startDay : (startDay === 0 ? 6 : startDay - 1);
+            const gridStart = new Date(current.getFullYear(), current.getMonth(), 1 - offset);
+            const count = 42;
+            const todayIso = this.toIso(new Date());
+            return Array.from({ length: count }, (_, index) => {
+                const date = new Date(gridStart);
+                date.setDate(gridStart.getDate() + index);
+                const iso = this.toIso(date);
+                return {
+                    iso,
+                    day: date.getDate(),
+                    inMonth: date.getMonth() === current.getMonth(),
+                    isToday: iso === todayIso,
+                };
+            });
+        },
+
+        get yearMonths() {
+            const year = this.fromIso(this.cursorIso).getFullYear();
+            return Array.from({ length: 12 }, (_, index) => {
+                const month = new Date(year, index, 1);
+                const iso = this.toIso(month);
+                return {
+                    iso,
+                    label: new Intl.DateTimeFormat("fr-FR", { month: "long" }).format(month),
+                    count: this.filteredEvents.filter((event) => String(event.dateIso).startsWith(iso.slice(0, 7))).length,
+                };
+            });
+        },
+
+        get monthCells() {
+            const current = this.fromIso(this.cursorIso);
+            const year = current.getFullYear();
+            const month = current.getMonth();
+            const firstOfMonth = new Date(year, month, 1);
+            const startDay = firstOfMonth.getDay();
+            const offset =
+                this.weekStartsOn === 0
+                    ? startDay
+                    : startDay === 0
+                      ? 6
+                      : startDay - 1;
+            const gridStart = new Date(year, month, 1 - offset);
+            const todayIso = this.toIso(new Date());
+            const cells = [];
+
+            for (let i = 0; i < 42; i++) {
+                const cellDate = new Date(gridStart);
+                cellDate.setDate(gridStart.getDate() + i);
+                const iso = this.toIso(cellDate);
+                cells.push({
+                    iso,
+                    day: cellDate.getDate(),
+                    inMonth: cellDate.getMonth() === month,
+                    isToday: iso === todayIso,
+                });
+            }
+            return cells;
+        },
+    }));
 });
 
 // ---------- Cookie Consent (Alpine data global) ----------
@@ -1824,7 +2849,11 @@ const registerCookieConsentAlpineData = () => {
                 };
                 bindEntangle();
 
-                if (this.show && typeof window.gsap !== "undefined") {
+                if (
+                    this.show &&
+                    !userPrefersReducedMotion() &&
+                    typeof window.gsap !== "undefined"
+                ) {
                     const banner = this.$refs.banner;
                     if (banner) {
                         window.gsap.set(banner, { yPercent: 120, opacity: 0 });
@@ -1844,6 +2873,7 @@ const registerCookieConsentAlpineData = () => {
                     if (
                         !value &&
                         this.$refs.banner &&
+                        !userPrefersReducedMotion() &&
                         typeof window.gsap !== "undefined"
                     ) {
                         window.gsap.to(this.$refs.banner, {
@@ -1856,7 +2886,12 @@ const registerCookieConsentAlpineData = () => {
                 });
  
                 this.$watch("preferences", (value) => {
-                    if (typeof window.gsap === "undefined") return;
+                    if (
+                        userPrefersReducedMotion() ||
+                        typeof window.gsap === "undefined"
+                    ) {
+                        return;
+                    }
                     const modal = this.$refs.modal;
                     const backdrop = this.$refs.backdrop;
  
@@ -1911,111 +2946,45 @@ const registerCookieConsentAlpineData = () => {
 
 registerCookieConsentAlpineData();
 
-// ---------- Global Pro Animations (Filament style) ----------
+// ---------- Scoped Hero Animations (opt-in only, no global card hijacking) ----------
 const initGlobalAnimations = () => {
+    if (document.querySelector("[data-no-global-animations]")) return;
+
+    if (userPrefersReducedMotion()) {
+        return;
+    }
+
     if (
         typeof window.gsap === "undefined" ||
         typeof window.ScrollTrigger === "undefined"
-    )
+    ) {
         return;
+    }
 
-    window.ScrollTrigger.refresh();
+    const heroBlocks = window.gsap.utils
+        .toArray(".gsap-hero-reveal")
+        .filter((block) => !block.dataset.gsapAnimated && !block.closest(".no-animate"));
 
-    // 1. Titres avec SplitText
-    const headings = window.gsap.utils.toArray(
-        "main h1, main h2, main h3, .prose h1, .prose h2, .prose h3",
-    );
-    headings.forEach((heading) => {
-        if (heading.dataset.gsapAnimated || heading.closest(".no-animate"))
-            return;
-        heading.dataset.gsapAnimated = "true";
+    if (!heroBlocks.length) {
+        return;
+    }
 
-        try {
-            const split = new window.SplitText(heading, {
-                type: "words,lines",
-            });
-            const splitWords =
-                split && split.words
-                    ? window.gsap.utils.toArray(split.words)
-                    : [];
-            if (!splitWords.length) {
-                if (typeof split.revert === "function") split.revert();
-                return;
-            }
-            safeGsapFromTo(
-                splitWords,
-                { opacity: 0, y: 20, rotateX: -20 },
-                {
-                    opacity: 1,
-                    y: 0,
-                    rotateX: 0,
-                    duration: 0.8,
-                    stagger: 0.03,
-                    ease: "power3.out",
-                    scrollTrigger: {
-                        trigger: heading,
-                        start: "top 92%",
-                        once: true,
-                    },
-                },
-            );
-        } catch (e) {
-            console.warn("SplitText animation failed on heading", e);
-        }
-    });
-
-    // 2. Content blocks batch fade-up
-    const contentBlocks = window.gsap.utils.toArray(
-        "main p, main img, main ul, .flux-card, .prose > div, article, .rounded-3xl, .gsap-reveal",
-    );
-    const blocksToAnimate = contentBlocks.filter((block) => {
-        if (
-            block.dataset.gsapAnimated ||
-            block.closest(".no-animate") ||
-            block.closest('[x-data="cookieConsent()"]') ||
-            block.closest("header") ||
-            block.closest("nav")
-        ) {
-            return false;
-        }
-        return true;
-    });
-    blocksToAnimate.forEach((block) => {
+    heroBlocks.forEach((block) => {
         block.dataset.gsapAnimated = "true";
     });
 
-    window.ScrollTrigger.batch(blocksToAnimate, {
-        start: "top 92%",
-        once: true,
-        onEnter: (batch) => {
-            const items = window.gsap.utils.toArray(batch);
-            if (!items.length) return;
-            safeGsapFromTo(
-                items,
-                { opacity: 0, y: 30, scale: 0.98 },
-                {
-                    opacity: 1,
-                    y: 0,
-                    scale: 1,
-                    stagger: 0.08,
-                    duration: 0.8,
-                    ease: "power3.out",
-                    overwrite: true,
-                },
-            );
+    safeGsapFromTo(
+        heroBlocks,
+        { opacity: 0, y: 14 },
+        {
+            opacity: 1,
+            y: 0,
+            duration: 0.45,
+            stagger: 0.06,
+            ease: "power2.out",
+            overwrite: true,
         },
-    });
-
-    // 3. Page load fade-in
-    const mainContainer = document.querySelector(".flex-1");
-    if (mainContainer && !mainContainer.dataset.pageAnimated) {
-        mainContainer.dataset.pageAnimated = "true";
-        window.gsap.fromTo(
-            mainContainer,
-            { opacity: 0, y: 15 },
-            { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", delay: 0.1 },
-        );
-    }
+    );
 };
 
 const initAnchorSmoothScroll = () => {
@@ -2038,7 +3007,9 @@ const initAnchorSmoothScroll = () => {
                 }
 
                 event.preventDefault();
-                target.scrollIntoView({ behavior: "smooth" });
+                target.scrollIntoView({
+                    behavior: userPrefersReducedMotion() ? "auto" : "smooth",
+                });
             });
         });
 };
@@ -2060,8 +3031,15 @@ if (
     initAnchorSmoothScroll();
 }
 
-// Ne pas appeler Alpine.start() manuellement.
-// Livewire 4 intègre Alpine et le démarre après que @fluxScripts a
-// enregistré le magic $flux. Appeler Alpine.start() ici provoquerait
-// une erreur « $flux is not defined » car Flux n'aurait pas encore
-// enregistré ses plugins Alpine.
+// @livewireScriptConfig fournit la configuration sans démarrer le script CDN.
+// Flux a déjà enregistré ses extensions avant l'exécution de ce module.
+
+/**
+ * Echo exposes an expressive API for subscribing to channels and listening
+ * for events that are broadcast by Laravel. Echo and event broadcasting
+ * allow your team to quickly build robust real-time web applications.
+ */
+
+import './echo';
+
+Livewire.start();

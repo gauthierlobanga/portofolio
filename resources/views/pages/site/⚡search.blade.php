@@ -1,87 +1,601 @@
 <?php
 
-use Livewire\Component;
 use App\Models\Post;
 use App\Models\Project;
 use App\Models\Service;
+use App\Models\Formation;
+use App\Models\Skill;
+use App\Actions\Analytics\TrackPortfolioEvent;
+use App\Actions\Assistant\SearchPortfolioSemantically;
+use App\Support\SearchTerm;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
+use Livewire\Component;
 
-new #[Layout('layouts::main')] class extends Component
-{
+new #[Layout('layouts::main')] class extends Component {
+    /** @var array<string, array<int, string>> */
+    private const SEARCH_SYNONYMS = [
+        'formation' => ['cours', 'apprentissage', 'course', 'learning'],
+        'competence' => ['skill', 'skills', 'technologie', 'technology'],
+        'laravel' => ['php', 'livewire', 'framework'],
+        'projet' => ['project', 'portfolio', 'realisation'],
+        'article' => ['blog', 'post', 'actualite'],
+    ];
+
+    /** @var list<string> */
+    private const STOP_WORDS = ['a', 'au', 'aux', 'avec', 'de', 'des', 'du', 'en', 'et', 'la', 'le', 'les', 'pour', 'un', 'une'];
+
     #[Url(as: 'q', history: true)]
     public string $query = '';
 
+    /** @var list<array{type: string, title: string, excerpt: string, url: string}> */
+    public array $semanticResults = [];
+
+    public string $semanticSearchError = '';
+
+    public bool $semanticSearchEnabled = false;
+
+    public function mount(): void
+    {
+        $this->normalizeQuery();
+    }
+
+    public function updatedQuery(): void
+    {
+        $this->normalizeQuery();
+        $this->semanticResults = [];
+        $this->semanticSearchError = '';
+        $this->semanticSearchEnabled = false;
+
+        if ($this->query !== '') {
+            app(TrackPortfolioEvent::class)('search', null, ['query_length' => mb_strlen($this->query)]);
+        }
+    }
+
+    public function runSemanticSearch(): void
+    {
+        $this->normalizeQuery();
+        $this->semanticSearchEnabled = true;
+        $this->semanticResults = [];
+        $this->semanticSearchError = '';
+
+        if ($this->query === '') {
+            return;
+        }
+
+        $search = app(SearchPortfolioSemantically::class);
+
+        if (!$search->isAvailable()) {
+            $this->semanticSearchError = 'La recherche avancée par le sens est temporairement indisponible. Vous pouvez continuer à utiliser la recherche par mots-clés ci-dessus.';
+
+            return;
+        }
+
+        $visitorIdentifier = (string) (auth()->id() ?? (request()->ip() ?? session()->getId()));
+        $rateLimitKey = 'portfolio-semantic-search:' . hash('sha256', $visitorIdentifier);
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, 5)) {
+            $this->semanticSearchError = 'La recherche avancée est temporairement limitée. Réessaie dans une minute.';
+
+            return;
+        }
+
+        RateLimiter::hit($rateLimitKey, 60);
+
+        try {
+            $this->semanticResults = $search->execute($this->query)->all();
+        } catch (\Throwable $exception) {
+            report($exception);
+            $this->semanticSearchError = 'La recherche avancée est momentanément indisponible. La recherche classique reste utilisable.';
+        }
+    }
+
     public function with(): array
     {
-        if (empty($this->query)) {
+        if ($this->query === '') {
             return ['results' => collect()];
         }
 
-        $posts = Post::published()
-            ->where('title', 'LIKE', '%'.$this->query.'%')
-            ->orWhere('content', 'LIKE', '%'.$this->query.'%')
-            ->limit(5)
-            ->get(['id', 'title', 'slug', 'excerpt']);
+        $termGroups = $this->searchTermGroups();
 
-        $projects = Project::active()
-            ->where('title', 'LIKE', '%'.$this->query.'%')
-            ->orWhere('content', 'LIKE', '%'.$this->query.'%')
-            ->limit(5)
-            ->get(['id', 'title', 'slug', 'excerpt']);
-
-        $services = Service::active()
-            ->where('title', 'LIKE', '%'.$this->query.'%')
-            ->orWhere('content', 'LIKE', '%'.$this->query.'%')
-            ->limit(5)
-            ->get(['id', 'title', 'slug', 'excerpt']);
+        if ($termGroups === []) {
+            return ['results' => array_fill_keys(['posts', 'projects', 'services', 'formations', 'skills'], collect())];
+        }
 
         return [
             'results' => [
-                'posts' => $posts,
-                'projects' => $projects,
-                'services' => $services,
+                'posts' => $this->applySearchTerms(Post::published()->with('media'), $termGroups, ['title', 'content', 'excerpt', 'meta_keywords'])
+                    ->latest('published_at')
+                    ->limit(5)
+                    ->get(['id', 'title', 'slug'])
+                    ->map(
+                        fn(Post $post): object => (object) [
+                            'title' => $post->localized('title'),
+                            'url' => route('posts.show', $post->slug),
+                            'image' => $post->getFeaturedImageUrl('medium'),
+                        ],
+                    ),
+                'projects' => $this->applySearchTerms(Project::active()->with('media'), $termGroups, ['title', 'content', 'excerpt', 'problematic', 'solution', 'results'])
+                    ->latest('start_date')
+                    ->limit(5)
+                    ->get(['id', 'title', 'slug'])
+                    ->map(
+                        fn(Project $project): object => (object) [
+                            'title' => $project->localized('title'),
+                            'url' => route('projects.show', $project),
+                            'image' => $project->getFirstMediaUrl('cover') ?: null,
+                        ],
+                    ),
+                'services' => $this->applySearchTerms(Service::active()->with('media'), $termGroups, ['title', 'content', 'excerpt'])
+                    ->orderBy('sort_order')
+                    ->limit(5)
+                    ->get(['id', 'title', 'slug'])
+                    ->map(
+                        fn(Service $service): object => (object) [
+                            'title' => $service->localized('title'),
+                            'url' => route('services.show', $service),
+                            'image' => $service->image_url,
+                        ],
+                    ),
+                'formations' => $this->applySearchTerms(Formation::published()->with('media'), $termGroups, ['title', 'subtitle', 'excerpt', 'content', 'location', 'niveau'])
+                    ->latest('published_at')
+                    ->limit(5)
+                    ->get(['id', 'title', 'slug'])
+                    ->map(
+                        fn(Formation $formation): object => (object) [
+                            'title' => $formation->localized('title'),
+                            'url' => route('formations.show', $formation),
+                            'image' => $formation->large_url,
+                        ],
+                    ),
+                'skills' => $this->searchSkills($termGroups),
             ],
         ];
+    }
+
+    /**
+     * @param  array<int, array<int, string>>  $termGroups
+     * @param  array<int, string>  $columns
+     */
+    private function applySearchTerms(Builder $query, array $termGroups, array $columns): Builder
+    {
+        foreach ($termGroups as $variants) {
+            $query->where(fn(Builder $termQuery): Builder => $this->whereTermVariants($termQuery, $variants, $columns));
+        }
+
+        return $query;
+    }
+
+    /**
+     * @param  array<int, string>  $variants
+     * @param  array<int, string>  $columns
+     */
+    private function whereTermVariants(Builder $query, array $variants, array $columns): Builder
+    {
+        return $query->where(function (Builder $variantsQuery) use ($variants, $columns): void {
+            foreach ($variants as $variant) {
+                foreach ($columns as $column) {
+                    SearchTerm::orWhereLike($variantsQuery, $column, $variant);
+                }
+            }
+        });
+    }
+
+    /**
+     * @param  array<int, array<int, string>>  $termGroups
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    private function searchSkills(array $termGroups): \Illuminate\Support\Collection
+    {
+        $query = Skill::query()->with(['categorySkill', 'media']);
+
+        foreach ($termGroups as $variants) {
+            $query->where(fn(Builder $termQuery): Builder => $this->whereTermVariants($termQuery, $variants, ['name', 'category'])->orWhereHas('categorySkill', fn(Builder $categoryQuery): Builder => $this->whereTermVariants($categoryQuery, $variants, ['name'])));
+        }
+
+        return $query
+            ->orderByDesc('level')
+            ->limit(5)
+            ->get(['id', 'name', 'skill_category_id', 'logo_url'])
+            ->map(
+                fn(Skill $skill): object => (object) [
+                    'title' => $skill->localized('name'),
+                    'url' => route('skill', ['q' => $skill->getRawOriginal('name')]),
+                    'image' => $skill->icon,
+                ],
+            );
+    }
+
+    /**
+     * @return array<int, array<int, string>>
+     */
+    private function searchTermGroups(): array
+    {
+        $tokens = preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($this->query), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $tokens = array_values(array_filter($tokens, fn(string $token): bool => !in_array(Str::ascii($token), self::STOP_WORDS, true)));
+
+        return array_map(function (string $token): array {
+            $asciiToken = Str::ascii($token);
+            $variants = [$token, $asciiToken];
+
+            foreach (self::SEARCH_SYNONYMS as $canonical => $synonyms) {
+                $dictionary = [$canonical, ...$synonyms];
+                $matchesDictionary = in_array($asciiToken, $dictionary, true) || (mb_strlen($asciiToken) >= 5 && collect($dictionary)->contains(fn(string $word): bool => $this->isSingleEditAway($asciiToken, $word)));
+
+                if ($matchesDictionary) {
+                    $variants = [...$variants, ...$dictionary];
+                    break;
+                }
+            }
+
+            return array_values(array_unique(array_filter($variants)));
+        }, $tokens);
+    }
+
+    private function isSingleEditAway(string $first, string $second): bool
+    {
+        if (levenshtein($first, $second) <= 1) {
+            return true;
+        }
+
+        if (strlen($first) !== strlen($second)) {
+            return false;
+        }
+
+        $differentPositions = [];
+
+        for ($index = 0; $index < strlen($first); $index++) {
+            if ($first[$index] !== $second[$index]) {
+                $differentPositions[] = $index;
+            }
+        }
+
+        return count($differentPositions) === 2 && $differentPositions[1] === $differentPositions[0] + 1 && $first[$differentPositions[0]] === $second[$differentPositions[1]] && $first[$differentPositions[1]] === $second[$differentPositions[0]];
+    }
+
+    private function normalizeQuery(): void
+    {
+        $this->query = SearchTerm::normalize($this->query);
     }
 };
 ?>
 
-<div class="py-24 bg-slate-50">
-    <div class="max-w-4xl mx-auto px-4">
-        <div class="mb-8">
-            <input type="text" wire:model.live.debounce.300ms="query" placeholder="Rechercher..." class="w-full px-4 py-3 rounded-xl border-slate-200 focus:ring-emerald-500 focus:border-emerald-500">
+<main class="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+    <section
+        class="relative isolate overflow-hidden border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/40">
+        <div class="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+            <div
+                class="absolute inset-0 bg-[linear-gradient(to_right,#71717a0a_1px,transparent_1px),linear-gradient(to_bottom,#71717a0a_1px,transparent_1px)] bg-size-[36px_36px] [mask-image:linear-gradient(to_bottom,black,transparent_90%)]">
+            </div>
+            <div
+                class="absolute -right-40 -top-52 size-[34rem] rounded-full border border-emerald-900/10 dark:border-emerald-100/10">
+            </div>
+            <div
+                class="absolute -right-16 -top-28 size-[22rem] rounded-full border border-emerald-700/15 dark:border-emerald-400/20">
+            </div>
+            <div
+                class="absolute -left-40 -top-40 size-[28rem] rounded-full bg-emerald-300/20 blur-3xl dark:bg-emerald-500/10">
+            </div>
         </div>
 
-        @if(!empty($query) && !$results['posts']->isEmpty())
-            <h3 class="text-lg font-bold mb-4">Articles</h3>
-            @foreach($results['posts'] as $post)
-                <a href="{{ route('posts.show', $post) }}" class="block p-4 bg-white rounded-xl shadow-sm mb-2 hover:shadow-md transition-shadow">
-                    {{ $post->title }}
-                </a>
-            @endforeach
-        @endif
+        <div class="mx-auto max-w-7xl px-5 pb-12 pt-4 sm:px-8 sm:pb-16 sm:pt-6 lg:px-12 lg:pb-20">
+            <nav class="relative flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400"
+                aria-label="{{ __('Fil d’Ariane') }}">
+                <a href="{{ route('home') }}" wire:navigate
+                    class="transition hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Accueil') }}</a>
+                <svg class="size-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                        stroke-linejoin="round" />
+                </svg>
+                <span class="font-medium text-zinc-800 dark:text-zinc-200" aria-current="page">{{ __('Recherche') }}</span>
+            </nav>
 
-        @if(!empty($query) && !$results['projects']->isEmpty())
-            <h3 class="text-lg font-bold mt-6 mb-4">Projets</h3>
-            @foreach($results['projects'] as $project)
-                <a href="{{ route('projects.show', $project) }}" class="block p-4 bg-white rounded-xl shadow-sm mb-2 hover:shadow-md transition-shadow">
-                    {{ $project->title }}
-                </a>
-            @endforeach
-        @endif
+            <div
+                class="relative mt-8 grid items-center gap-10 lg:mt-16 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)]">
+                <div class="gsap-hero-reveal max-w-3xl">
+                    <p
+                        class="inline-flex items-center gap-3 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">
+                        <span class="h-px w-8 bg-emerald-600 dark:bg-emerald-400"></span>
+                        {{ __('Recherche GauDev') }}
+                    </p>
+                    <h1
+                        class="site-public-hero-title mt-5 text-pretty font-bold tracking-tight text-zinc-950 dark:text-white">
+                        {{ __('Trouvez le bon contenu') }} <span class="block text-emerald-700 dark:text-emerald-400">{{ __('sur GauDev.') }}</span>
+                    </h1>
+                    <p
+                        class="site-public-hero-subtitle mt-5 max-w-2xl text-zinc-600 dark:text-zinc-300">
+                        {{ __('Articles, projets, formations et expertises : explorez tous les contenus de GauDev depuis une seule recherche.') }}
+                    </p>
+                </div>
 
-        @if(!empty($query) && !$results['services']->isEmpty())
-            <h3 class="text-lg font-bold mt-6 mb-4">Services</h3>
-            @foreach($results['services'] as $service)
-                <a href="{{ route('services.show', $service) }}" class="block p-4 bg-white rounded-xl shadow-sm mb-2 hover:shadow-md transition-shadow">
-                    {{ $service->title }}
-                </a>
-            @endforeach
-        @endif
+                <div class="relative hidden aspect-square w-full max-w-sm justify-self-center lg:flex"
+                    aria-hidden="true">
+                    <div class="absolute inset-12 rounded-full bg-emerald-300/35 blur-3xl dark:bg-emerald-500/20"></div>
+                    <div
+                        class="absolute inset-24 rounded-full bg-linear-to-br from-emerald-100/70 via-white/20 to-teal-200/70 blur-2xl dark:from-emerald-400/15 dark:via-emerald-900/10 dark:to-teal-400/15">
+                    </div>
+                    <div class="absolute inset-4 rounded-full border border-zinc-200/80 dark:border-zinc-700/70"></div>
+                    <div class="absolute inset-14 rounded-full border border-emerald-700/20 dark:border-emerald-400/20">
+                    </div>
+                    <div class="absolute inset-24 rounded-full border border-zinc-200/80 dark:border-zinc-700/70"></div>
+                    <div class="absolute inset-0 grid place-items-center">
+                        <div
+                            class="grid size-28 place-items-center rounded-[2rem] border border-emerald-900/10 bg-white/80 text-emerald-700 shadow-xl shadow-emerald-950/5 backdrop-blur dark:border-emerald-300/15 dark:bg-zinc-900/80 dark:text-emerald-300">
+                            <svg class="size-12" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <circle cx="10.8" cy="10.8" r="6.8" stroke-width="1.7" />
+                                <path d="m16 16 4.4 4.4M8.3 10.8h5M10.8 8.3v5" stroke-width="1.7"
+                                    stroke-linecap="round" />
+                            </svg>
+                        </div>
+                    </div>
+                    <span
+                        class="absolute left-0 top-1/4 rounded-full border border-zinc-200 bg-white/90 px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-sm dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-300">{{ __('Articles') }}</span>
+                    <span
+                        class="absolute right-0 top-1/3 rounded-full border border-emerald-900/10 bg-emerald-50/90 px-3 py-1.5 text-xs font-medium text-emerald-800 shadow-sm dark:border-emerald-300/15 dark:bg-emerald-950/70 dark:text-emerald-200">{{ __('Projets') }}</span>
+                    <span
+                        class="absolute bottom-1/4 left-1/4 rounded-full border border-zinc-200 bg-white/90 px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-sm dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-300">{{ __('Formations') }}</span>
+                </div>
+            </div>
 
-        @if(!empty($query) && $results['posts']->isEmpty() && $results['projects']->isEmpty() && $results['services']->isEmpty())
-            <p class="text-slate-500 text-center py-12">Aucun résultat trouvé pour “{{ $query }}”</p>
+            <div
+                class="relative mt-10 rounded-[2rem] border border-zinc-200/90 bg-white/95 p-3 backdrop-blur sm:mt-12 sm:p-4 dark:border-zinc-700 dark:bg-zinc-900/90">
+                <form role="search" wire:submit.prevent="$refresh" class="flex flex-col gap-3 sm:flex-row">
+                    <div class="min-w-0 flex-1">
+                        <x-public-search-field id="portfolio-search" model="query" :label="__('Rechercher sur GauDev')"
+                            :placeholder="__('Que souhaitez-vous trouver ?')" target="query" />
+                    </div>
+                    <button type="submit" wire:loading.attr="disabled" wire:target="query"
+                        class="inline-flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-wait disabled:opacity-70 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7" stroke-width="2" />
+                            <path d="m16 16 4 4" stroke-width="2" stroke-linecap="round" />
+                        </svg>
+                        <span wire:loading.remove wire:target="query">{{ __('Rechercher') }}</span>
+                        <span wire:loading wire:target="query">{{ __('Recherche…') }}</span>
+                    </button>
+                </form>
+
+                <div class="mt-3 flex flex-wrap items-center gap-2 px-1" aria-label="{{ __('Recherches suggérées') }}">
+                    <span class="mr-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('À explorer') }}</span>
+                    @foreach (['Laravel', 'formation', 'sécurité', 'projet'] as $suggestion)
+                        <button type="button" wire:click="$set('query', '{{ $suggestion }}')"
+                            class="rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-200">{{ $suggestion }}</button>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-12" aria-live="polite">
+        @if (filled($query))
+            @php
+                $resultGroups = [
+                    'posts' => ['label' => 'Articles'],
+                    'projects' => ['label' => 'Projets'],
+                    'services' => ['label' => 'Services'],
+                    'formations' => ['label' => 'Formations'],
+                    'skills' => ['label' => 'Compétences'],
+                ];
+                $hasResults = collect($results)->contains(fn($items) => $items->isNotEmpty());
+                $totalResults = collect($results)->sum(fn($items) => $items->count());
+            @endphp
+
+            <div
+                class="mb-7 flex flex-col gap-4 border-b border-zinc-200 pb-6 sm:flex-row sm:items-end sm:justify-between dark:border-zinc-800">
+                <div>
+                    <p
+                        class="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">
+                        <span class="h-px w-6 bg-emerald-600 dark:bg-emerald-400"></span>{{ __('Résultats de recherche') }}</p>
+                    <h2 class="mt-3 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+                        Pour « {{ $query }} »</h2>
+                </div>
+                <p
+                    class="inline-flex w-fit items-center gap-2 rounded-full border border-zinc-200 bg-white px-4 py-2 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+                    <flux:icon.magnifying-glass class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    {{ $totalResults }} {{ $totalResults > 1 ? 'résultats' : 'résultat' }}
+                </p>
+            </div>
+
+            @if ($hasResults)
+                <div class="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
+                    @foreach ($resultGroups as $group => $details)
+                        @if ($results[$group]->isNotEmpty())
+                            <section
+                                class="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm shadow-zinc-900/5 dark:border-zinc-800 dark:bg-zinc-900/60 sm:p-6"
+                                aria-labelledby="search-{{ $group }}">
+                                <div class="mb-5 flex items-center justify-between gap-3">
+                                    <div class="flex min-w-0 items-center gap-3">
+                                        <span
+                                            class="grid size-11 shrink-0 place-items-center rounded-2xl border border-emerald-900/10 bg-emerald-50 text-emerald-800 dark:border-emerald-300/15 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                            <svg class="size-5" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                                stroke-linejoin="round" aria-hidden="true">
+                                                @switch ($group)
+                                                    @case('posts')
+                                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                                        <path d="M14 2v6h6M8 13h8M8 17h5" />
+                                                    @break
+
+                                                    @case('projects')
+                                                        <path d="M3 7.5 12 3l9 4.5-9 4.5-9-4.5Z" />
+                                                        <path d="m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5" />
+                                                    @break
+
+                                                    @case('services')
+                                                        <rect x="3" y="7" width="18" height="14" rx="2" />
+                                                        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2" />
+                                                    @break
+
+                                                    @case('formations')
+                                                        <path d="m2 9 10-5 10 5-10 5L2 9Z" />
+                                                        <path d="M6 11v5c3.5 2.7 8.5 2.7 12 0v-5M22 9v6" />
+                                                    @break
+
+                                                    @case('skills')
+                                                        <path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 4l-4 16" />
+                                                    @break
+                                                @endswitch
+                                            </svg>
+                                        </span>
+                                        <div class="min-w-0">
+                                            <h3 id="search-{{ $group }}"
+                                                class="truncate text-lg font-semibold text-zinc-900 dark:text-white">
+                                                {{ $details['label'] }}</h3>
+                                            <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{{ __('Contenus correspondants') }}</p>
+                                        </div>
+                                    </div>
+                                    <span
+                                        class="grid size-8 shrink-0 place-items-center rounded-full bg-zinc-100 text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">{{ $results[$group]->count() }}</span>
+                                </div>
+                                <ul class="space-y-2">
+                                    @foreach ($results[$group] as $item)
+                                        <li>
+                                            <a href="{{ $item->url }}"
+                                                class="group flex min-h-14 items-center gap-3 rounded-sm border border-zinc-200/80 bg-zinc-50/70 px-3 py-3 transition hover:border-emerald-300 hover:bg-emerald-50/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-zinc-800 dark:bg-zinc-950/60 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/30"
+                                                aria-label="Découvrir {{ $item->title }}">
+                                                @if (!empty($item->image))
+                                                    <img src="{{ $item->image }}" alt="" loading="lazy" decoding="async"
+                                                        class="size-8 shrink-0 rounded-sm border border-zinc-200/70 bg-white object-contain dark:border-zinc-800 dark:bg-zinc-900" />
+                                                @else
+                                                    <span
+                                                        class="grid size-8 shrink-0 place-items-center rounded-lg border border-zinc-200/70 bg-white text-emerald-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-emerald-300">
+                                                        @switch($group)
+                                                            @case('posts')
+                                                                <flux:icon.newspaper class="size-4" />
+                                                                @break
+                                                            @case('projects')
+                                                                <flux:icon.rectangle-stack class="size-4" />
+                                                                @break
+                                                            @case('services')
+                                                                <flux:icon.briefcase class="size-4" />
+                                                                @break
+                                                            @case('formations')
+                                                                <flux:icon.academic-cap class="size-4" />
+                                                                @break
+                                                            @default
+                                                                <flux:icon.cpu-chip class="size-4" />
+                                                        @endswitch
+                                                    </span>
+                                                @endif
+                                                <span
+                                                    class="min-w-0 flex-1 text-sm font-medium leading-5 text-zinc-800 dark:text-zinc-100">{{ $item->title }}</span>
+                                                <svg class="size-4 shrink-0 text-zinc-400 transition group-hover:translate-x-0.5 group-hover:text-emerald-700 dark:group-hover:text-emerald-300"
+                                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                    aria-hidden="true">
+                                                    <path d="M5 12h14m-6-6 6 6-6 6" stroke-width="1.8"
+                                                        stroke-linecap="round" stroke-linejoin="round" />
+                                                </svg>
+                                            </a>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </section>
+                        @endif
+                    @endforeach
+                </div>
+            @else
+                <div
+                    class="rounded-3xl border border-dashed border-zinc-300 bg-white px-6 py-14 text-center dark:border-zinc-700 dark:bg-zinc-900/50">
+                    <span
+                        class="mx-auto grid size-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            aria-hidden="true">
+                            <circle cx="11" cy="11" r="7" stroke-width="1.8" />
+                            <path d="m16 16 4 4" stroke-width="1.8" stroke-linecap="round" />
+                        </svg>
+                    </span>
+                    <h3 class="mt-4 text-lg font-semibold">{{ __('Aucun résultat pour cette recherche') }}</h3>
+                    <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{{ __('Essayez un autre mot-clé ou une formulation plus courte.') }}</p>
+                    <button type="button" wire:click="$set('query', '')"
+                        class="mt-5 inline-flex min-h-10 items-center justify-center rounded-xl border border-zinc-200 px-4 text-sm font-semibold text-zinc-700 transition hover:border-emerald-300 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-zinc-700 dark:text-zinc-200 dark:hover:border-emerald-800 dark:hover:text-emerald-200">{{ __('Effacer la recherche') }}</button>
+                </div>
+            @endif
+
+            <section
+                class="mt-8 rounded-3xl border border-emerald-200 bg-linear-to-br from-white to-emerald-50/70 p-6 shadow-sm dark:border-emerald-900/60 dark:from-zinc-900 dark:to-emerald-950/20 sm:p-8"
+                aria-labelledby="semantic-search-title">
+                <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="max-w-2xl">
+                        <p
+                            class="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">
+                            {{ __('Recherche avancée') }}</p>
+                        <h3 id="semantic-search-title" class="mt-2 text-xl font-semibold tracking-tight">{{ __('Chercher par intention et par sens') }}</h3>
+                        <p class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">{{ __('Explorez nos articles, projets et formations par thématique ou formulation naturelle pour trouver plus vite le contenu adapté à votre besoin.') }}</p>
+                    </div>
+                    <button type="button" wire:click="runSemanticSearch" wire:loading.attr="disabled"
+                        wire:target="runSemanticSearch"
+                        class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-wait disabled:opacity-70 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">
+                        <span wire:loading.remove wire:target="runSemanticSearch">{{ __('Rechercher par le sens') }}</span>
+                        <span wire:loading wire:target="runSemanticSearch">{{ __('Recherche…') }}</span>
+                    </button>
+                </div>
+
+                @if ($semanticSearchError !== '')
+                    <p class="mt-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
+                        role="status">{{ $semanticSearchError }}</p>
+                @elseif ($semanticSearchEnabled)
+                    @if ($semanticResults !== [])
+                        <ul class="mt-6 grid gap-3 md:grid-cols-2">
+                            @foreach ($semanticResults as $item)
+                                <li>
+                                    <a href="{{ $item['url'] }}"
+                                        class="group block h-full rounded-2xl border border-emerald-200/80 bg-white/80 p-4 transition hover:border-emerald-400 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-emerald-900/70 dark:bg-zinc-950/50 dark:hover:border-emerald-700">
+                                        <span
+                                            class="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">{{ $item['type'] }}</span>
+                                        <span
+                                            class="mt-1 block font-semibold text-zinc-900 dark:text-white">{{ $item['title'] }}</span>
+                                        <span
+                                            class="mt-2 block text-sm leading-6 text-zinc-600 dark:text-zinc-300">{{ $item['excerpt'] }}</span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="mt-5 rounded-xl bg-white/70 px-4 py-3 text-sm text-zinc-700 dark:bg-zinc-950/40 dark:text-zinc-300"
+                            role="status">{{ __('Aucun contenu public suffisamment proche n’a été trouvé.') }}</p>
+                    @endif
+                @endif
+            </section>
+        @else
+            <section
+                class="rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-sm shadow-zinc-900/5 dark:border-zinc-800 dark:bg-zinc-900/50 sm:p-8 lg:p-10"
+                aria-labelledby="searchable-content-title">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <p
+                            class="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">
+                            {{ __('GauDev') }}</p>
+                        <h2 id="searchable-content-title"
+                            class="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+                            {{ __('Vous pouvez rechercher dans') }}</h2>
+                    </div>
+                    <p class="max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ __('Un seul mot-clé suffit pour explorer les contenus et trouver la bonne piste.') }}</p>
+                </div>
+
+                <div class="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                    @foreach ([
+                        ['label' => 'Articles', 'description' => 'Analyses, conseils et actualités', 'icon' => 'newspaper'],
+                        ['label' => 'Projets', 'description' => 'Réalisations et études de cas', 'icon' => 'rectangle-stack'],
+                        ['label' => 'Formations', 'description' => 'Parcours et apprentissage', 'icon' => 'academic-cap'],
+                        ['label' => 'Compétences', 'description' => 'Technologies et expertises', 'icon' => 'cpu-chip'],
+                        ['label' => 'Services', 'description' => 'Accompagnement et expertise', 'icon' => 'briefcase'],
+                    ] as $area)
+                        <article
+                            class="group rounded-2xl border border-zinc-200/70 bg-zinc-50/80 p-4 transition-colors hover:border-emerald-300 hover:bg-emerald-50/70 dark:border-zinc-800/70 dark:bg-zinc-950/50 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/20 sm:p-5">
+                            <span
+                                class="grid size-10 place-items-center rounded-xl border border-emerald-900/10 bg-white text-emerald-800 dark:border-emerald-300/15 dark:bg-zinc-900 dark:text-emerald-300">
+                                <flux:icon :name="$area['icon']" class="size-5" />
+                            </span>
+                            <h3 class="mt-4 font-semibold text-zinc-900 dark:text-white">{{ $area['label'] }}</h3>
+                            <p class="mt-1.5 text-sm leading-5 text-zinc-600 dark:text-zinc-400">
+                                {{ $area['description'] }}</p>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
         @endif
-    </div>
-</div>
+    </section>
+</main>

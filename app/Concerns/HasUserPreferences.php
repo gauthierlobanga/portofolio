@@ -4,25 +4,14 @@ namespace App\Concerns;
 
 use App\Events\UserLoggedIn;
 use App\Events\UserPreferencesApplied;
+use App\Models\User;
 use App\ValueObjects\UserPreferences;
-use Illuminate\Support\Carbon;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
 
 trait HasUserPreferences
 {
     private ?UserPreferences $preferencesObject = null;
-
-    /**
-     * Boot the trait
-     */
-    protected static function bootHasUserPreferences(): void
-    {
-        static::updating(function ($model) {
-            // Si la date de dernière connexion change, on la met à jour
-            if ($model->isDirty('dernier_connexion')) {
-                $model->dernier_connexion = now();
-            }
-        });
-    }
 
     /**
      * Get preferences as object
@@ -30,9 +19,14 @@ trait HasUserPreferences
     public function getPreferencesObject(): UserPreferences
     {
         if (! $this->preferencesObject) {
-            $this->preferencesObject = UserPreferences::fromArray(
-                json_decode($this->preferences ?? '{}', true)
-            );
+            $preferences = $this->preferences;
+
+            if (is_string($preferences)) {
+                $decodedPreferences = json_decode($preferences, true);
+                $preferences = is_array($decodedPreferences) ? $decodedPreferences : [];
+            }
+
+            $this->preferencesObject = UserPreferences::fromArray(is_array($preferences) ? $preferences : []);
         }
 
         return $this->preferencesObject;
@@ -41,11 +35,11 @@ trait HasUserPreferences
     /**
      * Update last login
      */
-    public function updateLastLogin(?Carbon $time = null): void
+    public function updateLastLogin(?DateTimeInterface $time = null): void
     {
-        $this->updateQuietly([
-            'dernier_connexion' => $time ?? now(),
-        ]);
+        $this->last_login_at = $time ?? now();
+        $this->inactive_learning_reminded_at = null;
+        $this->saveQuietly();
 
         // Dispatch event for analytics
         event(new UserLoggedIn($this));
@@ -56,8 +50,8 @@ trait HasUserPreferences
      */
     public function isOnline(): bool
     {
-        return $this->dernier_connexion &&
-            $this->dernier_connexion->gt(now()->subMinutes(5));
+        return $this->last_login_at &&
+            $this->last_login_at->gt(now()->subMinutes(5));
     }
 
     /**
@@ -65,11 +59,11 @@ trait HasUserPreferences
      */
     public function getLastSeenAttribute(): ?string
     {
-        if (! $this->dernier_connexion) {
+        if (! $this->last_login_at) {
             return null;
         }
 
-        return $this->dernier_connexion->diffForHumans();
+        return $this->last_login_at->diffForHumans();
     }
 
     /**
@@ -77,13 +71,13 @@ trait HasUserPreferences
      */
     public function getLastLoginInTimezoneAttribute(): ?string
     {
-        if (! $this->dernier_connexion) {
+        if (! $this->last_login_at) {
             return null;
         }
 
         $timezone = $this->getPreferencesObject()->getTimezone();
 
-        return $this->dernier_connexion->setTimezone($timezone)->format(
+        return $this->last_login_at->copy()->setTimezone($timezone)->format(
             $this->getPreferencesObject()->getDateFormat().' H:i'
         );
     }
@@ -91,18 +85,28 @@ trait HasUserPreferences
     /**
      * Scope users online in last X minutes
      */
-    public function scopeOnline($query, int $minutes = 5)
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeOnline(Builder $query, int $minutes = 5): Builder
     {
-        return $query->where('dernier_connexion', '>=', now()->subMinutes($minutes));
+        return $query->where('last_login_at', '>=', now()->subMinutes($minutes));
     }
 
     /**
      * Scope users not logged in since date
      */
-    public function scopeInactiveSince($query, $date)
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeInactiveSince(Builder $query, DateTimeInterface $date): Builder
     {
-        return $query->where('dernier_connexion', '<=', $date)
-            ->orWhereNull('dernier_connexion');
+        return $query->where(function (Builder $query) use ($date): void {
+            $query->where('last_login_at', '<=', $date)
+                ->orWhereNull('last_login_at');
+        });
     }
 
     /**
@@ -121,7 +125,7 @@ trait HasUserPreferences
         $preferences = $this->getPreferencesObject();
         $preferences->set($key, $value);
 
-        $this->preferences = json_encode($preferences->toArray());
+        $this->preferences = $preferences->toArray();
         $this->save();
 
         return $this;
@@ -135,7 +139,7 @@ trait HasUserPreferences
         $prefs = $this->getPreferencesObject();
         $prefs->merge($preferences);
 
-        $this->preferences = json_encode($prefs->toArray());
+        $this->preferences = $prefs->toArray();
         $this->save();
 
         return $this;
@@ -147,7 +151,7 @@ trait HasUserPreferences
     public function resetPreferences(): self
     {
         $prefs = new UserPreferences;
-        $this->preferences = json_encode($prefs->toArray());
+        $this->preferences = $prefs->toArray();
         $this->save();
 
         return $this;
@@ -183,12 +187,12 @@ trait HasUserPreferences
         $value = $this->getPreference($key);
 
         return match ($key) {
-            UserPreferences::KEY_THEME => ucfirst($value),
-            UserPreferences::KEY_LANGUAGE => strtoupper($value),
-            UserPreferences::KEY_EMAIL_FREQUENCY => UserPreferences::AVAILABLE_EMAIL_FREQUENCIES[$value] ?? $value,
-            UserPreferences::KEY_DATE_FORMAT => UserPreferences::AVAILABLE_DATE_FORMATS[$value] ?? $value,
-            UserPreferences::KEY_TIMEZONE => UserPreferences::AVAILABLE_TIMEZONES[$value] ?? $value,
-            default => $value,
+            UserPreferences::KEY_THEME => is_string($value) ? ucfirst($value) : null,
+            UserPreferences::KEY_LANGUAGE => is_string($value) ? strtoupper($value) : null,
+            UserPreferences::KEY_EMAIL_FREQUENCY => is_string($value) ? (UserPreferences::AVAILABLE_EMAIL_FREQUENCIES[$value] ?? null) : null,
+            UserPreferences::KEY_DATE_FORMAT => is_string($value) ? (UserPreferences::AVAILABLE_DATE_FORMATS[$value] ?? null) : null,
+            UserPreferences::KEY_TIMEZONE => is_string($value) ? (UserPreferences::AVAILABLE_TIMEZONES[$value] ?? null) : null,
+            default => is_scalar($value) ? (string) $value : null,
         };
     }
 

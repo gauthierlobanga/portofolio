@@ -22,7 +22,7 @@ class FormationRegistrationFactory extends Factory
             'status' => FormationRegistration::STATUS_PENDING,
             'payment_status' => FormationRegistration::PAYMENT_FREE,
             'amount' => null,
-            'currency' => 'EUR',
+            'currency' => 'USD',
             'payment_reference' => null,
             'attendance_status' => FormationRegistration::ATTENDANCE_REGISTERED,
             'terms_accepted_at' => now(),

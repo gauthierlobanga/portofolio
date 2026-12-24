@@ -1,33 +1,66 @@
-<div class="border border-zinc-200 bg-zinc-50/50 p-6 dark:border-zinc-800/50 dark:bg-zinc-900/30">
-    <h3 class="mb-2 text-base font-semibold text-zinc-900 dark:text-white">Restez informé</h3>
-    <p class="mb-4 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-        Recevez nos actualités directement dans votre boîte mail.
-    </p>
+<div>
+    @if ($variant === 'blog')
+        <div>
+            @if ($subscribed)
+                <div role="status"
+                    class="rounded-sm border border-emerald-700/[0.12] bg-emerald-500/[0.035] px-4 py-3.5 text-sm leading-6 text-emerald-800 dark:border-emerald-300/[0.12] dark:bg-emerald-300/[0.04] dark:text-emerald-200">
+                    {{ __('Merci ! Si cette adresse peut être inscrite, un courriel de confirmation vous sera envoyé.') }}
+                </div>
+            @else
+                <form wire:submit="submit" novalidate class="space-y-4">
+                    <flux:input type="email" id="newsletter-email-blog" wire:model="email" autocomplete="email"
+                        placeholder="vous@exemple.com" label="{{ __('Adresse e-mail') }}" />
+                    <flux:error name="email" />
 
-    @if ($subscribed)
-        <div class="rounded-3xl border border-emerald-200/70 bg-emerald-50/80 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
-            ✅ Merci ! Vérifiez votre boîte mail pour confirmer votre abonnement.
+                    <flux:button type="submit" variant="primary" :loading="false" wire:loading.attr="disabled" wire:target="submit"
+                        class="group w-full justify-center rounded-sm! py-3! transition-colors">
+                        <span wire:loading.remove wire:target="submit"
+                            class="inline-flex items-center justify-center gap-2">
+                            <span>{{ __('S’abonner') }}</span>
+                            <flux:icon.arrow-right class="size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                        </span>
+                        <span wire:loading.inline-flex wire:target="submit"
+                            class="items-center justify-center gap-2">
+                            <flux:icon.arrow-path class="size-4 shrink-0 animate-spin" />
+                            <span>{{ __('Inscription en cours…') }}</span>
+                        </span>
+                    </flux:button>
+                </form>
+            @endif
         </div>
     @else
-        <form wire:submit.prevent="submit" class="space-y-3">
-            <div class="relative">
-                <label for="newsletter-email" class="sr-only">Votre adresse e-mail</label>
-                <input type="email" id="newsletter-email" wire:model.live="email"
-                    placeholder="Entrez votre e-mail..."
-                    class="w-full border border-zinc-300 bg-white px-4 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 outline-none transition-colors duration-200 focus:border-emerald-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-emerald-400">
-            </div>
-            @error('email')
-                <p class="text-sm text-rose-600">{{ $message }}</p>
-            @enderror
+        <div class="rounded-md border border-emerald-950/[0.045] bg-white p-4 dark:border-white/[0.055] dark:bg-[#0c1815] sm:p-5">
+            <h3 class="font-sans text-base font-semibold text-[#10231c] dark:text-white">{{ __('Restez informé') }}</h3>
+            <p class="mt-2 mb-4 font-sans text-sm leading-relaxed text-[#5c746a] dark:text-[#a4b9b1]">
+                {{ __('Recevez nos actualités directement dans votre boîte mail.') }}
+            </p>
 
-            <button type="submit"
-                class="flex w-full items-center justify-center gap-2 border border-emerald-600 bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-emerald-700 dark:border-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-600">
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                </svg>
-                S'abonner
-            </button>
-        </form>
+            @if ($subscribed)
+                <div
+                    class="rounded-sm border border-emerald-700/[0.12] bg-emerald-500/[0.035] px-4 py-3 text-sm text-emerald-800 dark:border-emerald-300/[0.12] dark:bg-emerald-300/[0.04] dark:text-emerald-200">
+                    {{ __('Merci ! Si cette adresse peut être inscrite, un courriel de confirmation vous sera envoyé.') }}
+                </div>
+            @else
+                <form wire:submit="submit" novalidate class="space-y-3">
+                    <flux:input type="email" id="newsletter-email" wire:model="email" autocomplete="email"
+                        placeholder="vous@exemple.com" label="{{ __('Adresse e-mail') }}" />
+                    <flux:error name="email" />
+
+                    <flux:button type="submit" variant="primary" :loading="false" wire:loading.attr="disabled" wire:target="submit"
+                        class="w-full justify-center rounded-sm! transition-colors">
+                        <span wire:loading.remove wire:target="submit"
+                            class="inline-flex items-center justify-center gap-2">
+                            <flux:icon.paper-airplane class="size-4 shrink-0" />
+                            <span>{{ __('S’abonner') }}</span>
+                        </span>
+                        <span wire:loading.inline-flex wire:target="submit"
+                            class="items-center justify-center gap-2">
+                            <flux:icon.arrow-path class="size-4 shrink-0 animate-spin" />
+                            <span>{{ __('Inscription en cours…') }}</span>
+                        </span>
+                    </flux:button>
+                </form>
+            @endif
+        </div>
     @endif
 </div>

@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Categories\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
+use App\Models\PostCategory;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
@@ -197,6 +199,7 @@ class CategoryForm
 
                             ]),
                     ]),
+                LocalizedContentTranslationsSection::make(PostCategory::class),
             ]);
     }
 }

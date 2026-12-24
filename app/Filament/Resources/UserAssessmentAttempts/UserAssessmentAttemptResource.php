@@ -2,26 +2,33 @@
 
 namespace App\Filament\Resources\UserAssessmentAttempts;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\UserAssessmentAttempts\Pages\CreateUserAssessmentAttempt;
 use App\Filament\Resources\UserAssessmentAttempts\Pages\EditUserAssessmentAttempt;
 use App\Filament\Resources\UserAssessmentAttempts\Pages\ListUserAssessmentAttempts;
 use App\Filament\Resources\UserAssessmentAttempts\Schemas\UserAssessmentAttemptForm;
 use App\Filament\Resources\UserAssessmentAttempts\Tables\UserAssessmentAttemptsTable;
 use App\Models\UserAssessmentAttempt;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class UserAssessmentAttemptResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Tentatives d’évaluation';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Users;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedPencilSquare;
+
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $modelLabel = 'tentative d’évaluation';
+
+    protected static ?string $pluralModelLabel = 'tentatives d’évaluation';
+
     protected static ?string $model = UserAssessmentAttempt::class;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPencilSquare;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Utilisateurs';
 
     public static function form(Schema $schema): Schema
     {

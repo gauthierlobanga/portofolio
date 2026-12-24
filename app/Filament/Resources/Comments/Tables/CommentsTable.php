@@ -53,6 +53,12 @@ class CommentsTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
+                TextColumn::make('parent.excerpt')
+                    ->label('Réponse à')
+                    ->limit(55)
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 // Réponses
                 TextColumn::make('replies_count')
                     ->label('Réponses')
@@ -133,6 +139,13 @@ class CommentsTable
                     ->dateTime('d/m/Y H:i')
                     ->sortable()
                     ->since()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('edited_at')
+                    ->label('Modifié le')
+                    ->dateTime('d/m/Y H:i')
+                    ->sortable()
+                    ->placeholder('—')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('created_at', 'desc')

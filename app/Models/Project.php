@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Concerns\HasLocalizedContent;
+use App\Settings\SettingApp;
 use App\Traits\HasComments;
 use Filament\Forms\Components\RichEditor\Models\Concerns\InteractsWithRichContent;
 use Filament\Forms\Components\RichEditor\Models\Contracts\HasRichContent;
@@ -27,7 +29,7 @@ use Tiptap\Nodes\Image;
 
 class Project extends Model implements Feedable, HasMedia, HasRichContent, Sitemapable
 {
-    use HasComments, HasFactory, HasTags, HasUuids, InteractsWithMedia, InteractsWithRichContent, Searchable, SoftDeletes;
+    use HasComments, HasFactory, HasLocalizedContent, HasTags, HasUuids, InteractsWithMedia, InteractsWithRichContent, Searchable, SoftDeletes;
 
     public function setUpRichContent(): void
     {
@@ -71,7 +73,7 @@ class Project extends Model implements Feedable, HasMedia, HasRichContent, Sitem
 
     protected $fillable = [
         'title', 'slug', 'excerpt', 'content', 'location',
-        'status', 'start_date', 'end_date', 'is_active',
+        'status', 'start_date', 'end_date', 'is_active', 'is_pinned',
         'website_url', 'repository_url',
         'problematic', 'solution', 'results', 'meta_title', 'meta_description',
     ];
@@ -80,6 +82,7 @@ class Project extends Model implements Feedable, HasMedia, HasRichContent, Sitem
         'start_date' => 'date',
         'end_date' => 'date',
         'is_active' => 'boolean',
+        'is_pinned' => 'boolean',
         'excerpt' => 'array',
         'content' => 'array',
         'problematic' => 'array',
@@ -125,8 +128,20 @@ class Project extends Model implements Feedable, HasMedia, HasRichContent, Sitem
             ->summary($this->getPlainTextContent(200) ?: $this->title)
             ->updated($this->updated_at)
             ->link(route('projects.show', $this->slug))
-            ->authorName('CADERSA')
-            ->authorEmail('cadersa.asbl@gmail.com');
+            ->authorName(app(SettingApp::class)->name ?: 'GauDev');
+    }
+
+    public function stars(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'project_stars')
+            ->withTimestamps();
+    }
+
+    public function pins(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'project_pins')
+            ->withPivot('position')
+            ->withTimestamps();
     }
 
     public static function getFeedItems()
@@ -299,6 +314,11 @@ class Project extends Model implements Feedable, HasMedia, HasRichContent, Sitem
     {
         return $this->belongsToMany(Service::class, 'service_project_pivot', 'project_id', 'service_id')
             ->withTimestamps();
+    }
+
+    public function skills(): BelongsToMany
+    {
+        return $this->belongsToMany(Skill::class)->withTimestamps();
     }
 
     // --------------------------------------------------------------

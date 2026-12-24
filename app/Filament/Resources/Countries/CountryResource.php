@@ -10,15 +10,25 @@ use App\Filament\Resources\Countries\Schemas\CountryForm;
 use App\Filament\Resources\Countries\Tables\CountriesTable;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Nnjeim\World\Models\Country;
-use UnitEnum;
 
 class CountryResource extends Resource
 {
-    protected static ?string $model = Country::class;
+    protected static ?string $navigationLabel = 'Pays';
 
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::World;
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::World;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedGlobeAlt;
+
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $modelLabel = 'pays';
+
+    protected static ?string $pluralModelLabel = 'pays';
+
+    protected static ?string $model = Country::class;
 
     protected static ?string $recordTitleAttribute = 'name';
 

@@ -23,11 +23,11 @@ const getDefaultPasskeyName = () => {
 };
 
 const registerPasskeyComponents = () => {
-    if (!window.Alpine || window.__cadersaPasskeyComponentsRegistered) {
+    if (!window.Alpine || window.__gaudevPasskeyComponentsRegistered) {
         return;
     }
 
-    window.__cadersaPasskeyComponentsRegistered = true;
+    window.__gaudevPasskeyComponentsRegistered = true;
 
     window.Alpine.data("passkeyRegistration", () => ({
         supported: false,
@@ -86,10 +86,18 @@ const registerPasskeyComponents = () => {
         error: null,
         optionsRoute: "",
         submitRoute: "",
+        autofillEnabled: false,
+        autofillStarted: false,
         init() {
             this.updateSupport();
             this.optionsRoute = this.$el.dataset.optionsRoute || "";
             this.submitRoute = this.$el.dataset.submitRoute || "";
+            this.autofillEnabled = this.$el.dataset.autofill === "true";
+
+            if (this.autofillEnabled) {
+                window.requestAnimationFrame(() => this.autofill());
+            }
+
             window.addEventListener(
                 "passkeys:ready",
                 () => this.updateSupport(),
@@ -98,6 +106,30 @@ const registerPasskeyComponents = () => {
         },
         updateSupport() {
             this.supported = Boolean(window.Passkeys?.isSupported());
+        },
+        async autofill() {
+            if (!this.supported || !this.autofillEnabled || this.autofillStarted) {
+                return;
+            }
+
+            this.autofillStarted = true;
+
+            try {
+                const response = await window.Passkeys.autofill({
+                    routes: {
+                        options: this.optionsRoute,
+                        submit: this.submitRoute,
+                    },
+                });
+
+                if (response) {
+                    this.navigate(response);
+                }
+            } catch (error) {
+                if (!this.isCancellation(error)) {
+                    this.error = this.$el.dataset.errorMessage || "";
+                }
+            }
         },
         async verify() {
             this.loading = true;
@@ -111,14 +143,28 @@ const registerPasskeyComponents = () => {
                     },
                 });
 
-                window.Livewire?.navigate(response.redirect || "/dashboard");
+                this.navigate(response);
             } catch (error) {
-                if (error.constructor?.name !== "UserCancelledError") {
-                    this.error = error.message;
+                if (!this.isCancellation(error)) {
+                    this.error = this.$el.dataset.errorMessage || "";
                 }
             } finally {
                 this.loading = false;
             }
+        },
+        isCancellation(error) {
+            return ["UserCancelledError", "AbortError", "NotAllowedError"].includes(error?.name);
+        },
+        navigate(response) {
+            const destination = response.redirect || "/dashboard";
+
+            if (window.Livewire?.navigate) {
+                window.Livewire.navigate(destination);
+
+                return;
+            }
+
+            window.location.assign(destination);
         },
     }));
 };

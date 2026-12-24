@@ -6,6 +6,7 @@ use function Pest\Laravel\get;
 
 beforeEach(function (): void {
     $this->withoutVite();
+    Livewire::withoutLazyLoading();
 });
 
 use Livewire\Livewire;

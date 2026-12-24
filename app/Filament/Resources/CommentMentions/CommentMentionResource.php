@@ -11,18 +11,26 @@ use App\Filament\Resources\CommentMentions\Tables\CommentMentionsTable;
 use App\Models\CommentMention;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class CommentMentionResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Mentions';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Share;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedAtSymbol;
+
+    protected static ?int $navigationSort = 4;
+
+    protected static ?string $modelLabel = 'mention';
+
+    protected static ?string $pluralModelLabel = 'mentions';
+
     protected static ?string $model = CommentMention::class;
 
     protected static ?string $recordTitleAttribute = 'comment_id';
-
-    protected static ?string $navigationLabel = 'Mentions';
-
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Share;
 
     public static function getNavigationBadge(): ?string
     {

@@ -13,14 +13,24 @@ use App\Filament\Resources\FormationModules\Tables\FormationModulesTable;
 use App\Models\FormationModule;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class FormationModuleResource extends Resource
 {
-    protected static ?string $model = FormationModule::class;
+    protected static ?string $navigationLabel = 'Modules de formation';
 
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Content;
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Content;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedBookOpen;
+
+    protected static ?int $navigationSort = 3;
+
+    protected static ?string $modelLabel = 'module de formation';
+
+    protected static ?string $pluralModelLabel = 'modules de formation';
+
+    protected static ?string $model = FormationModule::class;
 
     protected static ?string $recordTitleAttribute = 'title';
 

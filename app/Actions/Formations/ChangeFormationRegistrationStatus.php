@@ -42,6 +42,10 @@ final class ChangeFormationRegistrationStatus
             }
 
             $lockedRegistration->status = $status;
+            if ((float) ($formation->price ?? 0) <= 0
+                && $lockedRegistration->payment_status === FormationRegistration::PAYMENT_PENDING) {
+                $lockedRegistration->payment_status = FormationRegistration::PAYMENT_FREE;
+            }
             $lockedRegistration->approved_at = $status === FormationRegistration::STATUS_APPROVED
                 ? ($lockedRegistration->approved_at ?? now())
                 : null;
@@ -70,8 +74,17 @@ final class ChangeFormationRegistrationStatus
                     ->first();
 
                 if ($promotedRegistration) {
-                    $promotedRegistration->status = FormationRegistration::STATUS_APPROVED;
-                    $promotedRegistration->approved_at = now();
+                    $promotedRegistration->status = $formation->requires_registration_approval
+                        || (float) ($formation->price ?? 0) > 0
+                        ? FormationRegistration::STATUS_PENDING
+                        : FormationRegistration::STATUS_APPROVED;
+                    if ((float) ($formation->price ?? 0) <= 0
+                        && $promotedRegistration->payment_status === FormationRegistration::PAYMENT_PENDING) {
+                        $promotedRegistration->payment_status = FormationRegistration::PAYMENT_FREE;
+                    }
+                    $promotedRegistration->approved_at = $promotedRegistration->status === FormationRegistration::STATUS_APPROVED
+                        ? now()
+                        : null;
                     $promotedRegistration->cancelled_at = null;
                     $promotedRegistration->save();
                     $promotedRegistration->load(['formation', 'user']);

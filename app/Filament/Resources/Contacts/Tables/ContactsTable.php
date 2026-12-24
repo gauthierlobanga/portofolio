@@ -76,6 +76,17 @@ class ContactsTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
+                TextColumn::make('reponduPar.name')
+                    ->label('Répondu par')
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('attachments')
+                    ->label('Pièces jointes')
+                    ->formatStateUsing(fn ($state): string => is_array($state) ? (string) count($state) : '0')
+                    ->suffix(' fichier(s)')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 IconColumn::make('est_lu')
                     ->label('Lu')
                     ->boolean()

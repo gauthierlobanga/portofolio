@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Services;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\Comments\RelationManagers\CommentsRelationManager;
 use App\Filament\Resources\Services\Pages\CreateService;
 use App\Filament\Resources\Services\Pages\EditService;
@@ -9,22 +10,28 @@ use App\Filament\Resources\Services\Pages\ListServices;
 use App\Filament\Resources\Services\Schemas\ServiceForm;
 use App\Filament\Resources\Services\Tables\ServicesTable;
 use App\Models\Service;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use UnitEnum;
 
 class ServiceResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Services';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Portfolio;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedWrenchScrewdriver;
+
+    protected static ?int $navigationSort = 6;
+
+    protected static ?string $modelLabel = 'service';
+
+    protected static ?string $pluralModelLabel = 'services';
+
     protected static ?string $model = Service::class;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedWrenchScrewdriver;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Portofolio';
 
     public static function form(Schema $schema): Schema
     {

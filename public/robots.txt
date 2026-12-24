@@ -3,4 +3,4 @@ Disallow: /admin/
 Disallow: /livewire/
 Disallow: /api/
 
-Sitemap: /sitemap.xml
+Sitemap: https://gaudev.cadersaasbl.com/sitemap.xml

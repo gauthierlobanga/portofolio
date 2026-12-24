@@ -8,9 +8,9 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreBulkAction;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
@@ -39,10 +39,16 @@ class TeamMembersTable
                     ->icon('heroicon-m-envelope')
                     ->toggleable(),
 
-                IconColumn::make('is_active')
+                ToggleColumn::make('is_active')
                     ->label('Actif')
-                    ->boolean()
                     ->sortable()
+                    ->toggleable(),
+
+                TextColumn::make('social_links')
+                    ->label('Réseaux')
+                    ->badge()
+                    ->color('info')
+                    ->state(fn ($record): string => count($record->social_links ?? []).' lien(s)')
                     ->toggleable(),
 
                 TextColumn::make('sort_order')

@@ -8,27 +8,27 @@
         >
             {{-- Titre dynamique --}}
             <div class="text-center mb-6">
-                <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400">
+                <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-sm border border-emerald-700/15 bg-emerald-50 text-emerald-800 dark:border-emerald-300/15 dark:bg-emerald-400/10 dark:text-emerald-300">
                     <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                     </svg>
                 </div>
-                <h1 class="text-xl font-bold text-zinc-900 dark:text-white"
+                <h1 class="font-heading text-xl font-semibold text-[#14231c] dark:text-white"
                     x-show="!showRecoveryInput">
-                    Code d’authentification
+                    {{ __('Code d’authentification') }}
                 </h1>
-                <h1 class="text-xl font-bold text-zinc-900 dark:text-white"
+                <h1 class="font-heading text-xl font-semibold text-[#14231c] dark:text-white"
                     x-show="showRecoveryInput">
-                    Code de récupération
+                    {{ __('Code de récupération') }}
                 </h1>
                 <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400"
                     x-show="!showRecoveryInput">
-                    Saisissez le code à 6 chiffres généré par votre application d’authentification.
+                    {{ __('Saisissez le code à 6 chiffres généré par votre application d’authentification.') }}
                 </p>
                 <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400"
                     x-show="showRecoveryInput">
-                    Utilisez l’un de vos codes de secours pour confirmer votre identité.
+                    {{ __('Utilisez l’un de vos codes de secours pour confirmer votre identité.') }}
                 </p>
             </div>
 
@@ -44,7 +44,7 @@
                                 x-model="code"
                                 length="6"
                                 name="code"
-                                label="Code OTP"
+                                label="{{ __('Code OTP') }}"
                                 label:sr-only
                                 class="mx-auto gap-2"
                              />
@@ -64,7 +64,7 @@
                                 x-bind:required="showRecoveryInput"
                                 autocomplete="one-time-code"
                                 x-model="recovery_code"
-                                placeholder="Saisissez votre code de récupération"
+                                placeholder="{{ __('Saisissez votre code de récupération') }}"
                                 class="w-full"
                             />
                         </div>
@@ -79,22 +79,22 @@
                         type="submit"
                         class="w-full"
                     >
-                        Vérifier
+                        {{ __('Vérifier') }}
                     </flux:button>
                 </div>
 
                 {{-- Lien pour basculer entre les modes --}}
                 <div class="mt-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                    <span class="opacity-70">Vous ne pouvez pas utiliser votre application ?</span><br>
+                    <span class="opacity-70">{{ __('Vous ne pouvez pas utiliser votre application ?') }}</span><br>
                     <span class="inline font-medium underline cursor-pointer text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300"
                         x-show="!showRecoveryInput"
                         @click="toggleInput()">
-                        Utiliser un code de récupération
+                        {{ __('Utiliser un code de récupération') }}
                     </span>
                     <span class="inline font-medium underline cursor-pointer text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300"
                         x-show="showRecoveryInput"
                         @click="toggleInput()">
-                        Utiliser un code d’authentification
+                        {{ __('Utiliser un code d’authentification') }}
                     </span>
                 </div>
             </form>

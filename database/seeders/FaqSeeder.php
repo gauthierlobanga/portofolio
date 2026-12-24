@@ -82,7 +82,7 @@ class FaqSeeder extends Seeder
             ],
             [
                 'question' => 'Comment puis‑je vous contacter ?',
-                'answer' => 'Vous pouvez me joindre par email à gauthier@example.com, via le formulaire de contact de ce site, ou sur LinkedIn. Je réponds généralement dans les 24 heures.',
+                'answer' => 'Vous pouvez me joindre par email à gauthierlobanga914@gmail.com, via le formulaire de contact de ce site, ou sur LinkedIn. Je réponds généralement dans les 24 heures.',
                 'sort_order' => 15,
             ],
             [
@@ -100,12 +100,79 @@ class FaqSeeder extends Seeder
                 'answer' => 'Oui, selon ma disponibilité. Je peux intervenir rapidement pour des corrections critiques ou des petits projets à délai court. N’hésitez pas à me contacter avec votre urgence.',
                 'sort_order' => 18,
             ],
+            [
+                'question' => 'Comment m’inscrire à une formation gratuite ?',
+                'answer' => 'Connectez-vous à votre compte, ouvrez la fiche de la formation puis choisissez l’inscription. Si la formation demande une validation du formateur, l’accès aux leçons s’ouvrira après son approbation.',
+                'sort_order' => 19,
+            ],
+            [
+                'question' => 'Où retrouver les leçons après mon inscription ?',
+                'answer' => 'Une fois votre inscription active, ouvrez Mes formations puis sélectionnez la formation concernée. Les modules, exercices, projets et évaluations sont disponibles dans son espace d’apprentissage.',
+                'sort_order' => 20,
+            ],
+            [
+                'question' => 'Comment savoir si une formation est gratuite ou payante ?',
+                'answer' => 'Le prix et la devise sont affichés sur la fiche de chaque formation. Une formation affichée comme gratuite ne demande pas de référence de paiement. Pour une formation payante, utilisez uniquement les instructions et le suivi de paiement présentés dans votre espace.',
+                'sort_order' => 21,
+            ],
+            [
+                'question' => 'Comment sont organisés les exercices et les projets ?',
+                'answer' => 'Chaque module présente ses objectifs, un exercice évalué et un projet pratique avec des consignes et un barème. Vous pouvez suivre le statut de vos remises et consulter le retour du formateur dans le même espace.',
+                'sort_order' => 22,
+            ],
+            [
+                'question' => 'Combien de questions contient une évaluation de module ?',
+                'answer' => 'Les évaluations de module du catalogue contiennent 10 questions. L’examen final de la formation en contient 20. La durée, le seuil de réussite et le nombre de tentatives disponibles sont affichés avant de commencer.',
+                'sort_order' => 23,
+            ],
+            [
+                'question' => 'Où voir mes notes et les corrections du formateur ?',
+                'answer' => 'Les résultats des quiz et examens apparaissent dans Évaluations. Les projets corrigés et les demandes de reprise sont visibles dans la page du projet et dans votre suivi pédagogique après publication par le formateur.',
+                'sort_order' => 24,
+            ],
+            [
+                'question' => 'Comment obtenir le certificat d’une formation ?',
+                'answer' => 'Le certificat est délivré lorsque les conditions affichées pour la formation sont remplies, notamment les évaluations et, lorsqu’il est demandé, le projet final. Vous pouvez ensuite le retrouver dans Mes certificats.',
+                'sort_order' => 25,
+            ],
+            [
+                'question' => 'Comment rejoindre un groupe de la communauté ?',
+                'answer' => 'Ouvrez la communauté et consultez les groupes disponibles. Les groupes publics peuvent être rejoints depuis leur page. Pour un groupe privé, envoyez une demande et attendez la décision d’un responsable.',
+                'sort_order' => 26,
+            ],
+            [
+                'question' => 'Qui peut voir les publications d’un groupe ?',
+                'answer' => 'La page du groupe indique s’il est public ou privé. Les publications d’un groupe privé sont réservées à ses membres autorisés. Vérifiez toujours la visibilité indiquée avant de partager des informations personnelles.',
+                'sort_order' => 27,
+            ],
+            [
+                'question' => 'Comment participer à un événement annoncé dans la communauté ?',
+                'answer' => 'Ouvrez l’annonce ou l’événement pour consulter ses dates, son format et ses conditions. Si une inscription ou un paiement est nécessaire, suivez le parcours indiqué et utilisez le lien d’accès après confirmation.',
+                'sort_order' => 28,
+            ],
+            [
+                'question' => 'Que faire si mon accès à une leçon ou à un événement est bloqué ?',
+                'answer' => 'Vérifiez d’abord le statut de votre inscription, les prérequis du module et, pour une activité payante, le statut du paiement. Si tout est confirmé, contactez le formateur depuis l’espace de formation ou écrivez à gauthierlobanga914@gmail.com.',
+                'sort_order' => 29,
+            ],
+            [
+                'question' => 'Comment signaler un problème ou demander de l’aide ?',
+                'answer' => 'Utilisez la rubrique Aide ou posez une question dans l’espace de formation ou la communauté concernée. Pour un problème de compte ou d’accès, écrivez à gauthierlobanga914@gmail.com en indiquant la page et le message affiché, sans transmettre votre mot de passe.',
+                'sort_order' => 30,
+            ],
         ];
 
         foreach ($faqs as $faq) {
-            Faq::create($faq);
+            Faq::query()->updateOrCreate(
+                ['question' => $faq['question']],
+                [
+                    'answer' => $faq['answer'],
+                    'is_active' => true,
+                    'sort_order' => $faq['sort_order'],
+                ],
+            );
         }
 
-        $this->command->info('✅ '.count($faqs).' FAQs créées avec succès.');
+        $this->command?->info(count($faqs).' FAQ ont été créées ou actualisées.');
     }
 }

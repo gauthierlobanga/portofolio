@@ -1,33 +1,96 @@
 <?php
 
-use Livewire\Component;
+use App\Actions\Projects\ToggleProjectPin;
+use App\Actions\Projects\ToggleProjectStar;
 use App\Models\Project;
-use Livewire\Attributes\Layout;
+use App\Models\User;
+use Flux\Flux;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
 
-new #[Layout('layouts::main')] class extends Component {
+new #[Layout('layouts::main')] class extends Component
+{
     public Project $project;
 
-    public function mount(Project $project)
+    public function mount(Project $project): void
     {
+        abort_unless($project->is_active, 404);
+
         $this->project = $project->load(['tags', 'media']);
+    }
+
+    public function toggleStar(ToggleProjectStar $toggleProjectStar): void
+    {
+        $user = auth()->user();
+
+        if (! $user instanceof User) {
+            $this->redirect(route('login'), navigate: true);
+
+            return;
+        }
+
+        $isStarred = $toggleProjectStar($this->project, $user);
+        Flux::toast(
+            $isStarred ? 'Le projet a été ajouté à vos étoiles.' : 'Le projet a été retiré de vos étoiles.',
+            heading: $isStarred ? 'Projet ajouté aux favoris' : 'Étoile retirée',
+            variant: 'success',
+        );
+    }
+
+    public function togglePin(ToggleProjectPin $toggleProjectPin): void
+    {
+        $user = auth()->user();
+
+        if (! $user instanceof User) {
+            $this->redirect(route('login'), navigate: true);
+
+            return;
+        }
+
+        $isPinned = $toggleProjectPin($this->project, $user);
+        Flux::toast(
+            $isPinned ? 'Ce projet est maintenant mis en avant sur votre profil.' : 'Ce projet a été retiré de vos projets épinglés.',
+            heading: $isPinned ? 'Projet épinglé sur votre profil' : 'Projet désépinglé',
+            variant: 'success',
+        );
+    }
+
+    /** @return array<string, mixed> */
+    public function with(): array
+    {
+        $user = auth()->user();
+
+        return [
+            'starCount' => $this->project->stars()->count(),
+            'isStarred' => $user instanceof User
+                && $user->starredProjects()->whereKey($this->project->getKey())->exists(),
+            'isPinned' => $user instanceof User
+                && $user->pinnedProjects()->whereKey($this->project->getKey())->exists(),
+        ];
+    }
+
+    public function hydrate(): void
+    {
+        $this->project->loadMissing(['tags', 'media']);
     }
 
     public function rendering(\Illuminate\View\View $view): void
     {
-        $view->title($this->project->title);
+        $view->title($this->project->localized('title'));
 
         $imageUrl = $this->project->getFirstMediaUrl('cover') ?: asset('images/logo-app.svg');
-        $description = $this->project->getPlainTextContent(160);
+        $description = $this->project->localizedPlainText('excerpt') ?: $this->project->localizedPlainText('content');
 
         $schema = [
             '@context' => 'https://schema.org',
-            '@type' => 'Project',
-            'name' => $this->project->title,
+            '@type' => 'CreativeWork',
+            'name' => $this->project->localized('title'),
             'description' => $description,
             'image' => [$imageUrl],
             'url' => route('projects.show', $this->project->slug),
-            'foundingDate' => $this->project->start_date?->format('Y-m-d'),
+            'dateCreated' => $this->project->start_date?->format('Y-m-d'),
+            'dateModified' => $this->project->updated_at?->toIso8601String(),
         ];
 
         $view->layoutData([
@@ -35,7 +98,7 @@ new #[Layout('layouts::main')] class extends Component {
             'seoImage' => $imageUrl,
             'seoType' => 'article',
             'seoKeywords' => $this->project->tags->pluck('name')->toArray(),
-            'schema' => '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>',
+            'schema' => $schema,
         ]);
     }
 
@@ -43,12 +106,12 @@ new #[Layout('layouts::main')] class extends Component {
     public function galleryImages()
     {
         return $this->project->getMedia('gallery')->map(
-            fn($media) => [
+            fn ($media) => [
                 'url' => $media->getUrl(),
                 'thumb' => $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $media->getUrl(),
                 'title' => $media->getCustomProperty('title') ?: $media->name,
                 'description' => $media->getCustomProperty('description') ?: '',
-                'alt' => $media->getCustomProperty('alt') ?: $this->project->title . ' – ' . ($media->name ?: 'Galerie'),
+                'alt' => $media->getCustomProperty('alt') ?: $this->project->localized('title').' – '.($media->name ?: 'Galerie'),
             ],
         );
     }
@@ -58,7 +121,7 @@ new #[Layout('layouts::main')] class extends Component {
     public function pdfs()
     {
         return $this->project->getMedia('documents')->map(
-            fn($media) => [
+            fn ($media) => [
                 'url' => $media->getUrl(),
                 'name' => $media->name ?? ($media->file_name ?? 'Document'),
                 'size' => $media->size,
@@ -72,468 +135,530 @@ new #[Layout('layouts::main')] class extends Component {
     {
         return $this->project->getMedia('documents')->isNotEmpty();
     }
+
+    /**
+     * @return list<array{field: string, number: string, label: string, title: string, content: string}>
+     */
+    #[Computed]
+    public function caseStudySections(): array
+    {
+        $sections = [
+            ['field' => 'problematic', 'number' => '01', 'label' => 'Le besoin', 'title' => 'Problématique'],
+            ['field' => 'solution', 'number' => '02', 'label' => 'La réponse', 'title' => 'Solution'],
+            ['field' => 'results', 'number' => '03', 'label' => 'L’impact', 'title' => 'Résultats'],
+        ];
+
+        return collect($sections)
+            ->map(function (array $section): ?array {
+                $content = $this->project->renderLocalizedRichContent($section['field']);
+                $plainText = html_entity_decode(strip_tags($content), ENT_QUOTES | ENT_HTML5);
+                $visibleText = preg_replace('/[\s\p{Z}\x{200B}\x{FEFF}]+/u', '', $plainText) ?? $plainText;
+                $containsRichMedia = preg_match('/<(?:img|video|iframe)\b/i', $content) === 1;
+
+                if (blank($visibleText) && ! $containsRichMedia) {
+                    return null;
+                }
+
+                return [...$section, 'content' => $content];
+            })
+            ->filter()
+            ->values()
+            ->all();
+    }
 };
 ?>
 
-<div wire:transition="content" class="relative min-h-screen bg-white dark:bg-zinc-950">
-    {{-- Decorative Backgrounds --}}
-    <div class="pointer-events-none absolute inset-0 overflow-hidden">
-        <div class="absolute -top-40 right-0 h-120 w-120 rounded-full bg-emerald-500/10 blur-[120px] transform-gpu">
-        </div>
-        <div class="absolute -left-40 top-40 h-100 w-100 rounded-full bg-teal-500/10 blur-[120px] transform-gpu"></div>
-    </div>
+<div wire:transition="content" class="min-h-screen bg-[#f4faf8] text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1]">
+    @php
+        $statusMeta = match ($project->status) {
+            'completed' => ['label' => __('Terminé'), 'icon' => 'check-circle', 'class' => 'border-emerald-600/25 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/25 dark:text-emerald-300'],
+            'ongoing' => ['label' => __('En cours'), 'icon' => 'arrow-path', 'class' => 'border-amber-600/25 bg-amber-500/10 text-amber-800 dark:border-amber-400/25 dark:text-amber-300'],
+            default => ['label' => __('Planifié'), 'icon' => 'calendar-days', 'class' => 'border-sky-600/25 bg-sky-500/10 text-sky-800 dark:border-sky-400/25 dark:text-sky-300'],
+        };
+        $coverUrl = $project->getFirstMediaUrl('cover');
+        $documentMedia = $project->getMedia('documents');
+        $durationLabel = ($project->start_date && $project->end_date)
+            ? max(1, (int) round($project->start_date->diffInMonths($project->end_date))).' '.__('mois')
+            : null;
+    @endphp
 
-    {{-- Hero Section Projet --}}
-    <section wire:cloak class="relative pt-16 pb-16 lg:pt-20 lg:pb-20 overflow-hidden" x-data="projectShowHeroReveal()">
-        <div class="relative z-10 mx-auto max-w-7xl px-6 lg:px-8">
-            <div class="grid grid-cols-1 gap-16 lg:grid-cols-2 lg:gap-12 items-center">
-                {{-- Contenu (Gauche) --}}
-                <div class="flex flex-col items-start text-left">
-                    {{-- Badges --}}
-                    <div x-ref="badges" class="mb-6 flex flex-wrap items-center gap-3">
-                        <span class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 backdrop-blur-sm dark:border-emerald-400/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                            <span class="relative flex h-2 w-2">
-                                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-                                <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
-                            </span>
-                            {{ $project->status === 'completed' ? 'Terminé' : ($project->status === 'ongoing' ? 'En cours' : 'Planifié') }}
+    {{-- ==================== HERO ÉTUDE DE CAS ==================== --}}
+    <section class="relative isolate overflow-hidden border-b border-emerald-950/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#08120e]">
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+            <div class="absolute inset-0 opacity-45 [background-image:linear-gradient(to_right,rgba(16,185,129,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.06)_1px,transparent_1px)] [background-size:40px_40px] [mask-image:linear-gradient(to_bottom,black,transparent_88%)] dark:opacity-30"></div>
+            <div class="absolute -right-32 -top-32 size-[32rem] rounded-full bg-emerald-400/[0.09] blur-3xl dark:bg-emerald-500/[0.07]"></div>
+            <div class="absolute -left-24 bottom-0 size-72 rounded-full bg-teal-400/[0.06] blur-3xl dark:bg-teal-500/[0.05]"></div>
+        </div>
+
+        <div class="mx-auto max-w-7xl px-4 pb-10 pt-7 sm:px-6 sm:pb-14 sm:pt-9 lg:px-8">
+            <div class="mb-7 flex flex-wrap items-center justify-between gap-3">
+                <nav aria-label="{{ __('Fil d’Ariane') }}" class="flex min-w-0 items-center gap-2 text-xs font-medium text-[#5c7d71] dark:text-[#8ea99e]">
+                    <a href="{{ route('home') }}" wire:navigate class="transition-colors hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Accueil') }}</a>
+                    <flux:icon.chevron-right class="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
+                    <a href="{{ route('projects.index') }}" wire:navigate class="transition-colors hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Projets') }}</a>
+                    <flux:icon.chevron-right class="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
+                    <span aria-current="page" class="truncate font-semibold text-[#0b1f1a] dark:text-white">{{ $project->localized('title') }}</span>
+                </nav>
+
+                <a href="{{ route('projects.index') }}" wire:navigate
+                    class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xs border border-emerald-950/[0.1] bg-[#f8fbf9] px-2.5 text-xs font-semibold text-[#345448] transition-colors hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-[#b8cdc4] dark:hover:border-emerald-400/35 dark:hover:text-emerald-300">
+                    <flux:icon.arrow-left class="size-3.5" aria-hidden="true" />
+                    <span>{{ __('Tous les projets') }}</span>
+                </a>
+            </div>
+
+            <div class="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
+                {{-- Colonne gauche : identité & actions --}}
+                <div class="min-w-0 lg:col-span-7">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 rounded-xs border px-2.5 py-1 text-xs font-semibold {{ $statusMeta['class'] }}">
+                            <flux:icon :name="$statusMeta['icon']" class="size-3.5 shrink-0" aria-hidden="true" />
+                            {{ $statusMeta['label'] }}
                         </span>
 
+                        @if ($project->is_pinned)
+                            <span class="inline-flex items-center gap-1 rounded-xs border border-emerald-600/20 bg-emerald-500/[0.06] px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">
+                                <flux:icon.sparkles class="size-3.5 shrink-0" aria-hidden="true" />
+                                {{ __('Mis en avant') }}
+                            </span>
+                        @endif
+
                         @if ($project->location)
-                            <span class="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white/50 px-3 py-1.5 text-sm font-medium text-zinc-700 backdrop-blur-sm dark:border-white/10 dark:bg-white/5 dark:text-zinc-300">
-                                <svg class="h-4 w-4 text-zinc-400 dark:text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                </svg>
+                            <span class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-950/[0.09] bg-[#f8fbf9] px-2.5 py-1 text-xs font-medium text-[#4f6d63] dark:border-white/[0.09] dark:bg-[#0c1815] dark:text-[#9cb2a9]">
+                                <flux:icon.map-pin class="size-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
                                 {{ $project->location }}
                             </span>
                         @endif
+                    </div>
 
-                        @if ($project->tags->isNotEmpty())
-                            @foreach ($project->tags->take(2) as $tag)
-                                <span class="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white/50 px-3 py-1.5 text-sm font-medium text-zinc-700 backdrop-blur-sm dark:border-white/10 dark:bg-white/5 dark:text-zinc-300">
-                                    {{ $tag->name }}
-                                </span>
-                            @endforeach
-                            @if($project->tags->count() > 2)
-                                <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">+{{ $project->tags->count() - 2 }}</span>
-                            @endif
+                    <h1 class="site-public-hero-title mt-4 text-balance font-bold tracking-tight text-[#0b1f1a] dark:text-white">
+                        {{ $project->localized('title') }}
+                    </h1>
+
+                    <div class="mt-4 max-w-2xl">
+                        @if ($project->localized('excerpt'))
+                            <div class="site-public-hero-subtitle fi-prose text-[#4f6d63] dark:text-[#a4b9b1]">{!! $project->renderLocalizedRichContent('excerpt') !!}</div>
+                        @else
+                            <p class="site-public-hero-subtitle text-[#4f6d63] dark:text-[#a4b9b1]">{{ __('Une réalisation pensée pour transformer un besoin concret en une solution utile, fiable et pérenne.') }}</p>
                         @endif
                     </div>
 
-                    {{-- Titre --}}
-                    <h1 class="text-4xl font-extrabold tracking-tight text-zinc-900 drop-shadow-sm sm:text-5xl lg:text-6xl leading-[1.1] dark:text-white dark:drop-shadow-xl">
-                        {{ $project->title }}
-                    </h1>
-
-                    {{-- Sous-titre --}}
-                    @if ($project->excerpt)
-                        <div x-ref="subtitle" class="mt-6 max-w-2xl text-lg font-light leading-relaxed text-zinc-600 sm:text-xl dark:text-zinc-300">
-                            {!! $project->renderRichContent('excerpt') !!}
+                    {{-- Méta rapide --}}
+                    @if ($project->end_date || $durationLabel)
+                        <div class="mt-6 flex flex-wrap items-center gap-3 text-xs">
+                            @if ($project->end_date)
+                                <div class="inline-flex items-center gap-2 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-3 py-2 dark:border-white/[0.08] dark:bg-[#0c1815]">
+                                    <flux:icon.check-badge class="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                                    <span>
+                                        <span class="block text-[10px] uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Livraison') }}</span>
+                                        <span class="font-semibold text-[#0b1f1a] dark:text-white">{{ $project->end_date->translatedFormat('M Y') }}</span>
+                                    </span>
+                                </div>
+                            @endif
+                            @if ($durationLabel)
+                                <div class="inline-flex items-center gap-2 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-3 py-2 dark:border-white/[0.08] dark:bg-[#0c1815]">
+                                    <flux:icon.clock class="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                                    <span>
+                                        <span class="block text-[10px] uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Durée') }}</span>
+                                        <span class="font-semibold tabular-nums text-[#0b1f1a] dark:text-white">{{ $durationLabel }}</span>
+                                    </span>
+                                </div>
+                            @endif
                         </div>
                     @endif
 
-                    {{-- Meta (Dates) --}}
-                    <div x-ref="meta" class="mt-8 flex flex-wrap items-center gap-4 text-sm font-medium">
+                    {{-- Actions principales & interaction --}}
+                    <div class="mt-6 flex flex-wrap items-center gap-2.5">
                         @if ($project->start_date)
-                            <div class="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white/60 px-4 py-3 backdrop-blur-sm transition-colors hover:bg-white dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10">
-                                <div class="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/40">
-                                    <svg class="h-5 w-5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                    </svg>
+                            <div class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-3 py-1.5 dark:border-white/[0.08] dark:bg-[#0c1815]">
+                                <flux:icon.calendar-days class="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                                <span>
+                                    <span class="block text-[10px] leading-tight uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Début') }}</span>
+                                    <span class="block font-semibold leading-tight text-[#0b1f1a] dark:text-white">{{ $project->start_date->translatedFormat('M Y') }}</span>
+                                </span>
+                            </div>
+                        @endif
+                        @if ($project->website_url)
+                            <a href="{{ $project->website_url }}" target="_blank" rel="noopener noreferrer"
+                                class="inline-flex h-10 items-center gap-2 rounded-xs bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">
+                                <span>{{ __('Visiter le site') }}</span>
+                                <flux:icon.arrow-up-right class="size-4" aria-hidden="true" />
+                            </a>
+                        @endif
+                        @if ($project->repository_url)
+                            <a href="{{ $project->repository_url }}" target="_blank" rel="noopener noreferrer"
+                                class="inline-flex h-10 items-center gap-2 rounded-xs border border-emerald-950/[0.12] bg-white px-4 text-sm font-semibold text-[#173d31] transition-colors hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.12] dark:bg-[#0c1815] dark:text-[#d5e7df] dark:hover:border-emerald-400/35 dark:hover:text-emerald-300">
+                                <x-dynamic-component component="si-github" class="size-4 shrink-0" aria-hidden="true" />
+                                <span>{{ __('Code source') }}</span>
+                            </a>
+                        @endif
+
+                        <button type="button" wire:click="toggleStar" wire:loading.attr="disabled" wire:target="toggleStar" aria-pressed="{{ $isStarred ? 'true' : 'false' }}"
+                            class="inline-flex h-10 items-center gap-2 rounded-xs border px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 {{ $isStarred ? 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:border-amber-400/35 dark:text-amber-200' : 'border-emerald-950/[0.12] bg-[#f8fbf9] text-[#345448] hover:border-amber-500/40 hover:text-amber-800 dark:border-white/[0.12] dark:bg-[#0c1815] dark:text-[#b8cdc4] dark:hover:border-amber-400/35 dark:hover:text-amber-200' }}">
+                            <flux:icon.star class="size-4 {{ $isStarred ? 'fill-current text-amber-500' : '' }}" aria-hidden="true" />
+                            <span>{{ $isStarred ? __('Projet étoilé') : __('Étoiler') }}</span>
+                            <span class="rounded-xs bg-black/[0.06] px-1.5 py-0.5 font-mono text-xs tabular-nums dark:bg-white/[0.1]">{{ number_format($starCount) }}</span>
+                        </button>
+
+                        <button type="button" wire:click="togglePin" wire:loading.attr="disabled" wire:target="togglePin" aria-pressed="{{ $isPinned ? 'true' : 'false' }}"
+                            class="inline-flex h-10 items-center gap-2 rounded-xs border px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 {{ $isPinned ? 'border-emerald-600/35 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/35 dark:text-emerald-300' : 'border-emerald-950/[0.12] bg-[#f8fbf9] text-[#345448] hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.12] dark:bg-[#0c1815] dark:text-[#b8cdc4] dark:hover:border-emerald-400/35 dark:hover:text-emerald-300' }}">
+                            <flux:icon.bookmark class="size-4 {{ $isPinned ? 'fill-current' : '' }}" aria-hidden="true" />
+                            <span>{{ $isPinned ? __('Épinglé sur mon profil') : __('Épingler sur mon profil') }}</span>
+                        </button>
+                    </div>
+                    @error('projectPin')
+                        <p class="mt-2.5 text-sm font-medium text-rose-700 dark:text-rose-300" role="alert">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                {{-- Colonne droite : Aperçu média cadré --}}
+                <div class="lg:col-span-5">
+                    <div class="overflow-hidden rounded-sm border border-emerald-950/[0.09] bg-[#f8fbf9] dark:border-white/[0.09] dark:bg-[#0c1815]">
+                        <div class="relative aspect-[16/10] w-full overflow-hidden">
+                            @if ($coverUrl)
+                                <img src="{{ $coverUrl }}" alt="{{ $project->localized('title') }}" loading="eager" fetchpriority="high" decoding="async" class="absolute inset-0 size-full object-contain">
+                            @else
+                                <div aria-hidden="true" class="absolute inset-0 grid place-items-center bg-[#eaf5ef] [background-image:linear-gradient(to_right,rgba(16,185,129,0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.07)_1px,transparent_1px)] [background-size:28px_28px] dark:bg-[#0c1815]">
+                                    <span class="grid size-14 place-items-center border border-emerald-600/15 bg-white/70 text-emerald-700 dark:border-emerald-400/15 dark:bg-[#08120e] dark:text-emerald-300">
+                                        <flux:icon.rectangle-stack class="size-7" aria-hidden="true" />
+                                    </span>
                                 </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- ==================== CONTENU & ASIDE ==================== --}}
+    <section class="relative py-10 sm:py-14 lg:py-16">
+        <div class="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10 lg:px-8">
+            <main class="min-w-0 space-y-10">
+                {{-- Contenu principal dans une carte éditoriale propre --}}
+                <article class="rounded-md border border-emerald-950/[0.045] bg-white p-5 sm:p-8 lg:p-10 dark:border-white/[0.055] dark:bg-[#0c1815]">
+                    <div class="mb-6 flex items-center justify-between gap-3 border-b border-emerald-950/[0.05] pb-4 dark:border-white/[0.055]">
+                        <p class="inline-flex items-center gap-2 font-sans text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">
+                            <flux:icon.document-text class="size-4 shrink-0" aria-hidden="true" />
+                            {{ __('Présentation & Architecture') }}
+                        </p>
+                        <span class="font-sans text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Dossier complet') }}</span>
+                    </div>
+                    <div class="fi-prose max-w-[74ch] overflow-hidden prose-headings:tracking-tight prose-a:text-emerald-700 dark:prose-a:text-emerald-400" wire:ignore>
+                        {!! $project->renderLocalizedRichContent('content') !!}
+                    </div>
+                </article>
+
+                {{-- Étude de cas (01 / 02 / 03) --}}
+                @if ($this->caseStudySections !== [])
+                    <section id="etude-de-cas" class="scroll-mt-24 space-y-4" aria-labelledby="project-case-study-title">
+                        <div class="flex flex-wrap items-end justify-between gap-3">
+                            <div>
+                                <p class="font-sans text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">{{ __('Étude de cas') }}</p>
+                                <h2 id="project-case-study-title" class="mt-1 font-sans text-xl font-semibold tracking-tight text-[#10231c] sm:text-2xl dark:text-white">{{ __('Du besoin à l’impact') }}</h2>
+                            </div>
+                            <span class="font-sans text-xs font-medium tabular-nums text-[#71877e] dark:text-[#91a89f]">01 — 0{{ count($this->caseStudySections) }}</span>
+                        </div>
+
+                        <div class="grid gap-3.5 lg:grid-cols-3">
+                            @foreach ($this->caseStudySections as $section)
+                                <article wire:key="project-case-study-{{ $section['field'] }}"
+                                    class="flex min-w-0 flex-col rounded-md border border-emerald-950/[0.045] bg-white p-5 transition-colors hover:border-emerald-800/15 sm:p-5 dark:border-white/[0.055] dark:bg-[#0c1815] dark:hover:border-emerald-300/15">
+                                    <div class="flex items-center justify-between gap-2 border-b border-emerald-950/[0.05] pb-3 dark:border-white/[0.055]">
+                                        <span class="inline-flex items-center gap-2">
+                                            <span class="grid size-7 place-items-center rounded-sm border border-emerald-700/15 bg-emerald-500/[0.045] font-sans text-xs font-semibold tabular-nums text-emerald-800 dark:border-emerald-300/15 dark:text-emerald-300">{{ $section['number'] }}</span>
+                                            <span class="font-sans text-[10px] font-semibold uppercase tracking-[0.1em] text-[#71877e] dark:text-[#91a89f]">{{ $section['label'] }}</span>
+                                        </span>
+                                        <flux:icon :name="match ($section['field']) { 'problematic' => 'exclamation-circle', 'solution' => 'cpu-chip', default => 'chart-bar' }" class="size-4 text-emerald-700/55 dark:text-emerald-300/65" aria-hidden="true" />
+                                    </div>
+                                    <h3 class="mt-4 font-sans text-base font-semibold tracking-tight text-[#10231c] dark:text-white">{{ $section['title'] }}</h3>
+                                    <div class="fi-prose project-case-study-prose mt-2 max-w-none flex-1 text-[#4f6d63] dark:text-[#a4b9b1]">
+                                        {!! $section['content'] !!}
+                                    </div>
+                                </article>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
+
+                @script
+                    <script>
+                        window.hljs?.highlightAll?.();
+                    </script>
+                @endscript
+
+                {{-- Galerie --}}
+                @if ($this->galleryImages->isNotEmpty())
+                    @php
+                        $galleryJson = json_encode(
+                            $this->galleryImages->values()->toArray(),
+                            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+                        );
+                    @endphp
+
+                    <section id="galerie" class="relative isolate scroll-mt-24 overflow-hidden rounded-md border border-emerald-950/[0.07] bg-linear-to-br from-white via-white to-emerald-50/45 p-5 shadow-sm shadow-emerald-950/[0.03] sm:p-7 dark:border-white/[0.07] dark:from-[#0c1815] dark:via-[#0c1815] dark:to-emerald-950/15">
+                        <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-linear-to-r from-emerald-600 via-teal-400 to-transparent dark:from-emerald-300 dark:via-teal-400"></div>
+                        <div class="relative mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-emerald-950/[0.06] pb-4 dark:border-white/[0.06]">
+                            <div class="flex items-center gap-3">
+                                <span class="grid size-10 shrink-0 place-items-center border border-emerald-600/15 bg-emerald-50/80 text-emerald-800 dark:border-emerald-400/15 dark:bg-emerald-400/[0.07] dark:text-emerald-300">
+                                    <flux:icon.photo class="size-5" aria-hidden="true" />
+                                </span>
                                 <div>
-                                    <p class="text-xs text-zinc-500 dark:text-zinc-400">Début du projet</p>
-                                    <p class="text-base text-zinc-900 dark:text-white">{{ $project->start_date->translatedFormat('F Y') }}</p>
+                                    <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-emerald-700 dark:text-emerald-400">{{ __('Captures & aperçus') }}</p>
+                                    <h2 class="mt-0.5 text-xl font-semibold tracking-tight text-[#0b1f1a] dark:text-white">{{ __('Galerie du projet') }}</h2>
                                 </div>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 rounded-sm border border-emerald-950/[0.07] bg-white/80 px-2.5 py-1.5 font-mono text-xs font-semibold tabular-nums text-[#4f6d63] dark:border-white/[0.07] dark:bg-[#08120e]/80 dark:text-[#9cb2a9]">
+                                <flux:icon.photo class="size-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                                {{ $this->galleryImages->count() }} {{ $this->galleryImages->count() > 1 ? __('médias') : __('média') }}
+                            </span>
+                        </div>
+
+                        <div x-data="{
+                            images: {{ $galleryJson }},
+                            lightboxOpen: false,
+                            activeIndex: 0,
+                            get activeImage() { return this.images[this.activeIndex]; },
+                            open(index) {
+                                this.activeIndex = index;
+                                this.lightboxOpen = true;
+                                document.body.style.overflow = 'hidden';
+                            },
+                            close() {
+                                this.lightboxOpen = false;
+                                document.body.style.overflow = '';
+                            },
+                            prev() { this.activeIndex = (this.activeIndex - 1 + this.images.length) % this.images.length; },
+                            next() { this.activeIndex = (this.activeIndex + 1) % this.images.length; },
+                        }" @keydown.escape.window="close()"
+                            @keydown.arrow-left.window="lightboxOpen && prev()"
+                            @keydown.arrow-right.window="lightboxOpen && next()">
+
+                            <div class="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
+                                @foreach ($this->galleryImages as $index => $image)
+                                    <button type="button" @click="open({{ $index }})"
+                                        class="group flex min-w-0 cursor-zoom-in flex-col overflow-hidden rounded-sm border border-emerald-950/[0.07] bg-white text-left transition-colors duration-200 hover:border-emerald-700/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/35 focus-visible:ring-offset-2 dark:border-white/[0.07] dark:bg-[#0c1815] dark:hover:border-emerald-300/25 dark:focus-visible:ring-offset-[#0c1815]">
+                                        <span class="relative grid aspect-[4/3] w-full place-items-center overflow-hidden bg-[#f4faf7] p-2.5 sm:p-3 dark:bg-[#08120e]">
+                                            <img loading="lazy" decoding="async" src="{{ $image['thumb'] }}"
+                                                alt="{{ $image['alt'] }}"
+                                                class="size-full object-contain transition-transform duration-200 group-hover:scale-[1.015] motion-reduce:transition-none">
+                                            <span class="absolute right-2 top-2 rounded-sm border border-white/15 bg-zinc-950/65 px-1.5 py-0.5 font-mono text-[10px] text-white/90 backdrop-blur-sm">{{ sprintf('%02d', $index + 1) }}</span>
+                                            <span class="absolute bottom-2 right-2 grid size-7 place-items-center border border-white/15 bg-zinc-950/60 text-white/90 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
+                                                <flux:icon.magnifying-glass-plus class="size-3.5" aria-hidden="true" />
+                                            </span>
+                                        </span>
+                                        <span class="flex min-h-10 items-center justify-between gap-3 border-t border-emerald-950/[0.06] px-3 py-2 dark:border-white/[0.06]">
+                                            <span class="line-clamp-1 text-xs font-medium text-[#345448] dark:text-[#b8cdc4]">{{ $image['title'] ?: __('Aperçu du projet') }}</span>
+                                            <flux:icon.arrow-up-right class="size-3.5 shrink-0 text-[#91a89f] transition-colors group-hover:text-emerald-700 dark:group-hover:text-emerald-300" aria-hidden="true" />
+                                        </span>
+                                    </button>
+                                @endforeach
+                            </div>
+
+                            {{-- Lightbox --}}
+                            <template x-teleport="body">
+                                <div x-show="lightboxOpen" x-transition:enter="transition ease-out duration-200"
+                                    x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+                                    x-transition:leave="transition ease-in duration-150"
+                                    x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+                                    class="fixed inset-0 z-200 flex flex-col bg-zinc-950/95 backdrop-blur-sm" wire:cloak>
+                                    <div class="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3 sm:px-6">
+                                        <div class="flex items-center gap-3">
+                                            <span class="rounded-xs bg-emerald-500/20 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-300">
+                                                {{ __('Galerie') }} <span x-text="activeIndex + 1"></span>/<span x-text="images.length"></span>
+                                            </span>
+                                            <p class="hidden max-w-xs truncate text-sm font-medium text-white sm:block" x-text="activeImage?.title || ''"></p>
+                                        </div>
+                                        <button type="button" @click="close()"
+                                            class="grid size-9 place-items-center rounded-xs border border-white/15 bg-white/5 text-white transition hover:bg-white/15"
+                                            aria-label="{{ __('Fermer') }}">
+                                            <flux:icon.x-mark class="size-5" aria-hidden="true" />
+                                        </button>
+                                    </div>
+
+                                    <div class="relative flex flex-1 items-center justify-center overflow-hidden px-14 py-4 sm:px-20">
+                                        <button type="button" @click="prev()"
+                                            class="absolute left-3 z-10 grid size-10 place-items-center rounded-xs border border-white/15 bg-white/5 text-white transition hover:border-emerald-400/50 hover:bg-emerald-500/20 sm:left-5"
+                                            aria-label="{{ __('Image précédente') }}">
+                                            <flux:icon.chevron-left class="size-5" aria-hidden="true" />
+                                        </button>
+
+                                        <div class="flex max-h-full max-w-5xl flex-col items-center gap-4">
+                                            <img :src="activeImage?.url" :alt="activeImage?.alt || ''"
+                                                class="max-h-[60vh] w-auto max-w-full rounded-xs object-contain sm:max-h-[66vh]">
+                                            <div class="w-full max-w-2xl text-center" x-show="activeImage?.title || activeImage?.description">
+                                                <p class="text-sm font-semibold text-white" x-text="activeImage?.title"></p>
+                                                <p class="mt-1 text-xs leading-relaxed text-zinc-400" x-text="activeImage?.description" x-show="activeImage?.description"></p>
+                                            </div>
+                                        </div>
+
+                                        <button type="button" @click="next()"
+                                            class="absolute right-3 z-10 grid size-10 place-items-center rounded-xs border border-white/15 bg-white/5 text-white transition hover:border-emerald-400/50 hover:bg-emerald-500/20 sm:right-5"
+                                            aria-label="{{ __('Image suivante') }}">
+                                            <flux:icon.chevron-right class="size-5" aria-hidden="true" />
+                                        </button>
+                                    </div>
+
+                                    <div class="shrink-0 border-t border-white/10 bg-zinc-900/70 px-4 py-3">
+                                        <div class="flex items-center justify-center gap-2 overflow-x-auto pb-1">
+                                            <template x-for="(img, i) in images" :key="i">
+                                                <button type="button" @click="activeIndex = i"
+                                                    :class="activeIndex === i ? 'opacity-100 ring-2 ring-emerald-400' : 'opacity-45 hover:opacity-80'"
+                                                    class="relative h-12 w-16 shrink-0 overflow-hidden rounded-xs transition">
+                                                    <img :src="img.thumb" :alt="img.alt || ''" class="h-full w-full object-cover">
+                                                </button>
+                                            </template>
+                                        </div>
+                                        <p class="mt-2 text-center text-[11px] text-zinc-400">{{ __('← → pour naviguer ·') }} <kbd class="rounded-xs bg-zinc-800 px-1.5 py-0.5 font-mono text-zinc-300">Esc</kbd> {{ __('pour fermer') }}</p>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </section>
+                @endif
+
+                {{-- Documents PDF (corrigé : aligné dans la colonne principale) --}}
+                @if ($documentMedia->isNotEmpty())
+                    <section id="documents" class="scroll-mt-24 rounded-md border border-emerald-950/[0.045] bg-white p-5 sm:p-7 dark:border-white/[0.055] dark:bg-[#0c1815]">
+                        <div class="mb-5 flex items-center justify-between gap-3 border-b border-emerald-950/[0.05] pb-3.5 dark:border-white/[0.055]">
+                            <div>
+                                <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Ressources') }}</p>
+                                <h2 class="mt-0.5 text-xl font-bold tracking-tight text-[#0b1f1a] dark:text-white">{{ __('Documents du projet') }}</h2>
+                            </div>
+                            <span class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-[#4f6d63] dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]">
+                                {{ $documentMedia->count() }} PDF
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            @foreach ($documentMedia as $pdf)
+                                <x-pdf-viewer :pdfUrl="$pdf->getUrl()"
+                                    label="{{ $pdf->name ?? ($pdf->file_name ?? 'Lire le document') }}"
+                                    modalTitle="{{ $pdf->name ?? ($pdf->file_name ?? 'Document PDF') }}"
+                                    buttonClass="group flex w-full items-center gap-3 rounded-xs border border-emerald-950/[0.09] bg-[#f8fbf9] p-3.5 text-left transition-colors hover:border-emerald-600/35 hover:bg-emerald-50/50 dark:border-white/[0.09] dark:bg-[#08120e] dark:hover:border-emerald-400/35 dark:hover:bg-[#10221c]">
+                                    <template x-slot:icon>
+                                        <span class="grid size-9 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-white text-emerald-700 dark:border-emerald-400/20 dark:bg-[#0c1815] dark:text-emerald-300">
+                                            <flux:icon.document-arrow-down class="size-4" aria-hidden="true" />
+                                        </span>
+                                    </template>
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block truncate text-sm font-semibold text-[#0b1f1a] dark:text-white">{{ $pdf->name ?? ($pdf->file_name ?? 'Document') }}</span>
+                                        <span class="block font-mono text-[11px] text-[#5c7d71] dark:text-[#8ea99e]">{{ round($pdf->size / 1024) }} KB · PDF</span>
+                                    </span>
+                                </x-pdf-viewer>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
+            </main>
+
+            {{-- ==================== ASIDE STICKY ==================== --}}
+            <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start" aria-label="{{ __('Informations clés du projet') }}">
+                <section class="overflow-hidden rounded-md border border-emerald-950/[0.045] bg-white dark:border-white/[0.055] dark:bg-[#0c1815]">
+                    <div class="border-b border-emerald-950/[0.05] px-4 py-3.5 dark:border-white/[0.055]">
+                        <p class="font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">{{ __('Repères du projet') }}</p>
+                        <h2 class="mt-0.5 font-sans text-base font-semibold text-[#10231c] dark:text-white">{{ __('Informations clés') }}</h2>
+                    </div>
+
+                    <dl class="divide-y divide-emerald-950/[0.045] px-4 text-sm dark:divide-white/[0.05]">
+                        <div class="flex items-center justify-between gap-3 py-3">
+                            <dt class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('État') }}</dt>
+                            <dd class="inline-flex items-center gap-1.5 font-semibold text-[#0b1f1a] dark:text-white">
+                                <span class="size-2 rounded-full {{ $project->status === 'completed' ? 'bg-emerald-500' : ($project->status === 'ongoing' ? 'bg-amber-500' : 'bg-sky-500') }}" aria-hidden="true"></span>
+                                {{ $statusMeta['label'] }}
+                            </dd>
+                        </div>
+                        @if ($project->location)
+                            <div class="flex items-center justify-between gap-3 py-3">
+                                <dt class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Lieu') }}</dt>
+                                <dd class="text-right font-semibold text-[#0b1f1a] dark:text-white">{{ $project->location }}</dd>
+                            </div>
+                        @endif
+                        @if ($project->start_date)
+                            <div class="flex items-center justify-between gap-3 py-3">
+                                <dt class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Début') }}</dt>
+                                <dd class="text-right font-mono text-xs font-semibold text-[#0b1f1a] dark:text-white">{{ $project->start_date->translatedFormat('d M Y') }}</dd>
                             </div>
                         @endif
                         @if ($project->end_date)
-                            <div class="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white/60 px-4 py-3 backdrop-blur-sm transition-colors hover:bg-white dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10">
-                                <div class="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-900/40">
-                                    <svg class="h-5 w-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                    </svg>
-                                </div>
-                                <div>
-                                    <p class="text-xs text-zinc-500 dark:text-zinc-400">Fin du projet</p>
-                                    <p class="text-base text-zinc-900 dark:text-white">{{ $project->end_date->translatedFormat('F Y') }}</p>
-                                </div>
+                            <div class="flex items-center justify-between gap-3 py-3">
+                                <dt class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Fin') }}</dt>
+                                <dd class="text-right font-mono text-xs font-semibold text-[#0b1f1a] dark:text-white">{{ $project->end_date->translatedFormat('d M Y') }}</dd>
                             </div>
                         @endif
-                    </div>
-
-                    {{-- Actions --}}
-                    @if ($project->website_url || $project->repository_url)
-                        <div class="mt-10 flex flex-wrap items-center gap-4">
-                            @if ($project->website_url)
-                                <a href="{{ $project->website_url }}" target="_blank" rel="noopener noreferrer"
-                                    class="group flex items-center gap-2 rounded-full bg-zinc-900 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-zinc-900/20 transition-all hover:-translate-y-0.5 hover:bg-zinc-800 hover:shadow-xl hover:shadow-zinc-900/30 dark:bg-white dark:text-zinc-900 dark:shadow-white/10 dark:hover:bg-zinc-100 dark:hover:shadow-white/20">
-                                    Visiter le site
-                                    <svg class="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                                    </svg>
-                                </a>
-                            @endif
-                            @if ($project->repository_url)
-                                <a href="{{ $project->repository_url }}" target="_blank" rel="noopener noreferrer"
-                                    class="group flex items-center gap-2 rounded-full border border-zinc-200 bg-white/50 px-7 py-3.5 text-sm font-bold text-zinc-900 shadow-sm backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:border-zinc-300 hover:bg-white hover:shadow-md dark:border-zinc-700/50 dark:bg-zinc-800/50 dark:text-zinc-100 dark:hover:border-zinc-600 dark:hover:bg-zinc-800">
-                                    <svg class="h-4 w-4 text-zinc-500 group-hover:text-zinc-900 dark:text-zinc-400 dark:group-hover:text-white transition-colors" fill="currentColor" viewBox="0 0 24 24">
-                                        <path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.014-1.703-2.782.603-3.369-1.341-3.369-1.341-.454-1.154-1.109-1.462-1.109-1.462-.908-.62.069-.608.069-.608 1.003.071 1.531 1.032 1.531 1.032.892 1.528 2.341 1.087 2.91.832.091-.647.35-1.087.636-1.337-2.22-.253-4.555-1.111-4.555-4.944 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.646 0 0 .84-.269 2.75 1.025A9.564 9.564 0 0112 6.844c.85.004 1.705.116 2.504.34 1.91-1.294 2.75-1.025 2.75-1.025.545 1.376.202 2.393.1 2.646.64.699 1.028 1.592 1.028 2.683 0 3.842-2.337 4.687-4.566 4.935.359.31.679.923.679 1.861 0 1.343-.012 2.425-.012 2.754 0 .268.18.579.688.481A10.013 10.013 0 0022 12c0-5.523-4.477-10-10-10z" />
-                                    </svg>
-                                    Code source
-                                </a>
-                            @endif
+                        <div class="flex items-center justify-between gap-3 py-3">
+                            <dt class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Galerie') }}</dt>
+                            <dd class="font-mono text-xs font-semibold tabular-nums text-[#0b1f1a] dark:text-white">{{ $this->galleryImages->count() }} {{ __('médias') }}</dd>
                         </div>
-                    @endif
-                </div>
+                        <div class="flex items-center justify-between gap-3 py-3">
+                            <dt class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Étoiles') }}</dt>
+                            <dd class="inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums text-amber-700 dark:text-amber-300">
+                                <flux:icon.star variant="solid" class="size-3.5 text-amber-500" aria-hidden="true" />
+                                {{ number_format($starCount) }}
+                            </dd>
+                        </div>
+                    </dl>
 
-                {{-- Cover Image (Droite) --}}
-                <div class="relative w-full">
-                    <div class="group relative overflow-hidden rounded-[2.5rem] border border-black/5 bg-zinc-100 shadow-2xl shadow-zinc-200/50 dark:border-white/10 dark:bg-zinc-900 dark:shadow-black/50">
-                        @if($project->getFirstMediaUrl('cover'))
-                            <img src="{{ $project->getFirstMediaUrl('cover') }}" alt="{{ $project->title }}" class="aspect-4/3 sm:aspect-3/2 lg:aspect-4/3 w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" loading="eager">
-                        @else
-                            <div class="flex aspect-4/3 sm:aspect-3/2 lg:aspect-4/3 w-full items-center justify-center bg-gradient-to-br from-zinc-100 to-zinc-200 dark:from-zinc-800 dark:to-zinc-900">
-                                <svg class="h-16 w-16 text-zinc-300 dark:text-zinc-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                </svg>
-                            </div>
-                        @endif
-                        <div class="absolute inset-0 rounded-[2.5rem] ring-1 ring-inset ring-black/10 dark:ring-white/10 pointer-events-none"></div>
-                        <div class="absolute inset-0 bg-gradient-to-tr from-zinc-950/20 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 pointer-events-none"></div>
-                    </div>
-
-                    {{-- Floating Decorative Elements --}}
-                    <div class="absolute -bottom-6 -left-6 -z-10 h-32 w-32 rounded-full bg-emerald-400/20 blur-2xl dark:bg-emerald-500/10"></div>
-                    <div class="absolute -right-8 -top-8 -z-10 h-40 w-40 rounded-full bg-sky-400/20 blur-2xl dark:bg-sky-500/10"></div>
-                </div>
-            </div>
-        </div>
-    </section>
-    {{-- Contenu & Galerie --}}
-    <section class="relative py-10 lg:py-20">
-        <div class="mx-auto max-w-7xl px-6 lg:px-8">
-            {{-- @assets
-                <link rel="stylesheet"
-                    href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
-                <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-            @endassets --}}
-
-            {{-- Contenu Prose --}}
-            <div wire:cloak x-data="{ shown: false }" x-intersect.once="shown = true"
-                :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'"
-                class="fi-prose max-w-none transition-all duration-1000 ease-out
-                        bg-white/50 dark:bg-zinc-900/50 backdrop-blur-xl p-8 md:p-12 w-full overflow-hidden"
-                wire:ignore>
-                {!! $project->renderRichContent('content') !!}
-            </div>
-
-            {{-- Étude de Cas --}}
-            @if ($project->problematic || $project->solution || $project->results)
-                <div wire:cloak x-data="{ shown: false }" x-intersect.once="shown = true"
-                    :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'"
-                    class="mt-16 space-y-8 transition-all duration-1000 ease-out delay-100">
-
-                    @if ($project->problematic)
-                        <div
-                            class="rounded-2xl border border-rose-200/60 bg-rose-50/30 p-8 shadow-sm dark:border-rose-900/30 dark:bg-rose-900/10">
-                            <h3 class="mb-4 flex items-center gap-3 text-xl font-bold text-rose-800 dark:text-rose-300">
-                                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
-                                    </path>
-                                </svg>
-                                Problématique
-                            </h3>
-                            <div class="fi-prose max-w-none text-zinc-700 dark:text-zinc-300">
-                                {!! $project->renderRichContent('problematic') !!}
+                    @if ($project->tags->isNotEmpty())
+                        <div class="border-t border-emerald-950/[0.05] px-4 py-3.5 dark:border-white/[0.055]">
+                            <h3 class="font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-[#71877e] dark:text-[#91a89f]">{{ __('Technologies & thèmes') }}</h3>
+                            <div class="mt-2.5 flex flex-wrap gap-1.5">
+                                @foreach ($project->tags as $tag)
+                                    <span class="rounded-sm border border-emerald-700/10 bg-emerald-500/[0.035] px-2 py-1 font-sans text-xs font-medium text-[#345448] dark:border-emerald-300/10 dark:text-[#b8cdc4]">{{ $tag->name }}</span>
+                                @endforeach
                             </div>
                         </div>
                     @endif
 
-                    @if ($project->solution)
-                        <div
-                            class="rounded-2xl border border-emerald-200/60 bg-emerald-50/30 p-8 shadow-sm dark:border-emerald-900/30 dark:bg-emerald-900/10">
-                            <h3
-                                class="mb-4 flex items-center gap-3 text-xl font-bold text-emerald-800 dark:text-emerald-300">
-                                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z">
-                                    </path>
-                                </svg>
-                                Solution technique
-                            </h3>
-                            <div class="fi-prose max-w-none text-zinc-700 dark:text-zinc-300">
-                                {!! $project->renderRichContent('solution') !!}
-                            </div>
-                        </div>
+                    @if ($this->caseStudySections !== [] || $this->galleryImages->isNotEmpty() || $documentMedia->isNotEmpty())
+                        <nav aria-label="{{ __('Sommaire du projet') }}" class="border-t border-emerald-950/[0.05] px-4 py-3.5 dark:border-white/[0.055]">
+                            <p class="font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-[#71877e] dark:text-[#91a89f]">{{ __('Accès rapide') }}</p>
+                            <ul class="mt-2 space-y-0.5 text-[13px] font-medium">
+                                @if ($this->caseStudySections !== [])
+                                    <li><a href="#etude-de-cas" class="flex items-center justify-between rounded-sm px-2 py-2 text-[#345448] transition-colors hover:bg-emerald-500/[0.045] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:text-[#b8cdc4] dark:hover:text-emerald-300"><span>{{ __('Étude de cas') }}</span><flux:icon.arrow-down class="size-3 opacity-55" /></a></li>
+                                @endif
+                                @if ($this->galleryImages->isNotEmpty())
+                                    <li><a href="#galerie" class="flex items-center justify-between rounded-sm px-2 py-2 text-[#345448] transition-colors hover:bg-emerald-500/[0.045] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:text-[#b8cdc4] dark:hover:text-emerald-300"><span>{{ __('Galerie') }}</span><flux:icon.arrow-down class="size-3 opacity-55" /></a></li>
+                                @endif
+                                @if ($documentMedia->isNotEmpty())
+                                    <li><a href="#documents" class="flex items-center justify-between rounded-sm px-2 py-2 text-[#345448] transition-colors hover:bg-emerald-500/[0.045] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:text-[#b8cdc4] dark:hover:text-emerald-300"><span>{{ __('Documents PDF') }}</span><flux:icon.arrow-down class="size-3 opacity-55" /></a></li>
+                                @endif
+                                <li><a href="#avis-projet" class="flex items-center justify-between rounded-sm px-2 py-2 text-[#345448] transition-colors hover:bg-emerald-500/[0.045] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:text-[#b8cdc4] dark:hover:text-emerald-300"><span>{{ __('Avis & retours') }}</span><flux:icon.arrow-down class="size-3 opacity-55" /></a></li>
+                            </ul>
+                        </nav>
                     @endif
+                </section>
 
-                    @if ($project->results)
-                        <div
-                            class="rounded-2xl border border-indigo-200/60 bg-indigo-50/30 p-8 shadow-sm dark:border-indigo-900/30 dark:bg-indigo-900/10">
-                            <h3
-                                class="mb-4 flex items-center gap-3 text-xl font-bold text-indigo-800 dark:text-indigo-300">
-                                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
-                                </svg>
-                                Résultats & Impact
-                            </h3>
-                            <div class="fi-prose max-w-none text-zinc-700 dark:text-zinc-300">
-                                {!! $project->renderRichContent('results') !!}
-                            </div>
-                        </div>
-                    @endif
-                </div>
-            @endif
-
-            @script
-                <script>
-                    hljs.highlightAll();
-                </script>
-            @endscript
-
-            {{-- Galerie --}}
-            @if ($this->galleryImages->isNotEmpty())
-                @php
-                    $galleryJson = json_encode(
-                        $this->galleryImages->values()->toArray(),
-                        JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
-                    );
-                @endphp
-
-                <div wire:cloak x-data="{ shown: false }" x-intersect.once="shown = true"
-                    :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'"
-                    class="mt-16 transition-all duration-700 ease-out">
-
-                    {{-- En-tête de section --}}
-                    <div
-                        class="mb-6 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
-                        <h3 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Galerie</h3>
-                        <span class="text-sm text-zinc-500 dark:text-zinc-400">
-                            {{ $this->galleryImages->count() }}
-                            {{ $this->galleryImages->count() > 1 ? 'médias' : 'média' }}
-                        </span>
+                {{-- CTA projet similaire --}}
+                <section class="rounded-md border border-emerald-800/[0.08] bg-emerald-500/[0.025] p-4 dark:border-emerald-300/[0.08] dark:bg-emerald-300/[0.035]">
+                    <p class="font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">{{ __('Besoin similaire ?') }}</p>
+                    <h3 class="mt-2 font-sans text-base font-semibold leading-snug text-[#10231c] dark:text-white">{{ __('Concevons votre prochaine architecture.') }}</h3>
+                    <p class="mt-1.5 font-sans text-[13px] leading-5 text-[#5c746a] dark:text-[#a4b9b1]">{{ __('Estimez le scope et le budget de votre projet en quelques minutes.') }}</p>
+                    <div class="relative mt-4 flex flex-col gap-2">
+                        <a href="{{ route('work-with-us') }}" wire:navigate class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm bg-emerald-800 px-3 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-emerald-400 dark:text-[#06130e] dark:hover:bg-emerald-300">
+                            <span>{{ __('Configurer un projet') }}</span>
+                            <flux:icon.arrow-right class="size-3.5" aria-hidden="true" />
+                        </a>
+                        <a href="{{ route('contact') }}" wire:navigate class="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm px-3 text-[13px] font-medium text-[#345448] transition-colors hover:bg-emerald-500/[0.06] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:text-[#c5d5ce] dark:hover:text-emerald-300">
+                            <span>{{ __('Me contacter') }}</span>
+                        </a>
                     </div>
+                </section>
 
-                    {{-- Composant carousel gallery --}}
-                    <div x-data="{
-                        images: {{ $galleryJson }},
-                        lightboxOpen: false,
-                        activeIndex: 0,
-                        get activeImage() { return this.images[this.activeIndex]; },
-                        open(index) {
-                            this.activeIndex = index;
-                            this.lightboxOpen = true;
-                            document.body.style.overflow = 'hidden';
-                        },
-                        close() {
-                            this.lightboxOpen = false;
-                            document.body.style.overflow = '';
-                        },
-                        prev() { this.activeIndex = (this.activeIndex - 1 + this.images.length) % this.images.length; },
-                        next() { this.activeIndex = (this.activeIndex + 1) % this.images.length; },
-                    }" @keydown.escape.window="close()"
-                        @keydown.arrow-left.window="lightboxOpen && prev()"
-                        @keydown.arrow-right.window="lightboxOpen && next()">
-
-                        {{-- Grille de miniatures --}}
-                        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4">
-                            @foreach ($this->galleryImages as $index => $image)
-                                <button type="button" @click="open({{ $index }})"
-                                    class="group relative aspect-square cursor-zoom-in overflow-hidden border border-zinc-200/50 bg-zinc-100 transition-all duration-300 hover:border-emerald-300 hover:shadow-md hover:shadow-emerald-500/10 dark:border-zinc-700/50 dark:bg-zinc-800 dark:hover:border-emerald-600">
-                                    <img loading="eager" decoding="async" src="{{ $image['thumb'] }}"
-                                        alt="{{ $image['alt'] }}"
-                                        class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110">
-
-                                    {{-- Overlay dégradé --}}
-                                    <div
-                                        class="absolute inset-0 bg-linear-to-t from-zinc-950/65 via-zinc-950/10 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                                    </div>
-
-                                    {{-- Titre + zoom icon --}}
-                                    <div
-                                        class="absolute inset-x-0 bottom-0 flex translate-y-2 flex-col gap-1 p-3 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
-                                        @if ($image['title'])
-                                            <p class="truncate text-xs font-semibold text-white drop-shadow">
-                                                {{ $image['title'] }}</p>
-                                        @endif
-                                        <div class="flex items-center gap-1.5">
-                                            <span
-                                                class="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500/80 text-white backdrop-blur-sm">
-                                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor"
-                                                    viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                        stroke-width="2.5"
-                                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                                </svg>
-                                            </span>
-                                            <span class="text-2xs font-medium text-white/80">Agrandir</span>
-                                        </div>
-                                    </div>
-
-                                    {{-- Compteur --}}
-                                    <span
-                                        class="absolute top-2 right-2 rounded-full bg-zinc-900/50 px-2 py-0.5 text-2xs font-mono text-white/60 backdrop-blur-sm">{{ $index + 1 }}/{{ $this->galleryImages->count() }}</span>
-                                </button>
-                            @endforeach
-                        </div>
-
-                        {{-- Lightbox Carousel --}}
-                        <template x-teleport="body">
-                            <div x-show="lightboxOpen" x-transition:enter="transition ease-out duration-300"
-                                x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-                                x-transition:leave="transition ease-in duration-200"
-                                x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
-                                class="fixed inset-0 z-200 flex flex-col bg-zinc-950/97 backdrop-blur-sm" wire:cloak>
-
-                                {{-- Barre supérieure --}}
-                                <div
-                                    class="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3 sm:px-6">
-                                    <div class="flex items-center gap-3">
-                                        <span
-                                            class="rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-400">
-                                            Galerie — <span x-text="activeIndex + 1"></span>/<span
-                                                x-text="images.length"></span>
-                                        </span>
-                                        <p class="hidden truncate text-sm font-medium text-white sm:block max-w-xs"
-                                            x-text="activeImage?.title || ''"></p>
-                                    </div>
-                                    <button @click="close()"
-                                        class="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition hover:bg-white/15 hover:border-white/20"
-                                        aria-label="Fermer">
-                                        <svg class="h-5 w-5" fill="none" stroke="currentColor"
-                                            viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M6 18L18 6M6 6l12 12" />
-                                        </svg>
-                                    </button>
-                                </div>
-
-                                {{-- Zone image principale --}}
-                                <div
-                                    class="relative flex flex-1 items-center justify-center overflow-hidden px-14 py-4 sm:px-20">
-
-                                    {{-- Précédent --}}
-                                    <button @click="prev()"
-                                        class="absolute left-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition hover:bg-emerald-500/30 hover:border-emerald-500/50 hover:scale-105 sm:left-5"
-                                        aria-label="Image précédente">
-                                        <svg class="h-5 w-5" fill="none" stroke="currentColor"
-                                            viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M15 19l-7-7 7-7" />
-                                        </svg>
-                                    </button>
-
-                                    {{-- Image + texte --}}
-                                    <div class="flex max-h-full max-w-5xl flex-col items-center gap-5">
-                                        <div class="relative overflow-hidden rounded-sm">
-                                            <img :src="activeImage?.url" :alt="activeImage?.alt || ''"
-                                                class="max-h-[58vh] w-auto max-w-full object-contain sm:max-h-[63vh]"
-                                                x-transition:enter="transition ease-out duration-250"
-                                                x-transition:enter-start="opacity-0 scale-97"
-                                                x-transition:enter-end="opacity-100 scale-100">
-                                        </div>
-
-                                        {{-- Titre + Description --}}
-                                        <div class="w-full max-w-2xl text-center"
-                                            x-show="activeImage?.title || activeImage?.description"
-                                            x-transition:enter="transition ease-out duration-200"
-                                            x-transition:enter-start="opacity-0 translate-y-2"
-                                            x-transition:enter-end="opacity-100 translate-y-0">
-                                            <p class="text-base font-semibold text-white" x-text="activeImage?.title">
-                                            </p>
-                                            <p class="mt-1 text-sm leading-relaxed text-zinc-400"
-                                                x-text="activeImage?.description" x-show="activeImage?.description">
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    {{-- Suivant --}}
-                                    <button @click="next()"
-                                        class="absolute right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition hover:bg-emerald-500/30 hover:border-emerald-500/50 hover:scale-105 sm:right-5"
-                                        aria-label="Image suivante">
-                                        <svg class="h-5 w-5" fill="none" stroke="currentColor"
-                                            viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M9 5l7 7-7 7" />
-                                        </svg>
-                                    </button>
-                                </div>
-
-                                {{-- Bande de miniatures + raccourcis --}}
-                                <div class="shrink-0 border-t border-white/10 bg-zinc-900/60 px-4 py-3">
-                                    <div class="flex items-center justify-center gap-2 overflow-x-auto pb-1">
-                                        <template x-for="(img, i) in images" :key="i">
-                                            <button type="button" @click="activeIndex = i"
-                                                :class="activeIndex === i ?
-                                                    'opacity-100 scale-105' :
-                                                    'opacity-40 hover:opacity-75'"
-                                                class="relative h-14 w-14 shrink-0 overflow-hidden rounded-md transition-all duration-200">
-                                                <img :src="img.thumb" :alt="img.alt || ''"
-                                                    class="h-full w-full object-cover">
-                                            </button>
-                                        </template>
-                                    </div>
-                                    <p class="mt-2 text-center text-2xs text-zinc-600">← → pour naviguer · <kbd
-                                            class="rounded bg-zinc-800 px-1 py-0.5 font-mono text-zinc-400">Esc</kbd>
-                                        pour fermer</p>
-                                </div>
-                            </div>
-                        </template>
-                    </div>
-                </div>
-            @endif
+                <x-content-share :title="$project->localized('title')" :label="__('Partager ce projet')" />
+            </aside>
         </div>
     </section>
 
-    {{-- ==================== DOCUMENTS PDF ==================== --}}
-    @if ($project->hasPdf())
-        <div wire:cloak x-data="{ shown: false }" x-intersect.once="shown = true"
-            :class="shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'"
-            class="mt-24 transition-all duration-1000 delay-300 ease-out">
-
-            <div class="mb-8 flex items-center justify-between border-b border-zinc-200 pb-4 dark:border-zinc-800">
-                <h3 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
-                    <span class="inline-flex items-center gap-3">
-                        <svg class="h-7 w-7 text-emerald-600 dark:text-emerald-400" fill="none"
-                            stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                        Documents du projet
-                    </span>
-                </h3>
-                <span
-                    class="rounded-full bg-zinc-100 px-3 py-1 text-sm font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-                    {{ $project->getMedia('documents')->count() }} PDF
-                </span>
+    {{-- ==================== AVIS & COMMENTAIRES ==================== --}}
+    <section id="avis-projet" class="scroll-mt-24 border-t border-emerald-950/[0.08] bg-white py-12 sm:py-16 dark:border-white/[0.08] dark:bg-[#08120e]" aria-labelledby="project-reviews-title">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="mb-7 max-w-3xl">
+                <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">{{ __('Retour d’expérience') }}</p>
+                <h2 id="project-reviews-title" class="mt-2 text-2xl font-bold tracking-tight text-[#0b1f1a] sm:text-3xl dark:text-white">{{ __('Votre avis sur ce projet') }}</h2>
+                <p class="mt-2 text-sm leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Partagez votre retour et aidez les visiteurs à mieux comprendre cette réalisation.') }}</p>
             </div>
-
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                @foreach ($project->getMedia('documents') as $pdf)
-                    <x-pdf-viewer :pdfUrl="$pdf->getUrl()"
-                        label="{{ $pdf->name ?? ($pdf->file_name ?? 'Lire le document') }}"
-                        modalTitle="{{ $pdf->name ?? ($pdf->file_name ?? 'Document PDF') }}"
-                        buttonClass="group flex items-center gap-3 rounded-xl border border-zinc-200/60 bg-white/50 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:bg-emerald-50/50 hover:shadow-lg hover:shadow-emerald-500/10 dark:border-zinc-800/60 dark:bg-zinc-900/50 dark:hover:border-emerald-700 dark:hover:bg-emerald-900/20">
-                        <template x-slot:icon>
-                            <svg class="h-6 w-6 text-emerald-600 dark:text-emerald-400" fill="none"
-                                stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                            </svg>
-                        </template>
-                        <span
-                            class="flex-1 text-sm font-medium text-zinc-900 dark:text-white truncate">{{ $pdf->name ?? ($pdf->file_name ?? 'Document') }}</span>
-                        <span class="text-xs text-zinc-400 dark:text-zinc-500">{{ round($pdf->size / 1024) }}
-                            KB</span>
-                    </x-pdf-viewer>
-                @endforeach
-            </div>
+            <livewire:comments.comments commentableType="App\Models\Project" :commentableId="$project->id" />
         </div>
-    @endif
+    </section>
 </div>

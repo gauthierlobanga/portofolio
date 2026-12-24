@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Skills\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
 use App\Filament\Resources\SkillCategories\Schemas\SkillCategoryForm;
+use App\Models\Skill;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Slider;
@@ -31,6 +33,11 @@ class SkillForm
                                     ->maxLength(100)
                                     ->placeholder('Ex. : Laravel, React, Docker')
                                     ->helperText('Le nom affiché sur votre portfolio.'),
+                                TextInput::make('category')
+                                    ->label('Spécialité affichée')
+                                    ->maxLength(100)
+                                    ->placeholder('Frontend, Backend, DevOps…')
+                                    ->helperText('Libellé utilisé dans les filtres historiques du portfolio.'),
                                 Select::make('skill_category_id')
                                     ->label('Catégorie')
                                     ->relationship('categorySkill', 'name')
@@ -72,21 +79,31 @@ class SkillForm
                             ->columnSpanFull(),
                     ]),
 
-                Section::make('Icône personnalisée')
-                    ->description('Optionnel : importez une icône pour remplacer celle de la catégorie.')
+                Section::make('Logo officiel de la technologie')
+                    ->description('Téléversez un logo localement ou indiquez son lien officiel en ligne (PNG ou WEBP).')
                     ->icon('heroicon-o-photo')
                     ->schema([
                         SpatieMediaLibraryFileUpload::make('icon')
+                            ->label('Logo local (téléversement)')
                             ->collection('icon')
                             ->image()
+                            ->acceptedFileTypes(['image/png', 'image/webp'])
                             ->imageEditor()
                             ->disk('public')
                             ->directory('skills/icons')
                             ->visibility('public')
                             ->maxSize(2048)
-                            ->helperText('Format recommandé : PNG ou SVG, max 2 Mo.')
+                            ->helperText('Prioritaire s’il est fourni. Format recommandé : PNG ou WEBP, max 2 Mo.')
+                            ->columnSpanFull(),
+                        TextInput::make('logo_url')
+                            ->label('Lien du logo en ligne (URL)')
+                            ->url()
+                            ->maxLength(500)
+                            ->placeholder('https://cdn.simpleicons.org/laravel/FF2D20')
+                            ->helperText('Utilisé si aucun logo local n’est téléversé.')
                             ->columnSpanFull(),
                     ]),
+                LocalizedContentTranslationsSection::make(Skill::class),
             ]);
     }
 }

@@ -2,28 +2,35 @@
 
 namespace App\Filament\Resources\TeamMembers;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\TeamMembers\Pages\CreateTeamMember;
 use App\Filament\Resources\TeamMembers\Pages\EditTeamMember;
 use App\Filament\Resources\TeamMembers\Pages\ListTeamMembers;
 use App\Filament\Resources\TeamMembers\Schemas\TeamMemberForm;
 use App\Filament\Resources\TeamMembers\Tables\TeamMembersTable;
 use App\Models\TeamMember;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use UnitEnum;
 
 class TeamMemberResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Membres de l’équipe';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Portfolio;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
+
+    protected static ?int $navigationSort = 9;
+
+    protected static ?string $modelLabel = 'membre de l’équipe';
+
+    protected static ?string $pluralModelLabel = 'membres de l’équipe';
+
     protected static ?string $model = TeamMember::class;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Portofolio';
 
     public static function form(Schema $schema): Schema
     {

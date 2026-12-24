@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Testimonials\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
+use App\Models\Testimonial;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
@@ -40,6 +42,16 @@ class TestimonialForm
                                     ->url()
                                     ->maxLength(255)
                                     ->label('Lien vers le profil (LinkedIn, etc.)'),
+
+                                TextInput::make('video_url')
+                                    ->url()
+                                    ->maxLength(255)
+                                    ->label('Lien vidéo témoignage (YouTube / Vimeo / Loom)'),
+
+                                TextInput::make('impact_metric')
+                                    ->maxLength(120)
+                                    ->placeholder('+140 % conversions · -40 % latence')
+                                    ->label('Résultat chiffré obtenu'),
 
                                 TextInput::make('platform')
                                     ->maxLength(255)
@@ -80,8 +92,8 @@ class TestimonialForm
                             ->directory('testimonials/logos')
                             ->visibility('public')
                             ->maxSize(2048)
-                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'])
-                            ->helperText('Logo de l\'entreprise. Max 2 Mo.'),
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                            ->helperText('Logo de l\'entreprise (JPEG, PNG ou WEBP). Max 2 Mo.'),
                     ]),
 
                 Section::make('Témoignage')
@@ -103,6 +115,7 @@ class TestimonialForm
                             ->onColor('success')
                             ->offColor('danger'),
                     ]),
+                LocalizedContentTranslationsSection::make(Testimonial::class),
             ]);
     }
 }

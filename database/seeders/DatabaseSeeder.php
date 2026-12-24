@@ -15,18 +15,26 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
+            WorldSeeder::class,
+            CampusInstitutionSeeder::class,
             CreateAdminUserSeeder::class,
             BlogCategorySeeder::class,
-            SkillCategorySeeder::class,
-            SkillSeeder::class,
             PostSeeder::class,
             FaqSeeder::class,
-            TeamSeeder::class,
+            SkillCategorySeeder::class,
+            SkillSeeder::class,
+            PlanAbonnementSeeder::class,
             LegalPagesSeeder::class,
-            ServiceSeeder::class,
-            ProjectSeeder::class,
             FormationCategorySeeder::class,
             FormationSeeder::class,
+            FormationModuleSeeder::class,
+            Mysql8CompleteFormationSeeder::class,
+            FormationAssessmentSeeder::class,
+            InPersonFormationSeeder::class,
+            FormationQuestionSeeder::class,
+            CompetitionSeeder::class,
+            SkillEvidenceSeeder::class,
+            RewardCatalogSeeder::class,
         ]);
     }
 }

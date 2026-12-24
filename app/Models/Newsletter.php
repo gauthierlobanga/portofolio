@@ -37,6 +37,8 @@ class Newsletter extends Model
         'nom',
         'preferences',
         'token_confirmation',
+        'confirmation_sent_at',
+        'confirmation_expires_at',
         'confirmed_at',
         'is_active',
         'source',
@@ -48,6 +50,8 @@ class Newsletter extends Model
     protected $casts = [
         'preferences' => 'array',
         'metadata' => 'array',
+        'confirmation_sent_at' => 'datetime',
+        'confirmation_expires_at' => 'datetime',
         'confirmed_at' => 'datetime',
         'is_active' => 'boolean',
     ];
@@ -116,7 +120,9 @@ class Newsletter extends Model
      */
     public function scopeInactifs(Builder $query): Builder
     {
-        return $query->where('is_active', false)->orWhereNull('confirmed_at');
+        return $query->where(function (Builder $query): void {
+            $query->where('is_active', false)->orWhereNull('confirmed_at');
+        });
     }
 
     /**
@@ -157,8 +163,19 @@ class Newsletter extends Model
     {
         $this->confirmed_at = now();
         $this->is_active = true;
-        $this->token_confirmation = null;
         $this->save();
+    }
+
+    public function confirmationExpired(): bool
+    {
+        if ($this->confirmed_at !== null) {
+            return false;
+        }
+
+        $expiresAt = $this->confirmation_expires_at
+            ?? $this->created_at?->copy()->addHours(48);
+
+        return $expiresAt !== null && $expiresAt->isPast();
     }
 
     /**

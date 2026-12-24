@@ -2,26 +2,33 @@
 
 namespace App\Filament\Resources\Education;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\Education\Pages\CreateEducation;
 use App\Filament\Resources\Education\Pages\EditEducation;
 use App\Filament\Resources\Education\Pages\ListEducation;
 use App\Filament\Resources\Education\Schemas\EducationForm;
 use App\Filament\Resources\Education\Tables\EducationTable;
 use App\Models\Education;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class EducationResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Formation et études';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Portfolio;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;
+
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $modelLabel = 'formation et étude';
+
+    protected static ?string $pluralModelLabel = 'formations et études';
+
     protected static ?string $model = Education::class;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Portofolio';
 
     protected static ?string $recordTitleAttribute = 'institution';
 

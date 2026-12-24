@@ -117,13 +117,13 @@ class PostSeeder extends Seeder
             ],
             'projets' => [
                 'titles' => [
-                    'Retour d’expérience sur la création de mon portfolio TALL',
+                    'Retour d’expérience sur la création de GauDev avec le stack TALL',
                     'Développer une application de gestion de projets avec Filament',
                     'Comment j’ai migré une app React vers Inertia',
                     'Réussir son projet de refonte de site avec Laravel',
                     'Les leçons apprises en tant que développeur solo',
                 ],
-                'tags' => ['Projets', 'Portfolio', 'Migration', 'Refonte', 'Solo'],
+                'tags' => ['Projets', 'GauDev', 'Migration', 'Refonte', 'Solo'],
             ],
 
             // ---------- NOUVEAUX THÈMES ----------

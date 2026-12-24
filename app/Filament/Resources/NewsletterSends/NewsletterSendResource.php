@@ -9,18 +9,24 @@ use App\Filament\Resources\NewsletterSends\Tables\NewsletterSendsTable;
 use App\Models\NewsletterSend;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class NewsletterSendResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Envois d’e-mails';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Communication;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedEnvelope;
+
+    protected static ?int $navigationSort = 4;
+
+    protected static ?string $modelLabel = 'envoi d’e-mail';
+
+    protected static ?string $pluralModelLabel = 'envois d’e-mails';
+
     protected static ?string $model = NewsletterSend::class;
-
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Share;
-
-    protected static ?string $modelLabel = 'Envoi newsletter';
-
-    protected static ?string $pluralModelLabel = 'Envois newsletters';
 
     protected static ?string $recordTitleAttribute = 'email';
 

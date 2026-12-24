@@ -7,7 +7,6 @@ use App\Models\User;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
-use Filament\Support\Enums\IconPosition;
 use Illuminate\Database\Eloquent\Builder;
 
 class ListUsers extends ListRecords
@@ -24,70 +23,44 @@ class ListUsers extends ListRecords
     public function getTabs(): array
     {
         return [
-            // Tous les Users
-            'all' => Tab::make('Tous')
-                ->badge(User::count())
-                ->deferBadge()
-                ->badgeColor('gray')
-                ->icon('heroicon-m-user-group')
-                ->iconPosition(IconPosition::Before),
-            // Tous les Users
-            'Actif' => Tab::make('Actif')
-                ->modifyQueryUsing(fn (Builder $query) => $query->where('is_active', true))
-                ->excludeQueryWhenResolvingRecord()
-                ->badge(User::query()->where('is_active', true)->count())
+            'active' => Tab::make('Actifs')
+                ->icon('heroicon-o-user-group')
+                ->badge(fn (): int => User::query()->where('is_active', true)->count())
                 ->deferBadge()
                 ->badgeColor('success')
-                ->icon('heroicon-m-user-group')
-                ->iconPosition(IconPosition::Before),
-            // Tous les Users
-            'Inactif' => Tab::make('Inactif')
-                ->badge(User::query()->where('is_active', false)->count())
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('is_active', true))
+                ->excludeQueryWhenResolvingRecord(),
+            'all' => Tab::make('Tous')
+                ->icon('heroicon-o-users')
+                ->badge(fn (): int => User::query()->count())
+                ->deferBadge()
+                ->badgeColor('gray'),
+            'inactive' => Tab::make('Inactifs')
+                ->icon('heroicon-o-user-minus')
+                ->badge(fn (): int => User::query()->where('is_active', false)->count())
                 ->deferBadge()
                 ->badgeColor('danger')
-                ->icon('heroicon-m-user-group')
-                ->iconPosition(IconPosition::Before)
-                ->modifyQueryUsing(fn (Builder $query) => $query->where('is_active', false))
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('is_active', false))
                 ->excludeQueryWhenResolvingRecord(),
-
-            // Séparateur visuel (optionnel)
-            'separator' => Tab::make('')
-                ->visible(false),
-
-            // Users de cette semaine
-            'this_week' => Tab::make('Cette semaine')
-                ->badge(User::whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()])->count())
-                ->badgeColor('info')
+            'verified' => Tab::make('E-mail vérifié')
+                ->icon('heroicon-o-shield-check')
+                ->badge(fn (): int => User::query()->whereNotNull('email_verified_at')->count())
                 ->deferBadge()
-                ->icon('heroicon-m-calendar')
-                ->iconPosition(IconPosition::Before)
-                ->modifyQueryUsing(fn (Builder $query) => $query->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]))
+                ->badgeColor('info')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereNotNull('email_verified_at'))
                 ->excludeQueryWhenResolvingRecord(),
-
-            // Users du mois dernier
-            'last_month' => Tab::make('Mois dernier')
-                ->badge(User::whereBetween('created_at', [now()->subMonth()->startOfMonth(), now()->subMonth()->endOfMonth()])->count())
-                ->badgeColor('info')
+            'unverified' => Tab::make('À vérifier')
+                ->icon('heroicon-o-shield-exclamation')
+                ->badge(fn (): int => User::query()->whereNull('email_verified_at')->count())
                 ->deferBadge()
-                ->icon('heroicon-m-calendar-days')
-                ->iconPosition(IconPosition::Before)
-                ->modifyQueryUsing(fn (Builder $query) => $query->whereBetween('created_at', [now()->subMonth()->startOfMonth(), now()->subMonth()->endOfMonth()]))
-                ->excludeQueryWhenResolvingRecord(),
-
-            // Users des 30 derniers jours
-            'last_30_days' => Tab::make('30 derniers jours')
-                ->badge(User::where('created_at', '>=', now()->subDays(30))->count())
-                ->badgeColor('info')
-                ->deferBadge()
-                ->icon('heroicon-m-calendar')
-                ->iconPosition(IconPosition::Before)
-                ->modifyQueryUsing(fn (Builder $query) => $query->where('created_at', '>=', now()->subDays(30)))
+                ->badgeColor('warning')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereNull('email_verified_at'))
                 ->excludeQueryWhenResolvingRecord(),
         ];
     }
 
     public function getDefaultActiveTab(): string|int|null
     {
-        return 'Actif';
+        return 'active';
     }
 }

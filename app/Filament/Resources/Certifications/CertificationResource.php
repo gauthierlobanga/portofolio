@@ -2,26 +2,33 @@
 
 namespace App\Filament\Resources\Certifications;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\Certifications\Pages\CreateCertification;
 use App\Filament\Resources\Certifications\Pages\EditCertification;
 use App\Filament\Resources\Certifications\Pages\ListCertifications;
 use App\Filament\Resources\Certifications\Schemas\CertificationForm;
 use App\Filament\Resources\Certifications\Tables\CertificationsTable;
 use App\Models\Certification;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class CertificationResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Certifications';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Portfolio;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $modelLabel = 'certification';
+
+    protected static ?string $pluralModelLabel = 'certifications';
+
     protected static ?string $model = Certification::class;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Portofolio';
 
     public static function form(Schema $schema): Schema
     {

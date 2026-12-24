@@ -35,8 +35,7 @@ class CityForm
                     ->required(),
 
                 TextInput::make('country_code')
-                    ->maxLength(2)
-                    ->uppercase(),
+                    ->maxLength(2),
 
             ]);
     }

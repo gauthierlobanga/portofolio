@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Fortify\Features;
 
 beforeEach(function () {
@@ -18,12 +21,38 @@ test('new users can register', function () {
     $response = $this->post(route('register.store'), [
         'name' => 'John Doe',
         'email' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
+        'password' => 'SecurePass2026!',
+        'password_confirmation' => 'SecurePass2026!',
     ]);
 
     $response->assertSessionHasNoErrors()
         ->assertRedirect(route('dashboard', absolute: false));
 
     $this->assertAuthenticated();
+});
+
+test('new users receive an email verification notification', function () {
+    Notification::fake();
+
+    $this->post(route('register.store'), [
+        'name' => 'John Doe',
+        'email' => 'verify@example.com',
+        'password' => 'SecurePass2026!',
+        'password_confirmation' => 'SecurePass2026!',
+    ])->assertSessionHasNoErrors();
+
+    $user = User::query()->where('email', 'verify@example.com')->firstOrFail();
+
+    expect($user->hasVerifiedEmail())->toBeFalse();
+    Notification::assertSentTo($user, VerifyEmail::class);
+});
+
+test('registration displays clear French validation messages', function () {
+    $response = $this->withSession(['locale' => 'fr'])->post(route('register.store'), []);
+
+    $response->assertInvalid([
+        'name' => 'Le champ nom est obligatoire.',
+        'email' => 'Le champ adresse e-mail est obligatoire.',
+        'password' => 'Le champ mot de passe est obligatoire.',
+    ]);
 });

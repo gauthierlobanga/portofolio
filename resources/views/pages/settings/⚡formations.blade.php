@@ -12,13 +12,15 @@ use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component {
+new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
+{
     public string $activeTab = 'all';
+
     public ?string $cancellingId = null;
 
     public function mount(): void
     {
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             $this->redirect(route('login'), navigate: true);
         }
     }
@@ -96,43 +98,51 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
         // Get all formation IDs the user is registered to
         $formationIds = $user
             ->formationRegistrations()
-            ->whereIn('status', ['approved', 'pending', 'waitlisted'])
+            ->withActiveAccess()
             ->pluck('formation_id');
 
         // Get all modules for those formations, with user progress
         $modules = FormationModule::whereIn('formation_id', $formationIds)
-            ->with(['userProgress' => fn($q) => $q->where('user_id', $user->id)])
-            ->with(['projects.submissions' => fn($q) => $q->where('user_id', $user->id)])
+            ->where('is_active', true)
+            ->with(['userProgress' => fn ($q) => $q->where('user_id', $user->id)])
+            ->with(['projects.submissions' => fn ($q) => $q->where('user_id', $user->id)])
             ->get();
 
         $totalModules = $modules->count();
-        $completedModules = $modules->filter(fn($m) => $m->userProgress->first()?->status === 'completed')->count();
-        $inProgressModules = $modules->filter(fn($m) => $m->userProgress->first()?->status === 'in_progress')->count();
+        $completedModules = $modules->filter(fn ($m) => $m->userProgress->first()?->status === 'completed')->count();
+        $inProgressModules = $modules->filter(fn ($m) => $m->userProgress->first()?->status === 'in_progress')->count();
         $pendingModules = $totalModules - $completedModules - $inProgressModules;
 
         // Projects across all those modules
-        $allProjects = $modules->flatMap(fn($m) => $m->projects);
+        $allProjects = $modules->flatMap(fn ($m) => $m->projects);
         $totalProjects = $allProjects->count();
-        $gradedProjects = $allProjects->filter(fn($p) => $p->submissions->first()?->status === 'graded')->count();
-        $submittedProjects = $allProjects->filter(fn($p) => $p->submissions->first()?->status === 'submitted')->count();
+        $gradedProjects = $allProjects->filter(fn ($p) => $p->submissions->first()?->status === 'graded')->count();
+        $submittedProjects = $allProjects->filter(fn ($p) => $p->submissions->first()?->status === 'submitted')->count();
         $pendingProjects = $totalProjects - $gradedProjects - $submittedProjects;
 
         // Per-formation module breakdown for bar chart
         $formationBreakdown = $user
             ->formationRegistrations()
-            ->with(['formation' => fn($q) => $q->with(['modules.userProgress' => fn($q2) => $q2->where('user_id', $user->id)])])
-            ->whereIn('status', ['approved', 'pending', 'waitlisted'])
+            ->with([
+                'formation' => fn ($formationQuery) => $formationQuery->with([
+                    'modules' => fn ($moduleQuery) => $moduleQuery
+                        ->where('is_active', true)
+                        ->with(['userProgress' => fn ($progressQuery) => $progressQuery->where('user_id', $user->id)]),
+                ]),
+            ])
+            ->withActiveAccess()
             ->get()
             ->map(function ($reg) {
                 $formation = $reg->formation;
-                if (!$formation) {
+                if (! $formation) {
                     return null;
                 }
                 $mods = $formation->modules;
                 $total = $mods->count();
-                $done = $mods->filter(fn($m) => $m->userProgress->first()?->status === 'completed')->count();
+                $done = $mods->filter(fn ($m) => $m->userProgress->first()?->status === 'completed')->count();
+
                 return [
-                    'name' => \Illuminate\Support\Str::limit($formation->title, 22),
+                    'name' => \Illuminate\Support\Str::limit($formation->localized('title'), 22),
                     'total' => $total,
                     'done' => $done,
                     'pct' => $total > 0 ? round(($done / $total) * 100) : 0,
@@ -173,13 +183,13 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
     {
         $registration = Auth::user()->formationRegistrations()->find($this->cancellingId);
 
-        if (!$registration) {
+        if (! $registration) {
             $this->cancellingId = null;
 
             return;
         }
 
-        if (!in_array($registration->status, ['pending', 'waitlisted'], true)) {
+        if (! in_array($registration->status, ['pending', 'waitlisted'], true)) {
             \Flux\Flux::toast(variant: 'danger', text: 'Impossible d\'annuler cette inscription.');
             $this->cancellingId = null;
 
@@ -225,19 +235,19 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                 <div>
                     <flux:badge
                         class="border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 mb-3">
-                        Espace personnel
+                        {{ __('Espace personnel') }}
                     </flux:badge>
                     <h1 class="text-3xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
-                        Mes Formations
+                        {{ __('Mes Formations') }}
                     </h1>
                     <p class="mt-2 text-base text-zinc-500 dark:text-zinc-400">
-                        Suivez vos inscriptions, statuts de paiement et prochaines échéances en temps réel.
+                        {{ __('Suivez vos inscriptions, statuts de paiement et prochaines échéances en temps réel.') }}
                     </p>
                 </div>
                 <a href="{{ route('formations.index') }}" wire:navigate
                     class="group inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-5 py-2.5 text-sm font-semibold text-zinc-700 shadow-sm transition-all hover:border-emerald-300 hover:text-emerald-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:border-emerald-700 dark:hover:text-emerald-400">
                     <flux:icon.academic-cap class="size-4" />
-                    Explorer les formations
+                    {{ __('Explorer les formations') }}
                 </a>
             </div>
         </div>
@@ -302,18 +312,12 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
             {{-- Paiements --}}
             <div class="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
                 x-data="{
-                    init() {
+                    async init() {
                             const data = @js($this->chartData);
                             if (!data.payments.hasData) return;
 
-                            if (typeof ApexCharts === 'undefined') {
-                                const script = document.createElement('script');
-                                script.src = 'https://cdn.jsdelivr.net/npm/apexcharts';
-                                script.onload = () => this.renderChart(data);
-                                document.head.appendChild(script);
-                            } else {
-                                this.renderChart(data);
-                            }
+                            if (window.ApexCharts) return this.renderChart(data);
+                            await window.loadApexCharts?.(() => this.renderChart(data));
                         },
                         renderChart(data) {
                             const options = {
@@ -327,18 +331,17 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                 legend: { position: 'bottom', labels: { colors: 'currentColor' } },
                                 theme: { mode: document.documentElement.classList.contains('dark') ? 'dark' : 'light' }
                             };
-                            const chart = new ApexCharts(this.$refs.paymentChart, options);
+                            const chart = new window.ApexCharts(this.$refs.paymentChart, options);
                             chart.render();
                         }
                 }">
                 <div class="mb-4">
-                    <h3 class="text-base font-semibold text-zinc-900 dark:text-white">Suivi des paiements</h3>
-                    <p class="text-sm text-zinc-500 dark:text-zinc-400">Répartition des frais d'inscription.</p>
+                    <h3 class="text-base font-semibold text-zinc-900 dark:text-white">{{ __('Suivi des paiements') }}</h3>
+                    <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Répartition des frais d\'inscription.') }}</p>
                 </div>
                 <div x-ref="paymentChart" class="flex justify-center min-h-80">
                     @if (!$this->chartData['payments']['hasData'])
-                        <div class="flex items-center justify-center h-full text-sm text-zinc-400">Aucune donnée
-                            financière</div>
+                        <div class="flex items-center justify-center h-full text-sm text-zinc-400">{{ __('Aucune donnée financière') }}</div>
                     @endif
                 </div>
             </div>
@@ -346,18 +349,12 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
             {{-- Progression --}}
             <div class="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
                 x-data="{
-                    init() {
+                    async init() {
                             const data = @js($this->chartData);
                             if (!data.attendance.hasData) return;
 
-                            if (typeof ApexCharts === 'undefined') {
-                                const script = document.createElement('script');
-                                script.src = 'https://cdn.jsdelivr.net/npm/apexcharts';
-                                script.onload = () => this.renderChart(data);
-                                document.head.appendChild(script);
-                            } else {
-                                this.renderChart(data);
-                            }
+                            if (window.ApexCharts) return this.renderChart(data);
+                            await window.loadApexCharts?.(() => this.renderChart(data));
                         },
                         renderChart(data) {
                             const options = {
@@ -371,18 +368,17 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                 grid: { strokeDashArray: 4, borderColor: 'rgba(161, 161, 170, 0.2)' },
                                 theme: { mode: document.documentElement.classList.contains('dark') ? 'dark' : 'light' }
                             };
-                            const chart = new ApexCharts(this.$refs.progressChart, options);
+                            const chart = new window.ApexCharts(this.$refs.progressChart, options);
                             chart.render();
                         }
                 }">
                 <div class="mb-4">
-                    <h3 class="text-base font-semibold text-zinc-900 dark:text-white">Progression Globale</h3>
-                    <p class="text-sm text-zinc-500 dark:text-zinc-400">Statut de vos participations.</p>
+                    <h3 class="text-base font-semibold text-zinc-900 dark:text-white">{{ __('Progression Globale') }}</h3>
+                    <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Statut de vos participations.') }}</p>
                 </div>
                 <div x-ref="progressChart" class="min-h-80">
                     @if (!$this->chartData['attendance']['hasData'])
-                        <div class="flex items-center justify-center h-80 text-sm text-zinc-400">Aucune donnée de
-                            progression</div>
+                        <div class="flex items-center justify-center h-80 text-sm text-zinc-400">{{ __('Aucune donnée de progression') }}</div>
                     @endif
                 </div>
             </div>
@@ -400,14 +396,9 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                     </div>
                     <div
                         class="flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-4 py-1.5 dark:border-zinc-700 dark:bg-zinc-900">
-                        <span class="relative flex size-2">
-                            <span
-                                class="absolute inline-flex h-full w-full animate-ping rounded-full bg-violet-400 opacity-75"></span>
-                            <span class="relative inline-flex size-2 rounded-full bg-violet-500"></span>
-                        </span>
+                        <flux:icon.academic-cap class="size-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
                         <span
-                            class="text-xs font-semibold tracking-widest text-zinc-500 uppercase dark:text-zinc-400">Progression
-                            pédagogique</span>
+                            class="text-xs font-semibold tracking-widest text-zinc-500 uppercase dark:text-zinc-400">{{ __('Progression pédagogique') }}</span>
                     </div>
                     <div
                         class="h-px flex-1 bg-linear-to-r from-transparent via-zinc-200 to-transparent dark:via-zinc-800">
@@ -436,7 +427,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                                 hollow: { margin: 0, size: '68%' },
                                                 track: { background: isDark ? '#27272a' : '#f4f4f5', strokeWidth: '100%', margin: 0 },
                                                 dataLabels: {
-                                                    name: { show: true, color: isDark ? '#a1a1aa' : '#71717a', fontSize: '13px', offsetY: 28, formatter: () => 'Modules terminés' },
+                                                    name: { show: true, color: isDark ? '#a1a1aa' : '#71717a', fontSize: '13px', offsetY: 28, formatter: () => @js(__('Modules terminés')) },
                                                     value: { show: true, color: isDark ? '#f4f4f5' : '#18181b', fontSize: '36px', fontWeight: 700, offsetY: -14, formatter: v => `${v}%` }
                                                 }
                                             }
@@ -446,23 +437,20 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                             gradient: { shade: 'dark', type: 'horizontal', gradientToColors: ['#8b5cf6'], stops: [0, 100], colorStops: [{ offset: 0, color: '#6366f1', opacity: 1 }, { offset: 100, color: '#8b5cf6', opacity: 1 }] }
                                         },
                                         stroke: { lineCap: 'round' },
-                                        labels: ['Modules terminés'],
+                                        labels: [@js(__('Modules terminés'))],
                                     };
-                                    new ApexCharts(this.$refs.radialChart, opts).render();
+                                    new window.ApexCharts(this.$refs.radialChart, opts).render();
                                 };
-                                typeof ApexCharts !== 'undefined' ? loadChart() : (() => { const s = document.createElement('script');
-                                    s.src = 'https://cdn.jsdelivr.net/npm/apexcharts';
-                                    s.onload = loadChart;
-                                    document.head.appendChild(s); })();
+                                window.ApexCharts ? loadChart() : window.loadApexCharts?.(loadChart);
                             }
                         }">
                         <div
                             class="flex items-center justify-between border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
                             <div>
-                                <p class="text-sm font-semibold text-zinc-900 dark:text-white">Achèvement des modules
+                                <p class="text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Achèvement des modules') }}
                                 </p>
                                 <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                                    {{ $mcd['completedModules'] }}/{{ $mcd['totalModules'] }} modules validés</p>
+                                    {{ __(':completed of :total modules completed', ['completed' => $mcd['completedModules'], 'total' => $mcd['totalModules']]) }}</p>
                             </div>
                             <div
                                 class="flex size-9 items-center justify-center rounded-xl bg-violet-50 dark:bg-violet-950/40">
@@ -474,15 +462,15 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                         <div
                             class="flex items-center justify-center gap-4 border-t border-zinc-100 px-5 py-3 dark:border-zinc-800">
                             <span class="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                                <span class="inline-block size-2 rounded-full bg-violet-500"></span> Terminés:
+                                <flux:icon.check-circle class="size-4 text-violet-500" aria-hidden="true" /> Terminés:
                                 {{ $mcd['completedModules'] }}
                             </span>
                             <span class="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                                <span class="inline-block size-2 rounded-full bg-amber-400"></span> En cours:
+                                <flux:icon.clock class="size-4 text-amber-500" aria-hidden="true" /> En cours:
                                 {{ $mcd['inProgressModules'] }}
                             </span>
                             <span class="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                                <span class="inline-block size-2 rounded-full bg-zinc-300 dark:bg-zinc-600"></span> À
+                                <flux:icon.clipboard-document-list class="size-4 text-zinc-400 dark:text-zinc-500" aria-hidden="true" /> À
                                 faire: {{ $mcd['pendingModules'] }}
                             </span>
                         </div>
@@ -508,18 +496,15 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                         legend: { position: 'bottom', fontSize: '12px', labels: { colors: isDark ? '#a1a1aa' : '#71717a' }, markers: { width: 8, height: 8, radius: 4 } },
                                         theme: { mode: isDark ? 'dark' : 'light' }
                                     };
-                                    new ApexCharts(this.$refs.projectDonut, opts).render();
+                                    new window.ApexCharts(this.$refs.projectDonut, opts).render();
                                 };
-                                typeof ApexCharts !== 'undefined' ? loadChart() : (() => { const s = document.createElement('script');
-                                    s.src = 'https://cdn.jsdelivr.net/npm/apexcharts';
-                                    s.onload = loadChart;
-                                    document.head.appendChild(s); })();
+                                window.ApexCharts ? loadChart() : window.loadApexCharts?.(loadChart);
                             }
                         }">
                         <div
                             class="flex items-center justify-between border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
                             <div>
-                                <p class="text-sm font-semibold text-zinc-900 dark:text-white">Projets de fin de module
+                                <p class="text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Projets de fin de module') }}
                                 </p>
                                 <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ $mcd['totalProjects'] }} projets
                                     au total</p>
@@ -533,7 +518,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                             <div x-ref="projectDonut"></div>
                         @else
                             <div class="flex h-70 items-center justify-center text-sm text-zinc-400 dark:text-zinc-600">
-                                Aucun projet assigné</div>
+                                {{ __('Aucun projet assigné') }}</div>
                         @endif
                     </div>
 
@@ -543,8 +528,8 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                         <div
                             class="flex items-center justify-between border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
                             <div>
-                                <p class="text-sm font-semibold text-zinc-900 dark:text-white">Récapitulatif</p>
-                                <p class="text-xs text-zinc-500 dark:text-zinc-400">Vue d'ensemble rapide</p>
+                                <p class="text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Récapitulatif') }}</p>
+                                <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Vue d\'ensemble rapide') }}</p>
                             </div>
                             <div
                                 class="flex size-9 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-950/40">
@@ -563,7 +548,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                     <flux:icon :icon="$item['icon']" class="size-4 shrink-0 {{ $item['text'] }}" />
                                     <div class="min-w-0 flex-1">
                                         <p class="text-xs text-zinc-500 dark:text-zinc-400 truncate">
-                                            {{ $item['label'] }}</p>
+                                            {{ __($item['label']) }}</p>
                                         <div class="mt-1 flex items-center gap-2">
                                             <div
                                                 class="h-1 flex-1 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
@@ -611,21 +596,17 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                         tooltip: { shared: true, intersect: false },
                                         theme: { mode: isDark ? 'dark' : 'light' }
                                     };
-                                    new ApexCharts(this.$refs.breakdownChart, opts).render();
+                                    new window.ApexCharts(this.$refs.breakdownChart, opts).render();
                                 };
-                                typeof ApexCharts !== 'undefined' ? loadChart() : (() => { const s = document.createElement('script');
-                                    s.src = 'https://cdn.jsdelivr.net/npm/apexcharts';
-                                    s.onload = loadChart;
-                                    document.head.appendChild(s); })();
+                                window.ApexCharts ? loadChart() : window.loadApexCharts?.(loadChart);
                             }
                         }">
                         <div
                             class="flex items-center justify-between border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
                             <div>
-                                <p class="text-sm font-semibold text-zinc-900 dark:text-white">Avancement par formation
+                                <p class="text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Avancement par formation') }}
                                 </p>
-                                <p class="text-xs text-zinc-500 dark:text-zinc-400">Modules terminés versus restants par
-                                    cours</p>
+                                <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Modules terminés versus restants par cours') }}</p>
                             </div>
                             <div
                                 class="flex size-9 items-center justify-center rounded-xl bg-violet-50 dark:bg-violet-950/40">
@@ -794,7 +775,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                 @endphp
 
                 <article wire:key="reg-{{ $registration->id }}"
-                    class="group overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm transition-all hover:border-emerald-200 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-800">
+                    class="group overflow-hidden rounded-sm border border-zinc-200/80 bg-white shadow-sm transition-all hover:border-emerald-200 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-800">
 
                     {{-- Cover image bar --}}
                     @if ($formation->cover_url)
@@ -807,10 +788,10 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                             {{-- Infos principale --}}
                             <div class="flex items-start gap-4">
                                 {{-- Cover thumbnail --}}
-                                @if ($formation->thumb_url)
+                                @if ($formation->large_url)
                                     <div class="hidden shrink-0 sm:block">
-                                        <img src="{{ $formation->thumb_url }}" alt="{{ $formation->title }}"
-                                            class="size-16 rounded-xl border border-zinc-100 object-cover dark:border-zinc-800">
+                                        <img src="{{ $formation->large_url }}" alt="{{ $formation->localized('title') }}"
+                                            class="size-16 rounded-sm border border-zinc-100 bg-white object-contain dark:border-zinc-800 dark:bg-zinc-950">
                                     </div>
                                 @else
                                     <div
@@ -834,12 +815,12 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                     <h2 class="mt-1.5 text-base font-semibold text-zinc-900 dark:text-white">
                                         <a href="{{ route('formations.show', $formation) }}" wire:navigate
                                             class="transition hover:text-emerald-600 dark:hover:text-emerald-400">
-                                            {{ $formation->title }}
+                                            {{ $formation->localized('title') }}
                                         </a>
                                     </h2>
-                                    @if ($formation->subtitle)
+                                    @if ($formation->localized('subtitle'))
                                         <p class="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400 line-clamp-1">
-                                            {{ $formation->subtitle }}
+                                            {{ $formation->localized('subtitle') }}
                                         </p>
                                     @endif
                                 </div>
@@ -850,13 +831,13 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                 <a href="{{ route('formations.show', $formation) }}" wire:navigate
                                     class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:border-emerald-700 dark:hover:text-emerald-400">
                                     <flux:icon.arrow-top-right-on-square class="size-3.5" />
-                                    Accéder
+                                    {{ __('Accéder') }}
                                 </a>
                                 @if ($canCancel)
                                     <button type="button" wire:click="confirmCancel('{{ $registration->id }}')"
                                         class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-500 transition hover:border-red-300 hover:bg-red-50 hover:text-red-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:border-red-800 dark:hover:text-red-400">
                                         <flux:icon.x-mark class="size-3.5" />
-                                        Annuler
+                                        {{ __('Annuler') }}
                                     </button>
                                 @endif
                             </div>
@@ -871,11 +852,11 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                 <flux:icon :icon="$paymentConfig['icon']"
                                     class="size-4 shrink-0 {{ $paymentConfig['class'] }}" />
                                 <div>
-                                    <p class="text-xs text-zinc-400 dark:text-zinc-500">Paiement</p>
+                                    <p class="text-xs text-zinc-400 dark:text-zinc-500">{{ __('Paiement') }}</p>
                                     <p class="text-xs font-semibold {{ $paymentConfig['class'] }}">
                                         {{ $paymentConfig['label'] }}
                                         @if ($registration->amount && $registration->payment_status !== 'free')
-                                            · {{ number_format((float) $registration->amount, 0, ',', ' ') }}
+                                            · {{ \Illuminate\Support\Number::currency((float) $registration->amount, $registration->currency ?: 'USD') }}
                                             {{ $registration->currency }}
                                         @endif
                                     </p>
@@ -887,7 +868,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                 <flux:icon :icon="$attendanceConfig['icon']"
                                     class="size-4 shrink-0 {{ $attendanceConfig['class'] }}" />
                                 <div>
-                                    <p class="text-xs text-zinc-400 dark:text-zinc-500">Présence</p>
+                                    <p class="text-xs text-zinc-400 dark:text-zinc-500">{{ __('Présence') }}</p>
                                     <p class="text-xs font-semibold {{ $attendanceConfig['class'] }}">
                                         {{ $attendanceConfig['label'] }}
                                     </p>
@@ -898,7 +879,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                             <div class="flex items-center gap-2">
                                 <flux:icon.calendar-days class="size-4 shrink-0 text-zinc-400 dark:text-zinc-500" />
                                 <div>
-                                    <p class="text-xs text-zinc-400 dark:text-zinc-500">Période</p>
+                                    <p class="text-xs text-zinc-400 dark:text-zinc-500">{{ __('Période') }}</p>
                                     <p class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                                         @if ($formation->start_date)
                                             {{ \Carbon\Carbon::parse($formation->start_date)->translatedFormat('d M Y') }}
@@ -907,7 +888,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                                 {{ \Carbon\Carbon::parse($formation->end_date)->translatedFormat('d M Y') }}
                                             @endif
                                         @else
-                                            <span class="text-zinc-400">Non défini</span>
+                                            <span class="text-zinc-400">{{ __('Non défini') }}</span>
                                         @endif
                                     </p>
                                 </div>
@@ -917,7 +898,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                             <div class="flex items-center gap-2">
                                 <flux:icon.clock class="size-4 shrink-0 text-zinc-400 dark:text-zinc-500" />
                                 <div>
-                                    <p class="text-xs text-zinc-400 dark:text-zinc-500">Inscrit le</p>
+                                    <p class="text-xs text-zinc-400 dark:text-zinc-500">{{ __('Inscrit le') }}</p>
                                     <p class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                                         {{ $registration->created_at->translatedFormat('d M Y') }}
                                     </p>
@@ -930,18 +911,13 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                             <div class="mt-4">
                                 <div
                                     class="flex items-center justify-between text-xs text-zinc-400 dark:text-zinc-500 mb-1.5">
-                                    <span>Progression</span>
+                                    <span>{{ __('Progression') }}</span>
                                     <span
                                         class="font-medium {{ $progress >= 100 ? 'text-emerald-600 dark:text-emerald-400' : ($progress > 0 ? 'text-blue-600 dark:text-blue-400' : 'text-zinc-400') }}">
                                         {{ $progressLabel ?: "{$progress}%" }}
                                     </span>
                                 </div>
-                                <div class="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-                                    <div class="h-full rounded-full transition-all duration-700
-                                        {{ $progress >= 100 ? 'bg-emerald-500' : 'bg-linear-to-r from-emerald-500 to-teal-400' }}"
-                                        style="width: {{ $progress }}%">
-                                    </div>
-                                </div>
+                                <x-progress-bar :value="$progress" :label="__('Progression temporelle de :formation', ['formation' => $registration->formation?->localized('title') ?? __('la formation')])" height="h-1.5" animated />
                             </div>
                         @endif
 
@@ -960,7 +936,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                                 class="mt-3 flex items-center gap-2 rounded-lg border border-dashed border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800/60">
                                 <flux:icon.bell-alert class="size-4 {{ $urgency }}" />
                                 <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                                    Prochaine échéance : <span class="font-semibold {{ $urgency }}">dans
+                                    {{ __('Prochaine échéance :') }} <span class="font-semibold {{ $urgency }}">dans
                                         {{ $daysLeft }} jour{{ $daysLeft > 1 ? 's' : '' }}</span>
                                     · {{ \Carbon\Carbon::parse($formation->start_date)->translatedFormat('l d F Y') }}
                                 </p>
@@ -968,17 +944,17 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                         @endif
 
                         {{-- Accès en ligne (badge si online) --}}
-                        @if ($formation->location && str_contains(strtolower($formation->location), 'en ligne'))
+                        @if ($formation->localized('location') && str_contains(strtolower($formation->localized('location')), 'en ligne'))
                             <div
                                 class="mt-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-300">
                                 <flux:icon.signal class="size-3.5" />
-                                Accès en ligne disponible
+                                {{ __('Accès en ligne disponible') }}
                             </div>
-                        @elseif ($formation->location)
+                        @elseif ($formation->localized('location'))
                             <div
                                 class="mt-3 inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-medium text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400">
                                 <flux:icon.map-pin class="size-3.5" />
-                                {{ $formation->location }}
+                                {{ $formation->localized('location') }}
                             </div>
                         @endif
                     </div>
@@ -1004,7 +980,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                     </p>
                     <a href="{{ route('formations.index') }}" wire:navigate
                         class="mt-6 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700">
-                        Voir les formations
+                        {{ __('Voir les formations') }}
                     </a>
                 </div>
             @endforelse
@@ -1012,12 +988,8 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
 
         {{-- Indicateur de mise à jour en temps réel --}}
         <div class="mt-6 flex items-center justify-center gap-2 text-xs text-zinc-400 dark:text-zinc-500">
-            <span class="relative flex size-2">
-                <span
-                    class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-                <span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
-            </span>
-            Mise à jour automatique toutes les 30 secondes
+            <flux:icon.arrow-path class="size-4 text-emerald-500" aria-hidden="true" />
+            {{ __('Mise à jour automatique toutes les 30 secondes') }}
         </div>
     </div>
 
@@ -1036,10 +1008,10 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                 </div>
                 <div class="flex-1 min-w-0 pt-0.5">
                     <h2 class="text-base font-semibold text-zinc-900 dark:text-white">
-                        Confirmer l'annulation
+                        {{ __('Confirmer l\'annulation') }}
                     </h2>
                     <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">
-                        Souhaitez-vous annuler votre inscription à cette formation ?
+                        {{ __('Souhaitez-vous annuler votre inscription à cette formation ?') }}
                     </p>
                 </div>
             </div>
@@ -1049,8 +1021,8 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                 class="mt-5 flex items-start gap-3 rounded-xl border border-amber-200/70 bg-amber-50/80 px-4 py-3 dark:border-amber-800/40 dark:bg-amber-950/30">
                 <flux:icon.information-circle class="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
                 <p class="text-xs leading-relaxed text-amber-700 dark:text-amber-300">
-                    <span class="font-semibold">Cette action est irréversible.</span>
-                    Votre place sera libérée et une confirmation vous sera envoyée par e-mail.
+                    <span class="font-semibold">{{ __('Cette action est irréversible.') }}</span>
+                    {{ __('Votre place sera libérée et une confirmation vous sera envoyée par e-mail.') }}
                 </p>
             </div>
 
@@ -1059,14 +1031,14 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                 <flux:button wire:click="$set('cancellingId', null)"
                     class="flex-1 rounded-xl! border-zinc-200! bg-white! text-zinc-700! hover:bg-zinc-50! dark:border-zinc-700! dark:bg-zinc-800/60! dark:text-zinc-300! dark:hover:bg-zinc-800!">
                     <flux:icon.arrow-left class="size-4 mr-1.5" />
-                    Non, garder mon inscription
+                    {{ __('Non, garder mon inscription') }}
                 </flux:button>
 
                 <button type="button" wire:click="cancelRegistration" wire:loading.attr="disabled"
                     class="group relative flex flex-1 items-center justify-center gap-2 overflow-hidden rounded-xl bg-linear-to-r from-red-600 to-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-red-500/20 transition-all hover:from-red-700 hover:to-rose-700 hover:shadow-red-500/30 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60">
                     <span wire:loading.remove wire:target="cancelRegistration" class="flex items-center gap-2">
                         <flux:icon.x-mark class="size-4" />
-                        Oui, annuler l'inscription
+                        {{ __('Oui, annuler l\'inscription') }}
                     </span>
                     <span wire:loading wire:target="cancelRegistration" class="flex items-center gap-2">
                         <svg class="size-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none"
@@ -1076,7 +1048,7 @@ new #[Title('Mes Formations')] #[Layout('layouts::app')] class extends Component
                             <path class="opacity-75" fill="currentColor"
                                 d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
                         </svg>
-                        Annulation en cours…
+                        {{ __('Annulation en cours…') }}
                     </span>
                     {{-- shine effect --}}
                     <span

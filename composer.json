@@ -3,24 +3,41 @@
     "name": "laravel/livewire-starter-kit",
     "type": "project",
     "description": "The official Laravel starter kit for Livewire.",
-    "keywords": ["laravel", "framework"],
+    "keywords": [
+        "laravel",
+        "framework"
+    ],
     "license": "MIT",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "packages/gaudev/filament-phone-input",
+            "options": {
+                "symlink": false
+            }
+        }
+    ],
     "require": {
         "php": "^8.3",
         "aureuserp/progress-stepper": "^1.0",
         "bezhansalleh/filament-shield": "^4.2",
         "blade-ui-kit/blade-icons": "*",
         "codeat3/blade-simple-icons": "^8.12",
+        "endroid/qr-code": "5.1",
         "fakerphp/faker": "^1.24",
         "filament/filament": "~5.0",
         "filament/spatie-laravel-media-library-plugin": "~5.0",
         "filament/spatie-laravel-settings-plugin": "~5.0",
         "filament/spatie-laravel-tags-plugin": "~5.0",
+        "firebase/php-jwt": "7.0",
+        "gaudev/filament-phone-input": "^1.0",
         "lara-zeus/progress": "^3.0",
         "laravel/ai": "^0.9.0",
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.37.2",
         "laravel/framework": "^13.17",
+        "laravel/pulse": "^1.10",
+        "laravel/reverb": "^1.13",
         "laravel/scout": "^11.3",
         "laravel/socialite": "*",
         "laravel/tinker": "^3.0",
@@ -29,9 +46,10 @@
         "livewire/livewire": "^4.1",
         "livewire/volt": "^1.10",
         "mallardduck/blade-lucide-icons": "^1.26",
-        "nnjeim/world": "^1.1",
+        "nnjeim/world": "^2.0",
         "php-ffmpeg/php-ffmpeg": "^1.4",
         "propaganistas/laravel-phone": "*",
+        "shuvroroy/filament-spatie-laravel-health": "^3.5",
         "spatie/laravel-data": "^4.23",
         "spatie/laravel-feed": "^4.5",
         "spatie/laravel-sitemap": "^8.2",
@@ -75,7 +93,7 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "npx concurrently -c \"#93c5fd,#c4b5fd,#fdba74\" \"php artisan serve\" \"npm run dev\" --names='server,vite'"
+            "npx concurrently -c \"#93c5fd,#c4b5fd,#fdba74,#fca5a5,#86efac\" \"php artisan serve --host=0.0.0.0\" \"npm run dev\" \"php artisan queue:work --tries=1\" \"php artisan reverb:start\" --names='server,vite,queue,reverb'"
         ],
         "lint": [
             "pint --parallel"

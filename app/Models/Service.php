@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Concerns\HasLocalizedContent;
+use App\Support\SearchTerm;
 use App\Traits\HasComments;
 use Filament\Forms\Components\RichEditor\Models\Concerns\InteractsWithRichContent;
 use Filament\Forms\Components\RichEditor\Models\Contracts\HasRichContent;
@@ -27,6 +29,7 @@ class Service extends Model implements HasMedia, HasRichContent, Sitemapable
 {
     use HasComments, HasUuids;
     use HasFactory;
+    use HasLocalizedContent;
     use HasTags;
     use InteractsWithMedia;
     use InteractsWithRichContent;
@@ -60,6 +63,7 @@ class Service extends Model implements HasMedia, HasRichContent, Sitemapable
         'excerpt',
         'content',
         'icon',
+        'expertises',
         'is_active',
         'sort_order',
     ];
@@ -79,6 +83,7 @@ class Service extends Model implements HasMedia, HasRichContent, Sitemapable
             'deleted_at' => 'datetime',
             'excerpt' => 'array',
             'content' => 'array',
+            'expertises' => 'array',
         ];
     }
 
@@ -174,6 +179,7 @@ class Service extends Model implements HasMedia, HasRichContent, Sitemapable
     {
         // Miniature (150x150) – pour les listes, cartes compactes
         $this->addMediaConversion('thumb')
+            ->performOnCollections('image', 'gallery')
             ->width(150)
             ->height(150)
             ->fit(Fit::Crop, 150, 150)
@@ -181,11 +187,11 @@ class Service extends Model implements HasMedia, HasRichContent, Sitemapable
             ->quality(90)                     // 80 → 90
             ->sharpen(10)                     // netteté renforcée
             ->withResponsiveImages()
-            ->performOnCollections('image', 'gallery')
             ->optimize();
 
         // Carte (400x300) – pour les grilles de services, mise en avant
         $this->addMediaConversion('card')
+            ->performOnCollections('image', 'gallery')
             ->width(400)
             ->height(300)
             ->fit(Fit::Crop, 400, 300)
@@ -193,11 +199,11 @@ class Service extends Model implements HasMedia, HasRichContent, Sitemapable
             ->quality(90)                     // 85 → 90
             ->sharpen(10)
             ->withResponsiveImages()
-            ->performOnCollections('image', 'gallery')
             ->optimize();
 
         // Grande taille (1200x800) – pour la page détail, affichage principal
         $this->addMediaConversion('large')
+            ->performOnCollections('image', 'gallery')
             ->width(1200)
             ->height(800)
             ->fit(Fit::Contain, 1200, 800)
@@ -205,16 +211,15 @@ class Service extends Model implements HasMedia, HasRichContent, Sitemapable
             ->quality(90)
             ->sharpen(10)                     // ajouté
             ->withResponsiveImages()
-            ->performOnCollections('image', 'gallery')
             ->optimize();
 
         $this->addMediaConversion('icon_thumb')
+            ->performOnCollections('service_icon')
             ->width(64)
             ->height(64)
             ->fit(Fit::Crop, 64, 64)
             ->format('webp')
-            ->quality(80)
-            ->performOnCollections('service_icon');
+            ->quality(80);
     }
 
     // Méthodes utilitaires pour les PDF
@@ -252,6 +257,7 @@ class Service extends Model implements HasMedia, HasRichContent, Sitemapable
     /**
      * Projects associated with this service.
      */
+    /** @return BelongsToMany<Project, $this> */
     public function projects(): BelongsToMany
     {
         return $this->belongsToMany(Project::class, 'service_project_pivot', 'service_id', 'project_id')
@@ -261,6 +267,7 @@ class Service extends Model implements HasMedia, HasRichContent, Sitemapable
     /**
      * Posts associated with this service.
      */
+    /** @return BelongsToMany<Post, $this> */
     public function posts(): BelongsToMany
     {
         return $this->belongsToMany(Post::class, 'service_post_pivot', 'service_id', 'post_id')
@@ -276,6 +283,10 @@ class Service extends Model implements HasMedia, HasRichContent, Sitemapable
     /**
      * Scope a query to only include active services.
      */
+    /**
+     * @param  Builder<Service>  $query
+     * @return Builder<Service>
+     */
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
@@ -283,6 +294,10 @@ class Service extends Model implements HasMedia, HasRichContent, Sitemapable
 
     /**
      * Scope a query to order services by sort_order and title.
+     */
+    /**
+     * @param  Builder<Service>  $query
+     * @return Builder<Service>
      */
     public function scopeOrdered(Builder $query): Builder
     {
@@ -292,9 +307,13 @@ class Service extends Model implements HasMedia, HasRichContent, Sitemapable
     /**
      * Scope a query to search services by title or excerpt.
      */
+    /**
+     * @param  Builder<Service>  $query
+     * @return Builder<Service>
+     */
     public function scopeSearch(Builder $query, string $term): Builder
     {
-        return $query->where('title', 'LIKE', "%{$term}%");
+        return SearchTerm::whereLike($query, 'title', $term);
     }
 
     /*

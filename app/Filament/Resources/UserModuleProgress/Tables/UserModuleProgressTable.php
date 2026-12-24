@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\UserModuleProgress\Tables;
 
-
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -26,6 +25,11 @@ class UserModuleProgressTable
                     ->sortable()
                     ->searchable(),
 
+                TextColumn::make('lastAccessedProject.title')
+                    ->label('Dernier projet consulté')
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('status')
                     ->badge()
                     ->colors([
@@ -47,6 +51,12 @@ class UserModuleProgressTable
                 TextColumn::make('completed_at')
                     ->dateTime()
                     ->sortable(),
+
+                TextColumn::make('last_accessed_at')
+                    ->label('Dernier accès')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 //

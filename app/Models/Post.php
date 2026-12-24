@@ -3,8 +3,10 @@
 namespace App\Models;
 
 // use App\Concerns\Traits\HasTiptapContent;
+use App\Concerns\HasLocalizedContent;
 use App\Traits\HasComments;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Database\Factories\PostFactory;
 use DateTimeInterface;
 use Filament\Forms\Components\RichEditor\Models\Concerns\InteractsWithRichContent;
@@ -22,6 +24,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Laravel\Scout\Searchable;
 use Spatie\Feed\Feedable;
 use Spatie\Feed\FeedItem;
@@ -34,6 +37,11 @@ use Spatie\Sitemap\Tags\Url;
 use Spatie\Tags\HasTags;
 use Tiptap\Nodes\Image;
 
+/**
+ * @property CarbonInterface|null $published_at
+ * @property CarbonInterface|null $scheduled_for
+ * @property CarbonInterface|null $expires_at
+ */
 #[Fillable([
     'user_id',
     'title',
@@ -63,12 +71,24 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
     /** @use HasFactory<PostFactory> */
     use HasFactory;
 
+    use HasLocalizedContent;
     use HasTags;
     use HasUuids;
     use InteractsWithMedia;
     use InteractsWithRichContent;
     use Searchable;
     use SoftDeletes;
+
+    /** @var array<string, mixed> */
+    private array $pendingRevision = [];
+
+    public const string WORKFLOW_DRAFT = 'draft';
+
+    public const string WORKFLOW_IN_REVIEW = 'in_review';
+
+    public const string WORKFLOW_CHANGES_REQUESTED = 'changes_requested';
+
+    public const string WORKFLOW_APPROVED = 'approved';
 
     public function setUpRichContent(): void
     {
@@ -144,6 +164,8 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             'published_at' => 'datetime',
             'scheduled_for' => 'datetime',
             'expires_at' => 'datetime',
+            'review_requested_at' => 'datetime',
+            'reviewed_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
             'deleted_at' => 'datetime',
@@ -208,6 +230,17 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
         ];
     }
 
+    /** @return array<string, string> */
+    public static function getWorkflowStatuses(): array
+    {
+        return [
+            self::WORKFLOW_DRAFT => 'Brouillon',
+            self::WORKFLOW_IN_REVIEW => 'En relecture',
+            self::WORKFLOW_CHANGES_REQUESTED => 'Modifications demandées',
+            self::WORKFLOW_APPROVED => 'Approuvé',
+        ];
+    }
+
     // ========== RELATIONS ==========
 
     public function user(): BelongsTo
@@ -229,9 +262,16 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             ->orderByPivot('ordre');
     }
 
+    /** @return HasMany<PostRevision, $this> */
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(PostRevision::class)->latest('created_at');
+    }
+
     /**
      * Services associated with this post.
      */
+    /** @return BelongsToMany<Service, $this> */
     public function services(): BelongsToMany
     {
         return $this->belongsToMany(Service::class, 'service_post_pivot', 'post_id', 'service_id')
@@ -241,6 +281,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
     /**
      * Posts manually related to this post.
      */
+    /** @return BelongsToMany<Post, $this> */
     public function relatedPosts(): BelongsToMany
     {
         return $this->belongsToMany(self::class, 'post_related', 'post_id', 'related_post_id')
@@ -250,6 +291,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
     /**
      * Posts that manually reference this post.
      */
+    /** @return BelongsToMany<Post, $this> */
     public function relatedBy(): BelongsToMany
     {
         return $this->belongsToMany(self::class, 'post_related', 'related_post_id', 'post_id')
@@ -334,13 +376,13 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
         // 1. Miniature (thumb) – 150×150
         // ------------------------------
         $this->addMediaConversion('thumb')
+            ->performOnCollections('featured', 'gallery')
             ->width(self::IMAGE_SIZES['thumb']['width'])
             ->height(self::IMAGE_SIZES['thumb']['height'])
             ->fit(self::IMAGE_SIZES['thumb']['fit'], self::IMAGE_SIZES['thumb']['width'], self::IMAGE_SIZES['thumb']['height'])
             ->format('webp')
             ->quality(80)
             ->sharpen(10)                     // ← rendu plus net
-            ->performOnCollections('featured', 'gallery')
             ->optimize()
             ->nonQueued();
 
@@ -348,6 +390,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
         // 2. Carte (card) – 400×300
         // ------------------------------
         $this->addMediaConversion('card')
+            ->performOnCollections('featured', 'gallery')
             ->width(self::IMAGE_SIZES['card']['width'])
             ->height(self::IMAGE_SIZES['card']['height'])
             ->fit(self::IMAGE_SIZES['card']['fit'], self::IMAGE_SIZES['card']['width'], self::IMAGE_SIZES['card']['height'])
@@ -355,7 +398,6 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             ->quality(90)                     // ← meilleure qualité (85 → 90)
             ->sharpen(10)
             ->withResponsiveImages()          // génère les variantes pour srcset
-            ->performOnCollections('featured', 'gallery')
             ->optimize()
             ->nonQueued();
 
@@ -363,6 +405,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
         // 3. Petite taille (small) – 600×400
         // ------------------------------
         $this->addMediaConversion('small')
+            ->performOnCollections('featured', 'gallery')
             ->width(self::IMAGE_SIZES['small']['width'])
             ->height(self::IMAGE_SIZES['small']['height'])
             ->fit(self::IMAGE_SIZES['small']['fit'])
@@ -370,7 +413,6 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             ->quality(85)
             ->sharpen(10)
             ->withResponsiveImages()
-            ->performOnCollections('featured', 'gallery')
             ->optimize()
             ->nonQueued();
 
@@ -378,6 +420,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
         // 4. Affichage principal (medium) – 1200×800
         // ------------------------------
         $this->addMediaConversion('medium')
+            ->performOnCollections('featured', 'gallery')
             ->width(self::IMAGE_SIZES['medium']['width'])
             ->height(self::IMAGE_SIZES['medium']['height'])
             ->fit(self::IMAGE_SIZES['medium']['fit'])
@@ -385,7 +428,6 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             ->quality(90)
             ->sharpen(10)
             ->withResponsiveImages()
-            ->performOnCollections('featured', 'gallery')
             ->optimize()
             ->queued();                       // file d'attente car lourd
 
@@ -393,6 +435,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
         // 5. Grande taille (large) – 1920×1080
         // ------------------------------
         $this->addMediaConversion('large')
+            ->performOnCollections('featured', 'gallery')
             ->width(self::IMAGE_SIZES['large']['width'])
             ->height(self::IMAGE_SIZES['large']['height'])
             ->fit(self::IMAGE_SIZES['large']['fit'])
@@ -400,7 +443,6 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             ->quality(90)
             ->sharpen(10)
             ->withResponsiveImages()
-            ->performOnCollections('featured', 'gallery')
             ->optimize()
             ->queued();
 
@@ -409,6 +451,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
         //    (800×600 si card = 400×300)
         // ------------------------------
         $this->addMediaConversion('card@2x')
+            ->performOnCollections('featured')
             ->width(self::IMAGE_SIZES['card']['width'] * 2)
             ->height(self::IMAGE_SIZES['card']['height'] * 2)
             ->fit(self::IMAGE_SIZES['card']['fit'], self::IMAGE_SIZES['card']['width'] * 2, self::IMAGE_SIZES['card']['height'] * 2)
@@ -416,7 +459,6 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             ->quality(90)
             ->sharpen(10)
             ->withResponsiveImages()
-            ->performOnCollections('featured')
             ->optimize()
             ->nonQueued();                    // rapide car carte
     }
@@ -816,6 +858,10 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
 
     // ========== SCOPES ==========
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_PUBLISHED)
@@ -826,52 +872,94 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             });
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopeDraft(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_DRAFT);
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopeScheduled(Builder $query): Builder
     {
-        return $query->where('status', self::STATUS_SCHEDULED)
-            ->orWhere('scheduled_for', '>', now());
+        return $query->where(function (Builder $query): void {
+            $query->where('status', self::STATUS_SCHEDULED)
+                ->orWhere('scheduled_for', '>', now());
+        });
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopeExpired(Builder $query): Builder
     {
         return $query->where('expires_at', '<=', now());
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopePinned(Builder $query): Builder
     {
         return $query->where('is_pinned', true);
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopeByUser(Builder $query, int|string $userId): Builder
     {
         return $query->where('user_id', $userId);
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopeByCategory(Builder $query, int|string $categoryId): Builder
     {
         return $query->whereHas('categories', fn (Builder $q) => $q->where('posts_categories.id', $categoryId));
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopeSearch(Builder $query, string $term): Builder
     {
         return $query->whereFullText(['title'], $term);
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopePopular(Builder $query): Builder
     {
         return $query->orderBy('views_count', 'desc');
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopeRecent(Builder $query): Builder
     {
         return $query->orderBy('published_at', 'desc');
     }
 
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
     public function scopeBetweenDates(Builder $query, DateTimeInterface|string $start, DateTimeInterface|string $end): Builder
     {
         return $query->whereBetween('published_at', [$start, $end]);
@@ -881,6 +969,7 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
 
     public function publish(): void
     {
+        $this->ensureEditorialApproval();
         $this->status = self::STATUS_PUBLISHED;
         $this->published_at = now();
         $this->scheduled_for = null;
@@ -890,10 +979,78 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
 
     public function schedule(Carbon $date): void
     {
+        $this->ensureEditorialApproval();
         $this->status = self::STATUS_SCHEDULED;
         $this->scheduled_for = $date;
         $this->save();
         $this->clearMediaCache();
+    }
+
+    public function submitForReview(): void
+    {
+        if (! in_array($this->workflow_status, [self::WORKFLOW_DRAFT, self::WORKFLOW_CHANGES_REQUESTED], true)) {
+            throw ValidationException::withMessages([
+                'workflow_status' => 'Seuls les brouillons ou les contenus à corriger peuvent être soumis à relecture.',
+            ]);
+        }
+
+        $this->forceFill([
+            'workflow_status' => self::WORKFLOW_IN_REVIEW,
+            'review_requested_at' => now(),
+            'reviewed_at' => null,
+            'reviewed_by' => null,
+            'review_notes' => null,
+        ])->save();
+    }
+
+    public function approveReview(): void
+    {
+        $this->ensureInReview();
+
+        $this->forceFill([
+            'workflow_status' => self::WORKFLOW_APPROVED,
+            'reviewed_at' => now(),
+            'reviewed_by' => auth()->id(),
+            'review_notes' => null,
+        ])->save();
+    }
+
+    public function requestChanges(string $notes): void
+    {
+        $this->ensureInReview();
+
+        $validatedNotes = trim($notes);
+
+        if ($validatedNotes === '' || mb_strlen($validatedNotes) > 5000) {
+            throw ValidationException::withMessages([
+                'review_notes' => 'Ajoutez un retour de relecture de 1 à 5 000 caractères.',
+            ]);
+        }
+
+        $this->forceFill([
+            'workflow_status' => self::WORKFLOW_CHANGES_REQUESTED,
+            'reviewed_at' => now(),
+            'reviewed_by' => auth()->id(),
+            'review_notes' => $validatedNotes,
+        ])->save();
+    }
+
+    private function ensureEditorialApproval(): void
+    {
+        if ($this->workflow_status !== self::WORKFLOW_APPROVED) {
+            throw ValidationException::withMessages([
+                'workflow_status' => 'Le contenu doit être approuvé avant sa publication ou sa programmation.',
+            ]);
+        }
+    }
+
+    private function ensureInReview(): void
+    {
+        if ($this->workflow_status !== self::WORKFLOW_IN_REVIEW) {
+            throw ValidationException::withMessages([
+                'workflow_status' => 'Cette action est réservée aux contenus en cours de relecture.',
+            ]);
+        }
     }
 
     public function archive(): void
@@ -1014,7 +1171,18 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             }
         });
 
-        static::updated(function ($post) {
+        static::saving(function (Post $post): void {
+            if (in_array($post->status, [self::STATUS_PUBLISHED, self::STATUS_SCHEDULED], true)) {
+                $post->ensureEditorialApproval();
+            }
+        });
+
+        static::updated(function (Post $post): void {
+            if ($post->pendingRevision !== []) {
+                $post->revisions()->create($post->pendingRevision);
+                $post->pendingRevision = [];
+            }
+
             $post->clearMediaCache();
         });
 
@@ -1023,7 +1191,32 @@ class Post extends Model implements Feedable, HasMedia, HasRichContent, Sitemapa
             Cache::forget("post_{$post->id}_gallery_images");
         });
 
-        static::updating(function ($post) {
+        static::updating(function (Post $post): void {
+            $versionedAttributes = ['title', 'slug', 'excerpt', 'content', 'metadata'];
+
+            if ($post->isDirty($versionedAttributes)) {
+                $post->pendingRevision = [
+                    'editor_id' => auth()->id(),
+                    'title' => $post->getOriginal('title'),
+                    'slug' => $post->getOriginal('slug'),
+                    'excerpt' => $post->getOriginal('excerpt'),
+                    'content' => $post->getOriginal('content'),
+                    'metadata' => $post->getOriginal('metadata'),
+                    'status' => $post->getOriginal('status'),
+                ];
+
+                if (in_array($post->getOriginal('status'), [self::STATUS_PUBLISHED, self::STATUS_SCHEDULED], true)) {
+                    $post->status = self::STATUS_DRAFT;
+                    $post->published_at = null;
+                    $post->scheduled_for = null;
+                    $post->workflow_status = self::WORKFLOW_IN_REVIEW;
+                    $post->review_requested_at = now();
+                    $post->reviewed_at = null;
+                    $post->reviewed_by = null;
+                    $post->review_notes = null;
+                }
+            }
+
             if ($post->isDirty('content') && empty($post->reading_time_minutes)) {
                 $post->reading_time_minutes = $post->reading_time;
             }

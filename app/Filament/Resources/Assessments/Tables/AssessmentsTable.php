@@ -34,16 +34,38 @@ class AssessmentsTable
                     ->color(fn (string $state): string => match ($state) {
                         'quiz' => 'info',
                         'exam' => 'danger',
-                        'survey' => 'warning',
+                        'admission' => 'warning',
+                        'tp', 'td' => 'success',
                         default => 'gray',
                     })
-                    ->formatStateUsing(fn (string $state): string => ucfirst($state)),
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'exam' => 'Examen final',
+                        'admission' => 'Admission',
+                        'quiz' => 'Quiz',
+                        'tp' => 'TP',
+                        'td' => 'TD',
+                        default => ucfirst($state),
+                    }),
+
+                TextColumn::make('questions_count')
+                    ->label('Questions')
+                    ->counts('questions')
+                    ->badge()
+                    ->color('gray')
+                    ->sortable(),
+
+                TextColumn::make('attempts_limit')
+                    ->label('Tentatives')
+                    ->numeric()
+                    ->sortable()
+                    ->formatStateUsing(fn (?int $state): string => ($state ?? 1).' max'),
 
                 TextColumn::make('duration_minutes')
                     ->label('Durée')
                     ->numeric()
                     ->sortable()
-                    ->formatStateUsing(fn (int $state): string => $state.' min'),
+                    ->placeholder('—')
+                    ->formatStateUsing(fn (?int $state): string => $state ? $state.' min' : '—'),
 
                 TextColumn::make('passing_score')
                     ->label('Score min.')
@@ -82,9 +104,11 @@ class AssessmentsTable
                 SelectFilter::make('type')
                     ->label('Type')
                     ->options([
+                        'exam' => 'Examen final',
                         'quiz' => 'Quiz',
-                        'exam' => 'Examen',
-                        'survey' => 'Sondage',
+                        'tp' => 'TP',
+                        'td' => 'TD',
+                        'admission' => 'Test d’admission',
                     ]),
 
                 TernaryFilter::make('is_active')

@@ -2,20 +2,27 @@
 
 namespace App\Filament\Resources\Formations\Schemas;
 
+use App\Filament\Components\LocalizedContentTranslationsSection;
 use App\Models\Formation;
 use App\Models\FormationCategory;
+use App\Models\FormationModule;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\RichEditor\TextColor;
+use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\SpatieTagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
@@ -80,15 +87,12 @@ class FormationForm
 
                         RichEditor::make('excerpt')
                             ->label('Résumé')
-                            ->maxLength(500)
+                            ->maxLength(5000)
                             ->columnSpanFull()
                             ->json()
-                            ->toolbarButtons([
-                                'bold', 'italic', 'underline', 'strike', 'link',
-                                'h2', 'h3',
-                                'blockquote', 'bulletList', 'orderedList',
-                                'undo', 'redo',
-                            ]),
+                            ->textColors(self::richEditorTextColors())
+                            ->toolbarButtons(self::richEditorToolbarButtons())
+                            ->floatingToolbars(self::richEditorFloatingToolbars()),
 
                         RichEditor::make('content')
                             ->label('Contenu complet')
@@ -98,14 +102,14 @@ class FormationForm
                             ->fileAttachmentsDirectory('formations/content')
                             ->fileAttachmentsAcceptedFileTypes(['image/png', 'image/jpeg'])
                             ->resizableImages()
-                            ->toolbarButtons([
-                                'bold', 'italic', 'underline', 'strike', 'link', 'attachFiles',
-                                'h1', 'h2', 'h3',
-                                'blockquote', 'codeBlock', 'bulletList', 'orderedList',
-                                'table',
-                                'undo', 'redo',
-                            ]),
+                            ->textColors(self::richEditorTextColors())
+                            ->toolbarButtons(self::richEditorToolbarButtons())
+                            ->floatingToolbars(self::richEditorFloatingToolbars()),
+
                     ]),
+
+                LocalizedContentTranslationsSection::make(Formation::class)
+                    ->columnSpanFull(),
 
                 Section::make('Médias')
                     ->description('Image de couverture et galerie.')
@@ -159,9 +163,9 @@ class FormationForm
                             ->disk('public')
                             ->directory('formations/videos')
                             ->visibility('public')
-                            ->acceptedFileTypes(['video/*'])  // ✅ accepte tout type MIME vidéo
+                            ->acceptedFileTypes(FormationModule::VIDEO_MIME_TYPES)
                             ->maxSize(102400)
-                            ->helperText('Formats acceptés : tous types vidéo (MP4, WebM, OGG, MOV, AVI, MKV, etc.)')
+                            ->helperText('Formats acceptés : MP4, WebM et OGG (100 Mo maximum).')
                             ->customProperties(fn () => ['target_id' => ''])
                             ->panelLayout('list')
                             ->reorderable()
@@ -261,9 +265,9 @@ class FormationForm
 
                                 Select::make('currency')
                                     ->label('Devise')
-                                    ->options(Formation::currencyOptions())
+                                    ->options(fn (Get $get): array => Formation::currencyOptions($get('currency')))
                                     ->required()
-                                    ->default('EUR'),
+                                    ->default('USD'),
 
                                 TextInput::make('capacity')
                                     ->label('Nombre de places')
@@ -284,7 +288,7 @@ class FormationForm
                                     ->url()
                                     ->maxLength(2048)
                                     ->visible(fn (callable $get): bool => in_array($get('delivery_mode'), ['online', 'hybrid'], true))
-                                    ->required(fn (callable $get): bool => in_array($get('delivery_mode'), ['online', 'hybrid'], true))
+                                    // ->required(fn (callable $get): bool => in_array($get('delivery_mode'), ['online', 'hybrid'], true))
                                     ->helperText('Ce lien sera communiqué uniquement aux participants approuvés.')
                                     ->columnSpanFull(),
 
@@ -315,9 +319,56 @@ class FormationForm
                             ->columnSpanFull(),
                     ]),
 
+                Section::make('Test d’admission préalable')
+                    ->description('Conditionnez l’inscription à la réussite d’une évaluation de niveau.')
+                    ->icon('heroicon-o-academic-cap')
+                    ->schema([
+                        Grid::make(2)
+                            ->schema([
+                                Toggle::make('requires_admission_test')
+                                    ->label('Exiger un test d’admission avant l’inscription')
+                                    ->helperText('Lorsque cette option est active, les apprenants doivent réussir le test sélectionné pour s’inscrire.')
+                                    ->live()
+                                    ->default(false),
+
+                                Toggle::make('requires_registration_approval')
+                                    ->label('Approbation manuelle des inscriptions')
+                                    ->helperText('Les nouvelles demandes restent en attente jusqu’à leur validation par l’équipe.')
+                                    ->default(false),
+
+                                Select::make('admission_assessment_id')
+                                    ->label('Test d’admission associé')
+                                    ->relationship(
+                                        name: 'admissionAssessment',
+                                        titleAttribute: 'title',
+                                        modifyQueryUsing: fn ($query, ?Formation $record) => $query
+                                            ->where('type', 'admission')
+                                            ->when($record?->getKey(), fn ($q, $id) => $q->where('formation_id', $id)),
+                                    )
+                                    ->searchable()
+                                    ->preload()
+                                    ->nullable()
+                                    ->visible(fn (Get $get): bool => (bool) $get('requires_admission_test'))
+                                    ->required(fn (Get $get): bool => (bool) $get('requires_admission_test'))
+                                    ->helperText('Sélectionnez une évaluation active de type « Test d’admission » liée à cette formation.'),
+                            ]),
+                    ]),
+
                 Section::make('Paramètres')
                     ->icon('heroicon-o-cog-6-tooth')
                     ->schema([
+                        KeyValue::make('meta')
+                            ->label('Métadonnées complémentaires')
+                            ->keyLabel('Clé')
+                            ->valueLabel('Valeur')
+                            ->addActionLabel('Ajouter une métadonnée')
+                            ->afterStateHydrated(function (KeyValue $component): void {
+                                $component->state(self::formatMetadataForKeyValue($component->getState()));
+                            })
+                            ->dehydrateStateUsing(fn (mixed $state): array => self::restoreStructuredMetadataValues($state))
+                            ->helperText('Les valeurs simples restent du texte. Pour une liste ou un objet, saisissez un JSON valide afin de conserver sa structure.')
+                            ->columnSpanFull(),
+
                         Grid::make(3)
                             ->schema([
 
@@ -357,5 +408,112 @@ class FormationForm
                             ]),
                     ]),
             ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function formatMetadataForKeyValue(mixed $metadata): array
+    {
+        if (! is_array($metadata)) {
+            return [];
+        }
+
+        foreach ($metadata as $key => $value) {
+            if (is_array($value) || is_object($value)) {
+                $metadata[$key] = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            }
+        }
+
+        return $metadata;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function restoreStructuredMetadataValues(mixed $metadata): array
+    {
+        if (! is_array($metadata)) {
+            return [];
+        }
+
+        foreach ($metadata as $key => $value) {
+            if (! is_string($value)) {
+                continue;
+            }
+
+            $json = trim($value);
+
+            if (! in_array($json[0] ?? '', ['[', '{'], true)) {
+                continue;
+            }
+
+            try {
+                $decoded = json_decode($json, associative: true, flags: JSON_THROW_ON_ERROR);
+            } catch (\JsonException) {
+                continue;
+            }
+
+            if (is_array($decoded)) {
+                $metadata[$key] = $decoded;
+            }
+        }
+
+        return $metadata;
+    }
+
+    private static function richEditorTextColors(): array
+    {
+        return [
+            // Nuances de gris modernes (ardoise, gris, zinc)
+            'slate' => TextColor::make('Ardoise', '#475569', darkColor: '#94a3b8'),
+            'gray' => TextColor::make('Gris', '#6b7280', darkColor: '#9ca3af'),
+            'zinc' => TextColor::make('Zinc', '#71717a', darkColor: '#a1a1aa'),
+            'neutral' => TextColor::make('Neutre', '#737373', darkColor: '#a3a3a3'),
+            'stone' => TextColor::make('Stone', '#78716c', darkColor: '#a8a29e'),
+
+            // Couleurs vives
+            'red' => TextColor::make('Rouge', '#ef4444', darkColor: '#f87171'),
+            'orange' => TextColor::make('Orange', '#f97316', darkColor: '#fb923c'),
+            'amber' => TextColor::make('Ambre', '#f59e0b', darkColor: '#fbbf24'),
+            'yellow' => TextColor::make('Jaune', '#eab308', darkColor: '#facc15'),
+            'lime' => TextColor::make('Citron vert', '#84cc16', darkColor: '#a3e635'),
+            'green' => TextColor::make('Vert', '#22c55e', darkColor: '#4ade80'),
+            'emerald' => TextColor::make('Émeraude', '#059669', darkColor: '#34d399'),
+            'teal' => TextColor::make('Sarcelle', '#0d9488', darkColor: '#2dd4bf'),
+            'cyan' => TextColor::make('Cyan', '#06b6d4', darkColor: '#22d3ee'),
+            'sky' => TextColor::make('Bleu ciel', '#0ea5e9', darkColor: '#38bdf8'),
+            'blue' => TextColor::make('Bleu', '#2563eb', darkColor: '#60a5fa'),
+            'indigo' => TextColor::make('Indigo', '#4f46e5', darkColor: '#818cf8'),
+            'violet' => TextColor::make('Violet', '#7c3aed', darkColor: '#a78bfa'),
+            'purple' => TextColor::make('Pourpre', '#a855f7', darkColor: '#c084fc'),
+            'fuchsia' => TextColor::make('Fuchsia', '#d946ef', darkColor: '#e879f9'),
+            'pink' => TextColor::make('Rose', '#ec4899', darkColor: '#f472b6'),
+            'rose' => TextColor::make('Rose foncé', '#e11d48', darkColor: '#fb7185'),
+            ...TextColor::getDefaults(),
+        ];
+    }
+
+    private static function richEditorToolbarButtons(): array
+    {
+        return [
+            ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link'],
+            [ToolbarButtonGroup::make('Heading', ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])->icon('fi-o-heading')],
+            [ToolbarButtonGroup::make('Alignment', ['alignStart', 'alignCenter', 'alignEnd', 'alignJustify'])],
+            [ToolbarButtonGroup::make('Paragraph', ['paragraph', 'lead', 'small', 'code', 'highlight', 'horizontalRule', 'details'])],
+            ['textColor', 'blockquote', 'codeBlock', 'bulletList', 'orderedList'],
+            [ToolbarButtonGroup::make('Table', ['table', 'tableAddColumnBefore', 'tableAddColumnAfter', 'tableDeleteColumn', 'tableAddRowBefore', 'tableAddRowAfter', 'tableDeleteRow', 'tableMergeCells', 'tableSplitCell', 'tableToggleHeaderRow', 'tableToggleHeaderCell', 'tableDelete'])],
+            ['grid', 'gridDelete', 'attachFiles'],
+            ['undo', 'redo', 'clearFormatting'],
+        ];
+    }
+
+    private static function richEditorFloatingToolbars(): array
+    {
+        return [
+            'paragraph' => ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link', 'textColor'],
+            'heading' => ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
+            'table' => ['tableAddColumnBefore', 'tableAddColumnAfter', 'tableDeleteColumn', 'tableAddRowBefore', 'tableAddRowAfter', 'tableDeleteRow', 'tableMergeCells', 'tableSplitCell', 'tableToggleHeaderRow', 'tableToggleHeaderCell', 'tableDelete'],
+        ];
     }
 }

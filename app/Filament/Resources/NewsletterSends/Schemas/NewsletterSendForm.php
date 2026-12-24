@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\NewsletterSends\Schemas;
 
+use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Placeholder;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -43,6 +44,11 @@ class NewsletterSendForm
                         Placeholder::make('user_agent')
                             ->label('User Agent')
                             ->content(fn ($record) => $record?->user_agent ?? '-'),
+                        KeyValue::make('metadata')
+                            ->label('Métadonnées techniques')
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->columnSpanFull(),
                     ]),
             ]);
     }

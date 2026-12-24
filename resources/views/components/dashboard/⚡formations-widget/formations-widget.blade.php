@@ -8,7 +8,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 3.241-3.342m-14.491 0A50.652 50.652 0 0 1 12 10.147m3.241 3.342a50.638 50.638 0 0 1-3.241 3.342" />
                 </svg>
             </span>
-            Mes Formations
+            {{ __('Mes Formations') }}
         </h2>
 
         <div class="flex items-center gap-3">
@@ -19,7 +19,7 @@
             @endif
             <a href="{{ route('formations.suivi') }}" wire:navigate
                 class="group inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 transition hover:text-emerald-600 dark:text-zinc-400 dark:hover:text-emerald-400">
-                Tout voir
+                {{ __('Tout voir') }}
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="size-4 transition-transform duration-200 group-hover:translate-x-0.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
                 </svg>
@@ -29,19 +29,19 @@
 
     @if ($this->registrations->isEmpty())
         {{-- État vide --}}
-        <div class="flex flex-col items-center justify-center gap-4 rounded-3xl border border-dashed border-black/10 bg-zinc-50/50 px-6 py-12 text-center dark:border-white/10 dark:bg-white/5">
+        <div class="flex flex-col items-center justify-center gap-4 rounded-sm border border-dashed border-black/10 bg-zinc-50/50 px-6 py-12 text-center dark:border-white/10 dark:bg-white/5">
             <div class="flex size-12 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6 text-zinc-400 dark:text-zinc-500">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 3.241-3.342m-14.491 0A50.652 50.652 0 0 1 12 10.147m3.241 3.342a50.638 50.638 0 0 1-3.241 3.342" />
                 </svg>
             </div>
             <div>
-                <p class="text-sm font-medium text-zinc-700 dark:text-zinc-300">Aucune formation active</p>
-                <p class="mt-1 text-xs text-zinc-400 dark:text-zinc-500">Découvrez nos formations et inscrivez-vous dès maintenant.</p>
+                <p class="text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Aucune formation active') }}</p>
+                <p class="mt-1 text-xs text-zinc-400 dark:text-zinc-500">{{ __('Découvrez nos formations et inscrivez-vous dès maintenant.') }}</p>
             </div>
             <a href="{{ route('formations.index') }}" wire:navigate
                 class="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700">
-                Explorer les formations
+                {{ __('Explorer les formations') }}
             </a>
         </div>
     @else
@@ -50,10 +50,10 @@
                 @php
                     $formation = $registration->formation;
                     $statusConfig = match($registration->status) {
-                        'approved'   => ['dot' => 'bg-emerald-500', 'label' => 'Approuvée', 'text' => 'text-emerald-600 dark:text-emerald-400'],
-                        'pending'    => ['dot' => 'bg-yellow-400',  'label' => 'En attente', 'text' => 'text-yellow-600 dark:text-yellow-400'],
-                        'waitlisted' => ['dot' => 'bg-blue-400',    'label' => 'Liste d\'attente', 'text' => 'text-blue-600 dark:text-blue-400'],
-                        default      => ['dot' => 'bg-zinc-400',    'label' => ucfirst($registration->status), 'text' => 'text-zinc-500'],
+                        'approved'   => ['icon' => 'check-circle', 'label' => 'Approuvée', 'text' => 'text-emerald-600 dark:text-emerald-400'],
+                        'pending'    => ['icon' => 'clock', 'label' => 'En attente', 'text' => 'text-yellow-600 dark:text-yellow-400'],
+                        'waitlisted' => ['icon' => 'queue-list', 'label' => 'Liste d\'attente', 'text' => 'text-blue-600 dark:text-blue-400'],
+                        default      => ['icon' => 'information-circle', 'label' => ucfirst($registration->status), 'text' => 'text-zinc-500'],
                     };
 
                     // Calcul progression
@@ -75,13 +75,13 @@
                 <a href="{{ $isApproved ? route('formations.show', $formation) : '#' }}" 
                     @if(!$isApproved) wire:click.prevent="notifyNotApproved" @else wire:navigate @endif
                     wire:key="widget-reg-{{ $registration->id }}"
-                    class="group flex flex-col gap-3 rounded-2xl border border-black/5 bg-zinc-50/50 p-4 backdrop-blur-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-white hover:shadow-md dark:border-white/5 dark:bg-white/5 dark:hover:border-emerald-800 dark:hover:bg-white/10 {{ !$isApproved ? 'opacity-70 cursor-not-allowed' : '' }}">
+                    class="group flex flex-col gap-3 rounded-sm border border-black/5 bg-zinc-50/50 p-4 backdrop-blur-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-white hover:shadow-md dark:border-white/5 dark:bg-white/5 dark:hover:border-emerald-800 dark:hover:bg-white/10 {{ !$isApproved ? 'opacity-70 cursor-not-allowed' : '' }}">
 
                     <div class="flex items-start gap-3">
                         {{-- Thumbnail ou icône --}}
-                        @if ($formation->thumb_url)
-                            <img src="{{ $formation->thumb_url }}" alt="{{ $formation->title }}"
-                                class="size-12 shrink-0 rounded-xl object-cover border border-zinc-100 dark:border-zinc-800">
+                        @if ($formation->large_url)
+                            <img src="{{ $formation->large_url }}" alt="{{ $formation->localized('title') }}"
+                                class="size-12 shrink-0 rounded-sm border border-zinc-100 bg-white object-contain dark:border-zinc-800 dark:bg-zinc-900">
                         @else
                             <div class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-950 dark:to-teal-950">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5 text-emerald-600 dark:text-emerald-400">
@@ -92,10 +92,10 @@
 
                         <div class="min-w-0 flex-1">
                             <p class="truncate text-sm font-semibold text-zinc-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition">
-                                {{ $formation->title }}
+                                {{ $formation->localized('title') }}
                             </p>
                             <div class="mt-1 flex items-center gap-1.5">
-                                <span class="size-1.5 shrink-0 rounded-full {{ $statusConfig['dot'] }}"></span>
+                                <flux:icon :name="$statusConfig['icon']" class="size-4 shrink-0 {{ $statusConfig['text'] }}" aria-hidden="true" />
                                 <span class="text-xs {{ $statusConfig['text'] }}">{{ $statusConfig['label'] }}</span>
                             </div>
                         </div>
@@ -105,14 +105,10 @@
                     @if ($progress > 0 || $formation->start_date)
                         <div>
                             <div class="flex items-center justify-between text-xs text-zinc-400 dark:text-zinc-500 mb-1">
-                                <span>Progression</span>
+                                <span>{{ __('Progression') }}</span>
                                 <span>{{ $progress }}%</span>
                             </div>
-                            <div class="h-1 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-                                <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-700"
-                                    style="width: {{ $progress }}%">
-                                </div>
-                            </div>
+                            <x-progress-bar :value="$progress" :label="__('Progression de :formation', ['formation' => $formation->localized('title')])" height="h-1" />
                         </div>
                     @endif
 
@@ -142,10 +138,7 @@
 
     {{-- Indicateur live --}}
     <div class="flex items-center gap-1.5 text-xs text-zinc-400 dark:text-zinc-500">
-        <span class="relative flex size-1.5">
-            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-            <span class="relative inline-flex size-1.5 rounded-full bg-emerald-500"></span>
-        </span>
-        Mis à jour automatiquement toutes les 60s
+        <flux:icon.arrow-path class="size-3.5 animate-spin text-emerald-600 dark:text-emerald-400 motion-reduce:animate-none" aria-hidden="true" />
+        {{ __('Mis à jour automatiquement toutes les 60s') }}
     </div>
 </div>

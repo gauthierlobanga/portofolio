@@ -11,20 +11,26 @@ use App\Filament\Resources\NewsletterCampaigns\Tables\NewsletterCampaignsTable;
 use App\Models\NewsletterCampaign;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use UnitEnum;
 
 class NewsletterCampaignResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Campagnes d’e-mails';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Communication;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedPaperAirplane;
+
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $modelLabel = 'campagne d’e-mails';
+
+    protected static ?string $pluralModelLabel = 'campagnes d’e-mails';
+
     protected static ?string $model = NewsletterCampaign::class;
-
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Share;
-
-    protected static ?string $modelLabel = 'Campagne';
-
-    protected static ?string $pluralModelLabel = 'Campagnes';
 
     protected static ?string $recordTitleAttribute = 'titre';
 

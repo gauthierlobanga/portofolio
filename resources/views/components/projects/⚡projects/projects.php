@@ -12,7 +12,8 @@ new #[Layout('layouts::main')] class extends Component
     #[Computed]
     public function projects(): Collection
     {
-        return Project::with('media')
+        return Project::with(['media', 'tags'])
+            ->withCount('stars')
             ->active()
             ->where('status', 'completed')
             ->latest('end_date')

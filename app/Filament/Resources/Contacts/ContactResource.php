@@ -11,18 +11,28 @@ use App\Filament\Resources\Contacts\Tables\ContactsTable;
 use App\Models\Contact;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use UnitEnum;
 
 class ContactResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Messages de contact';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Communication;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedEnvelope;
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $modelLabel = 'message de contact';
+
+    protected static ?string $pluralModelLabel = 'messages de contact';
+
     protected static ?string $model = Contact::class;
 
     protected static ?string $recordTitleAttribute = 'email';
-
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Share;
 
     public static function getNavigationBadge(): ?string
     {

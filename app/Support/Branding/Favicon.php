@@ -33,11 +33,20 @@ final class Favicon
     public static function centralUrl(): string
     {
         try {
-            $logoUrl = app(SettingApp::class)->logoUrl();
+            $logoUrl = app(SettingApp::class)->faviconSvgUrl();
         } catch (Throwable) {
             $logoUrl = null;
         }
 
-        return $logoUrl ? asset($logoUrl) : asset('favicon.ico');
+        return $logoUrl ?: asset('favicon.svg');
+    }
+
+    public static function centralIcoUrl(): string
+    {
+        try {
+            return app(SettingApp::class)->faviconIcoUrl();
+        } catch (Throwable) {
+            return asset('favicon.ico');
+        }
     }
 }

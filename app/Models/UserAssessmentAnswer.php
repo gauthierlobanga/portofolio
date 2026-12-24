@@ -15,10 +15,19 @@ class UserAssessmentAnswer extends Model
         'user_assessment_attempt_id',
         'assessment_question_id',
         'answer_text',
+        'justification_text',
         'file_path',
         'is_correct',
         'points_awarded',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_correct' => 'boolean',
+            'points_awarded' => 'decimal:2',
+        ];
+    }
 
     public function attempt(): BelongsTo
     {

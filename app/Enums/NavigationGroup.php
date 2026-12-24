@@ -5,96 +5,60 @@ namespace App\Enums;
 use BackedEnum;
 use Filament\Support\Contracts\HasIcon;
 use Filament\Support\Contracts\HasLabel;
-use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 
 enum NavigationGroup implements HasIcon, HasLabel
 {
+    case Pilotage;
+
+    case Campus;
+
+    case Announcements;
+
     case Shop;
 
     case Blog;
 
     case Settings;
 
-    case Profile;
+    case Users;
 
-    case Shield;
-
-    case Contact;
-
-    case Notification;
-
-    case About;
-
-    case Help;
-
-    case Terms;
-
-    case PrivacyPolicy;
-
-    case SupportTechnique;
-
-    case SupportClient;
+    case Communication;
 
     case Share;
 
     case World;
 
-    case Organisation;
-
     case Content;
 
-    case CRM;
+    case Security;
 
-    case Vitrine;
+    case Portfolio;
 
     public function getLabel(): string
     {
         return match ($this) {
-            self::Shop => __('Market'),
+            self::Pilotage => __('Pilotage'),
+            self::Campus => __('Campus & apprentissage'),
+            self::Announcements => __('Annonces'),
+            self::Shop => __('Boutique'),
             self::Blog => __('Blog'),
             self::Settings => __('Paramètres'),
-            self::Profile => __('Compte'),
-            self::Shield => __('Bouclier'),
-            self::Contact => __('Contact'),
-            self::Notification => __('Notification'),
-            self::About => __('A propos'),
-            self::Help => __('Aide'),
-            self::Terms => __('Termes'),
-            self::PrivacyPolicy => __('Politique'),
-            self::SupportTechnique => __('Support technique'),
-            self::SupportClient => __('Support Client'),
-            self::Share => __('Partager'),
-            self::Vitrine => __('Vitrine'),
-            self::Content => __('Contenu'),
-            self::CRM => __('CRM'),
+            self::Users => __('Utilisateurs'),
+            self::Communication => __('Communication'),
+            self::Share => __('Partage'),
             self::World => __('Monde'),
-            self::Organisation => __('Entreprise'),
+            self::Content => __('Contenu'),
+            self::Security => __('Sécurité'),
+            self::Portfolio => __('Portfolio'),
         };
     }
 
     public function getIcon(): string|BackedEnum|Htmlable|null
     {
         return match ($this) {
-            self::Shop => Heroicon::OutlinedShoppingCart,
-            self::Blog => Heroicon::OutlinedNewspaper,
-            self::Settings => Heroicon::OutlinedCog6Tooth,
-            self::Profile => Heroicon::OutlinedUsers,
-            self::Shield => Heroicon::OutlinedShieldCheck,
-            self::Contact => Heroicon::OutlinedChatBubbleLeftRight,
-            self::Notification => Heroicon::OutlinedBellAlert,
-            self::About => Heroicon::OutlinedInformationCircle,
-            self::Help => Heroicon::OutlinedQuestionMarkCircle,
-            self::Terms => Heroicon::OutlinedDocumentText,
-            self::PrivacyPolicy => Heroicon::OutlinedShieldCheck,
-            self::SupportTechnique => Heroicon::OutlinedLifebuoy,
-            self::SupportClient => Heroicon::OutlinedChatBubbleOvalLeftEllipsis,
-            self::Share => Heroicon::OutlinedShare,
-            self::Vitrine => Heroicon::OutlinedPresentationChartLine,
-            self::Content => Heroicon::OutlinedDocument,
-            self::CRM => Heroicon::OutlinedUserGroup,
-            self::World => Heroicon::OutlinedGlobeAlt,
-            self::Organisation => Heroicon::OutlinedBuildingStorefront,
+            self::Campus => null,
+            default => null,
         };
     }
 }

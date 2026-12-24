@@ -11,14 +11,24 @@ use App\Filament\Resources\FormationCategories\Tables\FormationCategoriesTable;
 use App\Models\FormationCategory;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class FormationCategoryResource extends Resource
 {
-    protected static ?string $model = FormationCategory::class;
+    protected static ?string $navigationLabel = 'Catégories de formation';
 
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Content;
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Content;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $modelLabel = 'catégorie de formation';
+
+    protected static ?string $pluralModelLabel = 'catégories de formation';
+
+    protected static ?string $model = FormationCategory::class;
 
     protected static ?string $recordTitleAttribute = 'name';
 

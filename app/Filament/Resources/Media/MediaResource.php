@@ -11,14 +11,24 @@ use App\Filament\Resources\Media\Tables\MediaTable;
 use App\Models\Media;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class MediaResource extends Resource
 {
-    protected static ?string $model = Media::class;
+    protected static ?string $navigationLabel = 'Médias';
 
-    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Share;
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Share;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedPhoto;
+
+    protected static ?int $navigationSort = 5;
+
+    protected static ?string $modelLabel = 'média';
+
+    protected static ?string $pluralModelLabel = 'médias';
+
+    protected static ?string $model = Media::class;
 
     protected static ?string $recordTitleAttribute = 'collection_name';
 

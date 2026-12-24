@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Filament\Resources\Users\Schemas\UserForm;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -59,6 +60,18 @@ class UsersTable
                     })
                     ->formatStateUsing(fn ($state) => ucfirst($state))
                     ->searchable(),
+
+                TextColumn::make('campus_status')
+                    ->label('Campus')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => User::campusStatuses()[$state ?? 'not_requested'] ?? 'Aucune demande')
+                    ->color(fn (?string $state): string => match ($state) {
+                        'verified' => 'success',
+                        'pending' => 'warning',
+                        'rejected' => 'danger',
+                        default => 'gray',
+                    })
+                    ->toggleable(),
 
                 TextColumn::make('preferences')
                     ->label('Préférences')
@@ -151,6 +164,10 @@ class UsersTable
                     ->searchable()
                     ->label('Rôles'),
 
+                SelectFilter::make('campus_status')
+                    ->label('Espace Campus')
+                    ->options(User::campusStatuses()),
+
                 Filter::make('created_at')
                     ->schema([
                         DatePicker::make('created_from')
@@ -191,7 +208,10 @@ class UsersTable
 
                     EditAction::make()
                         ->label('Modifier')
-                        ->icon('heroicon-m-pencil-square'),
+                        ->icon('heroicon-m-pencil-square')
+                        ->mutateRecordDataUsing(
+                            fn (array $data, User $record): array => UserForm::mergeHiddenCampusAttributes($data, $record),
+                        ),
 
                     Action::make('activate')
                         ->label('Activer')
@@ -255,6 +275,9 @@ class UsersTable
             ->emptyStateIcon('heroicon-o-users')
             ->defaultSort('created_at', 'desc')
             ->striped()
-            ->paginated([10, 25, 50, 100]);
+            ->paginated([10, 25, 50, 100])
+            ->persistInSession()
+            ->reorderableColumns()
+            ->deferLoading();
     }
 }

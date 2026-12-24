@@ -1,6 +1,6 @@
-# CADERSA-ASBL — Documentation complète
+# GauDev — Documentation de la plateforme
 
-Ce document décrit l'architecture, l'installation, la configuration, les tests, la sécurité et les points importants pour le projet CADERSA-ASBL (application Laravel + Livewire/Volt + Vite).
+Ce document regroupe les repères d’installation, de configuration, de sécurité, de développement et d’exploitation de GauDev (Laravel, Livewire/Volt, Filament, FluxUI et Vite).
 
 ---
 
@@ -72,7 +72,7 @@ Pré-requis:
 
 Fichiers de config utiles à vérifier:
 
-- config/app.php — ajouter la clé `'csp_report_uri' => env('CSP_REPORT_URI', null),` si vous souhaitez centraliser la config CSP
+- `CSP_REPORT_URI` est exposée dans `config('app.csp_report_uri')` et active le rapport CSP en mode report-only.
 
 ---
 
@@ -118,6 +118,7 @@ Résumé des modifications / recommandations:
 - Secrets:
   - NE JAMAIS committer `.env`. Si `.env` a été poussé, retirer du Git (`git rm --cached .env`) et rotater `APP_KEY` et toutes API keys exposées.
   - Utiliser un secret manager en production.
+  - La vérification des URL contre l’hameçonnage et les logiciels malveillants est décrite dans [Protection anti-hameçonnage des liens externes](protection-liens-web-risk.md).
 
 ---
 
@@ -168,7 +169,7 @@ Avant déploiement en production:
 
 ## 10) Collecte des rapports CSP
 
-- Définir `CSP_REPORT_URI` dans .env (ou config/app.php via csp_report_uri) pour envoyer les rapports.
+- Définir `CSP_REPORT_URI` dans `.env` pour envoyer les rapports CSP.
 - En staging, le middleware enverra `Content-Security-Policy-Report-Only` + `Report-To` afin de collecter info sans bloquer les utilisateurs.
 - Après observation, passer en enforcement en production (retirer report-only).
 
@@ -189,6 +190,15 @@ Avant déploiement en production:
 
 - Mainteneur principal: [@gauthierlobanga]
 - Docs utiles:
+  - Inscriptions et paiements de formation: [inscriptions-paiements-formations.md](inscriptions-paiements-formations.md)
+  - Catalogue, contenus pédagogiques et accès aux formations: [formations-catalogue-et-contenus.md](formations-catalogue-et-contenus.md)
+  - Pages éditoriales des articles, projets et services: [pages-editoriales.md](pages-editoriales.md)
+  - Communauté, groupes Campus, invitations, modération et notifications: [communaute-groupes-et-recherche.md](communaute-groupes-et-recherche.md)
+  - Secrets e-mail, fournisseurs IA, Google, GitHub et Web Risk: [configurer-secrets-integrations.md](configurer-secrets-integrations.md)
+  - Procédure CI/CD de VS Code à GitHub Actions et Hostinger: [deploiement-ci-cd-github-actions-hostinger.md](deploiement-ci-cd-github-actions-hostinger.md)
+  - Récapitulatif des changements, migrations, tentatives, coupons, devises et seeder MySQL 8: [ameliorations-plateforme-decembre-2026.md](ameliorations-plateforme-decembre-2026.md)
+  - Fonctionnalités Campus, LMS, PWA, groupes, IA, carrière et gouvernance: [nouvelles-fonctionnalites-campus-lms.md](nouvelles-fonctionnalites-campus-lms.md)
+  - Sécurité des liens externes et limites du contrôle Web Risk: [protection-liens-web-risk.md](protection-liens-web-risk.md)
   - Laravel: <https://laravel.com/docs>
   - Livewire: <https://laravel-livewire.com/docs>
   - Vite + Laravel: <https://laravel.com/docs/vite>

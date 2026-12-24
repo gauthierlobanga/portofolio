@@ -14,7 +14,7 @@
         </div>
     @else
         <div class="flex items-center justify-center h-32 bg-gray-100 dark:bg-gray-700 rounded">
-            <span class="text-gray-400 text-sm">En attente de génération</span>
+            <span class="text-gray-400 text-sm">{{ __('En attente de génération') }}</span>
         </div>
         <div class="mt-2 text-xs text-gray-500">{{ $label }} ({{ $size }})</div>
     @endif

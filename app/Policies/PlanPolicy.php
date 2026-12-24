@@ -17,11 +17,7 @@ class PlanPolicy
      */
     public function before(AuthUser $user, string $ability): ?bool
     {
-        if ($user->hasRole('super_admin') || $user->hasRole('editeur')) {
-            return true;
-        }
-
-        if (function_exists('tenant') && tenant() && $user->canAccessTenant(tenant())) {
+        if ($user->hasRole('super_admin')) {
             return true;
         }
 

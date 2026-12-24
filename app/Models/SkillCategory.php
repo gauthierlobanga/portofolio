@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Concerns\HasLocalizedContent;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class SkillCategory extends Model
 {
-    use HasFactory;
+    use HasFactory, HasLocalizedContent;
 
     protected $fillable = ['name', 'slug', 'color', 'icon', 'sort_order'];
 

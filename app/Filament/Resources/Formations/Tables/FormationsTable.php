@@ -140,7 +140,7 @@ class FormationsTable
 
                 TextColumn::make('price')
                     ->label('Tarif')
-                    ->money(fn (Formation $record): string => $record->currency ?? 'EUR')
+                    ->money(fn (Formation $record): string => $record->currency ?: 'USD')
                     ->placeholder('Gratuit')
                     ->sortable()
                     ->toggleable(),
@@ -173,6 +173,24 @@ class FormationsTable
                     ->boolean()
                     ->sortable()
                     ->toggleable(),
+
+                IconColumn::make('requires_registration_approval')
+                    ->label('Approbation requise')
+                    ->boolean()
+                    ->sortable()
+                    ->toggleable(),
+
+                TextColumn::make('views_count')
+                    ->label('Vues')
+                    ->numeric()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('meta')
+                    ->label('Métadonnées')
+                    ->formatStateUsing(fn ($state): string => is_array($state) ? (json_encode($state, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '') : (string) $state)
+                    ->limit(80)
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('created_at')
                     ->label('Création')
@@ -283,6 +301,9 @@ class FormationsTable
                 ]),
             ])
             ->defaultSort('start_date', 'desc')
-            ->striped();
+            ->striped()
+            ->persistInSession()
+            ->reorderableColumns()
+            ->deferLoading();
     }
 }

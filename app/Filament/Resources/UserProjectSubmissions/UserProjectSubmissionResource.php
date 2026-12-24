@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources\UserProjectSubmissions;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\UserProjectSubmissions\Pages\CreateUserProjectSubmission;
 use App\Filament\Resources\UserProjectSubmissions\Pages\EditUserProjectSubmission;
 use App\Filament\Resources\UserProjectSubmissions\Pages\ListUserProjectSubmissions;
 use App\Filament\Resources\UserProjectSubmissions\Schemas\UserProjectSubmissionForm;
 use App\Filament\Resources\UserProjectSubmissions\Tables\UserProjectSubmissionsTable;
 use App\Models\UserProjectSubmission;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -16,11 +16,19 @@ use Filament\Tables\Table;
 
 class UserProjectSubmissionResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Projets soumis';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Users;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentCheck;
+
+    protected static ?int $navigationSort = 4;
+
+    protected static ?string $modelLabel = 'projet soumis';
+
+    protected static ?string $pluralModelLabel = 'projets soumis';
+
     protected static ?string $model = UserProjectSubmission::class;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentCheck;
-
-    protected static string|\UnitEnum|null $navigationGroup = 'Utilisateurs';
 
     protected static ?string $recordTitleAttribute = 'id';
 

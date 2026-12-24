@@ -2,26 +2,33 @@
 
 namespace App\Filament\Resources\Skills;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\Skills\Pages\CreateSkill;
 use App\Filament\Resources\Skills\Pages\EditSkill;
 use App\Filament\Resources\Skills\Pages\ListSkills;
 use App\Filament\Resources\Skills\Schemas\SkillForm;
 use App\Filament\Resources\Skills\Tables\SkillsTable;
 use App\Models\Skill;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class SkillResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Compétences';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Portfolio;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedLightBulb;
+
+    protected static ?int $navigationSort = 8;
+
+    protected static ?string $modelLabel = 'compétence';
+
+    protected static ?string $pluralModelLabel = 'compétences';
+
     protected static ?string $model = Skill::class;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedLightBulb;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Portofolio';
 
     protected static ?string $recordTitleAttribute = 'name';
 

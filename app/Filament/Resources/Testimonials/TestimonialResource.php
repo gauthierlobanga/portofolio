@@ -2,30 +2,35 @@
 
 namespace App\Filament\Resources\Testimonials;
 
+use App\Enums\NavigationGroup;
 use App\Filament\Resources\Testimonials\Pages\CreateTestimonial;
 use App\Filament\Resources\Testimonials\Pages\EditTestimonial;
 use App\Filament\Resources\Testimonials\Pages\ListTestimonials;
 use App\Filament\Resources\Testimonials\Schemas\TestimonialForm;
 use App\Filament\Resources\Testimonials\Tables\TestimonialsTable;
 use App\Models\Testimonial;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use UnitEnum;
 
 class TestimonialResource extends Resource
 {
+    protected static ?string $navigationLabel = 'Témoignages';
+
+    protected static \UnitEnum|string|null $navigationGroup = NavigationGroup::Portfolio;
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleBottomCenterText;
+
+    protected static ?int $navigationSort = 10;
+
+    protected static ?string $modelLabel = 'témoignage';
+
+    protected static ?string $pluralModelLabel = 'témoignages';
+
     protected static ?string $model = Testimonial::class;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleBottomCenterText;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Portofolio';
-
-    protected static ?string $navigationLabel = 'Témoignage';
 
     public static function form(Schema $schema): Schema
     {
