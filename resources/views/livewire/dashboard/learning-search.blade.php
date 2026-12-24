@@ -45,11 +45,10 @@
     wire:poll.60s="refreshNotificationCount"
     x-on:portfolio-notification-received.window="$wire.refreshNotificationCount()"
 >
-    <div class="flex w-full min-w-0 items-center gap-2 sm:gap-3">
-        <div class="relative min-w-0 flex-1">
+    <div class="relative w-full min-w-0">
         {{-- Barre de recherche intelligente --}}
         <div
-            class="group relative flex w-full min-w-0 items-center gap-2.5 rounded-xl border border-[#cfe3dc] bg-white px-3.5 py-1.5 shadow-[0_2px_10px_rgba(16,42,33,0.04)] transition duration-150 focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-500/15 dark:border-[#1b362e] dark:bg-[#0b1814] dark:shadow-black/20 dark:focus-within:border-emerald-400 dark:focus-within:ring-emerald-400/15"
+            class="group relative flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-lg border border-[#cfe3dc] bg-white px-3.5 py-1.5 shadow-[0_1px_4px_rgba(16,42,33,0.035)] transition duration-150 focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-500/15 dark:border-[#1b362e] dark:bg-[#0b1814] dark:shadow-black/20 dark:focus-within:border-emerald-400 dark:focus-within:ring-emerald-400/15"
         >
             <span class="flex size-5 shrink-0 items-center justify-center text-[#5c766b] transition group-focus-within:text-emerald-700 dark:text-[#7e9c91] dark:group-focus-within:text-emerald-300">
                 <flux:icon.magnifying-glass class="size-4.5" wire:loading.remove wire:target="search,scope,applyQuickQuery" />
@@ -259,42 +258,40 @@
             @endif
         </div>
     @endif
-        </div>
+    </div>
 
-        {{-- Actions rapides (Thème + Notifications) --}}
-        <div class="flex shrink-0 items-center gap-2">
-            <flux:tooltip content="{{ __('Changer le thème') }}">
-                <button
-                    type="button"
-                    x-data
-                    aria-label="{{ __('Changer le thème clair ou sombre') }}"
-                    x-on:click="$flux.dark = !$flux.dark"
-                    class="relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#cfe3dc] bg-white text-[#20362f] shadow-[0_2px_10px_rgba(16,42,33,0.04)] transition hover:border-emerald-700 hover:bg-[#f4faf7] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#1b362e] dark:bg-[#0b1814] dark:text-[#d5e1dc] dark:hover:border-emerald-500 dark:hover:bg-[#11241e] dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400"
-                >
-                    <flux:icon.sun x-show="!$flux.dark" class="size-4.5" />
-                    <flux:icon.moon x-show="$flux.dark" class="size-4.5" />
-                </button>
-            </flux:tooltip>
+    <div class="hidden shrink-0 items-center gap-2 lg:flex">
+        <flux:tooltip content="{{ __('Changer le thème') }}">
+            <button
+                type="button"
+                x-data
+                aria-label="{{ __('Changer le thème clair ou sombre') }}"
+                x-on:click="$flux.dark = !$flux.dark"
+                class="relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#cfe3dc] bg-white text-[#20362f] shadow-[0_2px_10px_rgba(16,42,33,0.04)] transition hover:border-emerald-700 hover:bg-[#f4faf7] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#1b362e] dark:bg-[#0b1814] dark:text-[#d5e1dc] dark:hover:border-emerald-500 dark:hover:bg-[#11241e] dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400"
+            >
+                <flux:icon.sun x-show="!$flux.dark" class="size-4.5" />
+                <flux:icon.moon x-show="$flux.dark" class="size-4.5" />
+            </button>
+        </flux:tooltip>
 
-            <flux:modal.trigger name="dashboard-notifications">
-                <flux:tooltip content="{{ __('Notifications') }}" position="bottom" align="center">
-                    <button
-                        type="button"
-                        aria-haspopup="dialog"
-                        aria-label="Notifications{{ $unreadCount > 0 ? ', '.$unreadCount.' non lue(s)' : '' }}"
-                        class="relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#cfe3dc] bg-white text-[#20362f] shadow-[0_2px_10px_rgba(16,42,33,0.04)] transition hover:border-emerald-700 hover:bg-[#f4faf7] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#1b362e] dark:bg-[#0b1814] dark:text-[#d5e1dc] dark:hover:border-emerald-500 dark:hover:bg-[#11241e] dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400"
-                    >
-                        <flux:icon.bell class="size-4.5" />
-                        @if ($unreadCount > 0)
-                            <span class="absolute -right-1.5 -top-1.5 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-[#f4faf8] dark:bg-emerald-400 dark:text-[#06100d] dark:ring-[#050d0b]">
-                                {{ $unreadCount > 9 ? '9+' : $unreadCount }}
-                            </span>
-                        @endif
-                    </button>
-                </flux:tooltip>
-            </flux:modal.trigger>
+        <flux:modal.trigger name="dashboard-notifications">
+            <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-label="Notifications{{ $unreadCount > 0 ? ', '.$unreadCount.' non lue(s)' : '' }}"
+                class="relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#cfe3dc] bg-white text-[#20362f] shadow-[0_2px_10px_rgba(16,42,33,0.04)] transition hover:border-emerald-700 hover:bg-[#f4faf7] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#1b362e] dark:bg-[#0b1814] dark:text-[#d5e1dc] dark:hover:border-emerald-500 dark:hover:bg-[#11241e] dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400"
+            >
+                <flux:icon.bell class="size-4.5" />
+                @if ($unreadCount > 0)
+                    <span class="absolute -right-1.5 -top-1.5 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-[#f4faf8] dark:bg-emerald-400 dark:text-[#06100d] dark:ring-[#050d0b]">
+                        {{ $unreadCount > 9 ? '9+' : $unreadCount }}
+                    </span>
+                @endif
+            </button>
+        </flux:modal.trigger>
+    </div>
 
-            <flux:modal
+    <flux:modal
                 name="dashboard-notifications"
                 flyout
                 :closable="false"
@@ -378,8 +375,6 @@
                         </a>
                     </footer>
                 </div>
-            </flux:modal>
-        </div>
-    </div>
+    </flux:modal>
 
 </div>

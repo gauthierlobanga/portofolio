@@ -96,6 +96,8 @@ class LearningSearch extends Component
                 ->map(fn (DatabaseNotification $notification): array => $this->formatNotification($notification))
                 ->all()
             : [];
+
+        $this->dispatch('dashboard-notification-count-updated', count: $this->unreadCount);
     }
 
     public function markNotificationAsRead(string $notificationId): void

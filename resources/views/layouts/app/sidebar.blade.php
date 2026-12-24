@@ -214,10 +214,12 @@
             <flux:spacer />
 
             <div class="flex items-center gap-1.5">
-                <a href="{{ route('search') }}" wire:navigate aria-label="{{ __('Rechercher sur le site') }}"
-                    class="inline-flex size-9 items-center justify-center rounded-xl text-zinc-500 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-zinc-400 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-300">
-                    <flux:icon.magnifying-glass class="size-5" />
-                </a>
+                @unless ($showDashboardSearch)
+                    <a href="{{ route('search') }}" wire:navigate aria-label="{{ __('Rechercher sur le site') }}"
+                        class="inline-flex size-9 items-center justify-center rounded-xl text-zinc-500 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-zinc-400 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-300">
+                        <flux:icon.magnifying-glass class="size-5" />
+                    </a>
+                @endunless
                 <button x-data aria-label="{{ __('Changer le thème') }}"
                     x-bind:aria-label="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'"
                     x-bind:aria-pressed="$flux.dark" x-on:click="$flux.dark = !$flux.dark"
@@ -225,6 +227,28 @@
                     <flux:icon.sun variant="mini" class="size-5 dark:hidden" />
                     <flux:icon.moon variant="mini" class="hidden size-5 dark:block" />
                 </button>
+
+                @if ($showDashboardSearch)
+                    <flux:modal.trigger name="dashboard-notifications">
+                        <button
+                            type="button"
+                            x-data="{ unreadCount: @js((int) (auth()->user()?->unreadNotifications()->count() ?? 0)) }"
+                            x-on:dashboard-notification-count-updated.window="unreadCount = Number($event.detail.count || 0)"
+                            x-bind:aria-label="unreadCount > 0 ? '{{ __('Notifications') }} (' + unreadCount + ')' : '{{ __('Notifications') }}'"
+                            aria-haspopup="dialog"
+                            class="relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#cfe3dc] bg-white text-[#20362f] shadow-[0_2px_10px_rgba(16,42,33,0.04)] transition hover:border-emerald-700 hover:bg-[#f4faf7] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#1b362e] dark:bg-[#0b1814] dark:text-[#d5e1dc] dark:hover:border-emerald-500 dark:hover:bg-[#11241e] dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400"
+                        >
+                            <flux:icon.bell class="size-4.5" />
+                            <span
+                                x-cloak
+                                x-show="unreadCount > 0"
+                                x-text="unreadCount > 9 ? '9+' : unreadCount"
+                                aria-hidden="true"
+                                class="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white dark:bg-emerald-400 dark:text-[#06100d] dark:ring-[#0c1815]"
+                            ></span>
+                        </button>
+                    </flux:modal.trigger>
+                @endif
             </div>
 
             <flux:dropdown position="top" align="end">

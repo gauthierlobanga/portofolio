@@ -4,12 +4,17 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
+use Laravel\Passkeys\Contracts\PasskeyUser;
+use Laravel\Passkeys\Passkey;
+use Laravel\Passkeys\Passkeys;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -38,6 +43,26 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $user = User::query()
+                ->where(Fortify::username(), $request->input(Fortify::username()))
+                ->first();
+            $password = (string) $request->input('password');
+
+            if ($user === null || ! Hash::check($password, $user->password) || ! $user->is_active) {
+                return null;
+            }
+
+            if (config('hashing.rehash_on_login', true) && Hash::needsRehash($user->password)) {
+                $user->forceFill(['password' => Hash::make($password)])->save();
+            }
+
+            return $user;
+        });
+
+        Passkeys::authorizeLoginUsing(
+            static fn (Request $request, PasskeyUser $user, Passkey $passkey): bool => $user instanceof User && $user->is_active,
+        );
     }
 
     /**

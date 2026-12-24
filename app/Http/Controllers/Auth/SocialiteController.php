@@ -61,13 +61,13 @@ final class SocialiteController extends Controller
             $request->session()->regenerate();
             $request->session()->put([
                 'login.id' => $user->getKey(),
-                'login.remember' => true,
+                'login.remember' => false,
             ]);
 
             return redirect()->route('two-factor.login');
         }
 
-        Auth::login($user, remember: true);
+        Auth::login($user);
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'));

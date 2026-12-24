@@ -42,6 +42,20 @@ test('users can not authenticate with invalid password', function () {
     $this->assertGuest();
 });
 
+test('inactive users cannot authenticate with a valid password', function () {
+    $user = User::factory()->create();
+    $user->forceFill(['is_active' => false])->save();
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $response->assertSessionHasErrorsIn('email');
+
+    $this->assertGuest();
+});
+
 test('invalid login displays a clear French error message', function () {
     $user = User::factory()->create();
 

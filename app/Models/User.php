@@ -7,7 +7,7 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
 use Filament\Models\Contracts\HasName;
 use Filament\Panel;
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -57,7 +57,7 @@ use Spatie\Permission\Traits\HasRoles;
  */
 #[Fillable(['name', 'first_name', 'last_name', 'professional_title', 'bio', 'social_links', 'telephone', 'email_verified_at', 'email', 'password', 'is_active', 'public_learning_profile', 'preferences', 'trainer_calendar_settings', 'campus_university', 'campus_faculty', 'campus_program', 'campus_promotion', 'campus_email', 'campus_status', 'campus_semester_goal', 'campus_consent_at', 'campus_verified_at', 'campus_verification_proof_path', 'campus_rejection_reason', 'campus_verified_by', 'campus_show_in_directory', 'campus_share_progress'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'campus_university', 'campus_faculty', 'campus_program', 'campus_promotion', 'campus_email', 'campus_status', 'campus_semester_goal', 'campus_consent_at', 'campus_verified_at', 'campus_verification_proof_path', 'campus_rejection_reason', 'campus_verified_by', 'campus_show_in_directory', 'campus_share_progress'])]
-class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocalePreference, HasMedia, HasName, PasskeyUser
+class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocalePreference, HasMedia, HasName, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;

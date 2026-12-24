@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Fortify\Features;
 
 beforeEach(function () {
@@ -26,6 +29,22 @@ test('new users can register', function () {
         ->assertRedirect(route('dashboard', absolute: false));
 
     $this->assertAuthenticated();
+});
+
+test('new users receive an email verification notification', function () {
+    Notification::fake();
+
+    $this->post(route('register.store'), [
+        'name' => 'John Doe',
+        'email' => 'verify@example.com',
+        'password' => 'SecurePass2026!',
+        'password_confirmation' => 'SecurePass2026!',
+    ])->assertSessionHasNoErrors();
+
+    $user = User::query()->where('email', 'verify@example.com')->firstOrFail();
+
+    expect($user->hasVerifiedEmail())->toBeFalse();
+    Notification::assertSentTo($user, VerifyEmail::class);
 });
 
 test('registration displays clear French validation messages', function () {

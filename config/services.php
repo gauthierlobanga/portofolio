@@ -106,8 +106,8 @@ return [
 
     'bootstrap_admin' => [
         'name' => env('GAUDEV_ADMIN_NAME', 'GauDev Admin'),
-        'email' => env('GAUDEV_ADMIN_EMAIL', 'gauthierlobanga914@gmail.com'),
-        'password' => env('GAUDEV_ADMIN_PASSWORD', '@GauDev@11051992!'),
+        'email' => env('GAUDEV_ADMIN_EMAIL'),
+        'password' => env('GAUDEV_ADMIN_PASSWORD'),
     ],
 
 ];
