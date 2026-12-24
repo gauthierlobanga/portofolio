@@ -43,10 +43,16 @@ jobs:
           node-version: '22'
 
       - name: Install Node Dependencies
-        run: npm i
+        run: npm ci
 
       - name: Install Dependencies
         run: composer install --no-interaction --prefer-dist --optimize-autoloader --no-scripts
+
+      - name: Audit Composer dependencies
+        run: composer audit --locked
+
+      - name: Audit npm dependencies
+        run: npm audit
 
       - name: Copy Environment File
         run: cp .env.example .env
@@ -95,7 +101,7 @@ jobs:
         run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
 
       - name: Setup Node
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e1 # v6
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
         with:
           node-version: '22'
 
@@ -113,6 +119,7 @@ jobs:
           HOSTINGER_PORT: ${{ vars.HOSTINGER_PORT }}
           HOSTINGER_USER: ${{ vars.HOSTINGER_USER }}
           HOSTINGER_APP_PATH: ${{ vars.HOSTINGER_APP_PATH }}
+          HOSTINGER_DB_NAME: ${{ vars.HOSTINGER_DB_NAME }}
           HOSTINGER_ED25519_FINGERPRINT: ${{ vars.HOSTINGER_ED25519_FINGERPRINT }}
           HOSTINGER_SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
         run: |
@@ -121,6 +128,7 @@ jobs:
           : "${HOSTINGER_PORT:?Missing HOSTINGER_PORT repository variable}"
           : "${HOSTINGER_USER:?Missing HOSTINGER_USER repository variable}"
           : "${HOSTINGER_APP_PATH:?Missing HOSTINGER_APP_PATH repository variable}"
+          : "${HOSTINGER_DB_NAME:?Missing HOSTINGER_DB_NAME repository variable}"
           : "${HOSTINGER_ED25519_FINGERPRINT:?Missing HOSTINGER_ED25519_FINGERPRINT repository variable}"
           : "${HOSTINGER_SSH_PRIVATE_KEY:?Missing HOSTINGER_SSH_PRIVATE_KEY repository secret}"
 
@@ -154,9 +162,10 @@ jobs:
           HOSTINGER_PORT: ${{ vars.HOSTINGER_PORT }}
           HOSTINGER_USER: ${{ vars.HOSTINGER_USER }}
           HOSTINGER_APP_PATH: ${{ vars.HOSTINGER_APP_PATH }}
+          HOSTINGER_DB_NAME: ${{ vars.HOSTINGER_DB_NAME }}
         run: |
           set -Eeuo pipefail
-          printf -v remote_command 'cd %q && git pull --ff-only origin main && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader && php artisan route:clear --no-interaction && php artisan migrate --force && APP_URL=https://gaudev.cadersaasbl.com php artisan sitemap:generate && mkdir -p public/build' "$HOSTINGER_APP_PATH"
+          printf -v remote_command 'cd %q && test -f "$HOME/.my.cnf" && test "$(stat -c %%a "$HOME/.my.cnf")" = 600 && mysql --defaults-extra-file="$HOME/.my.cnf" %q --execute="SELECT 1" >/dev/null && mkdir -p ~/backups && php artisan down && (umask 077; set -o pipefail; mysqldump --defaults-extra-file="$HOME/.my.cnf" --no-tablespaces %q | gzip > ~/backups/db-$(date +%%F-%%H%%M).sql.gz) && git fetch origin main && git merge --ff-only %q && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader && php artisan route:clear --no-interaction && php artisan migrate --force && APP_URL=https://gaudev.cadersaasbl.com php artisan sitemap:generate && mkdir -p public/build' "$HOSTINGER_APP_PATH" "$HOSTINGER_DB_NAME" "$HOSTINGER_DB_NAME" "$GITHUB_SHA"
 
           ssh -T \
             -i "$HOME/.ssh/id_ed25519" \
@@ -185,7 +194,7 @@ jobs:
             public/build/. \
             "$HOSTINGER_USER@$HOSTINGER_HOST:$HOSTINGER_APP_PATH/public/build/"
 
-          printf -v optimize_command 'cd %q && php artisan optimize' "$HOSTINGER_APP_PATH"
+          printf -v optimize_command 'cd %q && php artisan optimize && php artisan up' "$HOSTINGER_APP_PATH"
           ssh -T \
             -i "$HOME/.ssh/id_ed25519" \
             -o BatchMode=yes \
