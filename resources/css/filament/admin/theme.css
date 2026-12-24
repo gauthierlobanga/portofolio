@@ -222,14 +222,20 @@
 
     .fi-body:has([data-portfolio-analytics-page]) .fi-layout {
         display: block;
+        width: 100vw;
+        max-width: 100vw;
     }
 
     .fi-body:has([data-portfolio-analytics-page]) .fi-main-ctn {
         flex: none;
+        width: 100vw;
+        max-width: 100vw;
     }
 
     .fi-body:has([data-portfolio-analytics-page]) .fi-main {
         margin-inline: 0;
+        width: 100%;
+        max-width: none;
     }
 
     .fi-body:has([data-portfolio-analytics-page]) .fi-layout,
