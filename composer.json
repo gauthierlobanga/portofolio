@@ -32,7 +32,7 @@
         "firebase/php-jwt": "7.0",
         "gaudev/filament-phone-input": "^1.0",
         "lara-zeus/progress": "^3.0",
-        "laravel/ai": "^0.9.0",
+        "laravel/ai": "^0.11.3",
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.37.2",
         "laravel/framework": "^13.17",
