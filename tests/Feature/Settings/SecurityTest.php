@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Fortify\Features;
+use Laravel\Passkeys\Passkeys;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -62,6 +64,18 @@ test('a passkey with a uuid can be confirmed and deleted from security settings'
         ->assertSet('showDeleteModal', false);
 
     $this->assertDatabaseMissing('passkeys', ['id' => $passkey->id]);
+});
+
+test('passkey login is denied for inactive users', function () {
+    $user = User::factory()->create();
+    $user->forceFill(['is_active' => false])->save();
+    $passkey = $user->passkeys()->create([
+        'name' => 'Ordinateur personnel',
+        'credential_id' => 'credential-'.fake()->uuid(),
+        'credential' => ['aaguid' => null],
+    ]);
+
+    expect(Passkeys::allowsLogin(Request::create('/'), $passkey))->toBeFalse();
 });
 
 test('security settings page requires password confirmation when enabled', function () {

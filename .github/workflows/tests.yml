@@ -156,7 +156,7 @@ jobs:
           HOSTINGER_APP_PATH: ${{ vars.HOSTINGER_APP_PATH }}
         run: |
           set -Eeuo pipefail
-          printf -v remote_command 'cd %q && git pull --ff-only origin main && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader && php artisan migrate --force && APP_URL=https://gaudev.cadersaasbl.com php artisan sitemap:generate && mkdir -p public/build' "$HOSTINGER_APP_PATH"
+          printf -v remote_command 'cd %q && git pull --ff-only origin main && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader && php artisan route:clear --no-interaction && php artisan migrate --force && APP_URL=https://gaudev.cadersaasbl.com php artisan sitemap:generate && mkdir -p public/build' "$HOSTINGER_APP_PATH"
 
           ssh -T \
             -i "$HOME/.ssh/id_ed25519" \

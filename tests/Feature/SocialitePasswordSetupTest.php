@@ -36,7 +36,8 @@ it('requires the GauDev two factor challenge after social login when it is enabl
     $response = app(SocialiteController::class)->callback($request, 'google', app(SocialiteService::class));
 
     expect($response->getTargetUrl())->toBe(route('two-factor.login'))
-        ->and($request->session()->get('login.id'))->toBe($user->getKey());
+        ->and($request->session()->get('login.id'))->toBe($user->getKey())
+        ->and($request->session()->get('login.remember'))->toBeFalse();
 
     $this->assertGuest();
     $this->withSession(['login.id' => $user->getKey()])
