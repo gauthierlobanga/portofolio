@@ -11,6 +11,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property CarbonInterface|null $event_ends_at
+ * @property CarbonInterface|null $event_starts_at
+ * @property CarbonInterface|null $competition_submission_deadline
+ */
 class Announcement extends Model
 {
     use HasFactory, HasLocalizedContent, HasUuids;

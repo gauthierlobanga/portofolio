@@ -12,7 +12,9 @@ use App\Models\User;
 use App\Models\UserAssessmentAttempt;
 use App\Models\UserModuleProgress;
 use App\Models\UserProjectSubmission;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 final class BuildLearningTaskBoard
@@ -66,7 +68,7 @@ final class BuildLearningTaskBoard
             foreach ($modules as $module) {
                 $formation = $module->formation;
 
-                if (! $formation || ! $module->prerequisitesSatisfiedFor((string) $user->getKey())) {
+                if (! $module->prerequisitesSatisfiedFor((string) $user->getKey())) {
                     continue;
                 }
 
@@ -91,7 +93,7 @@ final class BuildLearningTaskBoard
             $projects = ModuleProject::query()
                 ->with([
                     'module.formation',
-                    'submissions' => fn (Builder $query): Builder => $query
+                    'submissions' => fn (HasMany $query): HasMany => $query
                         ->whereBelongsTo($user, 'user')
                         ->latest('created_at'),
                 ])
@@ -107,11 +109,10 @@ final class BuildLearningTaskBoard
 
             foreach ($projects as $project) {
                 $module = $project->module;
-                $formation = $module?->formation;
-                $registration = $formation ? $registrationByFormation->get($formation->getKey()) : null;
+                $formation = $module->formation;
+                $registration = $registrationByFormation->get($formation->getKey());
 
-                if (! $module || ! $formation
-                    || ! $formation->is_active || $formation->published_at?->isPast() !== true
+                if (! $formation->is_active || $formation->published_at?->isPast() !== true
                     || ! $formation->canAccessModuleContent($module, $user)
                     || ! $module->prerequisitesSatisfiedFor((string) $user->getKey())) {
                     continue;
@@ -158,7 +159,9 @@ final class BuildLearningTaskBoard
 
             foreach ($assessments as $assessment) {
                 $attempt = $attempts->get($assessment->getKey())?->first();
-                $formation = $assessment->module?->formation ?? $assessment->formation;
+                $formation = $assessment->formation_module_id !== null
+                    ? $assessment->module->formation
+                    : $assessment->formation;
 
                 if (! $formation || ! $formation->is_active || $formation->published_at?->isPast() !== true) {
                     continue;
@@ -206,7 +209,9 @@ final class BuildLearningTaskBoard
             }
         }
 
-        $competitionTasks = AnnouncementRegistration::query()
+        $competitionTasks = [];
+
+        $registrations = AnnouncementRegistration::query()
             ->with('announcement')
             ->whereBelongsTo($user, 'user')
             ->whereNull('competition_submission_submitted_at')
@@ -215,24 +220,27 @@ final class BuildLearningTaskBoard
                 ->where('is_active', true))
             ->latest('created_at')
             ->limit(50)
-            ->get()
-            ->filter(function (AnnouncementRegistration $registration): bool {
-                $deadline = $registration->announcement?->competition_submission_deadline
-                    ?? $registration->announcement?->event_ends_at;
+            ->get();
 
-                return $registration->announcement !== null && ($deadline === null || $deadline->isFuture());
-            })
-            ->map(fn (AnnouncementRegistration $registration): array => $this->task(
-                title: $registration->announcement->title,
+        foreach ($registrations as $registration) {
+            $announcement = $registration->announcement;
+
+            $deadline = $announcement->competition_submission_deadline ?? $announcement->event_ends_at;
+
+            if ($deadline !== null && ! $deadline->isFuture()) {
+                continue;
+            }
+
+            $competitionTasks[] = $this->task(
+                title: $announcement->title,
                 context: __('Concours · dépôt de votre participation'),
                 status: __('À soumettre'),
-                url: route('concours.show', $registration->announcement),
+                url: route('concours.show', $announcement),
                 icon: 'trophy',
-                date: $registration->announcement->competition_submission_deadline ?? $registration->announcement->event_ends_at,
+                date: $deadline,
                 dateLabel: __('Échéance'),
-            ))
-            ->values()
-            ->all();
+            );
+        }
 
         return $this->board('learner', [
             ['key' => 'modules', 'title' => __('Parcours de formation'), 'description' => __('Modules accessibles à découvrir ou à poursuivre.'), 'icon' => 'book-open', 'tasks' => $moduleTasks],
@@ -257,8 +265,8 @@ final class BuildLearningTaskBoard
             ->limit(75)
             ->get()
             ->map(fn (UserProjectSubmission $submission): array => $this->task(
-                title: $submission->project?->title ?? __('Travail sans titre'),
-                context: ($submission->user?->name ?? __('Apprenant')).' · '.($submission->project?->module?->formation?->title ?? __('Formation')),
+                title: $submission->project->title,
+                context: $submission->user->name.' · '.$submission->project->module->formation->title,
                 status: __('À corriger'),
                 url: route('trainer.submissions.review', $submission),
                 icon: 'clipboard-document-check',
@@ -282,11 +290,14 @@ final class BuildLearningTaskBoard
             ->limit(75)
             ->get()
             ->map(function (UserAssessmentAttempt $attempt): array {
-                $formation = $attempt->assessment?->module?->formation ?? $attempt->assessment?->formation;
+                $assessment = $attempt->assessment;
+                $formation = $assessment->formation_module_id !== null
+                    ? $assessment->module->formation
+                    : $assessment->formation;
 
                 return $this->task(
-                    title: $attempt->assessment?->title ?? __('Évaluation sans titre'),
-                    context: ($attempt->user?->name ?? __('Apprenant')).' · '.($formation?->title ?? __('Formation')),
+                    title: $assessment->title,
+                    context: $attempt->user->name.' · '.$formation->title,
                     status: __('À valider'),
                     url: route('trainer.exams.review', $attempt),
                     icon: 'document-check',
@@ -310,7 +321,7 @@ final class BuildLearningTaskBoard
             ->limit(75)
             ->get()
             ->map(fn (AnnouncementRegistration $registration): array => $this->task(
-                title: $registration->announcement?->title ?? __('Concours sans titre'),
+                title: $registration->announcement->title,
                 context: ($registration->full_name ?: __('Candidat')).' · '.__('Correction du concours'),
                 status: $registration->competition_correction_status === 'flagged' ? __('À vérifier') : __('À corriger'),
                 url: route('trainer.competitions.corrections', $registration->announcement),
@@ -322,15 +333,17 @@ final class BuildLearningTaskBoard
             ->all();
 
         return $this->board('trainer', [
-            ['key' => 'projects', 'title' => __('Remises de formation'), 'description' => __('Travaux transmis par les apprenants qui attendent votre retour.'), 'icon' => 'clipboard-document-check', 'tasks' => $projectTasks],
-            ['key' => 'assessments', 'title' => __('Évaluations à valider'), 'description' => __('Examens terminés qui attendent une vérification pédagogique.'), 'icon' => 'document-check', 'tasks' => $assessmentTasks],
-            ['key' => 'competitions', 'title' => __('Corrections de concours'), 'description' => __('Copies à noter ou à vérifier après la clôture des épreuves.'), 'icon' => 'trophy', 'tasks' => $competitionTasks],
+            ['key' => 'projects', 'title' => __('Remises de formation'), 'description' => __('Travaux transmis par les apprenants qui attendent votre retour.'), 'icon' => 'clipboard-document-check', 'tasks' => array_values($projectTasks)],
+            ['key' => 'assessments', 'title' => __('Évaluations à valider'), 'description' => __('Examens terminés qui attendent une vérification pédagogique.'), 'icon' => 'document-check', 'tasks' => array_values($assessmentTasks)],
+            ['key' => 'competitions', 'title' => __('Corrections de concours'), 'description' => __('Copies à noter ou à vérifier après la clôture des épreuves.'), 'icon' => 'trophy', 'tasks' => array_values($competitionTasks)],
         ]);
     }
 
     /** @return array<string, string|null> */
-    private function task(string $title, string $context, string $status, string $url, string $icon, ?Carbon $date, string $dateLabel): array
+    private function task(string $title, string $context, string $status, string $url, string $icon, CarbonInterface|string|null $date, string $dateLabel): array
     {
+        $date = is_string($date) ? Carbon::parse($date) : $date;
+
         return [
             'title' => $title,
             'context' => $context,

@@ -11,6 +11,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * @property-read Formation|null $formation
+ * @property-read FormationModule|null $module
+ */
 class Assessment extends Model
 {
     use HasFactory, HasLocalizedContent, HasUuids;
