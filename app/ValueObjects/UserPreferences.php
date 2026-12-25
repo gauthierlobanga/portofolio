@@ -33,6 +33,8 @@ class UserPreferences implements JsonSerializable
 
     public const KEY_LEARNING_CAREER_GOAL_CONTEXT = 'learning_career_goal_context';
 
+    public const KEY_LEARNING_GUIDE_PROGRESS = 'learning_guide_progress';
+
     public const DEFAULT_LEARNING_CAREER_GOAL = 'full_stack';
 
     public const AVAILABLE_LEARNING_CAREER_GOALS = ['full_stack', 'backend', 'frontend', 'freelance', 'devops'];
@@ -51,6 +53,7 @@ class UserPreferences implements JsonSerializable
         self::KEY_MARKETING_CONSENT => false,
         self::KEY_LEARNING_CAREER_GOAL => self::DEFAULT_LEARNING_CAREER_GOAL,
         self::KEY_LEARNING_CAREER_GOAL_CONTEXT => '',
+        self::KEY_LEARNING_GUIDE_PROGRESS => [],
     ];
 
     // Thèmes disponibles
@@ -164,6 +167,15 @@ class UserPreferences implements JsonSerializable
             $size = (int) $this->preferences[self::KEY_PAGE_SIZE];
             $this->preferences[self::KEY_PAGE_SIZE] = in_array($size, [10, 25, 50, 100]) ? $size : self::DEFAULTS[self::KEY_PAGE_SIZE];
         }
+
+        $guideProgress = $this->preferences[self::KEY_LEARNING_GUIDE_PROGRESS] ?? [];
+        $this->preferences[self::KEY_LEARNING_GUIDE_PROGRESS] = is_array($guideProgress)
+            ? array_values(array_unique(array_filter(
+                $guideProgress,
+                static fn (mixed $key): bool => is_string($key)
+                    && preg_match('/^learning-guide:[a-z0-9-]+:v[1-9][0-9]*$/', $key) === 1,
+            )))
+            : [];
     }
 
     /**

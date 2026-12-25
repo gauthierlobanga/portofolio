@@ -171,6 +171,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('dashboard.community.groups.messages.view-once');
     Route::livewire('/dashboard/community-management', CommunityManagement::class)->name('dashboard.community.manage');
     Route::livewire('/dashboard/taches', 'pages::learning-tasks')->name('learning.tasks');
+    Route::livewire('/guide-utilisation', 'pages::usage-guide')->name('learning.guide');
     Route::livewire('/formations/suivi', 'pages::formations.suivi')->name('formations.suivi');
     Route::livewire('/trainer/campus', 'pages::trainer-campus')->name('trainer.campus');
     Route::livewire('/trainer/competitions', 'pages::trainer-competitions')->name('trainer.competitions');
