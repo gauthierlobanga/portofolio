@@ -169,6 +169,7 @@
 
 {{-- Advanced SEO & Crawling --}}
 <meta name="robots" content="{{ $pageRobots }}">
+<meta name="portfolio-analytics-seo-scope" content="{{ $isPrivateOrTransientRoute ? 'private' : 'public' }}">
 <meta name="author" content="{{ $appName }}">
 <meta name="publisher" content="{{ $appName }}">
 <meta name="theme-color" content="#0b1712">

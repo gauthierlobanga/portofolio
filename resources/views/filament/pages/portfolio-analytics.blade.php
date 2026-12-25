@@ -167,6 +167,46 @@
         $measuredDevices = array_values(
             array_filter($performance['devices'], fn(array $device): bool => $device['load_ms'] !== null),
         );
+        $realtimeChartData = [
+            'labels' => array_column($realtimeHistory, 'label'),
+            'series' => [
+                ['label' => __('Visiteurs'), 'data' => array_column($realtimeHistory, 'visitors'), 'color' => '#10b981'],
+                ['label' => __('Pages vues'), 'data' => array_column($realtimeHistory, 'views'), 'color' => '#3b82f6'],
+            ],
+        ];
+        $visitorCohortChartData = [
+            'type' => 'doughnut',
+            'labels' => [__('Nouveaux'), __('Déjà observés')],
+            'series' => [[
+                'label' => 'Visiteurs',
+                'data' => [$visitorCohorts['new'], $visitorCohorts['returning']],
+                'percentages' => [$visitorCohorts['new_percentage'], $visitorCohorts['returning_percentage']],
+                'colors' => ['#10b981', '#8b5cf6'],
+                'totalValue' => $visitorCohorts['total'],
+            ]],
+        ];
+        $conversionChartData = [
+            'type' => 'doughnut',
+            'labels' => [__('Visiteurs avec action clé'), __('Visiteurs sans action clé')],
+            'series' => [[
+                'label' => __('Visiteurs'),
+                'data' => [$conversionSummary['converted_visitors'], $conversionSummary['other_visitors']],
+                'percentages' => [$conversionSummary['rate'], max(0, 100 - $conversionSummary['rate'])],
+                'colors' => ['#10b981', '#dce7e1'],
+                'totalValue' => $conversionSummary['converted_visitors'],
+            ]],
+        ];
+        $keyEventSourceChartData = [
+            'type' => 'bar',
+            'labels' => array_column($keyEventSources, 'label'),
+            'series' => [[
+                'label' => __('Événements clés'),
+                'data' => array_column($keyEventSources, 'events'),
+                'visitors' => array_column($keyEventSources, 'visitors'),
+                'percentages' => array_column($keyEventSources, 'percentage'),
+                'color' => '#0f9f6e',
+            ]],
+        ];
         $performanceChartData = [
             'type' => 'bar',
             'orientation' => 'vertical',
@@ -381,7 +421,104 @@
             </div>
         </section>
 
-        <section class="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-5"
+        <section class="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]"
+            aria-label="{{ __('Activité des 30 dernières minutes') }}">
+            <article
+                class="min-w-0 overflow-hidden rounded-xl border border-gray-200/70 bg-white p-5 dark:border-gray-800/70 dark:bg-gray-900 sm:p-6">
+                <header class="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="relative flex size-2.5" aria-hidden="true">
+                                <span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-50 motion-reduce:animate-none"></span>
+                                <span class="relative inline-flex size-2.5 rounded-full bg-emerald-500"></span>
+                            </span>
+                            <h2 class="text-sm font-semibold text-gray-950 dark:text-white">
+                                {{ __('Activité en temps réel') }}</h2>
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            {{ __('Visiteurs et pages vues au cours des 30 dernières minutes') }}</p>
+                    </div>
+                    <span class="text-xs tabular-nums text-gray-500 dark:text-gray-400">
+                        {{ __('Actualisé à') }} {{ now()->translatedFormat('H:i:s') }}
+                    </span>
+                </header>
+                <div class="mt-5 grid gap-3 sm:grid-cols-3">
+                    <div class="rounded-lg border border-emerald-100 bg-emerald-50/70 p-3.5 dark:border-emerald-900/40 dark:bg-emerald-950/20">
+                        <p class="text-xs text-gray-600 dark:text-gray-300">{{ __('Visiteurs actifs · 30 min') }}</p>
+                        <p class="mt-1 text-2xl font-semibold tabular-nums text-gray-950 dark:text-white">
+                            {{ number_format($activeVisitorsLast30Minutes, 0, ',', ' ') }}</p>
+                    </div>
+                    <div class="rounded-lg border border-gray-200/70 bg-gray-50/70 p-3.5 dark:border-gray-800 dark:bg-gray-950/50">
+                        <p class="text-xs text-gray-600 dark:text-gray-300">{{ __('Comptes connectés') }}</p>
+                        <p class="mt-1 text-2xl font-semibold tabular-nums text-gray-950 dark:text-white">
+                            {{ number_format($activeAccountsLast30Minutes, 0, ',', ' ') }}</p>
+                    </div>
+                    <div class="rounded-lg border border-gray-200/70 bg-gray-50/70 p-3.5 dark:border-gray-800 dark:bg-gray-950/50">
+                        <p class="text-xs text-gray-600 dark:text-gray-300">{{ __('Pages vues · 30 min') }}</p>
+                        <p class="mt-1 text-2xl font-semibold tabular-nums text-gray-950 dark:text-white">
+                            {{ number_format($pageViewsLast30Minutes, 0, ',', ' ') }}</p>
+                    </div>
+                </div>
+                <div class="mt-5 rounded-lg border border-gray-100 bg-gray-50/60 p-3 dark:border-gray-800 dark:bg-gray-950/40 sm:p-4">
+                    <p class="text-xs font-medium text-gray-600 dark:text-gray-300">
+                        {{ __('Visiteurs ayant consulté une page, par minute') }}</p>
+                    <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-gray-500 dark:text-gray-400">
+                        <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-emerald-500" aria-hidden="true"></span>{{ __('Visiteurs') }}</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-blue-500" aria-hidden="true"></span>{{ __('Pages vues') }}</span>
+                        <span class="sm:ml-auto">{{ $realtimeHistory[0]['label'] ?? '—' }} – {{ __('Maintenant') }}</span>
+                    </div>
+                    <div class="relative mt-2 h-52 min-w-0 sm:h-60"
+                        data-portfolio-activity-chart="{{ json_encode($realtimeChartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
+                        <canvas wire:ignore data-portfolio-activity-canvas class="block h-full w-full" role="img"
+                            aria-label="{{ __('Graphique interactif des visiteurs distincts et pages vues par minute, sur les 30 dernières minutes.') }}"></canvas>
+                    </div>
+                    <p class="mt-2 text-[11px] text-gray-500 dark:text-gray-400">
+                        {{ __('Survolez ou touchez un point pour comparer les valeurs de la minute.') }}</p>
+                    <table class="sr-only">
+                        <caption>{{ __('Visiteurs et pages vues par minute sur les 30 dernières minutes') }}</caption>
+                        <thead><tr><th>{{ __('Heure') }}</th><th>{{ __('Visiteurs') }}</th><th>{{ __('Pages vues') }}</th></tr></thead>
+                        <tbody>
+                            @foreach ($realtimeHistory as $minutePoint)
+                                <tr><th>{{ $minutePoint['label'] }}</th><td>{{ $minutePoint['visitors'] }}</td><td>{{ $minutePoint['views'] }}</td></tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+
+            <article class="min-w-0 overflow-hidden rounded-xl border border-gray-200/70 bg-white dark:border-gray-800/70 dark:bg-gray-900">
+                <header class="border-b border-gray-100/80 px-5 py-4 dark:border-gray-800/70 sm:px-6">
+                    <h2 class="text-sm font-semibold text-gray-950 dark:text-white">
+                        {{ __('Pages et écrans · 30 min') }}</h2>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                        {{ __('Visiteurs distincts et pages vues observés récemment') }}</p>
+                </header>
+                @if ($realtimePages !== [])
+                    <div class="divide-y divide-gray-100 dark:divide-gray-800">
+                        @foreach ($realtimePages as $realtimePage)
+                            <div wire:key="analytics-realtime-page-{{ $loop->index }}-{{ Str::slug($realtimePage['route']) }}"
+                                class="flex min-w-0 items-center justify-between gap-3 px-5 py-3.5 sm:px-6">
+                                <div class="min-w-0">
+                                    <p class="truncate text-sm font-medium text-gray-800 dark:text-gray-100">
+                                        {{ $realtimePage['route'] }}</p>
+                                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                        {{ number_format($realtimePage['visitors'], 0, ',', ' ') }} {{ __('visiteur(s)') }}</p>
+                                </div>
+                                <span class="shrink-0 text-sm font-semibold tabular-nums text-gray-900 dark:text-white">
+                                    {{ number_format($realtimePage['views'], 0, ',', ' ') }}
+                                    <span class="font-normal text-gray-500 dark:text-gray-400">{{ __('vues') }}</span>
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <p role="status" class="px-5 py-8 text-center text-sm text-gray-500 dark:text-gray-400 sm:px-6">
+                        {{ __('Aucune page vue consentie au cours des 30 dernières minutes.') }}</p>
+                @endif
+            </article>
+        </section>
+
+        <section class="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6"
             aria-label="{{ __('Indicateurs d’audience') }}">
             @foreach ($metrics as $metric)
                 @php
@@ -397,17 +534,7 @@
                                 {{ number_format($metric['value'], 0, ',', ' ') }}</p>
                         </div>
                         <span class="grid size-10 shrink-0 place-items-center rounded-lg {{ $tone['icon'] }}">
-                            @if ($metric['tone'] === 'emerald')
-                                <x-filament::icon icon="heroicon-o-bolt" class="size-5" />
-                            @elseif ($metric['tone'] === 'sky')
-                                <x-filament::icon icon="heroicon-o-user-circle" class="size-5" />
-                            @elseif ($metric['tone'] === 'violet')
-                                <x-filament::icon icon="heroicon-o-users" class="size-5" />
-                            @elseif ($metric['tone'] === 'blue')
-                                <x-filament::icon icon="heroicon-o-eye" class="size-5" />
-                            @else
-                                <x-filament::icon icon="heroicon-o-cursor-arrow-rays" class="size-5" />
-                            @endif
+                            <x-filament::icon :icon="'heroicon-o-'.$metric['icon']" class="size-5" aria-hidden="true" />
                         </span>
                     </div>
                     <p class="mt-3 text-xs leading-5 text-gray-500 dark:text-gray-400">{{ $metric['detail'] }}</p>
@@ -432,6 +559,85 @@
                     @endif
                 </article>
             @endforeach
+        </section>
+
+        <section class="grid min-w-0 gap-5 xl:grid-cols-2" aria-label="{{ __('Nouveaux visiteurs et couverture des mesures') }}">
+            <article class="min-w-0 rounded-xl border border-gray-200/70 bg-white p-5 dark:border-gray-800/70 dark:bg-gray-900 sm:p-6">
+                <header class="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 class="text-sm font-semibold text-gray-950 dark:text-white">
+                            {{ __('Nouveaux visiteurs et visiteurs déjà observés') }}</h2>
+                        <p class="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">
+                            {{ __('Classification basée sur une première page vue connue dans la fenêtre de conservation de 90 jours.') }}</p>
+                    </div>
+                    <x-filament::icon icon="heroicon-o-user-group" class="size-5 shrink-0 text-violet-600 dark:text-violet-300" aria-hidden="true" />
+                </header>
+                @if ($visitorCohorts['total'] > 0)
+                    <div class="mt-4 grid min-w-0 items-center gap-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:gap-5">
+                        <div class="relative mx-auto h-48 w-full max-w-48 min-w-0"
+                            data-portfolio-bar-chart="{{ json_encode($visitorCohortChartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
+                            <canvas wire:ignore data-portfolio-chart-canvas class="block h-full w-full" role="img"
+                                aria-label="{{ __('Graphique en anneau des nouveaux visiteurs et des visiteurs déjà observés.') }}"></canvas>
+                        </div>
+                        <div class="grid min-w-0 gap-3">
+                            <div class="rounded-lg border border-emerald-200/70 bg-emerald-50/60 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+                                <div class="flex items-center justify-between gap-3">
+                                    <span class="inline-flex min-w-0 items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-200">
+                                        <span class="size-2.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true"></span>
+                                        <span class="truncate">{{ __('Nouveaux · première visite observée') }}</span>
+                                    </span>
+                                    <span class="shrink-0 text-xs font-semibold tabular-nums text-emerald-800 dark:text-emerald-300">
+                                        {{ number_format($visitorCohorts['new_percentage'], 1, ',', ' ') }} %
+                                    </span>
+                                </div>
+                                <p class="mt-2 pl-[18px] text-xl font-semibold tabular-nums text-gray-950 dark:text-white">
+                                    {{ number_format($visitorCohorts['new'], 0, ',', ' ') }}
+                                </p>
+                            </div>
+                            <div class="rounded-lg border border-violet-200/70 bg-violet-50/60 p-3 dark:border-violet-900/50 dark:bg-violet-950/20">
+                                <div class="flex items-center justify-between gap-3">
+                                    <span class="inline-flex min-w-0 items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-200">
+                                        <span class="size-2.5 shrink-0 rounded-full bg-violet-500" aria-hidden="true"></span>
+                                        <span class="truncate">{{ __('Déjà observés avant la période') }}</span>
+                                    </span>
+                                    <span class="shrink-0 text-xs font-semibold tabular-nums text-violet-800 dark:text-violet-300">
+                                        {{ number_format($visitorCohorts['returning_percentage'], 1, ',', ' ') }} %
+                                    </span>
+                                </div>
+                                <p class="mt-2 pl-[18px] text-xl font-semibold tabular-nums text-gray-950 dark:text-white">
+                                    {{ number_format($visitorCohorts['returning'], 0, ',', ' ') }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <table class="sr-only">
+                        <caption>{{ __('Répartition des visiteurs par première visite observée') }}</caption>
+                        <thead><tr><th>{{ __('Catégorie') }}</th><th>{{ __('Visiteurs') }}</th><th>{{ __('Part') }}</th></tr></thead>
+                        <tbody>
+                            <tr><th>{{ __('Nouveaux') }}</th><td>{{ $visitorCohorts['new'] }}</td><td>{{ number_format($visitorCohorts['new_percentage'], 1, ',', ' ') }} %</td></tr>
+                            <tr><th>{{ __('Déjà observés') }}</th><td>{{ $visitorCohorts['returning'] }}</td><td>{{ number_format($visitorCohorts['returning_percentage'], 1, ',', ' ') }} %</td></tr>
+                        </tbody>
+                    </table>
+                @else
+                    <p role="status" class="mt-5 rounded-lg border border-dashed border-gray-200 px-4 py-5 text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                        {{ __('Les cohortes apparaîtront après des pages vues consenties.') }}</p>
+                @endif
+            </article>
+
+            <article class="min-w-0 rounded-xl border border-gray-200/70 bg-gray-50/60 p-5 dark:border-gray-800/70 dark:bg-gray-950/30 sm:p-6">
+                <div class="flex items-start gap-3">
+                    <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-sky-100 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300">
+                        <x-filament::icon icon="heroicon-o-information-circle" class="size-5" aria-hidden="true" />
+                    </span>
+                    <div>
+                        <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Mesures non collectées') }}</h2>
+                        <p class="mt-1 text-xs leading-5 text-gray-600 dark:text-gray-300">
+                            {{ __('La durée moyenne d’engagement, le taux de rebond, les villes et les audiences ne sont pas calculés. GauDev ne conserve pas les adresses IP et ne demande pas la géolocalisation.') }}</p>
+                        <p class="mt-3 text-xs leading-5 text-gray-500 dark:text-gray-400">
+                            {{ __('Ces indicateurs n’apparaîtront qu’après la définition d’une mesure fiable et respectueuse du consentement.') }}</p>
+                    </div>
+                </div>
+            </article>
         </section>
 
         <section
@@ -714,14 +920,14 @@
                                         {{ $device['cls'] !== null ? number_format($device['cls'], 3, ',', ' ') : '—' }}
                                         · {{ $clsState }}</p>
                                     <p class="text-[11px] leading-5 text-gray-500 dark:text-gray-400">
-                                        {{ __('Interaction max p75') }}:
+                                        {{ __('Durée maximale observée p75') }}:
                                         {{ $device['interaction_ms'] !== null ? number_format($device['interaction_ms'], 0, ',', ' ') . ' ms' : '—' }}
                                     </p>
                                 </div>
                             @endforeach
                         </div>
                         <p class="mt-3 text-[11px] leading-5 text-gray-500 dark:text-gray-400">
-                            {{ __('n est le nombre de chargements complets confirmés. Un échantillon faible rend le p75 sensible à chaque visite. Les seuils LCP et CLS suivent les repères Web Vitals.') }}
+                            {{ __('n est le nombre de chargements complets confirmés. Un échantillon faible rend le p75 sensible à chaque visite. LCP et CLS suivent les repères Web Vitals. La durée maximale observée est un indicateur interne, pas l’INP officiel.') }}
                         </p>
                     </div>
                 @else
@@ -735,10 +941,10 @@
         <section class="grid min-w-0 gap-5 xl:grid-cols-3" aria-label="{{ __('SEO et recommandations') }}">
             <article
                 class="min-w-0 rounded-xl border border-blue-200/70 bg-blue-50/40 p-5 dark:border-blue-900/40 dark:bg-blue-950/20">
-                <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Signaux SEO techniques') }}
+                <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Signaux SEO des pages publiques') }}
                 </h2>
                 <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">
-                    {{ __('Signaux détectés dans le HTML. L’indexation vérifie uniquement l’absence de noindex dans meta robots; ce n’est pas un audit HTTP ni de robots.txt.') }}
+                    {{ __('Mesure les pages publiques. Les routes privées ou de compte, volontairement en noindex, sont exclues de ce score. Ce n’est pas un audit HTTP ni de robots.txt.') }}
                 </p>
                 @if ($performance['seo']['samples'] > 0)
                     <p class="mt-4 text-3xl font-bold tabular-nums text-gray-950 dark:text-white">
@@ -769,7 +975,7 @@
                     </ul>
                 @else
                     <p class="mt-5 border-l-2 border-blue-500 pl-3 text-xs leading-5 text-gray-600 dark:text-gray-300">
-                        {{ __('Les premières visites consenties afficheront le titre, la description, le canonique, le H1, l’Open Graph et la directive meta robots.') }}
+                        {{ __('Les prochaines visites publiques consenties afficheront le titre, la description, le canonique, le H1 et Open Graph. Les mesures existantes seront renouvelées avec ce nouveau périmètre.') }}
                     </p>
                 @endif
             </article>
@@ -904,7 +1110,7 @@
         </section>
 
         {{-- Pages consultées, sources et conversions --}}
-        <section class="grid w-full min-w-0 max-w-full grid-cols-1 gap-5"
+        <section class="grid w-full min-w-0 max-w-full grid-cols-1 gap-5 xl:grid-cols-2"
             data-portfolio-analytics-breakdown aria-label="{{ __('Pages consultées, sources et conversions') }}">
             <article
                 class="min-w-0 w-full max-w-full overflow-hidden rounded-xl border border-gray-200/70 bg-white dark:border-gray-800/70 dark:bg-gray-900">
@@ -1048,6 +1254,34 @@
                         </p>
                     </div>
                 @endif
+                <div class="border-t border-gray-100/80 px-4 py-4 dark:border-gray-800/70 sm:px-5">
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-xs font-semibold text-gray-800 dark:text-gray-100">{{ __('Source / medium estimés') }}</h3>
+                            <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                                {{ __('Canal et réseau détectés; les hôtes référents ne sont pas regroupés ici.') }}</p>
+                        </div>
+                        <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ __('Consentement requis') }}</span>
+                    </div>
+                    @if ($sourceMediums !== [])
+                        <ul class="mt-3 divide-y divide-gray-100 dark:divide-gray-800" aria-label="{{ __('Visites par source / medium estimés') }}">
+                            @foreach ($sourceMediums as $sourceMedium)
+                                <li wire:key="analytics-source-medium-{{ $loop->index }}-{{ Str::slug($sourceMedium['label']) }}"
+                                    class="flex min-w-0 items-center justify-between gap-3 py-2.5">
+                                    <span class="min-w-0 truncate text-xs font-medium text-gray-700 dark:text-gray-200"
+                                        title="{{ $sourceMedium['label'] }}">{{ $sourceMedium['label'] }}</span>
+                                    <span class="shrink-0 text-right text-xs tabular-nums text-gray-600 dark:text-gray-300">
+                                        {{ number_format($sourceMedium['views'], 0, ',', ' ') }}
+                                        <span class="text-gray-400">· {{ number_format($sourceMedium['visitors'], 0, ',', ' ') }} {{ __('visiteurs') }}</span>
+                                    </span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p role="status" class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+                            {{ __('Aucune provenance n’est disponible pour cette période.') }}</p>
+                    @endif
+                </div>
             </article>
 
             <article
@@ -1089,6 +1323,124 @@
                         </div>
                     @endforeach
                 </div>
+            </article>
+
+            <article class="min-w-0 overflow-hidden rounded-xl border border-gray-200/70 bg-white p-5 dark:border-gray-800/70 dark:bg-gray-900 sm:p-6"
+                aria-labelledby="analytics-event-breakdown-heading">
+                <header class="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 id="analytics-event-breakdown-heading" class="text-sm font-semibold text-gray-950 dark:text-white">
+                            {{ __('Événements par nom') }}</h2>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            {{ __('Volume mesuré et visiteurs distincts sur la période') }}</p>
+                    </div>
+                    <x-filament::icon icon="heroicon-o-chart-bar" class="size-5 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
+                </header>
+                @if ($eventBreakdown !== [])
+                    <ul class="mt-4 divide-y divide-gray-100 dark:divide-gray-800">
+                        @foreach ($eventBreakdown as $eventSummary)
+                            <li wire:key="analytics-event-summary-{{ $eventSummary['key'] }}"
+                                class="flex min-w-0 items-center justify-between gap-3 py-3">
+                                <div class="flex min-w-0 items-center gap-2.5">
+                                    <span class="grid size-8 shrink-0 place-items-center rounded-lg {{ $eventSummary['is_key_event'] ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300' }}">
+                                        <x-filament::icon :icon="$eventSummary['is_key_event'] ? 'heroicon-o-star' : 'heroicon-o-bolt'" class="size-4" aria-hidden="true" />
+                                    </span>
+                                    <div class="min-w-0">
+                                        <p class="truncate text-xs font-semibold text-gray-800 dark:text-gray-100">{{ $eventSummary['label'] }}</p>
+                                        @if ($eventSummary['is_key_event'])
+                                            <p class="mt-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">{{ __('Événement clé') }}</p>
+                                        @endif
+                                    </div>
+                                </div>
+                                <div class="shrink-0 text-right">
+                                    <p class="text-sm font-semibold tabular-nums text-gray-950 dark:text-white">{{ number_format($eventSummary['count'], 0, ',', ' ') }}</p>
+                                    <p class="text-[10px] tabular-nums text-gray-500 dark:text-gray-400">{{ number_format($eventSummary['visitors'], 0, ',', ' ') }} {{ __('visiteurs') }}</p>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p role="status" class="mt-5 rounded-lg border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                        {{ __('Aucun événement mesuré pour cette période.') }}</p>
+                @endif
+            </article>
+
+            <article class="min-w-0 overflow-hidden rounded-xl border border-gray-200/70 bg-white p-5 dark:border-gray-800/70 dark:bg-gray-900 sm:p-6"
+                aria-labelledby="analytics-conversion-summary-heading">
+                <header class="flex items-start justify-between gap-4">
+                    <div class="min-w-0">
+                        <h2 id="analytics-conversion-summary-heading" class="text-sm font-semibold text-gray-950 dark:text-white">
+                            {{ __('Taux de visiteurs avec action clé') }}</h2>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            {{ __('Part des visiteurs ayant contacté, demandé une formation ou terminé un module') }}</p>
+                    </div>
+                    <x-filament::icon icon="heroicon-o-arrow-trending-up" class="size-5 shrink-0 text-emerald-600 dark:text-emerald-300" aria-hidden="true" />
+                </header>
+                @if ($conversionSummary['total_visitors'] > 0)
+                    <div class="mt-5 grid grid-cols-[minmax(7rem,0.75fr)_minmax(0,1fr)] items-center gap-4 sm:gap-6">
+                        <div class="relative mx-auto aspect-square w-full max-w-36 min-w-0"
+                            data-portfolio-bar-chart="{{ json_encode($conversionChartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
+                            <canvas wire:ignore data-portfolio-chart-canvas class="block h-full w-full" role="img" tabindex="0"
+                                aria-label="{{ __('Anneau indiquant les visiteurs ayant réalisé une action clé et les autres visiteurs.') }}"></canvas>
+                        </div>
+                        <dl class="min-w-0 space-y-4">
+                            <div>
+                                <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('Visiteurs avec action clé') }}</dt>
+                                <dd class="mt-1 text-2xl font-semibold tabular-nums text-gray-950 dark:text-white">
+                                    {{ number_format($conversionSummary['rate'], 1, ',', ' ') }}<span class="ml-1 text-sm font-medium text-gray-500">%</span>
+                                </dd>
+                            </div>
+                            <div class="flex flex-wrap gap-x-4 gap-y-2 text-xs text-gray-600 dark:text-gray-300">
+                                <span>{{ number_format($conversionSummary['converted_visitors'], 0, ',', ' ') }} {{ __('convertis') }}</span>
+                                <span>{{ number_format($conversionSummary['total_visitors'], 0, ',', ' ') }} {{ __('visiteurs uniques') }}</span>
+                            </div>
+                        </dl>
+                    </div>
+                    <table class="sr-only">
+                        <caption>{{ __('Résumé du taux de visiteurs ayant réalisé une action clé') }}</caption>
+                        <thead><tr><th>{{ __('Groupe') }}</th><th>{{ __('Visiteurs') }}</th><th>{{ __('Pourcentage') }}</th></tr></thead>
+                        <tbody>
+                            <tr><th>{{ __('Avec action clé') }}</th><td>{{ $conversionSummary['converted_visitors'] }}</td><td>{{ number_format($conversionSummary['rate'], 1, ',', ' ') }} %</td></tr>
+                            <tr><th>{{ __('Sans action clé') }}</th><td>{{ $conversionSummary['other_visitors'] }}</td><td>{{ number_format(max(0, 100 - $conversionSummary['rate']), 1, ',', ' ') }} %</td></tr>
+                        </tbody>
+                    </table>
+                @else
+                    <p role="status" class="mt-5 flex min-h-36 items-center justify-center text-center text-sm text-gray-500 dark:text-gray-400">
+                        {{ __('Aucun visiteur avec page consultée sur cette période.') }}</p>
+                @endif
+            </article>
+
+            <article class="min-w-0 overflow-hidden rounded-xl border border-gray-200/70 bg-white p-5 dark:border-gray-800/70 dark:bg-gray-900 sm:p-6"
+                aria-labelledby="analytics-key-event-sources-heading">
+                <header class="flex items-start justify-between gap-4">
+                    <div class="min-w-0">
+                        <h2 id="analytics-key-event-sources-heading" class="text-sm font-semibold text-gray-950 dark:text-white">
+                            {{ __('Actions clés par source') }}</h2>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            {{ __('Canaux ayant amené une inscription, un contact ou une progression') }}</p>
+                    </div>
+                    <x-filament::icon icon="heroicon-o-cursor-arrow-rays" class="size-5 shrink-0 text-violet-600 dark:text-violet-300" aria-hidden="true" />
+                </header>
+                @if ($keyEventSources !== [])
+                    <div class="mt-4 relative w-full min-w-0 max-w-full overflow-hidden"
+                        style="height: {{ max(150, min(230, count($keyEventSources) * 30 + 30)) }}px"
+                        data-portfolio-bar-chart="{{ json_encode($keyEventSourceChartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
+                        <canvas wire:ignore data-portfolio-chart-canvas class="block h-full w-full" role="img" tabindex="0"
+                            aria-label="{{ __('Graphique horizontal des événements clés par source, avec le nombre de visiteurs uniques et la part du total.') }}"></canvas>
+                    </div>
+                    <table class="sr-only">
+                        <caption>{{ __('Données accessibles des événements clés par source') }}</caption>
+                        <thead><tr><th>{{ __('Source') }}</th><th>{{ __('Événements clés') }}</th><th>{{ __('Visiteurs uniques') }}</th><th>{{ __('Part') }}</th></tr></thead>
+                        <tbody>
+                            @foreach ($keyEventSources as $source)
+                                <tr><th>{{ $source['label'] }}</th><td>{{ $source['events'] }}</td><td>{{ $source['visitors'] }}</td><td>{{ number_format($source['percentage'], 1, ',', ' ') }} %</td></tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @else
+                    <p role="status" class="mt-5 flex min-h-36 items-center justify-center text-center text-sm text-gray-500 dark:text-gray-400">
+                        {{ __('Aucune action clé avec source mesurée sur cette période.') }}</p>
+                @endif
             </article>
         </section>
         {{-- Pages consultées, sources et conversions --}}
@@ -1260,7 +1612,8 @@
             <x-slot name="description">
                 Présence, pages, appareils, sources et journal d’actions sont mesurés uniquement après consentement
                 analytique. Les comptes sont liés au journal ; aucune adresse IP, valeur de formulaire ou contenu
-                Livewire n’est conservé.
+                Livewire n’est conservé. Les durées d’engagement, taux de rebond, villes et audiences ne sont donc pas
+                présentés tant qu’ils ne sont pas mesurés avec une méthode fiable et consentie.
             </x-slot>
             <x-slot name="footer">
                 <div

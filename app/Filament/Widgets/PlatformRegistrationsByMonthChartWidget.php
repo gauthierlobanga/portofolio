@@ -11,6 +11,8 @@ class PlatformRegistrationsByMonthChartWidget extends ChartWidget
 {
     use InteractsWithDashboardFilters;
 
+    protected ?string $maxHeight = '11rem';
+
     protected ?string $heading = 'Inscriptions par mois';
 
     protected static ?int $sort = 13;
@@ -37,7 +39,7 @@ class PlatformRegistrationsByMonthChartWidget extends ChartWidget
                     'label' => __('Inscriptions'),
                     'data' => $counts,
                     'backgroundColor' => '#3b82f6',
-                    'borderRadius' => 6,
+                    'borderRadius' => 0,
                 ],
             ],
             'labels' => array_map(fn (CarbonImmutable $month): string => $month->translatedFormat('M Y'), $months),
@@ -52,7 +54,7 @@ class PlatformRegistrationsByMonthChartWidget extends ChartWidget
     protected function getOptions(): array
     {
         return [
-            'animation' => ['duration' => 900, 'easing' => 'easeOutQuart'],
+            'animation' => ['duration' => 300, 'easing' => 'easeOutQuart'],
             'maintainAspectRatio' => false,
             'plugins' => [
                 'legend' => [

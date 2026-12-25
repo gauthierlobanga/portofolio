@@ -1,9 +1,11 @@
 <x-layouts::auth :title="__('Confirmer le mot de passe')">
     @php
-        $hasLinkedSocialAccount = auth()->user()
+        $linkedSocialProviders = auth()->user()
             ->socialAccounts()
             ->whereIn('provider', ['google', 'github'])
-            ->exists();
+            ->pluck('provider')
+            ->all();
+        $hasLinkedSocialAccount = $linkedSocialProviders !== [];
     @endphp
 
     <div class="flex flex-col gap-6">
@@ -33,6 +35,40 @@
             :loading-label="__('Confirmation en cours...')"
             :separator="__('Ou confirmer avec votre mot de passe')"
         />
+
+        @if ($hasLinkedSocialAccount)
+            <section class="border border-emerald-900/10 bg-emerald-50/70 p-4 dark:border-emerald-300/10 dark:bg-emerald-400/[0.06] sm:p-5" aria-labelledby="social-reauth-title">
+                <div class="flex items-start gap-3">
+                    <span class="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center border border-emerald-700/10 bg-white/80 text-emerald-800 dark:border-emerald-300/10 dark:bg-[#0b1711] dark:text-emerald-300" aria-hidden="true">
+                        <flux:icon.shield-check class="size-4" />
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <h2 id="social-reauth-title" class="text-sm font-semibold text-[#14231c] dark:text-white">
+                            {{ __('Confirmer avec un compte déjà lié') }}
+                        </h2>
+                        <p class="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
+                            {{ __('Si votre compte GauDev n’a pas de mot de passe, confirmez votre identité auprès du fournisseur déjà associé. Aucun nouveau compte ne sera lié pendant cette étape.') }}
+                        </p>
+
+                        @error('social_reauthentication')
+                            <p class="mt-3 text-sm font-medium text-rose-700 dark:text-rose-300" role="alert">{{ $message }}</p>
+                        @enderror
+
+                        <div class="mt-4 flex flex-col gap-2 sm:flex-row">
+                            @foreach (['google' => 'Google', 'github' => 'GitHub'] as $provider => $label)
+                                @if (in_array($provider, $linkedSocialProviders, true))
+                                    <a href="{{ route('socialite.reauth.redirect', ['provider' => $provider]) }}"
+                                        class="inline-flex min-h-11 items-center justify-center gap-2 border border-emerald-700/15 bg-white px-4 py-2.5 text-sm font-semibold text-[#14231c] transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-white/10 dark:bg-[#0b1711] dark:text-white dark:hover:bg-white/[0.06]">
+                                        <flux:icon name="{{ $provider === 'google' ? 'globe-alt' : 'code-bracket' }}" class="size-4 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                                        {{ __('Continuer avec :provider', ['provider' => $label]) }}
+                                    </a>
+                                @endif
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+            </section>
+        @endif
 
         {{-- Formulaire de confirmation par mot de passe --}}
         <form method="POST" action="{{ route('password.confirm.store') }}" class="flex flex-col gap-5">
