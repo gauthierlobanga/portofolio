@@ -6,6 +6,7 @@ use App\Models\Assessment;
 use App\Models\Formation;
 use App\Models\FormationModule;
 use App\Models\FormationRegistration;
+use App\Models\ModuleProject;
 use App\Models\User;
 use App\Notifications\LearningActivityAvailable;
 use Closure;
@@ -16,6 +17,44 @@ use Illuminate\Support\Facades\Notification;
 
 class LearningActivityNotificationService
 {
+    public function notifyPublicProjectCorrection(ModuleProject $project): void
+    {
+        $project->loadMissing('module.formation');
+        $module = $project->module;
+        $formation = $module?->formation;
+
+        if (! $project->hasPublicCorrection()
+            || ! $module?->is_active
+            || ! $this->isPublished($formation)) {
+            return;
+        }
+
+        $this->notifyRegisteredLearners(
+            $formation,
+            static fn (User $user): bool => $formation->canAccessLearningContent($user)
+                && $formation->canAccessModuleContent($module, $user)
+                && $module->prerequisitesSatisfiedFor((string) $user->getKey()),
+            new LearningActivityAvailable(
+                activityType: 'project_correction',
+                activityId: (string) $project->getKey(),
+                activityTitle: $project->title,
+                formationId: (string) $formation->getKey(),
+                formationTitle: $formation->title,
+                title: __('Une correction pédagogique est disponible'),
+                message: __('La démonstration de « :project » est publiée dans « :formation ».', [
+                    'project' => $project->title,
+                    'formation' => $formation->title,
+                ]),
+                url: route('formations.corrections.show', [
+                    'formation' => $formation->slug,
+                    'project' => $project->slug,
+                ]),
+                preferenceCategory: 'announcements',
+                availableAt: now()->toIso8601String(),
+            ),
+        );
+    }
+
     public function notifyNewModule(FormationModule $module): void
     {
         $module->loadMissing('formation');

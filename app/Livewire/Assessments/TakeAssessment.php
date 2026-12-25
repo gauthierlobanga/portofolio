@@ -16,9 +16,11 @@ use App\Models\UserAssessmentAnswer;
 use App\Models\UserAssessmentAttempt;
 use App\Models\UserModuleProgress;
 use App\Models\UserProjectSubmission;
+use App\Notifications\CompetitionSubmissionReceived;
 use App\Services\CompetitionService;
 use Flux\Flux;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
@@ -1074,6 +1076,12 @@ class TakeAssessment extends Component
             'competition_similarity_percent' => app(CompetitionService::class)->similarityPercent($announcement, $code),
             'competition_correction_status' => 'pending',
         ])->save();
+
+        $trainer = $announcement->creator;
+
+        if ($trainer instanceof User && $trainer->is_active) {
+            Notification::send([$trainer], new CompetitionSubmissionReceived($announcement, $registration));
+        }
     }
 
     private function validateAnswers(bool $allowMissingAnswers = false, bool $allowMissingJustifications = false): bool

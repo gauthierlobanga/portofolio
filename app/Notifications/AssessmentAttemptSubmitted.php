@@ -4,19 +4,26 @@ namespace App\Notifications;
 
 use App\Models\User;
 use App\Models\UserAssessmentAttempt;
+use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-final class AssessmentAttemptSubmitted extends Notification
+final class AssessmentAttemptSubmitted extends Notification implements ShouldQueue
 {
+    use Queueable;
     use RespectsNotificationPreferences;
 
-    public function __construct(public UserAssessmentAttempt $attempt) {}
+    public function __construct(public UserAssessmentAttempt $attempt)
+    {
+        $this->afterCommit();
+    }
 
     public function via(object $notifiable): array
     {
-        return $this->preferredChannels($notifiable, 'trainer', 'submissions', ['database', 'mail', 'broadcast']);
+        return $this->preferredChannels($notifiable, 'trainer', 'submissions', ['database', 'mail', 'broadcast', PusherBeamsChannel::class]);
     }
 
     public function toMail(object $notifiable): MailMessage
