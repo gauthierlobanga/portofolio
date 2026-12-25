@@ -1107,6 +1107,44 @@ select:focus[data-flux-control] {
     color: var(--color-zinc-400);
 }
 
+/* Le contenu riche des articles doit rester dans la colonne sur mobile. */
+.post-show-article,
+.post-show-article__rich-content {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.post-show-article__rich-content {
+    overflow-wrap: anywhere;
+}
+
+.post-show-article__rich-content :is(h1, h2, h3, h4, p, li, blockquote, a, code) {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.post-show-article__rich-content :is(img, video, iframe, svg, canvas) {
+    max-width: 100%;
+}
+
+.post-show-article__rich-content img {
+    height: auto;
+}
+
+.post-show-article__rich-content table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.post-show-article__rich-content pre {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+}
+
 /* Séparateur horizontal */
 .fi-prose hr {
     margin: 1.5em 0;

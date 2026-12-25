@@ -5,7 +5,10 @@ namespace App\Services;
 use App\Models\Announcement;
 use App\Models\AnnouncementRegistration;
 use App\Models\PaymentCoupon;
+use App\Models\User;
+use App\Notifications\CompetitionResultsPublished;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -157,6 +160,21 @@ class CompetitionService
                 'competition_results_published_at' => now(),
                 'competition_reward_claim_deadline' => now()->addDays(30),
             ])->save();
+
+            $participantIds = $submissions->pluck('user_id')->filter()->unique()->values()->all();
+
+            DB::afterCommit(static function () use ($lockedAnnouncement, $participantIds): void {
+                if ($participantIds === []) {
+                    return;
+                }
+
+                $participants = User::query()
+                    ->whereIn('id', $participantIds)
+                    ->where('is_active', true)
+                    ->get();
+
+                Notification::send($participants, new CompetitionResultsPublished($lockedAnnouncement));
+            });
         });
     }
 

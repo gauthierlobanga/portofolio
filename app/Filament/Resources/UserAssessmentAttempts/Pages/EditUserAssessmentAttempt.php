@@ -44,7 +44,7 @@ class EditUserAssessmentAttempt extends EditRecord
         $attempt->recalculateScore();
         $attempt->refresh();
 
-        if ($attempt->status === 'graded' && $attempt->passed && $attempt->assessment?->type === 'admission' && $attempt->assessment->formation_id) {
+        if ($attempt->status === 'graded' && $attempt->passed && $attempt->assessment->type === 'admission' && $attempt->assessment->formation_id) {
             $registration = FormationRegistration::query()
                 ->where('user_id', $attempt->user_id)
                 ->where('formation_id', $attempt->assessment->formation_id)

@@ -34,7 +34,7 @@ class PlatformAssessmentRadarChartWidget extends ChartWidget
         $averageScores = [];
 
         foreach (array_keys($types) as $type) {
-            $byType = $attempts->filter(fn (UserAssessmentAttempt $attempt): bool => $attempt->assessment?->type === $type);
+            $byType = $attempts->filter(fn (UserAssessmentAttempt $attempt): bool => $attempt->assessment->type === $type);
             $total = $byType->count();
 
             $passRates[$type] = $total > 0

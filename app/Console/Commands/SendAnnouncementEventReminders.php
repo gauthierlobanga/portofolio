@@ -56,10 +56,9 @@ final class SendAnnouncementEventReminders extends Command
 
                     $lockedRegistration->load('announcement');
                     $announcement = $lockedRegistration->announcement;
-                    $eventStartsAt = $announcement?->event_starts_at;
+                    $eventStartsAt = $announcement->event_starts_at;
 
-                    if ($announcement === null
-                        || ! $announcement->is_active
+                    if (! $announcement->is_active
                         || ! filled($announcement->event_type)
                         || $eventStartsAt === null
                         || $eventStartsAt->lt($eventDayStartsAt)

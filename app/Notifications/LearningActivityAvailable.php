@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -30,7 +31,7 @@ final class LearningActivityAvailable extends Notification implements ShouldQueu
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
-        return $this->preferredChannels($notifiable, 'learner', $this->preferenceCategory, ['database', 'broadcast']);
+        return $this->preferredChannels($notifiable, 'learner', $this->preferenceCategory, ['database', 'broadcast', PusherBeamsChannel::class]);
     }
 
     /** @return array<string, mixed> */

@@ -19,6 +19,7 @@
             'dashboard.campus',
             'dashboard.community.manage',
             'dashboard.billing',
+            'learning.tasks',
             'notifications',
             'notifications.show',
             'assessments.index',
@@ -74,6 +75,11 @@
                         {{ __('Vue d’ensemble') }}
                     </flux:sidebar.item>
 
+                    <flux:sidebar.item icon="queue-list" :href="route('learning.tasks')"
+                        :current="request()->routeIs('learning.tasks')" wire:navigate>
+                        {{ __('Tâches à suivre') }}
+                    </flux:sidebar.item>
+
                     <flux:sidebar.item icon="user-group" :href="route('trainer.learners')"
                         :current="request()->routeIs('trainer.learners')" wire:navigate>
                         {{ __('Suivi des apprenants') }}
@@ -116,6 +122,11 @@
                         :current="request()->routeIs('dashboard') && request()->query('section') !== 'certificates'"
                         wire:navigate>
                         {{ __('Vue d’ensemble') }}
+                    </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="queue-list" :href="route('learning.tasks')"
+                        :current="request()->routeIs('learning.tasks')" wire:navigate>
+                        {{ __('Tâches à suivre') }}
                     </flux:sidebar.item>
 
                     <flux:sidebar.item icon="academic-cap" :href="route('formations.suivi')"
