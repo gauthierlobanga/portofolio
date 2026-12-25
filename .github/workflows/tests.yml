@@ -112,6 +112,8 @@ jobs:
         run: |
           npm ci
           npm run build
+          test -s public/build/manifest.json
+          grep -q '"resources/js/filament-admin-chart-labels.js"' public/build/manifest.json
 
       - name: Check deployment configuration
         env:
@@ -165,7 +167,7 @@ jobs:
           HOSTINGER_DB_NAME: ${{ vars.HOSTINGER_DB_NAME }}
         run: |
           set -Eeuo pipefail
-          printf -v remote_command 'cd %q && test -f "$HOME/.my.cnf" && test "$(stat -c %%a "$HOME/.my.cnf")" = 600 && mysql --defaults-extra-file="$HOME/.my.cnf" %q --execute="SELECT 1" >/dev/null && mkdir -p ~/backups && php artisan down && (umask 077; set -o pipefail; mysqldump --defaults-extra-file="$HOME/.my.cnf" --no-tablespaces %q | gzip > ~/backups/db-$(date +%%F-%%H%%M).sql.gz) && git fetch origin main && git merge --ff-only %q && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader && php artisan route:clear --no-interaction && php artisan migrate --force && APP_URL=https://gaudev.cadersaasbl.com php artisan sitemap:generate && mkdir -p public/build' "$HOSTINGER_APP_PATH" "$HOSTINGER_DB_NAME" "$HOSTINGER_DB_NAME" "$GITHUB_SHA"
+          printf -v remote_command 'cd %q && test -f "$HOME/.my.cnf" && test "$(stat -c %%a "$HOME/.my.cnf")" = 600 && mysql --defaults-extra-file="$HOME/.my.cnf" %q --execute="SELECT 1" >/dev/null && mkdir -p ~/backups && php artisan down && (umask 077; set -o pipefail; mysqldump --defaults-extra-file="$HOME/.my.cnf" --no-tablespaces %q | gzip > ~/backups/db-$(date +%%F-%%H%%M).sql.gz) && git fetch origin main && git merge --ff-only %q && mkdir -p public/build' "$HOSTINGER_APP_PATH" "$HOSTINGER_DB_NAME" "$HOSTINGER_DB_NAME" "$GITHUB_SHA"
 
           ssh -T \
             -i "$HOME/.ssh/id_ed25519" \
@@ -194,7 +196,7 @@ jobs:
             public/build/. \
             "$HOSTINGER_USER@$HOSTINGER_HOST:$HOSTINGER_APP_PATH/public/build/"
 
-          printf -v optimize_command 'cd %q && php artisan optimize && php artisan up' "$HOSTINGER_APP_PATH"
+          printf -v finalize_command 'cd %q && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader && php artisan route:clear --no-interaction && php artisan migrate --force && APP_URL=https://gaudev.cadersaasbl.com php artisan sitemap:generate && php artisan optimize && php artisan up' "$HOSTINGER_APP_PATH"
           ssh -T \
             -i "$HOME/.ssh/id_ed25519" \
             -o BatchMode=yes \
@@ -203,4 +205,4 @@ jobs:
             -o ConnectTimeout=15 \
             -p "$HOSTINGER_PORT" \
             "$HOSTINGER_USER@$HOSTINGER_HOST" \
-            "$optimize_command"
+            "$finalize_command"
