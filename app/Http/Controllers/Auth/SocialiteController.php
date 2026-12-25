@@ -41,19 +41,41 @@ final class SocialiteController extends Controller
 
         try {
             $socialUser = Socialite::driver($provider)->user();
-            $authenticatedUser = Auth::user() instanceof User ? Auth::user() : null;
+        } catch (Throwable $exception) {
+            Log::notice('Échec de communication avec un fournisseur OAuth.', [
+                'provider' => $provider,
+                'exception' => $exception::class,
+            ]);
+
+            return redirect()->route('login')->withErrors([
+                'social' => __('Le service de connexion :provider est temporairement indisponible. Réessayez ou utilisez votre adresse e-mail.', [
+                    'provider' => $provider === 'google' ? 'Google' : 'GitHub',
+                ]),
+            ]);
+        }
+
+        $authenticatedUser = Auth::user() instanceof User ? Auth::user() : null;
+
+        try {
             $user = $socialite->findOrCreateUser(
                 $socialUser,
                 $provider,
                 $authenticatedUser,
             );
-        } catch (Throwable $exception) {
+        } catch (RuntimeException $exception) {
             Log::notice('Échec de connexion OAuth.', ['provider' => $provider]);
 
             return redirect()->route('login')->withErrors([
-                'social' => $exception instanceof RuntimeException
-                    ? $exception->getMessage()
-                    : 'La connexion a échoué. Réessayez ou utilisez votre adresse e-mail.',
+                'social' => $exception->getMessage(),
+            ]);
+        } catch (Throwable $exception) {
+            Log::notice('Échec de connexion OAuth.', [
+                'provider' => $provider,
+                'exception' => $exception::class,
+            ]);
+
+            return redirect()->route('login')->withErrors([
+                'social' => __('La connexion a échoué. Réessayez ou utilisez votre adresse e-mail.'),
             ]);
         }
 
@@ -69,6 +91,10 @@ final class SocialiteController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+
+        if ($user->wasRecentlyCreated && $user->passkeys()->doesntExist()) {
+            $request->session()->put('passkey-enrollment-prompt-user-id', $user->getKey());
+        }
 
         return redirect()->intended(route('dashboard'));
     }

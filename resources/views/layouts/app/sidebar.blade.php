@@ -236,13 +236,7 @@
                         <flux:icon.magnifying-glass class="size-5" />
                     </a>
                 @endunless
-                <button x-data aria-label="{{ __('Changer le thème') }}"
-                    x-bind:aria-label="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'"
-                    x-bind:aria-pressed="$flux.dark" x-on:click="$flux.dark = !$flux.dark"
-                    class="relative flex h-9 w-9 items-center justify-center rounded-xl text-zinc-500 hover:bg-emerald-50 hover:text-emerald-600 dark:text-zinc-400 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-400">
-                    <flux:icon.sun variant="mini" class="size-5 dark:hidden" />
-                    <flux:icon.moon variant="mini" class="hidden size-5 dark:block" />
-                </button>
+                <x-theme-toggle size="compact" variant="subtle" />
 
                 @if ($showDashboardSearch)
                     <flux:modal.trigger name="dashboard-notifications">
@@ -335,6 +329,7 @@
     @endpersist
 
     <x-pwa-status />
+    <livewire:passkey-enrollment-prompt />
 
     @if (request()->routeIs('questions.index'))
         @filamentScripts

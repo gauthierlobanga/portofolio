@@ -258,7 +258,7 @@ class LearningReleaseGuide extends Component
             ? $releases->firstWhere('id', $this->activeReleaseId)
             : null;
         $activeState = $activeRelease?->userStates->first();
-        $activeStep = $activeRelease?->steps->get($activeState?->current_step ?? 0);
+        $activeStep = $activeRelease?->steps->get($activeState->current_step ?? 0);
 
         return view('livewire.learning-release-guide', [
             'releases' => $releases,

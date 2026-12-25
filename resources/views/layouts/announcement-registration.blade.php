@@ -26,15 +26,7 @@
 
             <nav aria-label="{{ __('Navigation de l’événement') }}" class="hidden items-center gap-5 text-sm font-medium text-[#4a6258] sm:flex dark:text-zinc-300">
                 <x-language-switcher />
-                <flux:tooltip content="{{ __('Changer le thème') }}">
-                    <button type="button" x-data aria-label="{{ __('Changer le thème') }}" x-on:click="$flux.dark = !$flux.dark"
-                        x-bind:aria-label="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'"
-                        x-bind:aria-pressed="$flux.dark"
-                        class="inline-flex size-10 items-center justify-center rounded-sm border border-emerald-950/[0.08] bg-white text-[#40594d] transition hover:border-emerald-600/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/[0.08] dark:bg-[#0b1813] dark:text-zinc-200 dark:hover:border-emerald-400/30 dark:focus-visible:ring-emerald-400">
-                        <flux:icon.sun class="size-4.5 dark:hidden" />
-                        <flux:icon.moon class="hidden size-4.5 dark:block" />
-                    </button>
-                </flux:tooltip>
+                <x-theme-toggle />
 
                 @if (request()->routeIs('announcements.registration.complete'))
                     <a href="{{ session('announcement-registration-ticket.announcement.url') ?: route('home') }}" class="inline-flex min-h-10 items-center justify-center rounded-sm bg-emerald-700 px-4 text-xs font-semibold uppercase tracking-[0.08em] text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#042016] dark:hover:bg-emerald-400">{{ __('Voir l’événement') }}</a>
@@ -47,15 +39,7 @@
 
             <div class="flex shrink-0 items-center gap-2 sm:hidden">
                 <x-language-switcher />
-                <flux:tooltip content="{{ __('Changer le thème') }}">
-                    <button type="button" x-data aria-label="{{ __('Changer le thème') }}" x-on:click="$flux.dark = !$flux.dark"
-                        x-bind:aria-label="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'"
-                        x-bind:aria-pressed="$flux.dark"
-                        class="inline-flex size-9 items-center justify-center rounded-sm border border-emerald-950/[0.08] bg-white text-[#40594d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/[0.08] dark:bg-[#0b1813] dark:text-zinc-200">
-                        <flux:icon.sun class="size-4 dark:hidden" />
-                        <flux:icon.moon class="hidden size-4 dark:block" />
-                    </button>
-                </flux:tooltip>
+                <x-theme-toggle size="compact" />
 
                 @if (request()->routeIs('announcements.registration.complete'))
                     <a href="{{ session('announcement-registration-ticket.announcement.url') ?: route('home') }}" class="inline-flex min-h-9 items-center justify-center rounded-sm bg-emerald-700 px-3 text-xs font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#042016]">{{ __('Voir l’événement') }}</a>

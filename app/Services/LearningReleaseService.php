@@ -7,6 +7,7 @@ use App\Models\LearningReleaseUserState;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class LearningReleaseService
 {
@@ -34,7 +35,7 @@ class LearningReleaseService
             })
             ->with([
                 'steps',
-                'userStates' => fn (Builder $query): Builder => $query->where('user_id', $user->getKey()),
+                'userStates' => fn (HasMany $query): HasMany => $query->where('user_id', $user->getKey()),
             ])
             ->latest('published_at')
             ->get()
@@ -64,7 +65,7 @@ class LearningReleaseService
             $state = $release->userStates->first();
 
             if (($state === null || $state->status === LearningReleaseUserState::STATUS_NEW)
-                && ($state?->snoozes ?? 0) < 2) {
+                && ($state->snoozes ?? 0) < 2) {
                 return $release;
             }
         }

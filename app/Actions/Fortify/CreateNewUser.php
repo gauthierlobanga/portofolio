@@ -30,6 +30,8 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $input['password'],
         ]);
 
+        session()->put('passkey-enrollment-prompt-user-id', $user->getKey());
+
         return $user;
     }
 }

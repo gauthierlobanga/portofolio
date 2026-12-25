@@ -68,10 +68,6 @@ final class BuildLearningTaskBoard
             foreach ($modules as $module) {
                 $formation = $module->formation;
 
-                if (! $formation instanceof Formation) {
-                    continue;
-                }
-
                 if (! $module->prerequisitesSatisfiedFor((string) $user->getKey())) {
                     continue;
                 }
@@ -113,11 +109,7 @@ final class BuildLearningTaskBoard
 
             foreach ($projects as $project) {
                 $module = $project->module;
-                $formation = $module?->formation;
-
-                if (! $module instanceof FormationModule || ! $formation instanceof Formation) {
-                    continue;
-                }
+                $formation = $module->formation;
 
                 $registration = $registrationByFormation->get($formation->getKey());
 
@@ -234,10 +226,6 @@ final class BuildLearningTaskBoard
         foreach ($registrations as $registration) {
             $announcement = $registration->announcement;
 
-            if ($announcement === null) {
-                continue;
-            }
-
             $deadline = $announcement->competition_submission_deadline ?? $announcement->event_ends_at;
 
             if ($deadline !== null && ! $deadline->isFuture()) {
@@ -277,14 +265,10 @@ final class BuildLearningTaskBoard
             ->orderBy('submitted_at')
             ->limit(75)
             ->get()
-            ->map(function (UserProjectSubmission $submission): ?array {
+            ->map(function (UserProjectSubmission $submission): array {
                 $project = $submission->project;
-                $formation = $project?->module?->formation;
+                $formation = $project->module->formation;
                 $learner = $submission->user;
-
-                if (! $project instanceof ModuleProject || ! $formation instanceof Formation || ! $learner instanceof User) {
-                    return null;
-                }
 
                 return $this->task(
                     title: $project->title,
@@ -319,7 +303,7 @@ final class BuildLearningTaskBoard
                     ? $assessment->module?->formation
                     : $assessment->formation;
 
-                if (! $formation instanceof Formation || ! $attempt->user instanceof User) {
+                if (! $formation instanceof Formation) {
                     return null;
                 }
 
@@ -349,12 +333,8 @@ final class BuildLearningTaskBoard
             ->orderBy('competition_submission_submitted_at')
             ->limit(75)
             ->get()
-            ->map(function (AnnouncementRegistration $registration): ?array {
+            ->map(function (AnnouncementRegistration $registration): array {
                 $announcement = $registration->announcement;
-
-                if ($announcement === null) {
-                    return null;
-                }
 
                 return $this->task(
                     title: $announcement->title,
