@@ -158,16 +158,15 @@ jobs:
 
           install -m 600 "$known_hosts_file" "$HOME/.ssh/known_hosts"
 
-      - name: Deploy application over SSH
+      - name: Prepare production asset directory over SSH
         env:
           HOSTINGER_HOST: ${{ vars.HOSTINGER_HOST }}
           HOSTINGER_PORT: ${{ vars.HOSTINGER_PORT }}
           HOSTINGER_USER: ${{ vars.HOSTINGER_USER }}
           HOSTINGER_APP_PATH: ${{ vars.HOSTINGER_APP_PATH }}
-          HOSTINGER_DB_NAME: ${{ vars.HOSTINGER_DB_NAME }}
         run: |
           set -Eeuo pipefail
-          printf -v remote_command 'cd %q && test -f "$HOME/.my.cnf" && test "$(stat -c %%a "$HOME/.my.cnf")" = 600 && mysql --defaults-extra-file="$HOME/.my.cnf" %q --execute="SELECT 1" >/dev/null && mkdir -p ~/backups && php artisan down && (umask 077; set -o pipefail; mysqldump --defaults-extra-file="$HOME/.my.cnf" --no-tablespaces %q | gzip > ~/backups/db-$(date +%%F-%%H%%M).sql.gz) && git fetch origin main && git merge --ff-only %q && mkdir -p public/build' "$HOSTINGER_APP_PATH" "$HOSTINGER_DB_NAME" "$HOSTINGER_DB_NAME" "$GITHUB_SHA"
+          printf -v prepare_assets_command 'cd %q && mkdir -p public/build/assets' "$HOSTINGER_APP_PATH"
 
           ssh -T \
             -i "$HOME/.ssh/id_ed25519" \
@@ -177,7 +176,7 @@ jobs:
             -o ConnectTimeout=15 \
             -p "$HOSTINGER_PORT" \
             "$HOSTINGER_USER@$HOSTINGER_HOST" \
-            "$remote_command"
+            "$prepare_assets_command"
 
       - name: Upload production assets over SSH
         env:
@@ -193,10 +192,60 @@ jobs:
             -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes \
             -o ConnectTimeout=15 \
-            public/build/. \
-            "$HOSTINGER_USER@$HOSTINGER_HOST:$HOSTINGER_APP_PATH/public/build/"
+            public/build/assets/. \
+            "$HOSTINGER_USER@$HOSTINGER_HOST:$HOSTINGER_APP_PATH/public/build/assets/"
 
-          printf -v finalize_command 'cd %q && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader && php artisan route:clear --no-interaction && php artisan migrate --force && APP_URL=https://gaudev.cadersaasbl.com php artisan sitemap:generate && php artisan optimize && php artisan up' "$HOSTINGER_APP_PATH"
+          scp -P "$HOSTINGER_PORT" \
+            -i "$HOME/.ssh/id_ed25519" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=15 \
+            public/build/manifest.json \
+            "$HOSTINGER_USER@$HOSTINGER_HOST:$HOSTINGER_APP_PATH/public/build/manifest.json.next"
+
+          printf -v activate_assets_command 'cd %q && mv public/build/manifest.json.next public/build/manifest.json' "$HOSTINGER_APP_PATH"
+          ssh -T \
+            -i "$HOME/.ssh/id_ed25519" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=15 \
+            -p "$HOSTINGER_PORT" \
+            "$HOSTINGER_USER@$HOSTINGER_HOST" \
+            "$activate_assets_command"
+
+      - name: Deploy application over SSH
+        env:
+          HOSTINGER_HOST: ${{ vars.HOSTINGER_HOST }}
+          HOSTINGER_PORT: ${{ vars.HOSTINGER_PORT }}
+          HOSTINGER_USER: ${{ vars.HOSTINGER_USER }}
+          HOSTINGER_APP_PATH: ${{ vars.HOSTINGER_APP_PATH }}
+          HOSTINGER_DB_NAME: ${{ vars.HOSTINGER_DB_NAME }}
+        run: |
+          set -Eeuo pipefail
+          printf -v remote_command 'cd %q && test -f "$HOME/.my.cnf" && test "$(stat -c %%a "$HOME/.my.cnf")" = 600 && mysql --defaults-extra-file="$HOME/.my.cnf" %q --execute="SELECT 1" >/dev/null && mkdir -p ~/backups && php artisan down && (umask 077; set -o pipefail; mysqldump --defaults-extra-file="$HOME/.my.cnf" --no-tablespaces %q | gzip > ~/backups/db-$(date +%%F-%%H%%M).sql.gz) && git fetch origin main && git merge --ff-only %q && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader && php artisan route:clear --no-interaction && php artisan migrate --force && APP_URL=https://gaudev.cadersaasbl.com php artisan sitemap:generate' "$HOSTINGER_APP_PATH" "$HOSTINGER_DB_NAME" "$HOSTINGER_DB_NAME" "$GITHUB_SHA"
+
+          ssh -T \
+            -i "$HOME/.ssh/id_ed25519" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=15 \
+            -p "$HOSTINGER_PORT" \
+            "$HOSTINGER_USER@$HOSTINGER_HOST" \
+            "$remote_command"
+
+      - name: Finalize deployment over SSH
+        env:
+          HOSTINGER_HOST: ${{ vars.HOSTINGER_HOST }}
+          HOSTINGER_PORT: ${{ vars.HOSTINGER_PORT }}
+          HOSTINGER_USER: ${{ vars.HOSTINGER_USER }}
+          HOSTINGER_APP_PATH: ${{ vars.HOSTINGER_APP_PATH }}
+        run: |
+          set -Eeuo pipefail
+          printf -v finalize_command 'cd %q && php artisan optimize && php artisan up' "$HOSTINGER_APP_PATH"
+
           ssh -T \
             -i "$HOME/.ssh/id_ed25519" \
             -o BatchMode=yes \
