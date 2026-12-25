@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Announcement;
 use App\Models\AnnouncementRegistration;
+use App\Models\User;
 use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
 use Illuminate\Bus\Queueable;
@@ -31,9 +32,11 @@ final class CompetitionSubmissionReceived extends Notification implements Should
 
     public function toMail(object $notifiable): MailMessage
     {
+        $recipientName = $notifiable instanceof User ? $notifiable->name : __('formateur');
+
         return (new MailMessage)
             ->subject(__('Nouvelle copie de concours à corriger'))
-            ->greeting(__('Bonjour :name !', ['name' => $notifiable->name]))
+            ->greeting(__('Bonjour :name !', ['name' => $recipientName]))
             ->line(__('Une nouvelle copie a été déposée pour « :title » et attend votre correction.', ['title' => $this->announcement->title]))
             ->action(__('Ouvrir les corrections'), route('trainer.competitions.corrections', $this->announcement));
     }

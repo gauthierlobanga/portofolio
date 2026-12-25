@@ -14,6 +14,10 @@ use Illuminate\Validation\ValidationException;
 /**
  * @property-read Formation|null $formation
  * @property-read FormationModule|null $module
+ * @property string|null $formation_id
+ * @property string|null $formation_module_id
+ * @property Carbon|null $opens_at
+ * @property Carbon|null $closes_at
  */
 class Assessment extends Model
 {
@@ -195,6 +199,7 @@ class Assessment extends Model
         return $this->belongsTo(FormationModule::class, 'formation_module_id');
     }
 
+    /** @return HasMany<AssessmentQuestion, $this> */
     public function questions(): HasMany
     {
         return $this->hasMany(AssessmentQuestion::class);

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Announcement;
+use App\Models\User;
 use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
 use Illuminate\Bus\Queueable;
@@ -28,9 +29,11 @@ final class CompetitionResultsPublished extends Notification implements ShouldQu
 
     public function toMail(object $notifiable): MailMessage
     {
+        $recipientName = $notifiable instanceof User ? $notifiable->name : __('participant');
+
         return (new MailMessage)
             ->subject(__('Les résultats du concours sont publiés'))
-            ->greeting(__('Bonjour :name !', ['name' => $notifiable->name]))
+            ->greeting(__('Bonjour :name !', ['name' => $recipientName]))
             ->line(__('Les résultats de « :title » sont maintenant disponibles dans votre espace.', ['title' => $this->announcement->title]))
             ->action(__('Consulter mes résultats'), route('concours.results', $this->announcement));
     }

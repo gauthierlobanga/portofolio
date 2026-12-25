@@ -189,7 +189,7 @@ class BuildLearningRecommendations
                 $score = (float) $attempt->score;
                 $weight = $score < 70 ? 5 : ($score < 85 ? 3 : 1);
 
-                foreach ($attempt->assessment?->module?->skills ?? collect() as $skill) {
+                foreach ($attempt->assessment->module?->skills ?? collect() as $skill) {
                     $this->addSkillWeight($weights, (string) $skill->getKey(), $weight);
                 }
             }

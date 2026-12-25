@@ -89,16 +89,19 @@ class ModuleProject extends Model
             && filled(trim(strip_tags((string) $this->correction_content)));
     }
 
+    /** @return BelongsTo<FormationModule, $this> */
     public function module(): BelongsTo
     {
         return $this->belongsTo(FormationModule::class, 'formation_module_id');
     }
 
+    /** @return HasMany<UserProjectSubmission, $this> */
     public function submissions(): HasMany
     {
         return $this->hasMany(UserProjectSubmission::class);
     }
 
+    /** @return BelongsTo<ProjectRubric, $this> */
     public function rubric(): BelongsTo
     {
         return $this->belongsTo(ProjectRubric::class, 'rubric_id');

@@ -21,10 +21,10 @@ class LearningActivityNotificationService
     {
         $project->loadMissing('module.formation');
         $module = $project->module;
-        $formation = $module?->formation;
+        $formation = $module->formation;
 
         if (! $project->hasPublicCorrection()
-            || ! $module?->is_active
+            || ! $module->is_active
             || ! $this->isPublished($formation)) {
             return;
         }
