@@ -714,14 +714,14 @@
                                         {{ $device['cls'] !== null ? number_format($device['cls'], 3, ',', ' ') : '—' }}
                                         · {{ $clsState }}</p>
                                     <p class="text-[11px] leading-5 text-gray-500 dark:text-gray-400">
-                                        {{ __('Interaction max p75') }}:
+                                        {{ __('Durée maximale observée p75') }}:
                                         {{ $device['interaction_ms'] !== null ? number_format($device['interaction_ms'], 0, ',', ' ') . ' ms' : '—' }}
                                     </p>
                                 </div>
                             @endforeach
                         </div>
                         <p class="mt-3 text-[11px] leading-5 text-gray-500 dark:text-gray-400">
-                            {{ __('n est le nombre de chargements complets confirmés. Un échantillon faible rend le p75 sensible à chaque visite. Les seuils LCP et CLS suivent les repères Web Vitals.') }}
+                            {{ __('n est le nombre de chargements complets confirmés. Un échantillon faible rend le p75 sensible à chaque visite. LCP et CLS suivent les repères Web Vitals. La durée maximale observée est un indicateur interne, pas l’INP officiel.') }}
                         </p>
                     </div>
                 @else
@@ -735,10 +735,10 @@
         <section class="grid min-w-0 gap-5 xl:grid-cols-3" aria-label="{{ __('SEO et recommandations') }}">
             <article
                 class="min-w-0 rounded-xl border border-blue-200/70 bg-blue-50/40 p-5 dark:border-blue-900/40 dark:bg-blue-950/20">
-                <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Signaux SEO techniques') }}
+                <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Signaux SEO des pages publiques') }}
                 </h2>
                 <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">
-                    {{ __('Signaux détectés dans le HTML. L’indexation vérifie uniquement l’absence de noindex dans meta robots; ce n’est pas un audit HTTP ni de robots.txt.') }}
+                    {{ __('Mesure les pages publiques. Les routes privées ou de compte, volontairement en noindex, sont exclues de ce score. Ce n’est pas un audit HTTP ni de robots.txt.') }}
                 </p>
                 @if ($performance['seo']['samples'] > 0)
                     <p class="mt-4 text-3xl font-bold tabular-nums text-gray-950 dark:text-white">
@@ -769,7 +769,7 @@
                     </ul>
                 @else
                     <p class="mt-5 border-l-2 border-blue-500 pl-3 text-xs leading-5 text-gray-600 dark:text-gray-300">
-                        {{ __('Les premières visites consenties afficheront le titre, la description, le canonique, le H1, l’Open Graph et la directive meta robots.') }}
+                        {{ __('Les prochaines visites publiques consenties afficheront le titre, la description, le canonique, le H1 et Open Graph. Les mesures existantes seront renouvelées avec ce nouveau périmètre.') }}
                     </p>
                 @endif
             </article>

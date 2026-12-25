@@ -71,7 +71,7 @@ new #[Layout('layouts::main')] class extends Component
     {
         $view->title($this->post->localized('title'));
 
-        $imageUrl = $this->post->getFirstMediaUrl('featured') ?: asset('images/gauthier-lobanga.jpg');
+        $imageUrl = $this->post->getFeaturedImageUrl('medium') ?: asset('images/gauthier-lobanga.jpg');
         $description = $this->post->localizedPlainText('excerpt') ?: $this->post->localizedPlainText('content');
 
         $schema = [
@@ -279,7 +279,20 @@ new #[Layout('layouts::main')] class extends Component
             <figure class="relative mx-auto w-full max-w-2xl lg:col-span-5">
                 <div class="relative aspect-[16/10] overflow-hidden rounded-sm border border-emerald-950/[0.045] bg-[#f8fbf9] dark:border-white/[0.055] dark:bg-[#08120f]">
                     @if ($post->hasMedia('featured'))
-                        <img fetchpriority="high" loading="eager" decoding="async" src="{{ $post->getFirstMediaUrl('featured') }}" alt="{{ $post->localized('title') }}" class="absolute inset-0 size-full object-cover">
+                        @php
+                            $featuredMedia = $post->getFirstMedia('featured');
+                            $featuredImageSrcset = $featuredMedia?->hasResponsiveImages('medium')
+                                ? $featuredMedia->getSrcset('medium')
+                                : null;
+                        @endphp
+                        <img fetchpriority="high" loading="eager" decoding="async"
+                            src="{{ $post->getFeaturedImageUrl('medium') }}"
+                            @if (filled($featuredImageSrcset))
+                                srcset="{{ $featuredImageSrcset }}"
+                                sizes="(max-width: 1023px) calc(100vw - 2rem), 42vw"
+                            @endif
+                            width="1200" height="800" alt="{{ $post->localized('title') }}"
+                            class="absolute inset-0 size-full object-cover">
                     @else
                         <div class="absolute inset-0 grid place-items-center bg-[#eaf5ef] dark:bg-[#091712]">
                             <flux:icon.document-text class="size-12 text-emerald-700/50 dark:text-emerald-300/50" />

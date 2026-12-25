@@ -1652,5 +1652,10 @@
     "Titulaire": "Holder",
     "Validé": "Validated",
     "Vérification": "Verification",
-    "Vérifier le certificat": "Verify certificate"
+    "Vérifier le certificat": "Verify certificate",
+    "Durée maximale observée p75": "Maximum observed duration p75",
+    "Signaux SEO des pages publiques": "Public page SEO signals",
+    "Mesure les pages publiques. Les routes privées ou de compte, volontairement en noindex, sont exclues de ce score. Ce n’est pas un audit HTTP ni de robots.txt.": "Measures public pages. Private and account routes intentionally marked noindex are excluded from this score. This is not an HTTP or robots.txt audit.",
+    "Les prochaines visites publiques consenties afficheront le titre, la description, le canonique, le H1 et Open Graph. Les mesures existantes seront renouvelées avec ce nouveau périmètre.": "Future consented visits to public pages will report the title, description, canonical URL, H1, and Open Graph. Existing measurements will be refreshed with this new scope.",
+    "n est le nombre de chargements complets confirmés. Un échantillon faible rend le p75 sensible à chaque visite. LCP et CLS suivent les repères Web Vitals. La durée maximale observée est un indicateur interne, pas l’INP officiel.": "n is the number of confirmed page loads. A small sample makes p75 sensitive to each visit. LCP and CLS follow the Web Vitals thresholds. Maximum observed duration is an internal metric, not official INP."
 }

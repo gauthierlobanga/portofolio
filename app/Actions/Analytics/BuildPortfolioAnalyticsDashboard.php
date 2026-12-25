@@ -520,7 +520,7 @@ class BuildPortfolioAnalyticsDashboard
                     }
                 }
 
-                if (is_numeric($metadata['seo_score'] ?? null)) {
+                if (($metadata['seo_scope'] ?? null) === 'public' && is_numeric($metadata['seo_score'] ?? null)) {
                     $seoSampleCount++;
                     $seoScoreTotal += (int) $metadata['seo_score'];
                     foreach (array_keys($seoSignalCounts) as $signal) {

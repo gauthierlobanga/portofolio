@@ -769,7 +769,7 @@ body.site-theme.app-shell.dashboard-search-layout {
     --font-heading: "Outfit", ui-sans-serif, system-ui, sans-serif;
 
     --font-serif:
-        "Playfair Display", ui-serif, Georgia, Cambria,
+        Georgia, Cambria,
         "Times New Roman", Times, serif;
 
     --font-mono:

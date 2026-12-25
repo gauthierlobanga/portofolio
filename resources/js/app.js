@@ -6,12 +6,8 @@ import "flowbite";
 import autoAnimate from "@formkit/auto-animate";
 import "./gaudev-logo-ui";
 import "./announcement-countdown";
-import "./learner-dashboard-charts";
-import "./portfolio-analytics-charts";
 import "./portfolio-analytics-telemetry";
 import "./push-notifications";
-import "./trainer-reviewed-submissions-charts";
-import "./trainer-corrections-heatmap";
 import "./submission-code-viewer";
 import "./rich-code-blocks";
 import "./google-analytics";
@@ -23,6 +19,25 @@ import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import { SplitText } from "gsap/SplitText";
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, SplitText);
+
+const currentRouteName = document.querySelector('meta[name="portfolio-analytics-route"]')?.content ?? "";
+const isDashboardRoute = /^(dashboard|trainer|learning|assessments)(?:\.|$)/i.test(currentRouteName)
+    || currentRouteName === "formations.suivi";
+const chartFeatureImports = [];
+
+if (isDashboardRoute || document.querySelector("[data-learning-dashboard-charts], [data-trainer-dashboard-charts]")) {
+    chartFeatureImports.push(
+        import("./learner-dashboard-charts"),
+        import("./trainer-reviewed-submissions-charts"),
+        import("./trainer-corrections-heatmap"),
+    );
+}
+
+if (currentRouteName.includes("portfolio-analytics") || document.querySelector("[data-portfolio-analytics-page]")) {
+    chartFeatureImports.push(import("./portfolio-analytics-charts"));
+}
+
+const chartFeaturesReady = Promise.all(chartFeatureImports);
 
 // Livewire 4 fournit son propre Alpine. Démarrer ce bundle après Flux permet
 // d'enregistrer les composants et plugins avant l'initialisation d'Alpine.
@@ -3083,4 +3098,8 @@ if (
 
 import './echo';
 
-Livewire.start();
+chartFeaturesReady
+    .catch((error) => {
+        console.error("GauDev: impossible de charger les graphiques de cette page.", error);
+    })
+    .finally(() => Livewire.start());
