@@ -178,7 +178,7 @@
 <meta name="portfolio-analytics-endpoint" content="{{ route('analytics.page-performance') }}">
 
 {{-- Favicon --}}
-<link id="favicon-png" rel="icon" type="image/png" sizes="512x512" href="{{ asset('pwa-512.png') }}">
+<link id="favicon-png" rel="icon" type="image/png" sizes="192x192" href="{{ asset('pwa-192.png') }}">
 <link id="favicon-svg" rel="alternate icon" type="image/svg+xml" href="{{ $faviconUrl }}"
     data-favicon-href="{{ $faviconUrl }}">
 <link id="favicon-ico" rel="alternate icon" type="image/x-icon"
