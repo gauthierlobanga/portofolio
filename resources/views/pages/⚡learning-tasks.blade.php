@@ -26,7 +26,7 @@ new #[Title('Mes tâches d’apprentissage')] #[Layout('layouts::app.sidebar')] 
 };
 ?>
 
-<flux:main data-no-global-animations class="min-h-dvh min-w-0 bg-[#f4faf8] px-4 py-7 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-10">
+<flux:main data-tour="learning-tasks-board" data-no-global-animations class="min-h-dvh min-w-0 bg-[#f4faf8] px-4 py-7 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-10">
     <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
         <nav class="flex flex-wrap items-center gap-2 text-sm text-[#587068] dark:text-[#8aa39c]" aria-label="{{ __('Fil d’Ariane') }}">
             <a href="{{ route('dashboard') }}" wire:navigate class="hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Mon espace') }}</a>

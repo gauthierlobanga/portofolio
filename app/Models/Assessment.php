@@ -189,11 +189,13 @@ class Assessment extends Model
         return $this->module?->formation;
     }
 
+    /** @return BelongsTo<Formation, $this> */
     public function formation(): BelongsTo
     {
         return $this->belongsTo(Formation::class);
     }
 
+    /** @return BelongsTo<FormationModule, $this> */
     public function module(): BelongsTo
     {
         return $this->belongsTo(FormationModule::class, 'formation_module_id');

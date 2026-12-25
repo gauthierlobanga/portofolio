@@ -161,6 +161,7 @@
 
 <title>{{ $pageTitle }}</title>
 <meta name="description" content="{{ $pageDescription }}">
+<meta name="application-name" content="{{ $appName }}">
 @if($keywords)
 <meta name="keywords" content="{{ is_array($keywords) ? implode(', ', $keywords) : $keywords }}">
 @endif

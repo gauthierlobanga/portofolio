@@ -110,6 +110,7 @@ final class BuildLearningTaskBoard
             foreach ($projects as $project) {
                 $module = $project->module;
                 $formation = $module->formation;
+
                 $registration = $registrationByFormation->get($formation->getKey());
 
                 if (! $formation->is_active || $formation->published_at?->isPast() !== true
@@ -160,10 +161,10 @@ final class BuildLearningTaskBoard
             foreach ($assessments as $assessment) {
                 $attempt = $attempts->get($assessment->getKey())?->first();
                 $formation = $assessment->formation_module_id !== null
-                    ? $assessment->module->formation
+                    ? $assessment->module?->formation
                     : $assessment->formation;
 
-                if (! $formation || ! $formation->is_active || $formation->published_at?->isPast() !== true) {
+                if (! $formation instanceof Formation || ! $formation->is_active || $formation->published_at?->isPast() !== true) {
                     continue;
                 }
 
@@ -264,15 +265,22 @@ final class BuildLearningTaskBoard
             ->orderBy('submitted_at')
             ->limit(75)
             ->get()
-            ->map(fn (UserProjectSubmission $submission): array => $this->task(
-                title: $submission->project->title,
-                context: $submission->user->name.' · '.$submission->project->module->formation->title,
-                status: __('À corriger'),
-                url: route('trainer.submissions.review', $submission),
-                icon: 'clipboard-document-check',
-                date: $submission->submitted_at,
-                dateLabel: __('Soumise'),
-            ))
+            ->map(function (UserProjectSubmission $submission): array {
+                $project = $submission->project;
+                $formation = $project->module->formation;
+                $learner = $submission->user;
+
+                return $this->task(
+                    title: $project->title,
+                    context: $learner->name.' · '.$formation->title,
+                    status: __('À corriger'),
+                    url: route('trainer.submissions.review', $submission),
+                    icon: 'clipboard-document-check',
+                    date: $submission->submitted_at,
+                    dateLabel: __('Soumise'),
+                );
+            })
+            ->filter()
             ->values()
             ->all();
 
@@ -289,11 +297,15 @@ final class BuildLearningTaskBoard
             ->latest('completed_at')
             ->limit(75)
             ->get()
-            ->map(function (UserAssessmentAttempt $attempt): array {
+            ->map(function (UserAssessmentAttempt $attempt): ?array {
                 $assessment = $attempt->assessment;
                 $formation = $assessment->formation_module_id !== null
-                    ? $assessment->module->formation
+                    ? $assessment->module?->formation
                     : $assessment->formation;
+
+                if (! $formation instanceof Formation) {
+                    return null;
+                }
 
                 return $this->task(
                     title: $assessment->title,
@@ -305,6 +317,7 @@ final class BuildLearningTaskBoard
                     dateLabel: __('Soumise'),
                 );
             })
+            ->filter()
             ->values()
             ->all();
 
@@ -320,15 +333,20 @@ final class BuildLearningTaskBoard
             ->orderBy('competition_submission_submitted_at')
             ->limit(75)
             ->get()
-            ->map(fn (AnnouncementRegistration $registration): array => $this->task(
-                title: $registration->announcement->title,
-                context: ($registration->full_name ?: __('Candidat')).' · '.__('Correction du concours'),
-                status: $registration->competition_correction_status === 'flagged' ? __('À vérifier') : __('À corriger'),
-                url: route('trainer.competitions.corrections', $registration->announcement),
-                icon: 'trophy',
-                date: $registration->competition_submission_submitted_at,
-                dateLabel: __('Soumise'),
-            ))
+            ->map(function (AnnouncementRegistration $registration): array {
+                $announcement = $registration->announcement;
+
+                return $this->task(
+                    title: $announcement->title,
+                    context: ($registration->full_name ?: __('Candidat')).' · '.__('Correction du concours'),
+                    status: $registration->competition_correction_status === 'flagged' ? __('À vérifier') : __('À corriger'),
+                    url: route('trainer.competitions.corrections', $announcement),
+                    icon: 'trophy',
+                    date: $registration->competition_submission_submitted_at,
+                    dateLabel: __('Soumise'),
+                );
+            })
+            ->filter()
             ->values()
             ->all();
 

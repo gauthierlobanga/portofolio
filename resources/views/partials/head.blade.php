@@ -129,12 +129,14 @@
             'name' => 'GauDev',
             'alternateName' => 'GauDev par Gauthier Lobanga',
             'url' => $homeUrl,
+            'description' => 'GauDev, le site de Gauthier Lobanga, développeur web full-stack spécialisé en Laravel, Livewire et Filament.',
             'publisher' => ['@id' => $homeUrl . '#organization'],
         ];
         $schemaGraph[] = [
             '@type' => 'Organization',
             '@id' => $homeUrl . '#organization',
             'name' => 'GauDev',
+            'alternateName' => 'GauDev par Gauthier Lobanga',
             'url' => $homeUrl,
             'logo' => [
                 '@type' => 'ImageObject',
