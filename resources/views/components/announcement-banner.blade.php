@@ -32,15 +32,23 @@
         }
         $eventStartsAt = $announcement->event_starts_at;
         $eventEndsAt = $announcement->event_ends_at;
+        $isEventAnnouncement = $announcement->event_type !== null || $eventStartsAt !== null;
         $eventTrackingEndsAt = $announcement->eventAccessExpiresAt();
+        $countdownCopy = [
+            'starts' => __('Débute dans'),
+            'ends' => __('Se termine dans'),
+            'ongoing' => __('Événement en cours'),
+            'unavailable' => __('Date à confirmer'),
+        ];
     @endphp
 
     <section
-        aria-label="{{ __('Suivi de l’événement') }}"
+        aria-label="{{ $isEventAnnouncement ? __('Suivi de l’événement') : __('Annonce GauDev') }}"
         data-banner-key="{{ $dismissKey }}"
         x-cloak
-        x-data="announcementBanner(@js($dismissKey), @js($eventStartsAt?->toIso8601String()), @js($eventTrackingEndsAt?->toIso8601String()))"
+        x-data="announcementBanner(@js($dismissKey), @js($eventStartsAt?->toIso8601String()), @js($eventTrackingEndsAt?->toIso8601String()), @js($countdownCopy))"
         x-show="visible"
+        x-bind:class="{ 'announcement-banner--ongoing': state === 'ongoing', 'announcement-banner--expired': state === 'expired', 'announcement-banner--unavailable': state === 'unavailable' }"
         x-transition:enter="transition ease-out duration-200"
         x-transition:enter-start="translate-y-3 opacity-0"
         x-transition:enter-end="translate-y-0 opacity-100"
@@ -61,21 +69,21 @@
                 <flux:icon.megaphone class="size-5" aria-hidden="true" />
             </span>
             <div class="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
-                <p class="shrink-0 text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300" x-text="state === 'upcoming' ? label : (state === 'ongoing' ? 'Événement en cours' : (state === 'expired' ? 'Événement terminé' : 'Événement GauDev'))">{{ __('Événement GauDev') }}</p>
+                <p class="shrink-0 text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300" x-text="state === 'upcoming' ? @js($isEventAnnouncement ? $eventLabel : __('Annonce')) : (state === 'ongoing' ? @js(__('En direct')) : (state === 'expired' ? @js(__('Terminé')) : @js($isEventAnnouncement ? __('Événement GauDev') : __('Annonce GauDev'))))">{{ __('Annonce GauDev') }}</p>
                 <p class="truncate text-sm font-semibold text-[#14251c] dark:text-white">{{ $announcement->localized('title') }}</p>
                 <p x-show="remaining" class="mt-0.5 truncate text-xs tabular-nums text-[#5e7368] sm:ml-auto sm:mt-0 dark:text-zinc-400" x-text="remaining"></p>
             </div>
             <div class="flex shrink-0 items-center gap-1.5">
-                <button type="button" x-on:click="toggleExpanded()" aria-label="{{ __('Afficher le suivi de l’événement') }}" class="grid size-9 place-items-center rounded-lg border border-emerald-950/10 bg-white/70 text-[#41594d] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:bg-white/[0.08]">
+                <button type="button" x-on:click="toggleExpanded()" aria-label="{{ __('Afficher le suivi de l’événement') }}" aria-controls="announcement-banner-details-{{ $announcement->getKey() }}" x-bind:aria-expanded="expanded.toString()" class="grid size-10 place-items-center rounded-lg border border-emerald-950/10 bg-white/70 text-[#41594d] transition-colors hover:border-emerald-700/20 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:bg-white/[0.08]">
                     <flux:icon.chevron-down class="size-4" aria-hidden="true" />
                 </button>
-                <button type="button" x-on:click="dismiss()" aria-label="{{ __('Masquer cette annonce') }}" class="announcement-banner__dismiss grid size-9 place-items-center rounded-lg border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+                <button type="button" x-on:click="dismiss()" aria-label="{{ __('Masquer cette annonce') }}" class="announcement-banner__dismiss grid size-10 place-items-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
                     <flux:icon.x-mark class="size-4" aria-hidden="true" />
                 </button>
             </div>
         </div>
 
-        <div x-show="expanded" x-transition.opacity.duration.150ms class="relative">
+        <div id="announcement-banner-details-{{ $announcement->getKey() }}" x-show="expanded" x-transition.opacity.duration.150ms class="relative">
             <div class="grid gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(17rem,0.85fr)_minmax(16rem,auto)] lg:items-center lg:gap-6 lg:px-8 lg:py-4 xl:gap-8">
                 <div class="flex min-w-0 items-start gap-3 sm:gap-4">
                     <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white shadow-sm shadow-emerald-950/15 dark:bg-emerald-400 dark:text-emerald-950">
@@ -140,19 +148,25 @@
 
                 <div class="min-w-0 rounded-xl border border-emerald-950/[0.07] bg-white/55 p-3 dark:border-white/[0.08] dark:bg-black/[0.08]">
                     <div class="flex items-center justify-between gap-3">
-                        <span class="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-[#597065] dark:text-zinc-400">{{ __('Suivi de l’événement') }}</span>
+                        <span class="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-[#597065] dark:text-zinc-400">{{ $isEventAnnouncement ? __('Suivi de l’événement') : __('Statut de l’annonce') }}</span>
                         <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300" role="status" aria-live="polite">
-                            <span class="size-1.5 rounded-full bg-emerald-500" :class="state === 'ongoing' ? 'animate-pulse' : ''"></span>
-                            <span x-text="state === 'upcoming' ? 'À venir' : (state === 'ongoing' ? 'En direct' : (state === 'expired' ? 'Terminé' : 'Date à confirmer'))">{{ __('À venir') }}</span>
+                            <span class="announcement-banner__state-dot size-2 rounded-full bg-emerald-500" :class="state === 'ongoing' ? 'announcement-banner__state-dot--live' : (state === 'expired' || state === 'unavailable' ? 'announcement-banner__state-dot--quiet' : '')"></span>
+                            <span x-text="state === 'upcoming' ? @js(__('À venir')) : (state === 'ongoing' ? @js(__('En direct')) : (state === 'expired' ? @js(__('Terminé')) : @js(__('Date à confirmer'))))">{{ __('À venir') }}</span>
                         </span>
                     </div>
-                    <div x-show="state !== 'unavailable'" class="mt-2 h-1.5 overflow-hidden rounded-full bg-emerald-950/[0.08] dark:bg-white/[0.08]" role="progressbar" aria-label="{{ __('Étape de l’événement') }}" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="state === 'upcoming' ? 0 : (state === 'ongoing' ? 50 : 100)">
-                        <div class="h-full rounded-full bg-emerald-600 transition-[width] duration-500 dark:bg-emerald-400" :style="'width: ' + (state === 'upcoming' ? 0 : (state === 'ongoing' ? 50 : 100)) + '%' "></div>
-                    </div>
-                    <div x-show="state !== 'unavailable'" class="mt-2 grid grid-cols-3 text-[0.65rem] font-medium text-[#718178] dark:text-zinc-500">
-                        <span class="text-left" :class="state === 'upcoming' ? 'font-bold text-emerald-800 dark:text-emerald-300' : ''">{{ __('À venir') }}</span>
-                        <span class="text-center" :class="state === 'ongoing' ? 'font-bold text-emerald-800 dark:text-emerald-300' : ''">{{ __('En direct') }}</span>
-                        <span class="text-right" :class="state === 'expired' ? 'font-bold text-emerald-800 dark:text-emerald-300' : ''">{{ __('Terminé') }}</span>
+                    <div x-show="state !== 'unavailable'" class="announcement-banner__timeline mt-3 grid grid-cols-3 text-[0.65rem] font-medium text-[#718178] dark:text-zinc-500" role="group" aria-label="{{ __('Étapes de l’événement') }}">
+                        <span class="flex flex-col items-start gap-1.5" :class="state === 'upcoming' ? 'font-bold text-emerald-800 dark:text-emerald-300' : ''">
+                            <span class="announcement-banner__timeline-dot" :class="state === 'upcoming' ? 'announcement-banner__timeline-dot--active' : 'announcement-banner__timeline-dot--complete'" aria-hidden="true"></span>
+                            <span>{{ __('À venir') }}</span>
+                        </span>
+                        <span class="flex flex-col items-center gap-1.5" :class="state === 'ongoing' ? 'font-bold text-emerald-800 dark:text-emerald-300' : ''">
+                            <span class="announcement-banner__timeline-dot" :class="state === 'ongoing' ? 'announcement-banner__timeline-dot--active' : (state === 'expired' ? 'announcement-banner__timeline-dot--complete' : '')" aria-hidden="true"></span>
+                            <span>{{ __('En direct') }}</span>
+                        </span>
+                        <span class="flex flex-col items-end gap-1.5" :class="state === 'expired' ? 'font-bold text-emerald-800 dark:text-emerald-300' : ''">
+                            <span class="announcement-banner__timeline-dot" :class="state === 'expired' ? 'announcement-banner__timeline-dot--active' : ''" aria-hidden="true"></span>
+                            <span>{{ __('Terminé') }}</span>
+                        </span>
                     </div>
                     @if ($eventStartsAt)
                         <div x-show="state !== 'expired' && state !== 'unavailable'" class="announcement-banner__countdown mt-3 flex min-w-0 items-center gap-2 rounded-lg border border-emerald-200/70 bg-emerald-50/75 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/35 dark:text-emerald-300" role="timer" aria-live="off">
@@ -168,10 +182,10 @@
                     <div class="flex items-center justify-between gap-2">
                         <span class="inline-flex items-center gap-1.5 text-[0.6875rem] text-[#6a7e73] dark:text-zinc-500"><flux:icon.bell-alert class="size-4" aria-hidden="true" />{{ __('Suivi actualisé automatiquement') }}</span>
                         <div class="flex shrink-0 items-center gap-1">
-                            <button type="button" x-on:click="toggleExpanded()" aria-label="{{ __('Réduire le suivi de l’événement') }}" class="announcement-banner__dismiss grid size-9 place-items-center rounded-lg border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+                            <button type="button" x-on:click="toggleExpanded()" aria-label="{{ __('Réduire le suivi de l’événement') }}" aria-controls="announcement-banner-details-{{ $announcement->getKey() }}" x-bind:aria-expanded="expanded.toString()" class="announcement-banner__dismiss grid size-10 place-items-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
                                 <flux:icon.chevron-up class="size-4" aria-hidden="true" />
                             </button>
-                            <button type="button" x-on:click="dismiss()" aria-label="{{ __('Masquer cette annonce') }}" class="announcement-banner__dismiss grid size-9 place-items-center rounded-lg border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+                            <button type="button" x-on:click="dismiss()" aria-label="{{ __('Masquer cette annonce') }}" class="announcement-banner__dismiss grid size-10 place-items-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
                                 <flux:icon.x-mark class="size-4" aria-hidden="true" />
                             </button>
                         </div>
