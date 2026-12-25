@@ -37,7 +37,7 @@ test('new users can register', function () {
     $this->get(route('passkey.registration-options'))->assertOk();
     $this->get(route('verification.notice'))
         ->assertOk()
-        ->assertSee('Ajoutez une clé d’accès à votre compte');
+        ->assertSee('Connectez-vous sans mot de passe');
 });
 
 test('new users receive an email verification notification', function () {
