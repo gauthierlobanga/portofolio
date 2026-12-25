@@ -443,7 +443,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
 };
 ?>
 
-<flux:main data-no-global-animations class="min-h-dvh w-full min-w-0 overflow-x-clip bg-[#f4faf8] px-3 py-5 text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-7 sm:py-7 lg:px-10">
+<flux:main data-tour="learning-dashboard" data-no-global-animations class="min-h-dvh w-full min-w-0 overflow-x-clip bg-[#f4faf8] px-3 py-5 text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-7 sm:py-7 lg:px-10">
     <div class="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6">
         @island(name: 'trainer-dashboard', lazy: true, skip: $this->dashboardAudience !== 'trainer')
         @placeholder

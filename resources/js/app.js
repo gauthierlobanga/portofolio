@@ -36,6 +36,47 @@ globalThis.autoAnimate = globalThis.autoAnimate || autoAnimate;
 const userPrefersReducedMotion = () =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+window.addEventListener("learning-release-tour-target", (event) => {
+    const targetName = event.detail?.target;
+
+    if (typeof targetName !== "string" || targetName.length === 0) return;
+
+    const target = Array.from(document.querySelectorAll("[data-tour]")).find(
+        (element) => element.dataset.tour === targetName,
+    );
+
+    if (!target) {
+        Livewire.dispatch("learning-release-tour-target-missing");
+
+        return;
+    }
+
+    target.scrollIntoView({
+        block: "center",
+        inline: "nearest",
+        behavior: userPrefersReducedMotion() ? "auto" : "smooth",
+    });
+    target.classList.add("learning-release-tour-target");
+
+    if (target.matches("button, a, input, select, textarea, [tabindex]:not([tabindex='-1'])")) {
+        target.focus({ preventScroll: true });
+    }
+
+    window.setTimeout(() => {
+        target.classList.remove("learning-release-tour-target");
+    }, 2200);
+});
+
+document.addEventListener("livewire:navigated", () => {
+    Livewire.dispatch("learning-release-guide-refresh");
+});
+
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+        Livewire.dispatch("learning-release-guide-refresh");
+    }
+});
+
 const ensureMainContentSkipTarget = () => {
     const mainContent =
         document.querySelector("[data-flux-main]") ||

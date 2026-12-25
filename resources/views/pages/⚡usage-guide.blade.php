@@ -147,7 +147,7 @@ new #[Title('Guide d’utilisation')] #[Layout('layouts::app.sidebar')] class ex
     }
 }; ?>
 
-<flux:main data-no-global-animations class="min-h-dvh min-w-0 bg-[#f4faf8] px-4 py-6 text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1] sm:px-6 sm:py-8 lg:px-8">
+<flux:main data-tour="learning-guide-library" data-no-global-animations class="min-h-dvh min-w-0 bg-[#f4faf8] px-4 py-6 text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1] sm:px-6 sm:py-8 lg:px-8">
     <div class="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6 sm:gap-8">
         <nav aria-label="{{ __('Fil d’Ariane') }}" class="flex min-w-0 flex-wrap items-center gap-2 text-xs font-medium text-[#587068] dark:text-[#91a89f] sm:text-sm">
             <a href="{{ route('dashboard') }}" wire:navigate class="min-h-10 inline-flex items-center hover:text-emerald-800 dark:hover:text-emerald-300">{{ __('Mon espace') }}</a>

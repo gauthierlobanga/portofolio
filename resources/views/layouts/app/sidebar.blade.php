@@ -290,6 +290,11 @@
 
     @unless ($isPrivateMessages)
         @auth
+            @if (auth()->user()->canAccessTrainerDashboard() || auth()->user()->canAccessLearningWorkspace())
+                <livewire:learning-release-guide />
+            @endif
+        @endauth
+        @auth
             @if (app(\App\Settings\SettingApp::class)->canShowFloatingAssistantTo(auth()->user()))
                 <livewire:assistant.floating-coach />
             @endif
