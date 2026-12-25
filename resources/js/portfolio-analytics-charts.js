@@ -386,12 +386,12 @@ async function initializeChart(element, retry = 0) {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                devicePixelRatio: Math.min(3, Math.max(window.devicePixelRatio || 1, 2)),
+                devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
                 normalized: true,
                 indexAxis: isBarChart && !isVerticalBarChart ? "y" : "x",
                 animation: window.matchMedia("(prefers-reduced-motion: reduce)").matches
                     ? false
-                    : { duration: 700, easing: "easeOutQuart" },
+                    : { duration: 300, easing: "easeOutQuart" },
                 interaction: {
                     mode: "index",
                     intersect: false,

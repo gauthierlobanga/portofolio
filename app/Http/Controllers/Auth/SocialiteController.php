@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\SocialAccount;
 use App\Models\User;
 use App\Services\SocialiteService;
 use Illuminate\Http\RedirectResponse;
@@ -34,6 +35,14 @@ final class SocialiteController extends Controller
         abort_unless($socialite->isProviderEnabled($provider), 404);
 
         if ($request->filled('error')) {
+            if ($request->session()->get('socialite.reauthentication_provider') === $provider) {
+                $request->session()->forget('socialite.reauthentication_provider');
+
+                return redirect()->route('password.confirm')->withErrors([
+                    'social_reauthentication' => __('La confirmation via le fournisseur a été annulée.'),
+                ]);
+            }
+
             return redirect()->route('login')->withErrors([
                 'social' => 'La connexion avec ce fournisseur a été annulée.',
             ]);
@@ -47,11 +56,23 @@ final class SocialiteController extends Controller
                 'exception' => $exception::class,
             ]);
 
+            if ($request->session()->get('socialite.reauthentication_provider') === $provider) {
+                $request->session()->forget('socialite.reauthentication_provider');
+
+                return redirect()->route('password.confirm')->withErrors([
+                    'social_reauthentication' => __('La confirmation a échoué. Réessayez ou utilisez une autre méthode.'),
+                ]);
+            }
+
             return redirect()->route('login')->withErrors([
                 'social' => __('Le service de connexion :provider est temporairement indisponible. Réessayez ou utilisez votre adresse e-mail.', [
                     'provider' => $provider === 'google' ? 'Google' : 'GitHub',
                 ]),
             ]);
+        }
+
+        if ($request->session()->pull('socialite.reauthentication_provider') === $provider) {
+            return $this->completeReauthentication($request, $provider, trim((string) $socialUser->getId()));
         }
 
         $authenticatedUser = Auth::user() instanceof User ? Auth::user() : null;
@@ -91,13 +112,53 @@ final class SocialiteController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        $request->session()->put('auth.password_confirmed_at', now()->unix());
 
         if ($user->wasRecentlyCreated && $user->passkeys()->doesntExist()) {
-            $request->session()->put([
-                'passkey-enrollment-prompt-user-id' => $user->getKey(),
-                'auth.password_confirmed_at' => now()->unix(),
+            $request->session()->put('passkey-enrollment-prompt-user-id', $user->getKey());
+        }
+
+        return redirect()->intended(route('dashboard'));
+    }
+
+    public function reauthRedirect(Request $request, string $provider, SocialiteService $socialite): RedirectResponse
+    {
+        abort_unless($socialite->isProviderEnabled($provider), 404);
+
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        abort_unless($user->socialAccounts()->where('provider', $provider)->exists(), 404);
+
+        $driver = Socialite::driver($provider);
+
+        if ($provider === 'google') {
+            $driver->with(['prompt' => 'login', 'max_age' => '0']);
+        }
+
+        $request->session()->put('socialite.reauthentication_provider', $provider);
+
+        return $driver->redirect();
+    }
+
+    private function completeReauthentication(Request $request, string $provider, string $providerId): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        $isLinkedIdentity = $providerId !== '' && SocialAccount::query()
+            ->where('user_id', $user->getKey())
+            ->where('provider', $provider)
+            ->where('provider_id', $providerId)
+            ->exists();
+
+        if (! $isLinkedIdentity) {
+            return redirect()->route('password.confirm')->withErrors([
+                'social_reauthentication' => __('Le compte choisi ne correspond pas au fournisseur déjà associé à GauDev.'),
             ]);
         }
+
+        $request->session()->regenerate();
+        $request->session()->put('auth.password_confirmed_at', now()->unix());
 
         return redirect()->intended(route('dashboard'));
     }

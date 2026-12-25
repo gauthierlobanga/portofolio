@@ -74,6 +74,13 @@ class BuildPortfolioAnalyticsDashboard
         'user_action' => 'Actions utilisateur',
     ];
 
+    /** @var array<string, string> */
+    private const KEY_EVENT_LABELS = [
+        'contact_submitted' => 'Contacts envoyés',
+        'formation_registration' => 'Demandes de formation',
+        'module_completed' => 'Modules terminés',
+    ];
+
     /**
      * @return array<string, mixed>
      */
@@ -114,21 +121,57 @@ class BuildPortfolioAnalyticsDashboard
         $filteredFailedEvents = $this->failedEvents($filteredFailedEventQuery);
         $presenceWindow = PortfolioAnalyticsPresence::query()
             ->where('last_seen_at', '>=', $now->subMinutes(5));
+        $realtimePresenceWindow = PortfolioAnalyticsPresence::query()
+            ->where('last_seen_at', '>=', $now->subMinutes(30));
 
         if (! $isGlobalViewer) {
             $viewerScope['learner_ids'] === []
                 ? $presenceWindow->whereRaw('1 = 0')
                 : $presenceWindow->whereIn('user_id', $viewerScope['learner_ids']);
+            $viewerScope['learner_ids'] === []
+                ? $realtimePresenceWindow->whereRaw('1 = 0')
+                : $realtimePresenceWindow->whereIn('user_id', $viewerScope['learner_ids']);
         }
 
         $onlineVisitors = (clone $presenceWindow)->count();
-        $onlineAccounts = (clone $presenceWindow)->whereNotNull('user_id')->distinct()->count('user_id');
+        $activeVisitorsLast30Minutes = (clone $realtimePresenceWindow)->count();
+        $activeAccountsLast30Minutes = (clone $realtimePresenceWindow)->whereNotNull('user_id')->distinct()->count('user_id');
         $pageViewCount = (clone $pageViews)->count();
         $uniqueVisitors = (clone $events)->distinct()->count('visitor_id');
+        $eventCount = (clone $events)->count();
         $userActionCount = (clone $events)->where('event', 'user_action')->count();
+        $periodPageVisitorCount = (clone $pageViews)->distinct()->count('visitor_id');
+        $previouslySeenPageVisitorCount = PortfolioAnalyticsEvent::query()
+            ->where('event', 'page_view')
+            ->where('created_at', '>=', $now->subDays(90))
+            ->where('created_at', '<', $periodStart)
+            ->whereIn('visitor_id', (clone $pageViews)->select('visitor_id')->distinct())
+            ->distinct()
+            ->count('visitor_id');
+        $newPageVisitorCount = max(0, $periodPageVisitorCount - $previouslySeenPageVisitorCount);
         $previousPageViewCount = (clone $previousEvents)->where('event', 'page_view')->count();
         $previousUniqueVisitors = (clone $previousEvents)->distinct()->count('visitor_id');
-        $previousUserActionCount = (clone $previousEvents)->where('event', 'user_action')->count();
+        $previousEventCount = (clone $previousEvents)->count();
+        $realtimePageViews = (clone $pageViews)->where('created_at', '>=', $now->subMinutes(30));
+        $pageViewsLast30Minutes = (clone $realtimePageViews)->count();
+        $eventBreakdown = $this->eventBreakdown(clone $events);
+        $keyEventCount = (clone $events)
+            ->whereIn('event', array_keys(self::KEY_EVENT_LABELS))
+            ->count();
+        $convertedVisitorCount = (clone $events)
+            ->whereIn('event', array_keys(self::KEY_EVENT_LABELS))
+            ->whereIn('visitor_id', (clone $pageViews)->select('visitor_id')->distinct())
+            ->distinct()
+            ->count('visitor_id');
+        $conversionSummary = [
+            'total_visitors' => $periodPageVisitorCount,
+            'converted_visitors' => $convertedVisitorCount,
+            'other_visitors' => max(0, $periodPageVisitorCount - $convertedVisitorCount),
+            'rate' => $periodPageVisitorCount > 0
+                ? round($convertedVisitorCount / $periodPageVisitorCount * 100, 1)
+                : 0.0,
+        ];
+        $keyEventSources = $this->keyEventSources(clone $events, $keyEventCount);
 
         $formationPageEvents = (clone $events)
             ->select(['visitor_id', 'created_at'])
@@ -177,47 +220,78 @@ class BuildPortfolioAnalyticsDashboard
                 [
                     'label' => 'Visiteurs actifs',
                     'value' => $onlineVisitors,
-                    'detail' => 'sessions authentifiées + visiteurs consentis · 5 min',
+                    'detail' => 'comptes connectés + visiteurs consentis · 5 min',
                     'tone' => 'emerald',
                     'icon' => 'users',
                 ],
                 [
-                    'label' => 'Comptes en ligne',
-                    'value' => $onlineAccounts,
-                    'detail' => 'comptes authentifiés actifs · 5 min',
-                    'tone' => 'sky',
-                    'icon' => 'user-group',
-                ],
-                [
                     'label' => 'Visiteurs pseudonymisés',
                     'value' => $uniqueVisitors,
-                    'detail' => 'sur '.$period.' · consentement analytique',
+                    'detail' => 'sur '.mb_strtolower(self::PERIOD_LABELS[$period]).' · consentement analytique',
                     'tone' => 'violet',
                     'icon' => 'finger-print',
                     'comparison' => $this->comparison($uniqueVisitors, $previousUniqueVisitors),
                 ],
                 [
+                    'label' => 'Nouveaux visiteurs',
+                    'value' => $newPageVisitorCount,
+                    'detail' => 'première page vue observée · '.$period,
+                    'tone' => 'sky',
+                    'icon' => 'user-plus',
+                ],
+                [
                     'label' => 'Pages consultées',
                     'value' => $pageViewCount,
-                    'detail' => 'sur '.$period.' · '.$this->plural($pageViewCount, 'vue'),
+                    'detail' => 'sur '.mb_strtolower(self::PERIOD_LABELS[$period]).' · '.$this->plural($pageViewCount, 'vue'),
                     'tone' => 'blue',
                     'icon' => 'eye',
                     'comparison' => $this->comparison($pageViewCount, $previousPageViewCount),
                 ],
                 [
-                    'label' => 'Actions suivies',
-                    'value' => $userActionCount,
-                    'detail' => 'actions des membres et visiteurs consentis',
+                    'label' => 'Événements mesurés',
+                    'value' => $eventCount,
+                    'detail' => $userActionCount.' actions · '.$keyEventCount.' événements clés',
                     'tone' => 'amber',
                     'icon' => 'bolt',
-                    'comparison' => $this->comparison($userActionCount, $previousUserActionCount),
+                    'comparison' => $this->comparison($eventCount, $previousEventCount),
+                ],
+                [
+                    'label' => 'Événements clés',
+                    'value' => $keyEventCount,
+                    'detail' => 'contacts · inscriptions · modules terminés',
+                    'tone' => 'violet',
+                    'icon' => 'star',
                 ],
             ],
+            'visitorCohorts' => [
+                'new' => $newPageVisitorCount,
+                'returning' => $previouslySeenPageVisitorCount,
+                'total' => $periodPageVisitorCount,
+                'new_percentage' => $periodPageVisitorCount > 0
+                    ? round($newPageVisitorCount / $periodPageVisitorCount * 100, 1)
+                    : 0.0,
+                'returning_percentage' => $periodPageVisitorCount > 0
+                    ? round($previouslySeenPageVisitorCount / $periodPageVisitorCount * 100, 1)
+                    : 0.0,
+            ],
+            'activeVisitorsLast30Minutes' => $activeVisitorsLast30Minutes,
+            'activeAccountsLast30Minutes' => $activeAccountsLast30Minutes,
+            'pageViewsLast30Minutes' => $pageViewsLast30Minutes,
+            'realtimeHistory' => $this->realtimeHistory(
+                clone $realtimePageViews,
+                $now->subMinutes(29)->startOfMinute(),
+                $now,
+            ),
+            'realtimePages' => $this->topPages(clone $realtimePageViews, $pageViewsLast30Minutes),
             'activityHistory' => $this->activityHistory(clone $events, $period, $periodStart, $now),
             'platforms' => $this->breakdown(clone $pageViews, 'platform'),
             'devices' => $this->breakdown(clone $pageViews, 'device_type'),
             'browsers' => $this->breakdown(clone $pageViews, 'browser'),
             'sources' => $this->breakdown(clone $pageViews, 'traffic_source'),
+            'sourceMediums' => $this->sourceMediums(clone $pageViews, $pageViewCount),
+            'eventBreakdown' => $eventBreakdown,
+            'conversionSummary' => $conversionSummary,
+            'keyEventSources' => $keyEventSources,
             'socialNetworks' => $this->breakdown(
                 (clone $pageViews)->where('traffic_source', 'social'),
                 'social_network',
@@ -859,6 +933,155 @@ class BuildPortfolioAnalyticsDashboard
                     : 0.0,
             ])
             ->all());
+    }
+
+    /**
+     * @param  Builder<PortfolioAnalyticsEvent>  $pageViews
+     * @return list<array{label: string, source: string, medium: string, views: int, visitors: int, percentage: float}>
+     */
+    private function sourceMediums(Builder $pageViews, int $totalPageViews): array
+    {
+        $rows = $pageViews
+            ->select(['traffic_source', 'social_network'])
+            ->selectRaw('COUNT(*) as views, COUNT(DISTINCT visitor_id) as visitors')
+            ->groupBy('traffic_source', 'social_network')
+            ->orderByDesc('views')
+            ->limit(8)
+            ->get();
+
+        return array_values($rows
+            ->map(function (PortfolioAnalyticsEvent $row) use ($totalPageViews): array {
+                $trafficSource = trim((string) $row->traffic_source) ?: 'other';
+                $socialNetwork = trim((string) $row->social_network);
+                $sourceKey = $socialNetwork !== '' ? $socialNetwork : $trafficSource;
+                $source = self::DIMENSION_LABELS[$sourceKey] ?? ucfirst(str_replace('_', ' ', $sourceKey));
+                $medium = match ($trafficSource) {
+                    'direct' => '(none)',
+                    'search' => 'organic',
+                    'social' => 'social',
+                    'referral' => 'referral',
+                    'internal' => 'internal',
+                    default => 'other',
+                };
+                $views = (int) $row->getAttribute('views');
+
+                return [
+                    'label' => $source.' / '.$medium,
+                    'source' => $source,
+                    'medium' => $medium,
+                    'views' => $views,
+                    'visitors' => (int) $row->getAttribute('visitors'),
+                    'percentage' => $totalPageViews > 0 ? round($views / $totalPageViews * 100, 1) : 0.0,
+                ];
+            })
+            ->all());
+    }
+
+    /**
+     * @param  Builder<PortfolioAnalyticsEvent>  $events
+     * @return list<array{label: string, events: int, visitors: int, percentage: float}>
+     */
+    private function keyEventSources(Builder $events, int $totalKeyEvents): array
+    {
+        $rows = $events
+            ->whereIn('event', array_keys(self::KEY_EVENT_LABELS))
+            ->select(['traffic_source', 'social_network'])
+            ->selectRaw('COUNT(*) as aggregate, COUNT(DISTINCT visitor_id) as visitors')
+            ->groupBy('traffic_source', 'social_network')
+            ->orderByDesc('aggregate')
+            ->limit(6)
+            ->get();
+
+        return array_values($rows
+            ->map(function (PortfolioAnalyticsEvent $row) use ($totalKeyEvents): array {
+                $trafficSource = trim((string) $row->traffic_source) ?: 'other';
+                $socialNetwork = trim((string) $row->social_network);
+                $sourceKey = $socialNetwork !== '' ? $socialNetwork : $trafficSource;
+                $sourceLabel = self::DIMENSION_LABELS[$sourceKey] ?? ucfirst(str_replace('_', ' ', $sourceKey));
+                $eventCount = (int) $row->getAttribute('aggregate');
+
+                return [
+                    'label' => $sourceLabel,
+                    'events' => $eventCount,
+                    'visitors' => (int) $row->getAttribute('visitors'),
+                    'percentage' => $totalKeyEvents > 0 ? round($eventCount / $totalKeyEvents * 100, 1) : 0.0,
+                ];
+            })
+            ->all());
+    }
+
+    /**
+     * @param  Builder<PortfolioAnalyticsEvent>  $events
+     * @return list<array{key: string, label: string, count: int, visitors: int, is_key_event: bool}>
+     */
+    private function eventBreakdown(Builder $events): array
+    {
+        $labels = [
+            ...self::EVENT_LABELS,
+            'page_performance' => 'Mesure de performance',
+        ];
+        $rows = $events
+            ->select('event')
+            ->selectRaw('COUNT(*) as aggregate, COUNT(DISTINCT visitor_id) as visitors')
+            ->groupBy('event')
+            ->orderByDesc('aggregate')
+            ->limit(8)
+            ->get();
+
+        return array_values($rows
+            ->map(function (PortfolioAnalyticsEvent $row) use ($labels): array {
+                $event = (string) $row->event;
+
+                return [
+                    'key' => $event,
+                    'label' => $labels[$event] ?? ucfirst(str_replace('_', ' ', $event)),
+                    'count' => (int) $row->getAttribute('aggregate'),
+                    'visitors' => (int) $row->getAttribute('visitors'),
+                    'is_key_event' => array_key_exists($event, self::KEY_EVENT_LABELS),
+                ];
+            })
+            ->all());
+    }
+
+    /**
+     * @param  Builder<PortfolioAnalyticsEvent>  $pageViews
+     * @return list<array{label: string, visitors: int, views: int, title: string}>
+     */
+    private function realtimeHistory(Builder $pageViews, CarbonImmutable $start, CarbonImmutable $now): array
+    {
+        $driver = $pageViews->getConnection()->getDriverName();
+        $bucketExpression = match ($driver) {
+            'sqlite' => "strftime('%Y-%m-%d %H:%M:00', created_at)",
+            'pgsql' => "TO_CHAR(created_at, 'YYYY-MM-DD HH24:MI:00')",
+            default => "DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:00')",
+        };
+        $counts = $pageViews
+            ->whereBetween('created_at', [$start, $now])
+            ->selectRaw("{$bucketExpression} as activity_bucket")
+            ->selectRaw('COUNT(*) as page_views, COUNT(DISTINCT visitor_id) as visitors')
+            ->groupBy('activity_bucket')
+            ->get()
+            ->keyBy('activity_bucket');
+        $history = [];
+        $minute = $start->startOfMinute();
+        $lastMinute = $now->startOfMinute();
+
+        while ($minute->lessThanOrEqualTo($lastMinute)) {
+            $key = $minute->format('Y-m-d H:i:00');
+            $count = $counts->get($key);
+            $visitors = (int) ($count?->visitors ?? 0);
+            $views = (int) ($count?->page_views ?? 0);
+
+            $history[] = [
+                'label' => $minute->format('H:i'),
+                'visitors' => $visitors,
+                'views' => $views,
+                'title' => $minute->translatedFormat('d M Y · H:i').': '.$visitors.' visiteur(s) · '.$views.' vue(s)',
+            ];
+            $minute = $minute->addMinute();
+        }
+
+        return $history;
     }
 
     /**

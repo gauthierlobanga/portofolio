@@ -11,6 +11,8 @@ class PlatformBlogPostsTrendChartWidget extends ChartWidget
 {
     use InteractsWithDashboardFilters;
 
+    protected ?string $maxHeight = '11rem';
+
     protected ?string $heading = 'Publications du blog';
 
     protected static ?int $sort = 9;
@@ -36,6 +38,7 @@ class PlatformBlogPostsTrendChartWidget extends ChartWidget
                     'borderWidth' => 2,
                     'tension' => 0.35,
                     'fill' => true,
+                    'showEndValueLabel' => true,
                 ],
             ],
             'labels' => array_map(fn (CarbonImmutable $month): string => $month->translatedFormat('M Y'), $months),
@@ -50,7 +53,7 @@ class PlatformBlogPostsTrendChartWidget extends ChartWidget
     protected function getOptions(): array
     {
         return [
-            'animation' => ['duration' => 900, 'easing' => 'easeOutQuart'],
+            'animation' => ['duration' => 300, 'easing' => 'easeOutQuart'],
             'maintainAspectRatio' => false,
             'plugins' => [
                 'legend' => [
