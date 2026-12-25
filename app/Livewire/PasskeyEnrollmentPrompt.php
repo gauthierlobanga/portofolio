@@ -8,19 +8,23 @@ use Livewire\Component;
 
 class PasskeyEnrollmentPrompt extends Component
 {
+    private const PENDING_SESSION_KEY = 'passkey-enrollment-prompt-user-id';
+
     public bool $visible = false;
+
+    public bool $showEnrollmentForm = false;
 
     public function mount(): void
     {
         $user = auth()->user();
-        $pendingUserId = session()->get('passkey-enrollment-prompt-user-id');
+        $pendingUserId = session()->get(self::PENDING_SESSION_KEY);
 
         if (! $user instanceof User || (string) $pendingUserId !== (string) $user->getKey()) {
             return;
         }
 
         if ($user->passkeys()->exists()) {
-            session()->forget('passkey-enrollment-prompt-user-id');
+            session()->forget(self::PENDING_SESSION_KEY);
 
             return;
         }
@@ -28,18 +32,41 @@ class PasskeyEnrollmentPrompt extends Component
         $this->visible = true;
     }
 
-    public function openSecuritySettings(): void
+    public function beginEnrollment(): void
     {
-        abort_unless(auth()->user() instanceof User, 403);
+        $user = auth()->user();
+        abort_unless($user instanceof User, 403);
 
-        session()->forget('passkey-enrollment-prompt-user-id');
-        $this->redirectRoute('security.edit', navigate: true);
+        if ((string) session()->get(self::PENDING_SESSION_KEY) !== (string) $user->getKey()
+            || $user->passkeys()->exists()) {
+            $this->visible = false;
+            $this->showEnrollmentForm = false;
+
+            return;
+        }
+
+        $this->showEnrollmentForm = true;
+    }
+
+    public function loadPasskeys(): void
+    {
+        $user = auth()->user();
+        abort_unless($user instanceof User, 403);
+
+        if (! $user->passkeys()->exists()) {
+            return;
+        }
+
+        session()->forget(self::PENDING_SESSION_KEY);
+        $this->visible = false;
+        $this->showEnrollmentForm = false;
     }
 
     public function dismiss(): void
     {
-        session()->forget('passkey-enrollment-prompt-user-id');
+        session()->forget(self::PENDING_SESSION_KEY);
         $this->visible = false;
+        $this->showEnrollmentForm = false;
     }
 
     public function render(): View

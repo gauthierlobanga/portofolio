@@ -13,7 +13,9 @@ it('shows an enrollment proposal only to the account that just registered', func
 
     Livewire::test(PasskeyEnrollmentPrompt::class)
         ->assertSee('Ajoutez une clé d’accès à votre compte')
-        ->assertSee('Configurer une clé d’accès')
+        ->call('beginEnrollment')
+        ->assertSet('showEnrollmentForm', true)
+        ->assertSee('Ajouter une clé d’accès')
         ->call('dismiss')
         ->assertDontSee('Ajoutez une clé d’accès à votre compte');
 
@@ -26,15 +28,15 @@ it('shows an enrollment proposal only to the account that just registered', func
         ->assertDontSee('Ajoutez une clé d’accès à votre compte');
 });
 
-it('opens the existing security settings when the learner chooses to configure a passkey', function (): void {
+it('starts passkey enrollment in the onboarding prompt', function (): void {
     $user = User::factory()->create();
 
     $this->actingAs($user);
     session()->put('passkey-enrollment-prompt-user-id', $user->getKey());
 
     Livewire::test(PasskeyEnrollmentPrompt::class)
-        ->call('openSecuritySettings')
-        ->assertRedirect(route('security.edit'));
+        ->call('beginEnrollment')
+        ->assertSet('showEnrollmentForm', true);
 
-    expect(session()->has('passkey-enrollment-prompt-user-id'))->toBeFalse();
+    expect(session()->get('passkey-enrollment-prompt-user-id'))->toBe($user->getKey());
 });

@@ -29,9 +29,9 @@ const registerPasskeyComponents = () => {
 
     window.__gaudevPasskeyComponentsRegistered = true;
 
-    window.Alpine.data("passkeyRegistration", () => ({
+    window.Alpine.data("passkeyRegistration", (options = {}) => ({
         supported: false,
-        showForm: false,
+        showForm: Boolean(options.expanded),
         name: "",
         loading: false,
         error: null,

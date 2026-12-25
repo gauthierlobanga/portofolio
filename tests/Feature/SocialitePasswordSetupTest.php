@@ -101,7 +101,8 @@ it('shows the passkey enrollment proposal after a new social account is created'
     $user = User::query()->where('email', 'new-learner@example.com')->firstOrFail();
 
     expect($response->getTargetUrl())->toBe(route('dashboard'))
-        ->and($request->session()->get('passkey-enrollment-prompt-user-id'))->toBe($user->getKey());
+        ->and($request->session()->get('passkey-enrollment-prompt-user-id'))->toBe($user->getKey())
+        ->and($request->session()->has('auth.password_confirmed_at'))->toBeTrue();
     $this->assertAuthenticatedAs($user);
 });
 

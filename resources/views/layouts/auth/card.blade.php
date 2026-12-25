@@ -113,6 +113,8 @@
         </section>
     </main>
 
+    <livewire:passkey-enrollment-prompt />
+
     @persist('toast')
         <flux:toast.group position="top center">
             <flux:toast class="w-[min(84vw,40rem)]! max-w-[min(84vw,40rem)]! rounded-none!" />
