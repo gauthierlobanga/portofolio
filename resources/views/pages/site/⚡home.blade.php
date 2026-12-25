@@ -92,7 +92,7 @@ new #[Layout('layouts::main')] class extends Component {
 
     public function rendering(\Illuminate\View\View $view): void
     {
-        $view->title('Accueil');
+        $view->title('Formations web & développement full-stack');
 
         // Récupération des réseaux sociaux pour le schema
         $settings = $this->settings;
@@ -109,7 +109,7 @@ new #[Layout('layouts::main')] class extends Component {
         ];
 
         $view->layoutData([
-            'seoDescription' => 'Gauthier Lobanga – Développeur Web Full‑Stack chez GauDev, spécialisé en Laravel, TALL stack (Tailwind CSS, Alpine.js, Livewire, Laravel), React et Inertia.js. Bienvenue sur GauDev.',
+            'seoDescription' => 'GauDev réunit les formations web, exercices, concours et projets de Gauthier Lobanga, développeur full-stack spécialisé en Laravel, Livewire, Filament et React.',
             'schema' => $schema,
         ]);
     }

@@ -258,6 +258,11 @@ new #[Title('Exercice pratique')] #[Layout('layouts::app.sidebar')] class extend
                             <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="text-base font-bold text-[#0b1f1a] dark:text-white">{{ __('Travail demandé') }}</h2><span class="rounded-lg border border-emerald-600/25 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-800 dark:text-emerald-300">{{ $project->points }} points</span></div>
                             <p class="mt-2.5 text-sm leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Suivez les consignes ci-dessus puis transmettez un lien, du code source ou des fichiers de preuve. Le formateur publiera sa note et son commentaire dans l’onglet « Ma soumission ».') }}</p>
                             <flux:button type="button" variant="primary" icon="arrow-up-tray" class="mt-4 rounded-lg" wire:click="setTab('submission')">{{ $submission ? 'Consulter ma soumission' : 'Remettre mon travail' }}</flux:button>
+                            @if ($project->hasPublicCorrection())
+                                <a href="{{ route('formations.corrections.show', ['formation' => $formation->slug, 'project' => $project->slug]) }}" class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg border border-emerald-700/25 px-4 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-emerald-300 dark:hover:bg-emerald-950/30">
+                                    <flux:icon.book-open class="size-4" /> {{ __('Voir la correction de démonstration') }} <flux:icon.arrow-up-right class="size-4" />
+                                </a>
+                            @endif
                         </section>
                     </div>
                 @elseif ($activeTab === 'submission')

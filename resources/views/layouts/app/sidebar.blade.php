@@ -19,6 +19,8 @@
             'dashboard.campus',
             'dashboard.community.manage',
             'dashboard.billing',
+            'learning.tasks',
+            'learning.guide',
             'notifications',
             'notifications.show',
             'assessments.index',
@@ -74,6 +76,11 @@
                         {{ __('Vue d’ensemble') }}
                     </flux:sidebar.item>
 
+                    <flux:sidebar.item icon="queue-list" :href="route('learning.tasks')"
+                        :current="request()->routeIs('learning.tasks')" wire:navigate>
+                        {{ __('Tâches à suivre') }}
+                    </flux:sidebar.item>
+
                     <flux:sidebar.item icon="user-group" :href="route('trainer.learners')"
                         :current="request()->routeIs('trainer.learners')" wire:navigate>
                         {{ __('Suivi des apprenants') }}
@@ -118,6 +125,11 @@
                         {{ __('Vue d’ensemble') }}
                     </flux:sidebar.item>
 
+                    <flux:sidebar.item icon="queue-list" :href="route('learning.tasks')"
+                        :current="request()->routeIs('learning.tasks')" wire:navigate>
+                        {{ __('Tâches à suivre') }}
+                    </flux:sidebar.item>
+
                     <flux:sidebar.item icon="academic-cap" :href="route('formations.suivi')"
                         :current="request()->routeIs('formations.suivi')" wire:navigate>
                         {{ __('Mes formations') }}
@@ -146,6 +158,10 @@
                         {{ __('Notifications') }}
                     </flux:sidebar.item>
                 @endif
+                <flux:sidebar.item icon="book-open" :href="route('learning.guide')"
+                    :current="request()->routeIs('learning.guide')" wire:navigate>
+                    {{ __('Guide d’utilisation') }}
+                </flux:sidebar.item>
                 @unless (auth()->user()->canAccessTrainerDashboard())
                     <flux:sidebar.item icon="building-library" :href="route('dashboard.campus')"
                         :current="request()->routeIs('dashboard.campus')" wire:navigate>
@@ -202,7 +218,7 @@
             </div>
         @endif
 
-        <x-desktop-user-menu />
+        <x-desktop-user-menu :show-name="true" position="top" align="start" />
     </flux:sidebar>
 
     <!-- Mobile User Menu -->
@@ -220,13 +236,7 @@
                         <flux:icon.magnifying-glass class="size-5" />
                     </a>
                 @endunless
-                <button x-data aria-label="{{ __('Changer le thème') }}"
-                    x-bind:aria-label="$flux.dark ? '{{ __('Passer en mode clair') }}' : '{{ __('Passer en mode sombre') }}'"
-                    x-bind:aria-pressed="$flux.dark" x-on:click="$flux.dark = !$flux.dark"
-                    class="relative flex h-9 w-9 items-center justify-center rounded-xl text-zinc-500 hover:bg-emerald-50 hover:text-emerald-600 dark:text-zinc-400 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-400">
-                    <flux:icon.sun variant="mini" class="size-5 dark:hidden" />
-                    <flux:icon.moon variant="mini" class="hidden size-5 dark:block" />
-                </button>
+                <x-theme-toggle size="compact" variant="subtle" />
 
                 @if ($showDashboardSearch)
                     <flux:modal.trigger name="dashboard-notifications">
@@ -251,49 +261,7 @@
                 @endif
             </div>
 
-            <flux:dropdown position="top" align="end">
-                <flux:profile circle
-                    :avatar="auth()->user()->hasMedia('avatar') ? auth()->user()->getFirstMediaUrl('avatar', 'thumb') : null"
-                    :initials="auth()->user()->initials()" />
-
-                <flux:menu>
-                    <flux:menu.radio.group>
-                        <div class="p-0 text-sm font-normal">
-                            <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
-                                {{-- Avatar --}}
-                                <flux:avatar
-                                    :src="auth()->user()->hasMedia('avatar') ? auth()->user()->getFirstMediaUrl('avatar', 'thumb') : null"
-                                    :name="auth()->user()->name" :initials="auth()->user()->initials()" size="sm"
-                                    circle
-                                    class="ring-1 ring-zinc-200 dark:ring-zinc-700 transition-all duration-200 group-hover:ring-emerald-300/50" />
-
-                                <div class="grid flex-1 text-start text-sm leading-tight">
-                                    <flux:heading class="truncate">{{ auth()->user()->name }}</flux:heading>
-                                    <flux:text class="truncate">{{ auth()->user()->email }}</flux:text>
-                                </div>
-                            </div>
-                        </div>
-                    </flux:menu.radio.group>
-
-                    <flux:menu.separator />
-
-                    <flux:menu.radio.group>
-                        <flux:menu.item :href="route('profile.edit')" icon="cog-6-tooth" wire:navigate>
-                            {{ __('Paramètres du compte') }}
-                        </flux:menu.item>
-                    </flux:menu.radio.group>
-
-                    <flux:menu.separator />
-
-                    <form method="POST" action="{{ route('logout') }}" class="w-full">
-                        @csrf
-                        <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle"
-                            class="w-full cursor-pointer" data-test="logout-button">
-                            {{ __('Se déconnecter') }}
-                        </flux:menu.item>
-                    </form>
-                </flux:menu>
-            </flux:dropdown>
+            <x-desktop-user-menu position="top" align="end" />
         </flux:header>
         <x-announcement-banner />
     @endunless
@@ -315,6 +283,11 @@
     {{ $slot }}
 
     @unless ($isPrivateMessages)
+        @auth
+            @if (auth()->user()->canAccessTrainerDashboard() || auth()->user()->canAccessLearningWorkspace())
+                <livewire:learning-release-guide />
+            @endif
+        @endauth
         @auth
             @if (app(\App\Settings\SettingApp::class)->canShowFloatingAssistantTo(auth()->user()))
                 <livewire:assistant.floating-coach />
@@ -356,6 +329,7 @@
     @endpersist
 
     <x-pwa-status />
+    <livewire:passkey-enrollment-prompt />
 
     @if (request()->routeIs('questions.index'))
         @filamentScripts

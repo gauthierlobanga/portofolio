@@ -170,6 +170,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('throttle:10,1')
         ->name('dashboard.community.groups.messages.view-once');
     Route::livewire('/dashboard/community-management', CommunityManagement::class)->name('dashboard.community.manage');
+    Route::livewire('/dashboard/taches', 'pages::learning-tasks')->name('learning.tasks');
+    Route::livewire('/guide-utilisation', 'pages::usage-guide')->name('learning.guide');
     Route::livewire('/formations/suivi', 'pages::formations.suivi')->name('formations.suivi');
     Route::livewire('/trainer/campus', 'pages::trainer-campus')->name('trainer.campus');
     Route::livewire('/trainer/competitions', 'pages::trainer-competitions')->name('trainer.competitions');
@@ -226,6 +228,9 @@ Route::livewire('/verification/{code?}', 'pages::certificates.verify')
 
 // Route de suivi (doit être placée AVANT la route avec paramètre)
 Route::livewire('/formations/{formation:slug}/apprendre', 'pages::formations.learn')->name('formations.learn');
+Route::livewire('/formations/{formation:slug}/corrections/{project:slug}', 'pages::formations.correction-demo')
+    ->scopeBindings()
+    ->name('formations.corrections.show');
 
 // Route show (générique) – en dernier
 Route::livewire('/formations/{formation:slug}', 'pages::formations.show')->name('formations.show');

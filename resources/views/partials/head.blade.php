@@ -120,6 +120,34 @@
     $schemaData = is_string($schema) ? json_decode($schema, true) : $schema;
     $schemaGraph = is_array($schemaData) ? [$schemaData] : [];
 
+    if ($routeName === 'home') {
+        $homeUrl = route('home');
+        $brandIconUrl = asset('pwa-512.png');
+        $schemaGraph[] = [
+            '@type' => 'WebSite',
+            '@id' => $homeUrl . '#website',
+            'name' => 'GauDev',
+            'alternateName' => 'GauDev par Gauthier Lobanga',
+            'url' => $homeUrl,
+            'description' => 'GauDev, le site de Gauthier Lobanga, développeur web full-stack spécialisé en Laravel, Livewire et Filament.',
+            'publisher' => ['@id' => $homeUrl . '#organization'],
+        ];
+        $schemaGraph[] = [
+            '@type' => 'Organization',
+            '@id' => $homeUrl . '#organization',
+            'name' => 'GauDev',
+            'alternateName' => 'GauDev par Gauthier Lobanga',
+            'url' => $homeUrl,
+            'logo' => [
+                '@type' => 'ImageObject',
+                'url' => $brandIconUrl,
+                'contentUrl' => $brandIconUrl,
+                'width' => 512,
+                'height' => 512,
+            ],
+        ];
+    }
+
     if ($breadcrumbSchema !== null) {
         $schemaGraph[] = $breadcrumbSchema;
     }
@@ -152,9 +180,9 @@
 <meta name="portfolio-analytics-endpoint" content="{{ route('analytics.page-performance') }}">
 
 {{-- Favicon --}}
-<link id="favicon-svg" rel="icon" type="image/svg+xml" href="{{ $faviconUrl }}"
-    data-favicon-href="{{ $faviconUrl }}">
 <link id="favicon-png" rel="icon" type="image/png" sizes="192x192" href="{{ asset('pwa-192.png') }}">
+<link id="favicon-svg" rel="alternate icon" type="image/svg+xml" href="{{ $faviconUrl }}"
+    data-favicon-href="{{ $faviconUrl }}">
 <link id="favicon-ico" rel="alternate icon" type="image/x-icon"
     href="{{ \App\Support\Branding\Favicon::centralIcoUrl() }}">
 <link id="apple-touch-icon" rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">

@@ -291,11 +291,11 @@ new #[Layout('layouts::main')] class extends Component
     </section>
 
     {{-- Contenu principal + sidebar --}}
-    <div id="article-body" class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-        <div class="grid gap-8 lg:grid-cols-12 lg:gap-10">
+    <div id="article-body" class="mx-auto w-full min-w-0 max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        <div class="grid min-w-0 gap-8 lg:grid-cols-12 lg:gap-10">
 
             {{-- Colonne principale --}}
-            <div class="lg:col-span-8">
+            <div class="min-w-0 lg:col-span-8">
 
                 {{-- Barre d’actions de l’article --}}
                 <div class="mb-5 flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-emerald-950/[0.05] py-2 dark:border-white/[0.055]"
@@ -337,11 +337,11 @@ new #[Layout('layouts::main')] class extends Component
                     </button>
                 </div>
 
-                <article class="overflow-hidden rounded-md border border-emerald-950/[0.045] bg-white p-5 sm:p-8 lg:p-10 dark:border-white/[0.055] dark:bg-[#0c1815]">
+                <article class="post-show-article min-w-0 overflow-hidden rounded-md border border-emerald-950/[0.045] bg-white p-4 sm:p-8 lg:p-10 dark:border-white/[0.055] dark:bg-[#0c1815]">
                 {{-- Extrait --}}
                 @if ($post->localized('excerpt'))
                     <div
-                        class="fi-prose mb-6 max-w-none border-b border-emerald-950/[0.05] pb-6 text-[#3d5c50] sm:mb-8 sm:pb-8 dark:border-white/[0.055] dark:text-[#b8cdc4]">
+                        class="fi-prose post-show-article__rich-content mb-6 max-w-none border-b border-emerald-950/[0.05] pb-6 text-[#3d5c50] sm:mb-8 sm:pb-8 dark:border-white/[0.055] dark:text-[#b8cdc4]">
                         {!! $post->renderLocalizedRichContent('excerpt') !!}
                     </div>
                 @endif
@@ -414,7 +414,7 @@ new #[Layout('layouts::main')] class extends Component
                 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
                 @endassets
 
-                <div id="article-content" class="fi-prose w-full max-w-[76ch] scroll-mt-28 overflow-hidden text-[#3d5c50] dark:text-[#b8cdc4]" wire:ignore>
+                <div id="article-content" class="fi-prose post-show-article__rich-content w-full min-w-0 max-w-[76ch] scroll-mt-28 overflow-hidden text-[#3d5c50] dark:text-[#b8cdc4]" wire:ignore>
                     {!! $post->renderLocalizedRichContent('content') !!}
                 </div>
 
