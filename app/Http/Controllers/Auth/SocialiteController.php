@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Services\SocialiteService;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\AbstractProvider;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Throwable;
 
 final class SocialiteController extends Controller
@@ -131,7 +132,7 @@ final class SocialiteController extends Controller
 
         $driver = Socialite::driver($provider);
 
-        if ($provider === 'google') {
+        if ($provider === 'google' && $driver instanceof AbstractProvider) {
             $driver->with(['prompt' => 'login', 'max_age' => '0']);
         }
 

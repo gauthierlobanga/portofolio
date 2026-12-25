@@ -191,7 +191,7 @@ class PlatformOverviewStatsWidget extends StatsOverviewWidget
         $cacheKey = "admin-overview-stat-trend:{$key}:{$start}:{$end}";
 
         return Cache::remember($cacheKey, now()->addSeconds(60), function () use ($query, $dateColumn): array {
-            return $query
+            return array_values($query
                 ->whereNotNull($dateColumn)
                 ->selectRaw("DATE({$dateColumn}) as trend_day, COUNT(*) as aggregate")
                 ->groupBy('trend_day')
@@ -202,7 +202,7 @@ class PlatformOverviewStatsWidget extends StatsOverviewWidget
                 ->reverse()
                 ->map(fn (mixed $count): float => (float) $count)
                 ->values()
-                ->all();
+                ->all());
         });
     }
 }

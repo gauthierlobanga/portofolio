@@ -644,9 +644,11 @@ document.addEventListener("alpine:init", () => {
 
 // ---------- Livewire scroll-lock (préserve la position au filtre/tri) ----------
 // Active uniquement sur les pages ayant un élément [data-preserve-scroll].
-// Sauvegarde scrollY avant le commit, le restaure après le morph DOM.
+// Sauvegarde la position avant le commit et remet à zéro l'axe horizontal sur l'analytics.
 (() => {
     let savedY = null;
+    let savedX = null;
+    let resetHorizontalScroll = false;
     let active = false;
 
     document.addEventListener("livewire:init", () => {
@@ -659,6 +661,8 @@ document.addEventListener("alpine:init", () => {
 
                 // Sauvegarde avant le rendu
                 savedY = window.scrollY;
+                savedX = window.scrollX;
+                resetHorizontalScroll = anchor.closest("[data-portfolio-analytics-page]") !== null;
                 active = true;
 
                 succeed(({ snapshot, effect }) => {
@@ -666,7 +670,7 @@ document.addEventListener("alpine:init", () => {
                     active = false;
                     // Restaure la position après le morph
                     requestAnimationFrame(() => {
-                        window.scrollTo({ top: savedY, behavior: "auto" });
+                        window.scrollTo({ left: resetHorizontalScroll ? 0 : savedX, top: savedY, behavior: "auto" });
                         window.dispatchEvent(new Event("scroll"));
                     });
                 });

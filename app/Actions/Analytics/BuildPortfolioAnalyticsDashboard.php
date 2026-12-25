@@ -835,7 +835,7 @@ class BuildPortfolioAnalyticsDashboard
     {
         $isHourly = $period === '24h';
         $format = $isHourly ? '%Y-%m-%d %H:00:00' : '%Y-%m-%d';
-        $driver = $events->getConnection()->getDriverName();
+        $driver = $this->databaseDriver($events);
         $bucketExpression = match ($driver) {
             'sqlite' => "strftime('{$format}', created_at)",
             'pgsql' => $isHourly
@@ -860,8 +860,8 @@ class BuildPortfolioAnalyticsDashboard
         while ($bucket->lessThanOrEqualTo($lastBucket)) {
             $key = $bucket->format($isHourly ? 'Y-m-d H:00:00' : 'Y-m-d');
             $count = $counts->get($key);
-            $views = (int) ($count?->page_views ?? 0);
-            $actions = (int) ($count?->user_actions ?? 0);
+            $views = $count instanceof PortfolioAnalyticsEvent ? (int) $count->getAttribute('page_views') : 0;
+            $actions = $count instanceof PortfolioAnalyticsEvent ? (int) $count->getAttribute('user_actions') : 0;
             $buckets[] = [
                 'label' => $isHourly ? $bucket->format('H\\h') : $bucket->translatedFormat('d M'),
                 'views' => $views,
@@ -1049,7 +1049,7 @@ class BuildPortfolioAnalyticsDashboard
      */
     private function realtimeHistory(Builder $pageViews, CarbonImmutable $start, CarbonImmutable $now): array
     {
-        $driver = $pageViews->getConnection()->getDriverName();
+        $driver = $this->databaseDriver($pageViews);
         $bucketExpression = match ($driver) {
             'sqlite' => "strftime('%Y-%m-%d %H:%M:00', created_at)",
             'pgsql' => "TO_CHAR(created_at, 'YYYY-MM-DD HH24:MI:00')",
@@ -1069,8 +1069,8 @@ class BuildPortfolioAnalyticsDashboard
         while ($minute->lessThanOrEqualTo($lastMinute)) {
             $key = $minute->format('Y-m-d H:i:00');
             $count = $counts->get($key);
-            $visitors = (int) ($count?->visitors ?? 0);
-            $views = (int) ($count?->page_views ?? 0);
+            $visitors = $count instanceof PortfolioAnalyticsEvent ? (int) $count->getAttribute('visitors') : 0;
+            $views = $count instanceof PortfolioAnalyticsEvent ? (int) $count->getAttribute('page_views') : 0;
 
             $history[] = [
                 'label' => $minute->format('H:i'),
@@ -1082,6 +1082,16 @@ class BuildPortfolioAnalyticsDashboard
         }
 
         return $history;
+    }
+
+    /**
+     * @param  Builder<PortfolioAnalyticsEvent>  $events
+     */
+    private function databaseDriver(Builder $events): string
+    {
+        $connectionName = $events->getModel()->getConnectionName() ?? (string) config('database.default');
+
+        return (string) config("database.connections.{$connectionName}.driver", 'mysql');
     }
 
     /**
