@@ -93,7 +93,10 @@ final class SocialiteController extends Controller
         $request->session()->regenerate();
 
         if ($user->wasRecentlyCreated && $user->passkeys()->doesntExist()) {
-            $request->session()->put('passkey-enrollment-prompt-user-id', $user->getKey());
+            $request->session()->put([
+                'passkey-enrollment-prompt-user-id' => $user->getKey(),
+                'auth.password_confirmed_at' => now()->unix(),
+            ]);
         }
 
         return redirect()->intended(route('dashboard'));

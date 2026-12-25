@@ -30,8 +30,14 @@ test('new users can register', function () {
 
     $user = User::query()->where('email', 'test@example.com')->firstOrFail();
 
-    $response->assertSessionHas('passkey-enrollment-prompt-user-id', $user->getKey());
+    $response->assertSessionHas('passkey-enrollment-prompt-user-id', $user->getKey())
+        ->assertSessionHas('auth.password_confirmed_at');
     $this->assertAuthenticated();
+
+    $this->get(route('passkey.registration-options'))->assertOk();
+    $this->get(route('verification.notice'))
+        ->assertOk()
+        ->assertSee('Ajoutez une clé d’accès à votre compte');
 });
 
 test('new users receive an email verification notification', function () {

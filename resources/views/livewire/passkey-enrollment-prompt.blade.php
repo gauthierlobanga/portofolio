@@ -23,26 +23,39 @@
                         {{ __('Connectez-vous avec votre empreinte, votre visage ou le verrouillage de votre appareil. Votre clé reste protégée sur votre appareil.') }}
                     </p>
                     <p class="mt-2 text-xs leading-5 text-[#718178] dark:text-zinc-400">
-                        {{ __('Facultatif · vous pourrez le faire plus tard dans Paramètres, puis Sécurité.') }}
+                        {{ __('Facultatif · votre clé sera proposée lors de vos prochaines connexions.') }}
                     </p>
 
-                    <div class="mt-4 flex flex-wrap items-center gap-2.5">
-                        <button
-                            type="button"
-                            wire:click="openSecuritySettings"
-                            class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-400 dark:text-[#062014] dark:hover:bg-emerald-300 dark:focus-visible:ring-offset-[#0d1a15]"
-                        >
-                            {{ __('Configurer une clé d’accès') }}
-                            <x-lucide-arrow-right class="size-4" aria-hidden="true" />
-                        </button>
-                        <button
-                            type="button"
-                            wire:click="dismiss"
-                            class="inline-flex min-h-10 items-center justify-center rounded-xl px-3 py-2 text-sm font-medium text-[#60736a] transition hover:bg-emerald-50 hover:text-[#14231c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-zinc-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
-                        >
-                            {{ __('Plus tard') }}
-                        </button>
-                    </div>
+                    @if ($showEnrollmentForm)
+                        <div class="mt-4 space-y-2.5">
+                            <x-passkey-registration :expanded="true" />
+                            <button
+                                type="button"
+                                wire:click="dismiss"
+                                class="inline-flex min-h-10 items-center justify-center rounded-xl px-3 py-2 text-sm font-medium text-[#60736a] transition hover:bg-emerald-50 hover:text-[#14231c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-zinc-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                            >
+                                {{ __('Plus tard') }}
+                            </button>
+                        </div>
+                    @else
+                        <div class="mt-4 flex flex-wrap items-center gap-2.5">
+                            <button
+                                type="button"
+                                wire:click="beginEnrollment"
+                                class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-400 dark:text-[#062014] dark:hover:bg-emerald-300 dark:focus-visible:ring-offset-[#0d1a15]"
+                            >
+                                {{ __('Créer ma clé d’accès') }}
+                                <x-lucide-arrow-right class="size-4" aria-hidden="true" />
+                            </button>
+                            <button
+                                type="button"
+                                wire:click="dismiss"
+                                class="inline-flex min-h-10 items-center justify-center rounded-xl px-3 py-2 text-sm font-medium text-[#60736a] transition hover:bg-emerald-50 hover:text-[#14231c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-zinc-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                            >
+                                {{ __('Plus tard') }}
+                            </button>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="hidden justify-self-center sm:block">

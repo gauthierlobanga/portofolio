@@ -1,10 +1,5 @@
 @php
     $stageLabels = \App\Models\LearningRelease::STAGES;
-    $pendingCount = $releases->filter(fn ($release): bool => ! in_array(
-        $release->userStates->first()?->status,
-        [\App\Models\LearningReleaseUserState::STATUS_DONE, \App\Models\LearningReleaseUserState::STATUS_DISMISSED],
-        true,
-    ))->count();
 
     $safeActionUrl = static function (?string $path): ?string {
         if (! is_string($path) || ! str_starts_with($path, '/') || str_starts_with($path, '//') || str_contains($path, '\\')) {
@@ -21,23 +16,6 @@
 
 <div @if ($canDisplay) wire:poll.5m.visible="checkForNewReleases" @endif class="learning-release-guide" x-cloak>
     @if ($canDisplay)
-    <button
-        type="button"
-        wire:click="openCenter"
-        aria-label="{{ __('Ouvrir les nouveautés et guides') }}"
-        aria-haspopup="true"
-        aria-expanded="{{ $showCenter ? 'true' : 'false' }}"
-        class="fixed bottom-20 right-5 z-[70] inline-flex min-h-12 items-center gap-2.5 rounded-full border border-emerald-700/20 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-900 shadow-lg shadow-slate-950/10 transition hover:-translate-y-0.5 hover:border-emerald-600/40 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-emerald-300/20 dark:bg-[#0b1914] dark:text-emerald-100 dark:shadow-black/30"
-    >
-        <x-lucide-sparkles class="size-4 text-emerald-600 dark:text-emerald-300" aria-hidden="true" />
-        <span>{{ __('Nouveautés') }}</span>
-        @if ($pendingCount > 0)
-            <span class="inline-grid size-5 place-items-center rounded-full bg-emerald-600 text-[0.6875rem] font-bold text-white dark:bg-emerald-400 dark:text-emerald-950" aria-label="{{ trans_choice(':count élément à découvrir|:count éléments à découvrir', $pendingCount, ['count' => $pendingCount]) }}">
-                {{ min($pendingCount, 9) }}{{ $pendingCount > 9 ? '+' : '' }}
-            </span>
-        @endif
-    </button>
-
     @if ($showToast && $activeRelease)
         <section
             role="status"
@@ -62,12 +40,18 @@
                     <x-lucide-x class="size-4" aria-hidden="true" />
                 </button>
             </div>
-            <div class="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-3 dark:border-white/10">
-                <button type="button" wire:click="snooze" class="inline-flex min-h-10 items-center justify-center rounded-lg px-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:text-slate-300 dark:hover:bg-white/10">{{ __('Plus tard') }}</button>
-                <button type="button" wire:click="start('{{ $activeRelease->getKey() }}')" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400">
-                    {{ $activeRelease->steps->isNotEmpty() ? __('Découvrir les étapes') : __('Découvrir') }}
-                    <x-lucide-arrow-right class="size-4" aria-hidden="true" />
+            <div class="mt-4 flex flex-col gap-2 border-t border-slate-200 pt-3 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
+                <button type="button" wire:click="openCenter" class="inline-flex min-h-10 items-center gap-1.5 self-start rounded-lg px-2 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:text-emerald-200 dark:hover:bg-emerald-400/10">
+                    <x-lucide-list class="size-4" aria-hidden="true" />
+                    {{ __('Voir toutes les nouveautés') }}
                 </button>
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                    <button type="button" wire:click="snooze" class="inline-flex min-h-10 items-center justify-center rounded-lg px-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:text-slate-300 dark:hover:bg-white/10">{{ __('Plus tard') }}</button>
+                    <button type="button" wire:click="start('{{ $activeRelease->getKey() }}')" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400">
+                        {{ $activeRelease->steps->isNotEmpty() ? __('Découvrir les étapes') : __('Découvrir') }}
+                        <x-lucide-arrow-right class="size-4" aria-hidden="true" />
+                    </button>
+                </div>
             </div>
         </section>
     @endif

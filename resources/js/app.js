@@ -1680,9 +1680,9 @@ document.addEventListener("alpine:init", () => {
         },
     }));
 
-    Alpine.data("passkeyRegistration", () => ({
+    Alpine.data("passkeyRegistration", (options = {}) => ({
         supported: false,
-        showForm: false,
+        showForm: Boolean(options.expanded),
         name: "",
         loading: false,
         error: null,
