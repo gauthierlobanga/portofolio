@@ -132,6 +132,7 @@ Route::post('/newsletter/unsubscribe/{token}', [NewsletterController::class, 'un
 
 Route::view('/mentions-legales', 'pages.legal')->name('legal');
 Route::view('/politique-confidentialite', 'pages.privacy')->name('privacy');
+Route::view('/suppression-donnees', 'pages.data-deletion')->name('data-deletion');
 Route::view('/conditions-utilisation', 'pages.terms')->name('terms');
 Route::view('/cookies', 'pages.cookies')->name('cookies');
 
