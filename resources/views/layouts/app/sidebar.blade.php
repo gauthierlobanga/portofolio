@@ -20,6 +20,7 @@
             'dashboard.community.manage',
             'dashboard.billing',
             'learning.tasks',
+            'learning.guide',
             'notifications',
             'notifications.show',
             'assessments.index',
@@ -157,6 +158,10 @@
                         {{ __('Notifications') }}
                     </flux:sidebar.item>
                 @endif
+                <flux:sidebar.item icon="book-open" :href="route('learning.guide')"
+                    :current="request()->routeIs('learning.guide')" wire:navigate>
+                    {{ __('Guide d’utilisation') }}
+                </flux:sidebar.item>
                 @unless (auth()->user()->canAccessTrainerDashboard())
                     <flux:sidebar.item icon="building-library" :href="route('dashboard.campus')"
                         :current="request()->routeIs('dashboard.campus')" wire:navigate>
@@ -213,7 +218,7 @@
             </div>
         @endif
 
-        <x-desktop-user-menu />
+        <x-desktop-user-menu :show-name-on-mobile="true" />
     </flux:sidebar>
 
     <!-- Mobile User Menu -->

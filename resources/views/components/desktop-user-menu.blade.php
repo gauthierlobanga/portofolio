@@ -1,14 +1,24 @@
 {{-- resources/views/components/desktop-user-menu.blade.php --}}
+@props(['showNameOnMobile' => false])
+
 <flux:dropdown position="bottom" align="start">
     {{-- Déclencheur --}}
     <button type="button"
         aria-label="{{ __('Ouvrir le menu du profil') }}"
-        class="group flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors duration-200 hover:bg-emerald-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:hover:bg-emerald-400/[0.06] dark:focus-visible:ring-emerald-400/40">
+        @class([
+            'group flex min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 transition-colors duration-200 hover:bg-emerald-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:hover:bg-emerald-400/[0.06] dark:focus-visible:ring-emerald-400/40',
+            'w-full justify-start px-3' => $showNameOnMobile,
+        ])>
         {{-- Avatar --}}
         <flux:avatar
             :src="auth()->user()->hasMedia('avatar') ? auth()->user()->getFirstMediaUrl('avatar', 'thumb') : null"
             :name="auth()->user()->name" :initials="auth()->user()->initials()" size="sm" circle
             class="ring-1 ring-emerald-900/10 transition-all duration-200 group-hover:ring-emerald-500/35 dark:ring-white/[0.08] dark:group-hover:ring-emerald-300/35" />
+        @if ($showNameOnMobile)
+            <span class="min-w-0 flex-1 text-left lg:hidden">
+                <span class="block truncate text-sm font-semibold text-zinc-800 dark:text-zinc-100">{{ auth()->user()->name }}</span>
+            </span>
+        @endif
     </button>
 
     {{-- Menu déroulant --}}
