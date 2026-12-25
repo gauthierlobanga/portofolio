@@ -61,6 +61,7 @@ class AdminPanelProvider extends PanelProvider
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->assets([
                 Js::make('portfolio-analytics-charts', Vite::asset('resources/js/portfolio-analytics-charts.js'))->module(),
+                Js::make('admin-chart-labels', Vite::asset('resources/js/filament-admin-chart-labels.js'))->module(),
             ])
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => app('flux')->scripts())
             ->renderHook(

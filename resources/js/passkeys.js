@@ -66,8 +66,11 @@ const registerPasskeyComponents = () => {
                 this.showForm = false;
                 await this.$wire.loadPasskeys();
             } catch (error) {
-                if (error.constructor?.name !== "UserCancelledError") {
-                    this.error = error.message;
+                this.error = error.constructor?.name === "UserCancelledError"
+                    ? "La demande a été annulée. Votre compte reste accessible sans passkey."
+                    : error.message;
+                if (this.$el.dataset.onboarding === "true") {
+                    await this.$wire.registrationFailed();
                 }
             } finally {
                 this.loading = false;

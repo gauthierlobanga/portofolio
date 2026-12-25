@@ -172,6 +172,53 @@
     box-shadow: 0 0 0 2px rgb(0 168 126 / 16%);
 }
 
+.fi-wi-chart .fi-wi-chart-grid-color,
+.fi-wi-chart .fi-wi-chart-border-color {
+    color: transparent;
+}
+
+.fi-wi-chart .fi-wi-chart-canvas-ctn {
+    max-height: 11rem;
+}
+
+.fi-wi-chart {
+    --chart-bar-border-radius: 0;
+    --chart-border-width: 1;
+    --chart-line-tension: 0.32;
+    --chart-point-radius: 2;
+    --chart-legend-box-width: 9;
+    --chart-legend-border-radius: 0;
+}
+
+.fi-wi-chart .fi-section {
+    border-color: rgb(31 71 53 / 9%);
+    background-color: #fff;
+    box-shadow: 0 1px 4px rgb(20 48 35 / 4%);
+}
+
+.fi-wi-chart .fi-section-header-heading {
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+}
+
+.fi-wi-chart .fi-wi-chart-canvas-ctn {
+    padding: 0.25rem 0.75rem 0.5rem;
+}
+
+.dark .fi-wi-chart .fi-section {
+    border-color: rgb(130 171 151 / 13%);
+    background-color: #0b1712;
+    box-shadow: 0 8px 22px rgb(0 0 0 / 12%);
+}
+
+@media (max-width: 39.999rem) {
+    .fi-wi-chart .fi-wi-chart-canvas-ctn {
+        max-height: 9.5rem;
+        padding-inline: 0.25rem;
+    }
+}
+
 .dark .fi-input-wrp,
 .dark .fi-fo-rich-editor,
 .dark .fi-fo-code-editor,
@@ -203,9 +250,23 @@
     border-radius: var(--radius-2xl);
 }
 
+.fi-body:has([data-portfolio-analytics-page]) .fi-layout,
+.fi-body:has([data-portfolio-analytics-page]) .fi-main-ctn,
+.fi-body:has([data-portfolio-analytics-page]) .fi-main,
+.fi-body:has([data-portfolio-analytics-page]) .fi-page,
+.fi-body:has([data-portfolio-analytics-page]) .fi-page-main,
+.fi-body:has([data-portfolio-analytics-page]) .fi-page-content,
+[data-portfolio-analytics-page] {
+    min-width: 0;
+    max-width: 100%;
+}
+
 @media (max-width: 63.999rem) {
     html:has(.fi-body [data-portfolio-analytics-page]),
-    body:has([data-portfolio-analytics-page]) {
+    body:has([data-portfolio-analytics-page]),
+    .fi-body:has([data-portfolio-analytics-page]) {
+        width: 100%;
+        max-width: 100%;
         overflow-x: clip;
     }
 
@@ -215,38 +276,26 @@
     .fi-body:has([data-portfolio-analytics-page]) .fi-page,
     .fi-body:has([data-portfolio-analytics-page]) .fi-page-main,
     .fi-body:has([data-portfolio-analytics-page]) .fi-page-content {
-        width: 100%;
+        box-sizing: border-box;
         min-width: 0;
+        width: 100%;
         max-width: 100%;
     }
 
     .fi-body:has([data-portfolio-analytics-page]) .fi-layout {
         display: block;
-        width: 100vw;
-        max-width: 100vw;
     }
 
     .fi-body:has([data-portfolio-analytics-page]) .fi-main-ctn {
         flex: none;
-        width: 100vw;
-        max-width: 100vw;
     }
 
     .fi-body:has([data-portfolio-analytics-page]) .fi-main {
         margin-inline: 0;
-        width: 100%;
-        max-width: none;
-    }
-
-    .fi-body:has([data-portfolio-analytics-page]) .fi-layout,
-    .fi-body:has([data-portfolio-analytics-page]) .fi-main {
-        overflow-x: clip;
     }
 }
 
 [data-portfolio-analytics-breakdown] {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
     width: 100%;
     min-width: 0;
     max-width: 100%;
@@ -263,10 +312,4 @@
     display: block;
     width: 100% !important;
     max-width: 100%;
-}
-
-@media (min-width: 80rem) {
-    [data-portfolio-analytics-breakdown] {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
 }

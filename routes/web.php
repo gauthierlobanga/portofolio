@@ -50,6 +50,10 @@ Route::get('/auth/{provider}/callback', [SocialiteController::class, 'callback']
     ->whereIn('provider', ['google', 'github'])
     ->middleware('throttle:10,1')
     ->name('socialite.callback');
+Route::get('/auth/{provider}/reauth/redirect', [SocialiteController::class, 'reauthRedirect'])
+    ->whereIn('provider', ['google', 'github'])
+    ->middleware(['auth', 'verified', 'throttle:10,1'])
+    ->name('socialite.reauth.redirect');
 Route::post('/auth/password/setup', [SocialiteController::class, 'requestPasswordSetup'])
     ->middleware(['auth', 'verified', 'throttle:3,10'])
     ->name('socialite.password-setup');

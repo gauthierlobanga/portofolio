@@ -12,12 +12,13 @@ it('shows an enrollment proposal only to the account that just registered', func
     session()->put('passkey-enrollment-prompt-user-id', $user->getKey());
 
     Livewire::test(PasskeyEnrollmentPrompt::class)
-        ->assertSee('Ajoutez une clé d’accès à votre compte')
+        ->assertSee('Connectez-vous sans mot de passe')
         ->call('beginEnrollment')
         ->assertSet('showEnrollmentForm', true)
         ->assertSee('Ajouter une clé d’accès')
-        ->call('dismiss')
-        ->assertDontSee('Ajoutez une clé d’accès à votre compte');
+        ->call('continueWithoutPasskey')
+        ->assertSee('Pas de souci')
+        ->assertDontSee('Connectez-vous sans mot de passe');
 
     expect(session()->has('passkey-enrollment-prompt-user-id'))->toBeFalse();
 
@@ -25,7 +26,7 @@ it('shows an enrollment proposal only to the account that just registered', func
     session()->put('passkey-enrollment-prompt-user-id', $user->getKey());
 
     Livewire::test(PasskeyEnrollmentPrompt::class)
-        ->assertDontSee('Ajoutez une clé d’accès à votre compte');
+        ->assertDontSee('Connectez-vous sans mot de passe');
 });
 
 it('starts passkey enrollment in the onboarding prompt', function (): void {

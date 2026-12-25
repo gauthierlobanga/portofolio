@@ -10,6 +10,8 @@ class PlatformAssessmentRadarChartWidget extends ChartWidget
 {
     use InteractsWithDashboardFilters;
 
+    protected ?string $maxHeight = '11rem';
+
     protected ?string $heading = 'Taux de réussite par évaluation';
 
     protected static ?int $sort = 10;
@@ -55,6 +57,7 @@ class PlatformAssessmentRadarChartWidget extends ChartWidget
                     'borderWidth' => 2,
                     'pointRadius' => 2,
                     'fill' => true,
+                    'showValueLabels' => true,
                 ],
                 [
                     'label' => __('Score moyen (%)'),
@@ -64,6 +67,7 @@ class PlatformAssessmentRadarChartWidget extends ChartWidget
                     'borderWidth' => 2,
                     'pointRadius' => 2,
                     'fill' => true,
+                    'showValueLabels' => true,
                 ],
             ],
             'labels' => array_values($types),
@@ -78,7 +82,7 @@ class PlatformAssessmentRadarChartWidget extends ChartWidget
     protected function getOptions(): array
     {
         return [
-            'animation' => ['duration' => 900, 'easing' => 'easeOutQuart'],
+            'animation' => ['duration' => 300, 'easing' => 'easeOutQuart'],
             'maintainAspectRatio' => false,
             'plugins' => [
                 'legend' => [

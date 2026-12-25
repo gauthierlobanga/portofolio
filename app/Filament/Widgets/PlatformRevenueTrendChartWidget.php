@@ -12,6 +12,8 @@ class PlatformRevenueTrendChartWidget extends ChartWidget
 {
     use InteractsWithDashboardFilters;
 
+    protected ?string $maxHeight = '11rem';
+
     protected ?string $heading = 'Évolution des revenus';
 
     protected static ?int $sort = 12;
@@ -49,6 +51,7 @@ class PlatformRevenueTrendChartWidget extends ChartWidget
                     'borderWidth' => 2,
                     'tension' => 0.35,
                     'fill' => true,
+                    'showEndValueLabel' => true,
                 ],
             ],
             'labels' => array_map(fn (CarbonImmutable $month): string => $month->translatedFormat('M Y'), $months),
@@ -63,7 +66,7 @@ class PlatformRevenueTrendChartWidget extends ChartWidget
     protected function getOptions(): array
     {
         return [
-            'animation' => ['duration' => 900, 'easing' => 'easeOutQuart'],
+            'animation' => ['duration' => 300, 'easing' => 'easeOutQuart'],
             'maintainAspectRatio' => false,
             'plugins' => [
                 'legend' => [
