@@ -20,6 +20,7 @@ class StorePortfolioPageTelemetryController extends Controller
             'lcp_ms' => ['nullable', 'integer', 'between:0,120000'],
             'interaction_ms' => ['nullable', 'integer', 'between:0,120000'],
             'cls_milli' => ['nullable', 'integer', 'between:0,120000'],
+            'seo_scope' => ['nullable', 'in:public,private'],
             'seo_score' => ['required', 'integer', 'between:0,6'],
             'seo_title' => ['required', 'boolean'],
             'seo_description' => ['required', 'boolean'],

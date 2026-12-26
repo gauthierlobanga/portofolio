@@ -85,7 +85,7 @@ new #[Title('Analytique des formations')] #[Layout('layouts::app.sidebar')] clas
             </div>
         </header>
 
-        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5"
+        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6"
             aria-label="{{ __('Indicateurs de fréquentation') }}">
             @foreach ($metrics as $metric)
                 @php

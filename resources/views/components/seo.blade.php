@@ -161,6 +161,7 @@
 
 <title>{{ $pageTitle }}</title>
 <meta name="description" content="{{ $pageDescription }}">
+<meta name="application-name" content="{{ $appName }}">
 @if($keywords)
 <meta name="keywords" content="{{ is_array($keywords) ? implode(', ', $keywords) : $keywords }}">
 @endif
@@ -168,6 +169,7 @@
 
 {{-- Advanced SEO & Crawling --}}
 <meta name="robots" content="{{ $pageRobots }}">
+<meta name="portfolio-analytics-seo-scope" content="{{ $isPrivateOrTransientRoute ? 'private' : 'public' }}">
 <meta name="author" content="{{ $appName }}">
 <meta name="publisher" content="{{ $appName }}">
 <meta name="theme-color" content="#0b1712">

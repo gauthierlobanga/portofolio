@@ -443,7 +443,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
 };
 ?>
 
-<flux:main data-no-global-animations class="min-h-dvh w-full min-w-0 overflow-x-clip bg-[#f4faf8] px-3 py-5 text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-7 sm:py-7 lg:px-10">
+<flux:main data-tour="learning-dashboard" data-no-global-animations class="min-h-dvh w-full min-w-0 overflow-x-clip bg-[#f4faf8] px-3 py-5 text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-7 sm:py-7 lg:px-10">
     <div class="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6">
         @island(name: 'trainer-dashboard', lazy: true, skip: $this->dashboardAudience !== 'trainer')
         @placeholder
@@ -477,9 +477,14 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                 <h1 class="mt-5 break-words text-2xl font-semibold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef] sm:text-3xl">Bonjour {{ auth()->user()->name }}</h1>
                 <p class="mt-3 max-w-2xl text-sm leading-6 text-[#587068] dark:text-[#a6b9b1]">{{ __('Suivez vos formations, les demandes en attente et les retours transmis par vos apprenants.') }}</p>
                 </div>
-                <flux:button as="a" href="{{ route('trainer.portfolio-analytics') }}" wire:navigate variant="primary" icon="chart-bar" class="w-full max-w-full justify-center sm:w-auto">
-                    {{ __('Analyse de vos formations') }}
-                </flux:button>
+                <div class="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
+                    <flux:button as="a" href="{{ route('learning.guide') }}" wire:navigate variant="outline" icon="book-open" class="w-full max-w-full justify-center sm:w-auto">
+                        {{ __('Guide d’utilisation') }}
+                    </flux:button>
+                    <flux:button as="a" href="{{ route('trainer.portfolio-analytics') }}" wire:navigate variant="primary" icon="chart-bar" class="w-full max-w-full justify-center sm:w-auto">
+                        {{ __('Analyse de vos formations') }}
+                    </flux:button>
+                </div>
             </header>
 
             <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="{{ __('Indicateurs formateur') }}">
@@ -879,6 +884,7 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                         <p class="mt-2 max-w-xl text-sm leading-6 text-[#587068] dark:text-[#91a89f]">{{ __('Retrouvez votre progression, vos prochaines étapes et les retours de vos formations au même endroit.') }}</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
+                        <flux:button :href="route('learning.guide')" wire:navigate variant="outline" icon="book-open">{{ __('Guide d’utilisation') }}</flux:button>
                         <flux:button :href="route('formations.index')" wire:navigate variant="outline" icon="magnifying-glass">{{ __('Catalogue') }}</flux:button>
                         <flux:button :href="route('formations.suivi')" wire:navigate variant="primary" color="emerald" icon="academic-cap">{{ __('Mes formations') }}</flux:button>
                     </div>

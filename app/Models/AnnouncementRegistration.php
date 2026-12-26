@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Notifications\Notification;
 
+/** @property-read Announcement $announcement */
 #[Hidden(['competition_submission_title', 'competition_submission_url', 'competition_submission_description', 'competition_submission_source', 'competition_submission_submitted_at', 'competition_score', 'competition_score_breakdown', 'competition_rank', 'competition_feedback', 'competition_public_consent', 'competition_pseudonym', 'competition_similarity_percent', 'competition_correction_status', 'competition_reward_coupon_id'])]
 class AnnouncementRegistration extends Model
 {
@@ -141,8 +142,7 @@ class AnnouncementRegistration extends Model
     {
         $announcement = $this->announcement;
 
-        return $announcement !== null
-            && filled($announcement->event_type)
+        return filled($announcement->event_type)
             && (($announcement->event_starts_at?->isToday() ?? false)
                 || ($announcement->event_starts_at?->isPast() ?? false))
             && in_array($this->payment_status, [self::PAYMENT_PAID, self::PAYMENT_FREE], true);

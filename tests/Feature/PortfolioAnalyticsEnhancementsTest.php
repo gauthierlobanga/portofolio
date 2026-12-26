@@ -174,6 +174,7 @@ it('stores consented performance and seo telemetry without retaining visitor con
         'lcp_ms' => 2800,
         'interaction_ms' => 185,
         'cls_milli' => 45,
+        'seo_scope' => 'public',
         'seo_score' => 6,
         'seo_title' => true,
         'seo_description' => true,
@@ -204,6 +205,7 @@ it('stores consented performance and seo telemetry without retaining visitor con
             'load_ms' => 3400,
             'lcp_ms' => 2800,
             'interaction_ms' => 185,
+            'seo_scope' => 'public',
             'seo_score' => 6,
             'seo_indexable' => 1,
         ])
@@ -227,12 +229,17 @@ it('builds browser, device performance, seo, and failed event summaries', functi
     PortfolioAnalyticsEvent::factory()->create([
         'event' => 'page_performance',
         'device_type' => 'desktop',
-        'metadata' => ['load_ms' => 1400, 'fcp_ms' => 700, 'lcp_ms' => 2100, 'interaction_ms' => 120, 'cls_milli' => 40, 'seo_score' => 6, 'seo_title' => 1, 'seo_description' => 1, 'seo_canonical' => 1, 'seo_h1' => 1, 'seo_open_graph' => 1, 'seo_indexable' => 1],
+        'metadata' => ['load_ms' => 1400, 'fcp_ms' => 700, 'lcp_ms' => 2100, 'interaction_ms' => 120, 'cls_milli' => 40, 'seo_scope' => 'public', 'seo_score' => 6, 'seo_title' => 1, 'seo_description' => 1, 'seo_canonical' => 1, 'seo_h1' => 1, 'seo_open_graph' => 1, 'seo_indexable' => 1],
     ]);
     PortfolioAnalyticsEvent::factory()->create([
         'event' => 'page_performance',
         'device_type' => 'mobile',
-        'metadata' => ['load_ms' => 3200, 'fcp_ms' => 1300, 'lcp_ms' => 3400, 'interaction_ms' => 260, 'cls_milli' => 180, 'seo_score' => 4, 'seo_title' => 1, 'seo_description' => 1, 'seo_canonical' => 1, 'seo_h1' => 1, 'seo_open_graph' => 0, 'seo_indexable' => 0],
+        'metadata' => ['load_ms' => 3200, 'fcp_ms' => 1300, 'lcp_ms' => 3400, 'interaction_ms' => 260, 'cls_milli' => 180, 'seo_scope' => 'public', 'seo_score' => 4, 'seo_title' => 1, 'seo_description' => 1, 'seo_canonical' => 1, 'seo_h1' => 1, 'seo_open_graph' => 0, 'seo_indexable' => 0],
+    ]);
+    PortfolioAnalyticsEvent::factory()->create([
+        'event' => 'page_performance',
+        'device_type' => 'mobile',
+        'metadata' => ['load_ms' => 1100, 'lcp_ms' => 1300, 'seo_scope' => 'private', 'seo_score' => 1, 'seo_indexable' => 0],
     ]);
     PortfolioAnalyticsEvent::factory()->create([
         'event' => 'user_action',
@@ -255,6 +262,7 @@ it('builds browser, device performance, seo, and failed event summaries', functi
         ->and($mobilePerformance['load_ms'])->toBe(3200)
         ->and($mobilePerformance['lcp_ms'])->toBe(3400)
         ->and($dashboard['performance']['seo']['score'])->toBe(5.0)
+        ->and($dashboard['performance']['seo']['samples'])->toBe(2)
         ->and($dashboard['failedEventCount'])->toBe(2)
         ->and($dashboard['failedEvents']->firstWhere('status_code', 404)?->failure_cause)->toBe('Page ou ressource introuvable.')
         ->and($dashboard['failedEvents']->firstWhere('status_code', 500)?->failure_cause)->toContain('journaux Laravel');
@@ -309,7 +317,7 @@ it('renders the analytics controls in the Filament page for an active panel admi
         ->assertSee('Sources de trafic')
         ->assertSee('Navigateurs utilisés')
         ->assertSee('Performance réelle')
-        ->assertSee('Signaux SEO techniques')
+        ->assertSee('Signaux SEO des pages publiques')
         ->assertSee('Insights intelligents')
         ->assertSee('Événements HTTP en échec')
         ->assertSee('data-portfolio-bar-chart', false);

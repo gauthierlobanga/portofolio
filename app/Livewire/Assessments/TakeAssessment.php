@@ -16,9 +16,11 @@ use App\Models\UserAssessmentAnswer;
 use App\Models\UserAssessmentAttempt;
 use App\Models\UserModuleProgress;
 use App\Models\UserProjectSubmission;
+use App\Notifications\CompetitionSubmissionReceived;
 use App\Services\CompetitionService;
 use Flux\Flux;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
@@ -485,8 +487,9 @@ class TakeAssessment extends Component
         $passed = $this->attempt->status === 'graded' && (bool) $this->attempt->passed;
         $passedRequiredAdmissionTest = $passed
             && $this->assessment->type === 'admission'
-            && $this->assessment->formation?->requires_admission_test
-            && (string) $this->assessment->formation?->admission_assessment_id === (string) $this->assessment->getKey();
+            && $this->assessment->formation_id !== null
+            && $this->assessment->formation->requires_admission_test
+            && (string) $this->assessment->formation->admission_assessment_id === (string) $this->assessment->getKey();
 
         if ($passedRequiredAdmissionTest) {
             $formation = $this->assessment->formation;
@@ -516,7 +519,7 @@ class TakeAssessment extends Component
             ->orderBy('created_at')
             ->first();
 
-        if ($requiredProjectToSubmit instanceof ModuleProject && $module?->formation) {
+        if ($requiredProjectToSubmit instanceof ModuleProject) {
             Flux::toast(
                 heading: 'Projet obligatoire à remettre',
                 text: 'Votre évaluation est terminée. Remettez le projet demandé pour poursuivre votre parcours.',
@@ -1074,6 +1077,12 @@ class TakeAssessment extends Component
             'competition_similarity_percent' => app(CompetitionService::class)->similarityPercent($announcement, $code),
             'competition_correction_status' => 'pending',
         ])->save();
+
+        $trainer = $announcement->creator;
+
+        if ($trainer instanceof User && $trainer->is_active) {
+            Notification::send([$trainer], new CompetitionSubmissionReceived($announcement, $registration));
+        }
     }
 
     private function validateAnswers(bool $allowMissingAnswers = false, bool $allowMissingJustifications = false): bool
@@ -1129,7 +1138,7 @@ class TakeAssessment extends Component
                     : (is_string($answer) ? [$answer] : []);
                 $hasInvalidOption = array_diff($selectedOptionIds, $question->options->modelKeys()) !== [];
 
-                if ($selectedOptionIds === [] || $hasInvalidOption || (! $question->allows_multiple_answers && count($selectedOptionIds) !== 1)) {
+                if ($selectedOptionIds === [] || $hasInvalidOption) {
                     throw ValidationException::withMessages([
                         'answers.'.$question->getKey() => 'Choisissez uniquement les options proposées pour cette question.',
                     ]);
@@ -1209,13 +1218,11 @@ class TakeAssessment extends Component
             $module = $this->assessment->module;
             $formation = $module->formation;
 
-            if ($formation) {
-                $suggestedNextModule = $formation->modules()
-                    ->where('is_active', true)
-                    ->where('sort_order', '>', $module->sort_order)
-                    ->orderBy('sort_order')
-                    ->first();
-            }
+            $suggestedNextModule = $formation->modules()
+                ->where('is_active', true)
+                ->where('sort_order', '>', $module->sort_order)
+                ->orderBy('sort_order')
+                ->first();
         }
 
         return view('livewire.assessments.take-assessment', [

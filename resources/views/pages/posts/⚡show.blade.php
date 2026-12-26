@@ -71,7 +71,7 @@ new #[Layout('layouts::main')] class extends Component
     {
         $view->title($this->post->localized('title'));
 
-        $imageUrl = $this->post->getFirstMediaUrl('featured') ?: asset('images/gauthier-lobanga.jpg');
+        $imageUrl = $this->post->getFeaturedImageUrl('medium') ?: asset('images/gauthier-lobanga.jpg');
         $description = $this->post->localizedPlainText('excerpt') ?: $this->post->localizedPlainText('content');
 
         $schema = [
@@ -192,7 +192,7 @@ new #[Layout('layouts::main')] class extends Component
 };
 ?>
 
-<div class="gaudev-shared-design min-h-screen bg-[#f4faf8] text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef]">
+<div class="post-show-page gaudev-shared-design min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-[#f4faf8] text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef]">
     {{-- Barre de progression --}}
     <div x-data="pageProgress()" class="fixed top-0 left-0 z-50 h-0.5 w-full bg-emerald-950/[0.08] dark:bg-white/[0.08]">
         <div class="h-full bg-emerald-500 transition-all duration-150" :style="{ width: progress + '%' }"></div>
@@ -225,8 +225,8 @@ new #[Layout('layouts::main')] class extends Component
             <div class="absolute inset-0 opacity-[0.04] [background-image:linear-gradient(rgba(16,185,129,.45)_1px,transparent_1px),linear-gradient(90deg,rgba(16,185,129,.45)_1px,transparent_1px)] [background-size:40px_40px] dark:opacity-[0.08]"></div>
         </div>
 
-        <div class="relative z-10 mx-auto grid max-w-7xl items-center gap-8 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-12 lg:gap-12 lg:px-8">
-            <div class="lg:col-span-7">
+        <div class="relative z-10 mx-auto grid w-full min-w-0 max-w-7xl grid-cols-1 items-center gap-8 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-12 lg:gap-12 lg:px-8">
+            <div class="min-w-0 lg:col-span-7">
                 @if ($post->categories->isNotEmpty())
                     <span
                         class="mb-4 inline-flex items-center gap-1.5 rounded-xs border border-emerald-600/20 bg-emerald-500/10 px-3 py-1 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">
@@ -276,10 +276,23 @@ new #[Layout('layouts::main')] class extends Component
                 </div>
             </div>
 
-            <figure class="relative mx-auto w-full max-w-2xl lg:col-span-5">
+            <figure class="relative mx-auto w-full min-w-0 max-w-2xl lg:col-span-5">
                 <div class="relative aspect-[16/10] overflow-hidden rounded-sm border border-emerald-950/[0.045] bg-[#f8fbf9] dark:border-white/[0.055] dark:bg-[#08120f]">
                     @if ($post->hasMedia('featured'))
-                        <img fetchpriority="high" loading="eager" decoding="async" src="{{ $post->getFirstMediaUrl('featured') }}" alt="{{ $post->localized('title') }}" class="absolute inset-0 size-full object-cover">
+                        @php
+                            $featuredMedia = $post->getFirstMedia('featured');
+                            $featuredImageSrcset = $featuredMedia?->hasResponsiveImages('medium')
+                                ? $featuredMedia->getSrcset('medium')
+                                : null;
+                        @endphp
+                        <img fetchpriority="high" loading="eager" decoding="async"
+                            src="{{ $post->getFeaturedImageUrl('medium') }}"
+                            @if (filled($featuredImageSrcset))
+                                srcset="{{ $featuredImageSrcset }}"
+                                sizes="(max-width: 1023px) calc(100vw - 2rem), 42vw"
+                            @endif
+                            width="1200" height="800" alt="{{ $post->localized('title') }}"
+                            class="absolute inset-0 size-full object-cover">
                     @else
                         <div class="absolute inset-0 grid place-items-center bg-[#eaf5ef] dark:bg-[#091712]">
                             <flux:icon.document-text class="size-12 text-emerald-700/50 dark:text-emerald-300/50" />
@@ -291,11 +304,11 @@ new #[Layout('layouts::main')] class extends Component
     </section>
 
     {{-- Contenu principal + sidebar --}}
-    <div id="article-body" class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-        <div class="grid gap-8 lg:grid-cols-12 lg:gap-10">
+    <div id="article-body" class="mx-auto w-full min-w-0 max-w-7xl px-3 py-8 sm:px-6 sm:py-12 lg:px-8">
+        <div class="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
 
             {{-- Colonne principale --}}
-            <div class="lg:col-span-8">
+            <div class="min-w-0 lg:col-span-8">
 
                 {{-- Barre d’actions de l’article --}}
                 <div class="mb-5 flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-emerald-950/[0.05] py-2 dark:border-white/[0.055]"
@@ -337,11 +350,11 @@ new #[Layout('layouts::main')] class extends Component
                     </button>
                 </div>
 
-                <article class="overflow-hidden rounded-md border border-emerald-950/[0.045] bg-white p-5 sm:p-8 lg:p-10 dark:border-white/[0.055] dark:bg-[#0c1815]">
+                <article class="post-show-article min-w-0 overflow-hidden rounded-md border border-emerald-950/[0.045] bg-white p-4 sm:p-8 lg:p-10 dark:border-white/[0.055] dark:bg-[#0c1815]">
                 {{-- Extrait --}}
                 @if ($post->localized('excerpt'))
                     <div
-                        class="fi-prose mb-6 max-w-none border-b border-emerald-950/[0.05] pb-6 text-[#3d5c50] sm:mb-8 sm:pb-8 dark:border-white/[0.055] dark:text-[#b8cdc4]">
+                        class="fi-prose post-show-article__rich-content mb-6 max-w-none border-b border-emerald-950/[0.05] pb-6 text-[#3d5c50] sm:mb-8 sm:pb-8 dark:border-white/[0.055] dark:text-[#b8cdc4]">
                         {!! $post->renderLocalizedRichContent('excerpt') !!}
                     </div>
                 @endif
@@ -414,7 +427,7 @@ new #[Layout('layouts::main')] class extends Component
                 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
                 @endassets
 
-                <div id="article-content" class="fi-prose w-full max-w-[76ch] scroll-mt-28 overflow-hidden text-[#3d5c50] dark:text-[#b8cdc4]" wire:ignore>
+                <div id="article-content" class="fi-prose post-show-article__rich-content w-full min-w-0 max-w-[76ch] scroll-mt-28 text-[#3d5c50] dark:text-[#b8cdc4]" wire:ignore>
                     {!! $post->renderLocalizedRichContent('content') !!}
                 </div>
 

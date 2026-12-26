@@ -12,6 +12,8 @@ class PlatformPostCategoryPieChartWidget extends ChartWidget
 {
     use InteractsWithDashboardFilters;
 
+    protected ?string $maxHeight = '11rem';
+
     protected ?string $heading = 'Articles par catégorie';
 
     protected static ?int $sort = 6;
@@ -50,7 +52,6 @@ class PlatformPostCategoryPieChartWidget extends ChartWidget
             'datasets' => [[
                 'data' => $data,
                 'backgroundColor' => ['#f59e0b', '#3b82f6', '#10b981', '#ef4444', '#8b5cf6', '#64748b'],
-                'borderColor' => 'rgba(15, 23, 42, 0.9)',
                 'borderWidth' => 0,
                 'hoverOffset' => 7,
             ]],
@@ -66,7 +67,7 @@ class PlatformPostCategoryPieChartWidget extends ChartWidget
     protected function getOptions(): array
     {
         return [
-            'animation' => ['duration' => 900, 'easing' => 'easeOutQuart'],
+            'animation' => ['duration' => 300, 'easing' => 'easeOutQuart'],
             'maintainAspectRatio' => false,
             'plugins' => [
                 'legend' => [

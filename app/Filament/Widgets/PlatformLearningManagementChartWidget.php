@@ -13,6 +13,8 @@ class PlatformLearningManagementChartWidget extends ChartWidget
 {
     use InteractsWithDashboardFilters;
 
+    protected ?string $maxHeight = '11rem';
+
     protected ?string $heading = 'Activité pédagogique';
 
     protected static ?int $sort = 11;
@@ -33,7 +35,8 @@ class PlatformLearningManagementChartWidget extends ChartWidget
                     'label' => __('Volume'),
                     'data' => [$registrations, $submissions, $assessments, $certificates],
                     'backgroundColor' => ['#3b82f6', '#f59e0b', '#8b5cf6', '#10b981'],
-                    'borderRadius' => 6,
+                    'borderRadius' => 0,
+                    'showPercentageLabels' => true,
                 ],
             ],
             'labels' => [
@@ -48,5 +51,26 @@ class PlatformLearningManagementChartWidget extends ChartWidget
     protected function getType(): string
     {
         return 'bar';
+    }
+
+    protected function getOptions(): array
+    {
+        return [
+            'animation' => ['duration' => 280, 'easing' => 'easeOutQuart'],
+            'maintainAspectRatio' => false,
+            'layout' => ['padding' => ['top' => 14, 'right' => 10]],
+            'plugins' => [
+                'legend' => ['display' => false],
+            ],
+            'scales' => [
+                'x' => ['grid' => ['display' => false], 'border' => ['display' => false]],
+                'y' => [
+                    'beginAtZero' => true,
+                    'ticks' => ['precision' => 0, 'font' => ['size' => 9]],
+                    'grid' => ['display' => false],
+                    'border' => ['display' => false],
+                ],
+            ],
+        ];
     }
 }

@@ -48,11 +48,19 @@
                 <p
                     class="site-public-hero-subtitle mt-6 max-w-2xl text-slate-600 dark:text-slate-300">
                     {{ $projectSubtitle }}</p>
-                <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-                    <a href="#scroll-to-reference" class="site-button-primary">{{ __('Parcourir les projets') }}
-                        <flux:icon.arrow-down class="size-4" /></a>
-                    <a href="{{ route('contact') }}" wire:navigate class="site-button-secondary">{{ __('Parler de votre
-                        projet') }}</a>
+                <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <a href="#scroll-to-reference"
+                        class="group inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-emerald-500/20 bg-emerald-700 px-5 text-sm font-semibold text-white shadow-[0_10px_24px_-16px_rgba(4,120,87,0.75)] transition duration-200 hover:-translate-y-0.5 hover:border-emerald-500/40 hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f4faf7] motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:bg-emerald-500 dark:text-[#06110d] dark:shadow-[0_10px_24px_-16px_rgba(52,211,153,0.65)] dark:hover:bg-emerald-400 dark:focus-visible:ring-offset-[#06100d] sm:w-auto">
+                        <span>{{ __('Parcourir les projets') }}</span>
+                        <span class="grid size-7 place-items-center rounded-full bg-white/10 transition-colors group-hover:bg-white/15 dark:bg-black/10 dark:group-hover:bg-black/15">
+                            <flux:icon.arrow-down class="size-4 transition-transform duration-200 group-hover:translate-y-0.5 motion-reduce:transition-none" aria-hidden="true" />
+                        </span>
+                    </a>
+                    <a href="{{ route('contact') }}" wire:navigate
+                        class="group inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#cfe3dc] bg-white/65 px-5 text-sm font-semibold text-[#214735] shadow-sm shadow-emerald-950/[0.03] backdrop-blur-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-700/30 hover:bg-white hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f4faf7] motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-[#29483d] dark:bg-[#0d1b16]/75 dark:text-[#d5e7de] dark:hover:border-emerald-400/30 dark:hover:bg-[#12221b] dark:hover:text-emerald-300 dark:focus-visible:ring-offset-[#06100d] sm:w-auto">
+                        <span>{{ __('Parler de votre projet') }}</span>
+                        <flux:icon.arrow-up-right class="size-4 text-emerald-700/70 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 dark:text-emerald-300/80 motion-reduce:transition-none" aria-hidden="true" />
+                    </a>
                 </div>
             </div>
 

@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Formation;
 use App\Models\UserProjectSubmission;
+use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -16,11 +17,14 @@ class ProjectSubmissionReviewed extends Notification implements ShouldQueue
     use Queueable;
     use RespectsNotificationPreferences;
 
-    public function __construct(public UserProjectSubmission $submission) {}
+    public function __construct(public UserProjectSubmission $submission)
+    {
+        $this->afterCommit();
+    }
 
     public function via(object $notifiable): array
     {
-        return $this->preferredChannels($notifiable, 'learner', 'evaluations', ['database', 'mail', 'broadcast']);
+        return $this->preferredChannels($notifiable, 'learner', 'evaluations', ['database', 'mail', 'broadcast', PusherBeamsChannel::class]);
     }
 
     public function toMail(object $notifiable): MailMessage

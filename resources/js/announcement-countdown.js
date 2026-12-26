@@ -2,13 +2,19 @@ document.addEventListener("alpine:init", () => {
     const Alpine = window.Alpine;
     if (!Alpine) return;
 
-    Alpine.data("announcementBanner", (dismissKey, startsAt = null, endsAt = null) => ({
+    Alpine.data("announcementBanner", (dismissKey, startsAt = null, endsAt = null, copy = {}) => ({
         visible: true,
         expanded: true,
         state: "upcoming",
-        label: "Débute dans",
+        label: copy.starts ?? "Débute dans",
         remaining: "",
         interval: null,
+        copy: {
+            starts: copy.starts ?? "Débute dans",
+            ends: copy.ends ?? "Se termine dans",
+            ongoing: copy.ongoing ?? "Événement en cours",
+            unavailable: copy.unavailable ?? "Date à confirmer",
+        },
 
         init() {
             try {
@@ -25,7 +31,7 @@ document.addEventListener("alpine:init", () => {
 
             if (!startsAt) {
                 this.state = "unavailable";
-                this.label = "Date à confirmer";
+                this.label = this.copy.unavailable;
 
                 return;
             }
@@ -61,7 +67,7 @@ document.addEventListener("alpine:init", () => {
 
             if (!Number.isFinite(startTimestamp)) {
                 this.state = "unavailable";
-                this.label = "Date à confirmer";
+                this.label = this.copy.unavailable;
 
                 if (this.interval !== null) {
                     window.clearInterval(this.interval);
@@ -75,7 +81,7 @@ document.addEventListener("alpine:init", () => {
 
             if (now < startTimestamp) {
                 this.state = "upcoming";
-                this.label = "Débute dans";
+                this.label = this.copy.starts;
                 this.remaining = this.formatRemaining(startTimestamp - now);
 
                 return;
@@ -83,7 +89,7 @@ document.addEventListener("alpine:init", () => {
 
             if (!Number.isFinite(endTimestamp)) {
                 this.state = "ongoing";
-                this.label = "Événement en cours";
+                this.label = this.copy.ongoing;
                 this.remaining = "";
 
                 if (this.interval !== null) {
@@ -97,7 +103,7 @@ document.addEventListener("alpine:init", () => {
 
             if (now < endTimestamp) {
                 this.state = "ongoing";
-                this.label = "Se termine dans";
+                this.label = this.copy.ends;
                 this.remaining = this.formatRemaining(endTimestamp - now);
 
                 return;

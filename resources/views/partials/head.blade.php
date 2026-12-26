@@ -120,6 +120,34 @@
     $schemaData = is_string($schema) ? json_decode($schema, true) : $schema;
     $schemaGraph = is_array($schemaData) ? [$schemaData] : [];
 
+    if ($routeName === 'home') {
+        $homeUrl = route('home');
+        $brandIconUrl = asset('pwa-512.png');
+        $schemaGraph[] = [
+            '@type' => 'WebSite',
+            '@id' => $homeUrl . '#website',
+            'name' => 'GauDev',
+            'alternateName' => 'GauDev par Gauthier Lobanga',
+            'url' => $homeUrl,
+            'description' => 'GauDev, le site de Gauthier Lobanga, développeur web full-stack spécialisé en Laravel, Livewire et Filament.',
+            'publisher' => ['@id' => $homeUrl . '#organization'],
+        ];
+        $schemaGraph[] = [
+            '@type' => 'Organization',
+            '@id' => $homeUrl . '#organization',
+            'name' => 'GauDev',
+            'alternateName' => 'GauDev par Gauthier Lobanga',
+            'url' => $homeUrl,
+            'logo' => [
+                '@type' => 'ImageObject',
+                'url' => $brandIconUrl,
+                'contentUrl' => $brandIconUrl,
+                'width' => 512,
+                'height' => 512,
+            ],
+        ];
+    }
+
     if ($breadcrumbSchema !== null) {
         $schemaGraph[] = $breadcrumbSchema;
     }
@@ -152,20 +180,19 @@
 <meta name="portfolio-analytics-endpoint" content="{{ route('analytics.page-performance') }}">
 
 {{-- Favicon --}}
-<link id="favicon-svg" rel="icon" type="image/svg+xml" href="{{ $faviconUrl }}"
-    data-favicon-href="{{ $faviconUrl }}">
-<link id="favicon-png" rel="icon" type="image/png" sizes="192x192" href="{{ asset('pwa-192.png') }}">
-<link id="favicon-ico" rel="alternate icon" type="image/x-icon"
+<link id="favicon-ico" rel="icon" type="image/x-icon"
     href="{{ \App\Support\Branding\Favicon::centralIcoUrl() }}">
+<link id="favicon-16-png" rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}">
+<link id="favicon-32-png" rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
+<link id="favicon-48-png" rel="icon" type="image/png" sizes="48x48" href="{{ asset('favicon-48x48.png') }}">
+<link id="favicon-png" rel="icon" type="image/png" sizes="192x192" href="{{ asset('pwa-192.png') }}">
+<link id="favicon-svg" rel="icon" type="image/svg+xml" sizes="any" href="{{ $faviconUrl }}"
+    data-favicon-href="{{ $faviconUrl }}">
 <link id="apple-touch-icon" rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="{{ asset('fonts/filament/filament/inter/index.css') }}">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&display=swap">
 <style>
     /* removed overflow-x: hidden to allow position: sticky to work */
     .glass-panel {

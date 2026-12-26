@@ -13,6 +13,8 @@ class PlatformContentManagementChartWidget extends ChartWidget
 {
     use InteractsWithDashboardFilters;
 
+    protected ?string $maxHeight = '11rem';
+
     protected ?string $heading = 'Répartition des contenus';
 
     protected static ?int $sort = 5;
@@ -30,7 +32,8 @@ class PlatformContentManagementChartWidget extends ChartWidget
                     'label' => __('Contenus'),
                     'data' => [$posts, $services, $projects, $announcements],
                     'backgroundColor' => ['#f59e0b', '#3b82f6', '#10b981', '#8b5cf6'],
-                    'borderRadius' => 6,
+                    'borderRadius' => 0,
+                    'showPercentageLabels' => true,
                 ],
             ],
             'labels' => [
@@ -45,5 +48,26 @@ class PlatformContentManagementChartWidget extends ChartWidget
     protected function getType(): string
     {
         return 'bar';
+    }
+
+    protected function getOptions(): array
+    {
+        return [
+            'animation' => ['duration' => 280, 'easing' => 'easeOutQuart'],
+            'maintainAspectRatio' => false,
+            'layout' => ['padding' => ['top' => 14, 'right' => 10]],
+            'plugins' => [
+                'legend' => ['display' => false],
+            ],
+            'scales' => [
+                'x' => ['grid' => ['display' => false], 'border' => ['display' => false]],
+                'y' => [
+                    'beginAtZero' => true,
+                    'ticks' => ['precision' => 0, 'font' => ['size' => 9]],
+                    'grid' => ['display' => false],
+                    'border' => ['display' => false],
+                ],
+            ],
+        ];
     }
 }

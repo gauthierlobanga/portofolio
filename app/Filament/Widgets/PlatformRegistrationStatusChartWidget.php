@@ -10,6 +10,8 @@ class PlatformRegistrationStatusChartWidget extends ChartWidget
 {
     use InteractsWithDashboardFilters;
 
+    protected ?string $maxHeight = '11rem';
+
     protected ?string $heading = 'Statut des inscriptions';
 
     protected static ?int $sort = 4;
@@ -49,7 +51,7 @@ class PlatformRegistrationStatusChartWidget extends ChartWidget
     protected function getOptions(): array
     {
         return [
-            'animation' => ['duration' => 900, 'easing' => 'easeOutQuart'],
+            'animation' => ['duration' => 300, 'easing' => 'easeOutQuart'],
             'maintainAspectRatio' => false,
             'cutout' => '72%',
             'plugins' => [

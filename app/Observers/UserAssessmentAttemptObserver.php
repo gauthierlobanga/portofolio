@@ -43,8 +43,8 @@ class UserAssessmentAttemptObserver
         $attempt->loadMissing('user', 'assessment.module.formation', 'assessment.formation');
 
         if ($attempt->competition_announcement_id === null
-            && $attempt->assessment?->type !== 'admission'
-            && ($attempt->assessment?->module !== null || $attempt->assessment?->type === 'exam')
+            && $attempt->assessment->type !== 'admission'
+            && ($attempt->assessment->formation_module_id !== null || $attempt->assessment->type === 'exam')
             && blank($attempt->automated_feedback)) {
             $attempt->forceFill([
                 'automated_feedback' => app(BuildAssessmentFeedback::class)->execute($attempt),
@@ -55,21 +55,19 @@ class UserAssessmentAttemptObserver
             return;
         }
 
-        if ($attempt->user) {
-            DB::afterCommit(function () use ($attempt): void {
-                try {
-                    $attempt->user->notify(new AssessmentAttemptReviewed($attempt));
-                } catch (Throwable $exception) {
-                    Log::warning('Le retour a été enregistré, mais sa notification e-mail n’a pas pu être envoyée.', [
-                        'attempt_id' => $attempt->getKey(),
-                        'exception' => $exception::class,
-                    ]);
-                }
-            });
-        }
+        DB::afterCommit(function () use ($attempt): void {
+            try {
+                $attempt->user->notify(new AssessmentAttemptReviewed($attempt));
+            } catch (Throwable $exception) {
+                Log::warning('Le retour a été enregistré, mais sa notification e-mail n’a pas pu être envoyée.', [
+                    'attempt_id' => $attempt->getKey(),
+                    'exception' => $exception::class,
+                ]);
+            }
+        });
 
-        if ($attempt->status === 'graded' && $attempt->passed && $attempt->user) {
-            $points = $attempt->assessment?->type === 'exam'
+        if ($attempt->status === 'graded' && $attempt->passed) {
+            $points = $attempt->assessment->type === 'exam'
                 ? RewardService::POINTS_FINAL_EXAM_PASSED
                 : RewardService::POINTS_ASSESSMENT_PASSED;
 
@@ -77,18 +75,18 @@ class UserAssessmentAttemptObserver
                 user: $attempt->user,
                 points: $points,
                 actionType: RewardTransaction::ACTION_ASSESSMENT_PASSED,
-                description: __('Évaluation réussie : :title', ['title' => $attempt->assessment?->title ?? __('Évaluation')]),
+                description: __('Évaluation réussie : :title', ['title' => $attempt->assessment->title]),
                 source: $attempt->assessment,
                 idempotencyKey: 'assessment_passed:'.$attempt->user_id.':'.$attempt->assessment_id,
                 recordDailyStreak: true,
             );
         }
 
-        if ($attempt->assessment->module && $attempt->assessment->type !== 'admission') {
+        if ($attempt->assessment->formation_module_id !== null && $attempt->assessment->type !== 'admission') {
             app(CompleteFormationModule::class)($attempt);
         }
 
-        if (! $attempt->passed || $attempt->assessment->module || $attempt->assessment->type !== 'exam') {
+        if (! $attempt->passed || $attempt->assessment->formation_module_id !== null || $attempt->assessment->type !== 'exam') {
             return;
         }
 

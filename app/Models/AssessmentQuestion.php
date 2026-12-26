@@ -9,6 +9,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property string $type
+ * @property int $points
+ * @property string|null $accepted_answers
+ */
 class AssessmentQuestion extends Model
 {
     use HasFactory, HasLocalizedContent, HasUuids;
@@ -65,6 +70,7 @@ class AssessmentQuestion extends Model
         });
     }
 
+    /** @return BelongsTo<Assessment, $this> */
     public function assessment(): BelongsTo
     {
         return $this->belongsTo(Assessment::class);
@@ -75,6 +81,7 @@ class AssessmentQuestion extends Model
         $this->attributes['type'] = self::$typeAliases[$value] ?? $value;
     }
 
+    /** @return HasMany<AssessmentOption, $this> */
     public function options(): HasMany
     {
         return $this->hasMany(AssessmentOption::class)

@@ -10,6 +10,8 @@ class PlatformTrafficSourcesDoughnutChartWidget extends ChartWidget
 {
     use InteractsWithDashboardFilters;
 
+    protected ?string $maxHeight = '11rem';
+
     protected ?string $heading = 'Sources de trafic';
 
     protected static ?int $sort = 7;
@@ -52,7 +54,7 @@ class PlatformTrafficSourcesDoughnutChartWidget extends ChartWidget
     protected function getOptions(): array
     {
         return [
-            'animation' => ['duration' => 900, 'easing' => 'easeOutQuart'],
+            'animation' => ['duration' => 300, 'easing' => 'easeOutQuart'],
             'maintainAspectRatio' => false,
             'cutout' => '68%',
             'plugins' => [

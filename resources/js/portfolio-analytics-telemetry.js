@@ -2,6 +2,9 @@ const routeName = document.querySelector('meta[name="portfolio-analytics-route"]
 const endpoint = document.querySelector('meta[name="portfolio-analytics-endpoint"]')?.content ?? "";
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content ?? "";
 const consentMeta = document.querySelector('meta[name="google-analytics-consent"]');
+const seoScope = document.querySelector('meta[name="portfolio-analytics-seo-scope"]')?.content === "public"
+    ? "public"
+    : "private";
 const excludedRoute = /^(filament\.|pulse\.)/i.test(routeName);
 
 if (routeName && endpoint && csrfToken && !excludedRoute) {
@@ -62,6 +65,7 @@ if (routeName && endpoint && csrfToken && !excludedRoute) {
             lcp_ms: latestLcp ? Math.round(Math.max(0, latestLcp.startTime)) : null,
             interaction_ms: maxInteractionDuration > 0 ? Math.round(maxInteractionDuration) : null,
             cls_milli: Math.round(Math.max(0, clsMaximum) * 1000),
+            seo_scope: seoScope,
             ...seoSignals(),
         };
     };
@@ -158,4 +162,13 @@ if (routeName && endpoint && csrfToken && !excludedRoute) {
             sendTimer = null;
         }
     });
+
+    window.addEventListener("pagehide", () => {
+        if (sendTimer !== null) {
+            window.clearTimeout(sendTimer);
+            sendTimer = null;
+        }
+
+        void send();
+    }, { once: true });
 }

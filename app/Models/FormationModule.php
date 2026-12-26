@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Validation\ValidationException;
 use Laravel\Scout\Attributes\SearchUsingFullText;
 use Laravel\Scout\Attributes\SearchUsingPrefix;
@@ -153,7 +154,8 @@ class FormationModule extends Model implements HasMedia
         return $this->belongsTo(self::class, 'prerequisite_module_id');
     }
 
-    public function prerequisitesSatisfiedFor(string $userId): bool
+    /** @param SupportCollection<array-key, mixed>|null $completedModuleIds */
+    public function prerequisitesSatisfiedFor(string $userId, ?SupportCollection $completedModuleIds = null): bool
     {
         if (! $this->prerequisite_module_id) {
             return true;
@@ -169,6 +171,10 @@ class FormationModule extends Model implements HasMedia
 
         if (! $prerequisite->is_active) {
             return true;
+        }
+
+        if ($completedModuleIds !== null) {
+            return $completedModuleIds->has((string) $prerequisite->getKey());
         }
 
         return $prerequisite->userProgress()

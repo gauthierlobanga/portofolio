@@ -32,12 +32,12 @@
     </div>
 
     <div x-show="installCardVisible && (installAvailable || iosInstallAvailable)"
-        x-transition:enter="transition-[opacity,transform] duration-[250ms] ease-out motion-reduce:duration-0"
-        x-transition:enter-start="translate-y-1 opacity-0"
-        x-transition:enter-end="translate-y-0 opacity-100"
+        x-transition:enter="transition-[opacity,transform] duration-[380ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:duration-0"
+        x-transition:enter-start="translate-y-3 scale-95 opacity-0"
+        x-transition:enter-end="translate-y-0 scale-100 opacity-100"
         x-transition:leave="transition-[opacity,transform] duration-[180ms] ease-in motion-reduce:duration-0"
-        x-transition:leave-start="translate-y-0 opacity-100"
-        x-transition:leave-end="translate-y-1 opacity-0"
+        x-transition:leave-start="translate-y-0 scale-100 opacity-100"
+        x-transition:leave-end="translate-y-2 scale-95 opacity-0"
         class="pointer-events-auto relative flex w-full items-start gap-2.5 overflow-hidden border border-emerald-950/10 bg-white/95 px-3 py-2.5 text-[#173d31] shadow-[0_8px_24px_-14px_rgba(2,44,34,0.25)] backdrop-blur-xl transition-colors duration-200 hover:border-emerald-700/25 motion-reduce:transition-none dark:border-white/10 dark:bg-[#0b1713]/95 dark:text-[#eaf5f1]"
         role="status" aria-live="polite">
         <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-0 w-0.5 bg-emerald-600/70 dark:bg-emerald-400/70"></span>

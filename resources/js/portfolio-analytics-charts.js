@@ -1,6 +1,6 @@
 const selector = "[data-portfolio-activity-chart], [data-portfolio-bar-chart]";
 const analyticsPageSelector = "[data-portfolio-analytics-page]";
-const analyticsLayoutScrollTargets = ".fi-body, .fi-layout, .fi-main-ctn, .fi-main, .fi-page, .fi-page-main, .fi-page-content, [data-portfolio-analytics-page]";
+const analyticsLayoutScrollTargets = "html, body, .fi-body, .fi-layout, .fi-main-ctn, .fi-main, .fi-page, .fi-page-main, .fi-page-content, [data-portfolio-analytics-page]";
 const progressSelector = "[data-analytics-progress]";
 const progressFillSelector = "[data-analytics-progress-fill]";
 const charts = new Map();
@@ -91,8 +91,8 @@ let isNavigating = false;
 let livewireMorphHookRegistered = false;
 let progressObserver = null;
 
-function resetMobileAnalyticsHorizontalScroll() {
-    if (!document.querySelector(analyticsPageSelector) || !window.matchMedia("(max-width: 63.999rem)").matches) {
+function resetAnalyticsHorizontalScroll() {
+    if (!document.querySelector(analyticsPageSelector)) {
         return;
     }
 
@@ -107,8 +107,8 @@ function resetMobileAnalyticsHorizontalScroll() {
     });
 }
 
-function scheduleMobileAnalyticsHorizontalScrollReset() {
-    window.requestAnimationFrame(resetMobileAnalyticsHorizontalScroll);
+function scheduleAnalyticsHorizontalScrollReset() {
+    window.requestAnimationFrame(resetAnalyticsHorizontalScroll);
 }
 
 window.filamentChartJsGlobalPlugins ??= [];
@@ -386,12 +386,12 @@ async function initializeChart(element, retry = 0) {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                devicePixelRatio: Math.min(3, Math.max(window.devicePixelRatio || 1, 2)),
+                devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
                 normalized: true,
                 indexAxis: isBarChart && !isVerticalBarChart ? "y" : "x",
                 animation: window.matchMedia("(prefers-reduced-motion: reduce)").matches
                     ? false
-                    : { duration: 700, easing: "easeOutQuart" },
+                    : { duration: 300, easing: "easeOutQuart" },
                 interaction: {
                     mode: "index",
                     intersect: false,
@@ -522,7 +522,7 @@ async function initializeChart(element, retry = 0) {
         window.requestAnimationFrame(() => {
             if (charts.get(element) === entry) {
                 entry.chart?.resize();
-                scheduleMobileAnalyticsHorizontalScrollReset();
+                scheduleAnalyticsHorizontalScrollReset();
             }
         });
     };
@@ -627,17 +627,17 @@ if (document.readyState === "loading") {
         observeChartContainers();
         mountCharts();
         mountProgressBars();
-        scheduleMobileAnalyticsHorizontalScrollReset();
+        scheduleAnalyticsHorizontalScrollReset();
     }, { once: true });
 } else {
     observeChartContainers();
     mountCharts();
     mountProgressBars();
-    scheduleMobileAnalyticsHorizontalScrollReset();
+    scheduleAnalyticsHorizontalScrollReset();
 }
 
-window.addEventListener("pageshow", scheduleMobileAnalyticsHorizontalScrollReset);
-window.addEventListener("resize", scheduleMobileAnalyticsHorizontalScrollReset, { passive: true });
+window.addEventListener("pageshow", scheduleAnalyticsHorizontalScrollReset);
+window.addEventListener("resize", scheduleAnalyticsHorizontalScrollReset, { passive: true });
 
 document.addEventListener("livewire:navigating", () => {
     isNavigating = true;
@@ -648,7 +648,7 @@ document.addEventListener("livewire:navigated", () => {
     isNavigating = false;
     mountCharts();
     mountProgressBars();
-    scheduleMobileAnalyticsHorizontalScrollReset();
+    scheduleAnalyticsHorizontalScrollReset();
 });
 document.addEventListener("livewire:init", attachLivewireMorphHook, { once: true });
 

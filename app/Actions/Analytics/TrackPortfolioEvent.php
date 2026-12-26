@@ -28,6 +28,7 @@ class TrackPortfolioEvent
             'lcp_ms',
             'interaction_ms',
             'cls_milli',
+            'seo_scope',
             'seo_score',
             'seo_title',
             'seo_description',
@@ -252,6 +253,10 @@ class TrackPortfolioEvent
             }
 
             if ($key === 'route_name' && is_string($value) && preg_match('/^[a-z0-9._-]{1,80}$/i', $value) === 1) {
+                $safeMetadata[$key] = $value;
+            }
+
+            if ($key === 'seo_scope' && in_array($value, ['public', 'private'], true)) {
                 $safeMetadata[$key] = $value;
             }
 

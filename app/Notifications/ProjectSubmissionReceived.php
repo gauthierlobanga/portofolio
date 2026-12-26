@@ -4,23 +4,30 @@ namespace App\Notifications;
 
 use App\Models\User;
 use App\Models\UserProjectSubmission;
+use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 
-final class ProjectSubmissionReceived extends Notification
+final class ProjectSubmissionReceived extends Notification implements ShouldQueue
 {
+    use Queueable;
     use RespectsNotificationPreferences;
 
-    public function __construct(public UserProjectSubmission $submission) {}
+    public function __construct(public UserProjectSubmission $submission)
+    {
+        $this->afterCommit();
+    }
 
     public function via(object $notifiable): array
     {
         return $notifiable instanceof AnonymousNotifiable
             ? ['mail']
-            : $this->preferredChannels($notifiable, 'trainer', 'submissions', ['database', 'mail', 'broadcast']);
+            : $this->preferredChannels($notifiable, 'trainer', 'submissions', ['database', 'mail', 'broadcast', PusherBeamsChannel::class]);
     }
 
     public function toMail(object $notifiable): MailMessage

@@ -14,6 +14,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class ModuleProjectForm
@@ -49,6 +50,12 @@ class ModuleProjectForm
                                             ->required()
                                             ->maxLength(255)
                                             ->columnSpan(1),
+
+                                        Select::make('activity_type')
+                                            ->label('Type de travail')
+                                            ->options(ModuleProject::activityTypes())
+                                            ->default('project')
+                                            ->required(),
                                     ]),
 
                                 Grid::make(3)
@@ -115,6 +122,27 @@ class ModuleProjectForm
                                 //     ->directory('module-projects/covers')
                                 //     ->imageEditor()
                                 //     ->columnSpanFull(),
+                            ]),
+
+                        Tab::make('Correction pédagogique')
+                            ->icon('heroicon-o-academic-cap')
+                            ->schema([
+                                RichEditor::make('correction_content')
+                                    ->label('Correction détaillée / démonstration')
+                                    ->helperText('Rédigez une correction pédagogique générale. Ne placez ici aucune note ni aucun retour individuel d’apprenant.')
+                                    ->required(fn (Get $get): bool => (bool) $get('correction_is_public'))
+                                    ->resizableImages()
+                                    ->textColors(self::richEditorTextColors())
+                                    ->toolbarButtons(self::richEditorToolbarButtons())
+                                    ->floatingToolbars(self::richEditorFloatingToolbars())
+                                    ->fileAttachmentsDisk('public')
+                                    ->fileAttachmentsDirectory('module-projects/corrections')
+                                    ->columnSpanFull(),
+
+                                Toggle::make('correction_is_public')
+                                    ->label('Publier la correction de démonstration')
+                                    ->helperText('La page sera accessible sans compte. Les corrections et notes individuelles restent privées.')
+                                    ->default(false),
                             ]),
                     ])
                     ->persistTabInQueryString()

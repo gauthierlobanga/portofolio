@@ -13,6 +13,8 @@ class PlatformTrendChartWidget extends ChartWidget
 {
     use InteractsWithDashboardFilters;
 
+    protected ?string $maxHeight = '11rem';
+
     protected ?string $heading = 'Tendances de la plateforme';
 
     protected static ?int $sort = 3;
@@ -51,6 +53,7 @@ class PlatformTrendChartWidget extends ChartWidget
                     'backgroundColor' => 'rgba(59, 130, 246, 0.12)',
                     'tension' => 0.35,
                     'fill' => true,
+                    'showEndValueLabel' => true,
                 ],
                 [
                     'label' => __('Inscriptions'),
@@ -59,6 +62,7 @@ class PlatformTrendChartWidget extends ChartWidget
                     'backgroundColor' => 'rgba(16, 185, 129, 0.12)',
                     'tension' => 0.35,
                     'fill' => true,
+                    'showEndValueLabel' => true,
                 ],
                 [
                     'label' => __('Contacts'),
@@ -67,6 +71,7 @@ class PlatformTrendChartWidget extends ChartWidget
                     'backgroundColor' => 'rgba(245, 158, 11, 0.1)',
                     'tension' => 0.35,
                     'fill' => false,
+                    'showEndValueLabel' => true,
                 ],
             ],
             'labels' => array_map(fn (CarbonImmutable $month): string => $month->format('m/Y'), $months),
@@ -81,7 +86,7 @@ class PlatformTrendChartWidget extends ChartWidget
     protected function getOptions(): array
     {
         return [
-            'animation' => ['duration' => 900, 'easing' => 'easeOutQuart'],
+            'animation' => ['duration' => 300, 'easing' => 'easeOutQuart'],
             'maintainAspectRatio' => false,
             'plugins' => [
                 'legend' => [

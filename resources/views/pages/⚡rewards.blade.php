@@ -163,7 +163,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Points & Récompenses — GauDev 
     <div class="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6 sm:gap-7">
         <header
             class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-7">
-            <div class="flex min-w-0 flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div class="flex min-w-0 flex-col gap-6">
                 <div class="min-w-0 space-y-2.5">
                     <span
                         class="inline-flex items-center gap-1.5 rounded-xs border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-amber-800 dark:border-amber-400/25 dark:text-amber-300">
@@ -171,7 +171,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Points & Récompenses — GauDev 
                         {{ __('GauDev Rewards') }}
                     </span>
                     <h1
-                        class="wrap-break-word text-2xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-3xl">
+                        class="max-w-5xl break-words text-balance text-2xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-3xl">
                         {{ __('Apprenez régulièrement, cumulez des points, débloquez des récompenses') }}
                     </h1>
                     <p class="max-w-2xl text-sm leading-relaxed text-[#4f6d63] dark:text-[#9cb2a9]">
@@ -179,7 +179,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Points & Récompenses — GauDev 
                     </p>
                 </div>
 
-                <div class="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-3 lg:w-auto lg:min-w-136 lg:shrink-0">
+                <div class="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     <x-stat-card :label="__('Solde actuel')" :value="number_format($balance, 0, ',', ' ')" badge="pts" icon="trophy" tone="emerald"
                         :series="[100, 220, 180, 320, max(100, $balance)]" />
                     <x-stat-card :label="__('Série')" :value="$streakDays . 'j'" :badge="__('Record :daysj', ['days' => $longestStreak])" icon="fire" tone="amber"
@@ -240,7 +240,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Points & Récompenses — GauDev 
                 </div>
             </div>
 
-            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div class="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
                 @forelse ($this->catalogItems as $item)
                     @php
                         $canAfford = $balance >= $item->points_cost;
@@ -302,7 +302,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Points & Récompenses — GauDev 
                             </div>
 
                             <div class="flex items-center justify-between gap-3">
-                                <span class="text-sm font-bold tabular-nums text-[#0b1f1a] dark:text-white">
+                                <span class="shrink-0 whitespace-nowrap text-sm font-bold tabular-nums text-[#0b1f1a] dark:text-white">
                                     {{ number_format($item->points_cost, 0, ',', ' ') }} pts
                                 </span>
 

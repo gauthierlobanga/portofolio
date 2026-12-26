@@ -2,6 +2,7 @@
     'user' => null,
     'badge' => 'Formateur de la formation',
     'compact' => false,
+    'transparent' => false,
 ])
 
 @if ($user)
@@ -17,7 +18,8 @@
 
     <section
         {{ $attributes->class([
-            'rounded-2xl border border-zinc-200/80 bg-white dark:border-zinc-800 dark:bg-zinc-900/70',
+            'rounded-2xl border border-zinc-200/80 dark:border-zinc-800',
+            'bg-white dark:bg-zinc-900/70' => ! $transparent,
             $compact ? 'p-4' : 'p-5 sm:p-6',
         ]) }}
         aria-label="{{ __('Formateur de la formation') }}">
@@ -44,7 +46,8 @@
                 @endif
 
                 @if ($socialLinks !== [])
-                    <x-social-links-horizontal :links="$socialLinks" :label-suffix="$user->name" class="pt-1" />
+                    <x-social-links-horizontal :links="$socialLinks" :label-suffix="$user->name"
+                        :appearance="$transparent ? 'transparent' : 'light'" class="pt-1" />
                 @endif
             </div>
         </div>

@@ -11,6 +11,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * @property-read Formation|null $formation
+ * @property-read FormationModule|null $module
+ * @property string|null $formation_id
+ * @property string|null $formation_module_id
+ * @property Carbon|null $opens_at
+ * @property Carbon|null $closes_at
+ */
 class Assessment extends Model
 {
     use HasFactory, HasLocalizedContent, HasUuids;
@@ -181,16 +189,19 @@ class Assessment extends Model
         return $this->module?->formation;
     }
 
+    /** @return BelongsTo<Formation, $this> */
     public function formation(): BelongsTo
     {
         return $this->belongsTo(Formation::class);
     }
 
+    /** @return BelongsTo<FormationModule, $this> */
     public function module(): BelongsTo
     {
         return $this->belongsTo(FormationModule::class, 'formation_module_id');
     }
 
+    /** @return HasMany<AssessmentQuestion, $this> */
     public function questions(): HasMany
     {
         return $this->hasMany(AssessmentQuestion::class);

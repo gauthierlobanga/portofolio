@@ -261,167 +261,84 @@ new #[Layout('layouts::main')] class extends Component {
     {{-- ==================== HERO ==================== --}}
     <x-skills-banner :summary="$this->summary" />
 
-    {{-- ==================== ARCHITECTURE ==================== --}}
-    <section class="relative isolate overflow-hidden border-b border-emerald-950/[0.08] bg-[#f4faf8] py-12 sm:py-16 dark:border-white/[0.08] dark:bg-[#050d0b]" aria-labelledby="skills-architecture-title">
-        <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-            <div class="absolute inset-0 opacity-50 [background-image:radial-gradient(rgba(16,185,129,0.13)_1px,transparent_1px)] [background-size:26px_26px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)] dark:opacity-30"></div>
-        </div>
-
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="max-w-3xl">
-                <p class="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">{{ __('Architecture') }}</p>
-                <h2 id="skills-architecture-title" class="mt-2.5 text-balance text-3xl font-bold tracking-tight text-[#0b1f1a] sm:text-4xl dark:text-white">{{ __('Deux façons de construire une application') }}</h2>
-                <p class="mt-3 text-sm leading-7 text-[#4f6d63] sm:text-base dark:text-[#9cb2a9]">{{ __('Laravel reste le socle commun. Selon le besoin, j’associe un front-end piloté par le serveur ou une application monopage.') }}</p>
-            </div>
-
-            @php
-                $skillLogos = $this->skills
-                    ->mapWithKeys(fn (Skill $item): array => [mb_strtolower(trim($item->name)) => $item->icon])
-                    ->filter();
-            @endphp
-            <div class="mt-8 grid gap-5 lg:grid-cols-2">
-                @foreach ([
-                    [
-                        'index' => '01',
-                        'title' => 'TALL stack',
-                        'badge' => 'Piloté par le serveur',
-                        'description' => "Des interfaces dynamiques en restant dans l'écosystème PHP, avec très peu de JavaScript à écrire.",
-                        'skills' => [
-                            ['name' => 'Tailwind CSS', 'description' => "Le style de l'interface", 'si' => 'tailwindcss', 'color' => '#06B6D4'],
-                            ['name' => 'Alpine.js', 'description' => 'Les petites interactions côté navigateur', 'si' => 'alpinedotjs', 'color' => '#0F766E'],
-                            ['name' => 'Livewire', 'description' => 'Les composants dynamiques en PHP', 'si' => 'livewire', 'color' => '#FB70A9'],
-                            ['name' => 'Laravel', 'description' => 'Le socle : routes, données, logique métier', 'si' => 'laravel', 'color' => '#FF2D20', 'featured' => true],
-                        ],
-                    ],
-                    [
-                        'index' => '02',
-                        'title' => 'React Starter Kit',
-                        'badge' => 'Application monopage',
-                        'description' => 'Une expérience fluide façon application, avec Laravel qui continue de piloter les données et les routes.',
-                        'skills' => [
-                            ['name' => 'React', 'description' => "Les composants de l'interface", 'si' => 'react', 'color' => '#0EA5E9'],
-                            ['name' => 'Inertia.js', 'description' => 'Le lien entre le front-end et Laravel, sans API à écrire', 'si' => 'inertia', 'color' => '#9553E9'],
-                            ['name' => 'Laravel', 'description' => 'Le socle : routes, données, logique métier', 'si' => 'laravel', 'color' => '#FF2D20', 'featured' => true],
-                        ],
-                    ],
-                ] as $architecture)
-                    <article class="flex h-full flex-col rounded-sm border border-emerald-950/[0.09] bg-white p-5 sm:p-7 dark:border-white/[0.09] dark:bg-[#0c1815]">
-                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-950/[0.07] pb-4 dark:border-white/[0.07]">
-                            <div class="flex items-center gap-3">
-                                <span class="grid size-8 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/[0.08] font-mono text-xs font-bold tabular-nums text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">{{ $architecture['index'] }}</span>
-                                <h3 class="text-xl font-bold tracking-tight text-[#0b1f1a] dark:text-white">{{ $architecture['title'] }}</h3>
-                            </div>
-                            <span class="rounded-xs border border-emerald-600/20 bg-emerald-500/[0.06] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">{{ $architecture['badge'] }}</span>
-                        </div>
-                        <p class="mt-4 text-sm leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">{{ $architecture['description'] }}</p>
-                        <ul class="mt-5 space-y-2.5">
-                            @foreach ($architecture['skills'] as $skill)
-                                @php
-                                    $configuredLogo = $skillLogos->get(mb_strtolower($skill['name']));
-                                @endphp
-                                <li @class([
-                                    'flex items-center gap-3.5 rounded-xs border px-3.5 py-2.5 transition-colors',
-                                    'border-emerald-600/30 bg-emerald-500/[0.08] text-[#0b1f1a] dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-white' => $skill['featured'] ?? false,
-                                    'border-emerald-950/[0.07] bg-[#f8fbf9] text-[#0b1f1a] hover:border-emerald-600/25 dark:border-white/[0.07] dark:bg-[#08120e] dark:text-white dark:hover:border-emerald-400/25' => ! ($skill['featured'] ?? false),
-                                ])>
-                                    <span class="grid size-9 shrink-0 place-items-center rounded-xs border border-emerald-950/[0.07] bg-white p-1.5 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                                        @if ($configuredLogo)
-                                            <img src="{{ $configuredLogo }}" alt="{{ $skill['name'] }}" loading="lazy" decoding="async" class="size-5 object-contain" />
-                                        @else
-                                            <x-dynamic-component :component="'si-' . $skill['si']" class="size-4.5" style="color: {{ $skill['color'] }}" />
-                                        @endif
-                                    </span>
-                                    <div class="min-w-0 flex-1">
-                                        <div class="flex items-center gap-2">
-                                            <h4 class="text-sm font-semibold">{{ $skill['name'] }}</h4>
-                                            @if ($skill['featured'] ?? false)
-                                                <span class="rounded-xs bg-emerald-600/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">{{ __('Socle') }}</span>
-                                            @endif
-                                        </div>
-                                        <p class="mt-0.5 text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ $skill['description'] }}</p>
-                                    </div>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </article>
-                @endforeach
-            </div>
-        </div>
-    </section>
-
-    {{-- ========== DOMAINES DE COMPÉTENCE ========== --}}
-    <section class="border-b border-emerald-950/[0.08] bg-white py-12 sm:py-16 dark:border-white/[0.08] dark:bg-[#08120e]" aria-labelledby="skills-domains-title">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
-                <div class="min-w-0 flex-1">
-                    <p class="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">{{ __('Domaines') }}</p>
-                    <h2 id="skills-domains-title" class="mt-2.5 text-balance text-3xl font-bold tracking-tight text-[#0b1f1a] sm:text-4xl dark:text-white">{{ __('Ce que je maîtrise') }}</h2>
-                    <p class="mt-2 max-w-3xl text-sm leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Filtrez par domaine ou recherchez une technologie pour découvrir les projets, modules et certifications associés.') }}</p>
+    <section id="skills-catalog" class="bg-[#f4faf8] dark:bg-[#050d0b]" aria-labelledby="skills-domains-title">
+        <div class="sticky top-0 z-20 border-y border-emerald-950/[0.08] bg-white/95 py-3 shadow-[0_6px_20px_-18px_rgba(11,31,24,0.35)] backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#08120e]/95 sm:py-3.5">
+            <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+                <div class="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(9rem,11rem)]">
+                    <x-public-search-field id="skills-search" :label="__('Rechercher une compétence')"
+                        :placeholder="__('Rechercher une compétence…')"
+                        target="search,filter,sort,clearFilters,gotoPage,nextPage,previousPage" compact />
+                    <div class="relative min-w-0">
+                        <label class="sr-only" for="skills-sort">{{ __('Trier les compétences') }}</label>
+                        <select id="skills-sort" wire:model.live="sort"
+                            class="min-h-10 w-full appearance-none rounded-md border border-emerald-950/12 bg-white py-2 pl-3 pr-9 text-left text-sm font-medium text-[#10251d] outline-none transition duration-150 hover:border-emerald-600/50 focus-visible:border-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-500/20 dark:border-white/10 dark:bg-[#0a1712] dark:text-[#e8f2ef] dark:hover:border-emerald-400/50 dark:focus-visible:border-emerald-400 dark:focus-visible:ring-emerald-400/20">
+                            <option value="level-desc">{{ __('Niveau max') }}</option>
+                            <option value="level-asc">{{ __('Niveau min') }}</option>
+                            <option value="name-asc">{{ __('Titre A→Z') }}</option>
+                            <option value="name-desc">{{ __('Titre Z→A') }}</option>
+                            <option value="category">{{ __('Catégorie') }}</option>
+                        </select>
+                        <flux:icon.chevron-down class="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-[#71877f] dark:text-[#8aa39c]" aria-hidden="true" />
+                    </div>
                 </div>
-                <span class="inline-flex h-9 w-fit shrink-0 items-center gap-1.5 rounded-xs border border-emerald-600/20 bg-emerald-500/[0.07] px-3 font-mono text-xs font-semibold tabular-nums text-emerald-800 sm:ml-auto dark:border-emerald-400/20 dark:text-emerald-300">
+
+                <div tabindex="0" class="skills-domain-filters mt-2.5 flex min-w-0 gap-2 overflow-x-auto pb-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600" role="group" aria-label="{{ __('Filtrer par domaine') }}">
+                    @foreach ($this->statuses as $categoryId => $categoryName)
+                        <button type="button" wire:key="skills-filter-{{ $categoryId }}" wire:click="$set('filter', '{{ (string) $categoryId }}')"
+                            aria-pressed="{{ (string) $categoryId === $filter ? 'true' : 'false' }}"
+                            @class([
+                                'inline-flex min-h-10 shrink-0 items-center justify-center rounded-xs border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 motion-reduce:transition-none',
+                                'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-[#04120c]' => (string) $categoryId === $filter,
+                                'border-emerald-950/[0.1] bg-white text-[#526b60] hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.1] dark:bg-[#0a1712] dark:text-[#a7bcb1] dark:hover:border-emerald-400/35 dark:hover:text-emerald-300' => (string) $categoryId !== $filter,
+                            ])>
+                            {{ $categoryName }}
+                        </button>
+                    @endforeach
+                </div>
+
+                @if ($filter !== 'all' || filled($search) || $sort !== 'level-desc')
+                    <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-emerald-950/[0.07] pt-2 text-xs dark:border-white/[0.07]">
+                        <span class="text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Filtres appliqués') }}</span>
+                        @if (filled($search))
+                            <span class="max-w-full truncate font-medium text-[#173d31] dark:text-[#d5e7df]">{{ __('Recherche') }} : {{ $search }}</span>
+                        @endif
+                        @if ($filter !== 'all')
+                            <span class="font-medium text-[#173d31] dark:text-[#d5e7df]">{{ $this->statuses[$filter] ?? __('Domaine sélectionné') }}</span>
+                        @endif
+                        <button type="button" wire:click="clearFilters" class="ml-auto inline-flex min-h-8 items-center gap-1 rounded-xs px-2 font-semibold text-emerald-800 transition-colors hover:bg-emerald-500/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-emerald-300 motion-reduce:transition-none">
+                            <flux:icon.x-mark class="size-3.5" aria-hidden="true" />{{ __('Effacer les filtres') }}
+                        </button>
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
+                <div class="min-w-0 max-w-3xl">
+                    <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400">{{ __('Bibliothèque pratique') }}</p>
+                    <h2 id="skills-domains-title" class="mt-2 text-balance text-3xl font-bold tracking-tight text-[#0b1f1a] sm:text-4xl dark:text-white">{{ __('Les compétences derrière mes projets') }}</h2>
+                    <p class="mt-2.5 text-sm leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Parcourez les domaines, explorez une technologie et retrouvez les projets ou certifications associés.') }}</p>
+                </div>
+                <span class="inline-flex h-9 w-fit shrink-0 items-center gap-1.5 rounded-xs border border-emerald-600/20 bg-emerald-500/[0.07] px-3 font-mono text-xs font-semibold tabular-nums text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">
                     <flux:icon.check-badge class="size-3.5" aria-hidden="true" />
                     {{ $this->summary['documented'] }} / {{ $this->summary['skills'] }} {{ __('documentées') }}
                 </span>
             </div>
 
-            {{-- Barre de recherche & filtres unifiée --}}
-            <div class="mt-7 rounded-sm border border-emerald-950/[0.09] bg-[#f8fbf9] p-3.5 sm:p-4 dark:border-white/[0.09] dark:bg-[#0c1815]">
-                <div class="grid min-w-0 gap-3 sm:grid-cols-[minmax(14rem,1.4fr)_minmax(0,0.8fr)_minmax(0,0.8fr)]">
-                    <x-public-search-field id="skills-search" :label="__('Rechercher une compétence')"
-                        :placeholder="__('Rechercher une compétence…')"
-                        target="search,filter,sort,clearFilters,gotoPage,nextPage,previousPage" />
-                    <x-responsive-select id="skills-filter" aria-label="{{ __('Filtrer par domaine') }}" model="filter" :value="$filter" :options="$this->statuses" />
-                    <x-responsive-select id="skills-sort" aria-label="{{ __('Trier les compétences') }}" model="sort" :value="$sort" :options="['level-desc' => 'Niveau max', 'level-asc' => 'Niveau min', 'name-asc' => 'Titre A→Z', 'name-desc' => 'Titre Z→A', 'category' => 'Catégorie']" />
-                </div>
-
-                @if ($filter !== 'all' || filled($search) || $sort !== 'level-desc')
-                    @php
-                        $sortLabels = [
-                            'level-desc' => __('Niveau max'),
-                            'level-asc' => __('Niveau min'),
-                            'name-asc' => __('Titre A→Z'),
-                            'name-desc' => __('Titre Z→A'),
-                            'category' => __('Catégorie'),
-                        ];
-                    @endphp
-                    <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-emerald-950/[0.07] pt-3 text-xs dark:border-white/[0.08]" aria-label="{{ __('Filtres actifs') }}">
-                        <span class="mr-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Filtres actifs') }}</span>
-                        @if (filled($search))
-                            <button type="button" wire:click="$set('search', '')" class="inline-flex max-w-full items-center gap-1.5 rounded-xs border border-emerald-600/25 bg-white px-2.5 py-1 font-medium text-emerald-800 hover:border-emerald-600/45 dark:border-emerald-400/25 dark:bg-[#08120e] dark:text-emerald-300">
-                                <span class="truncate">{{ __('Recherche') }} · {{ $search }}</span><flux:icon.x-mark class="size-3.5 shrink-0" aria-hidden="true" />
-                            </button>
-                        @endif
-                        @if ($filter !== 'all')
-                            <button type="button" wire:click="$set('filter', 'all')" class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-600/25 bg-white px-2.5 py-1 font-medium text-emerald-800 hover:border-emerald-600/45 dark:border-emerald-400/25 dark:bg-[#08120e] dark:text-emerald-300">
-                                {{ __('Domaine') }} · {{ $this->statuses[$filter] ?? __('Sélectionné') }}<flux:icon.x-mark class="size-3.5" aria-hidden="true" />
-                            </button>
-                        @endif
-                        @if ($sort !== 'level-desc')
-                            <button type="button" wire:click="$set('sort', 'level-desc')" class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-600/25 bg-white px-2.5 py-1 font-medium text-emerald-800 hover:border-emerald-600/45 dark:border-emerald-400/25 dark:bg-[#08120e] dark:text-emerald-300">
-                                {{ __('Tri') }} · {{ $sortLabels[$sort] ?? $sort }}<flux:icon.x-mark class="size-3.5" aria-hidden="true" />
-                            </button>
-                        @endif
-                        <button type="button" wire:click="clearFilters" class="ml-auto inline-flex items-center gap-1 rounded-xs px-2.5 py-1 font-semibold text-[#5c7d71] transition hover:bg-rose-500/10 hover:text-rose-700 dark:text-[#9cb2a9] dark:hover:text-rose-300">
-                            <flux:icon.x-mark class="size-3.5" aria-hidden="true" />{{ __('Effacer tout') }}
-                        </button>
-                    </div>
-                @endif
-            </div>
-
             @if ($this->categories->isEmpty())
-                <div class="mt-8 rounded-sm border border-dashed border-emerald-950/[0.18] bg-[#f8fbf9] px-6 py-12 text-center dark:border-white/[0.18] dark:bg-[#0c1815]">
-                    <span class="mx-auto grid size-12 place-items-center rounded-xs border border-emerald-600/20 bg-white text-emerald-700 dark:border-emerald-400/20 dark:bg-[#08120e] dark:text-emerald-300">
+                <div class="mt-8 rounded-sm border border-dashed border-emerald-950/[0.18] bg-white px-6 py-12 text-center dark:border-white/[0.18] dark:bg-[#0c1815]">
+                    <span class="mx-auto grid size-12 place-items-center rounded-xs border border-emerald-600/20 bg-[#f8fbf9] text-emerald-700 dark:border-emerald-400/20 dark:bg-[#08120e] dark:text-emerald-300">
                         <flux:icon.magnifying-glass class="size-5" aria-hidden="true" />
                     </span>
                     <h3 class="mt-4 text-lg font-bold text-[#0b1f1a] dark:text-white">{{ __('Aucune compétence trouvée') }}</h3>
                     <p class="mt-1.5 text-sm text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Essayez un autre terme ou choisissez un autre domaine.') }}</p>
                     @if ($filter !== 'all' || $search || $sort !== 'level-desc')
-                        <button type="button" wire:click="clearFilters" class="mt-5 inline-flex h-9 items-center gap-1.5 rounded-xs bg-emerald-600 px-4 text-xs font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">{{ __('Réinitialiser') }}</button>
+                        <button type="button" wire:click="clearFilters" class="mt-5 inline-flex min-h-10 items-center gap-1.5 rounded-xs bg-emerald-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400 motion-reduce:transition-none">{{ __('Réinitialiser') }}</button>
                     @endif
                 </div>
             @else
-                <div wire:loading.class="opacity-50 pointer-events-none" wire:target="search,filter,sort,clearFilters,gotoPage,nextPage,previousPage"
-                    class="mt-7 grid auto-rows-fr grid-cols-1 gap-4 transition-opacity duration-300 md:grid-cols-2 xl:grid-cols-3 lg:gap-5">
+                <div wire:loading.class="pointer-events-none opacity-50" wire:target="search,filter,sort,clearFilters,gotoPage,nextPage,previousPage" class="mt-8 space-y-8 transition-opacity duration-200 motion-reduce:transition-none">
                     @foreach ($this->categories as $category)
                         @php
                             $domainDescription = match (\Illuminate\Support\Str::slug($category->name)) {
@@ -432,13 +349,14 @@ new #[Layout('layouts::main')] class extends Component {
                                 'pedagogie' => 'Concevoir des cours clairs et accompagner les apprenants.',
                                 default => 'Technologies et méthodes utilisées dans mes projets et mes formations.',
                             };
+                            $categoryProjects = $category->skills->flatMap->projects->unique('id')->take(2);
+                            $categoryCertifications = $category->skills->flatMap->certifications->unique('id')->take(2);
                         @endphp
-                        <article wire:key="skill-domain-{{ $category->id }}" class="group relative flex h-full flex-col overflow-hidden rounded-sm border border-emerald-950/[0.09] bg-[#f8fbf9] p-5 transition-colors hover:border-emerald-600/35 hover:bg-white sm:p-6 dark:border-white/[0.09] dark:bg-[#0c1815] dark:hover:border-emerald-400/35 dark:hover:bg-[#102019]">
-                            <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/75 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"></div>
 
-                            <div class="flex items-start justify-between gap-3">
-                                <div class="flex min-w-0 items-center gap-3.5">
-                                    <span class="grid size-11 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-white text-emerald-700 dark:border-emerald-400/20 dark:bg-[#08120e] dark:text-emerald-300">
+                        <section wire:key="skill-domain-{{ $category->id }}" class="grid min-w-0 gap-5 border-b border-emerald-950/[0.08] pb-8 dark:border-white/[0.08] lg:grid-cols-[minmax(12rem,0.28fr)_minmax(0,1fr)] lg:gap-8">
+                            <div class="min-w-0 lg:pt-1">
+                                <div class="flex items-center gap-3">
+                                    <span class="grid size-10 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-white text-emerald-700 dark:border-emerald-400/20 dark:bg-[#0c1815] dark:text-emerald-300">
                                         @if ($category->icon)
                                             @svg('heroicon-o-' . $category->icon, 'size-5')
                                         @else
@@ -446,55 +364,60 @@ new #[Layout('layouts::main')] class extends Component {
                                         @endif
                                     </span>
                                     <div class="min-w-0">
-                                        <h3 class="truncate text-lg font-bold tracking-tight text-[#0b1f1a] dark:text-white">{{ $category->name }}</h3>
+                                        <h3 class="truncate text-xl font-bold tracking-tight text-[#0b1f1a] dark:text-white">{{ $category->name }}</h3>
                                         <p class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#5c7d71] dark:text-[#8ea99e]">{{ trans_choice(':count outil|:count outils', $category->count, ['count' => $category->count]) }}</p>
                                     </div>
                                 </div>
+                                <p class="mt-3 max-w-sm text-sm leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">{{ __($domainDescription) }}</p>
                             </div>
 
-                            <p class="mt-3.5 text-sm leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">{{ $domainDescription }}</p>
-
-                            <div class="mt-4 flex flex-wrap gap-1.5">
-                                @foreach ($category->skills->take(5) as $skill)
-                                    @php
-                                        $brandLogo = match (mb_strtolower($skill->name)) {
-                                            'tailwind css' => 'tailwindcss/06B6D4',
-                                            'alpine.js' => 'alpinedotjs/8BC0D0',
-                                            'inertia.js' => 'inertia/9553E9',
-                                            'react' => 'react/61DAFB',
-                                            'vue.js' => 'vuedotjs/4FC08D',
-                                            default => null,
-                                        };
-                                        $skillIconUrl = $skill->icon ?: ($brandLogo ? 'https://cdn.simpleicons.org/'.$brandLogo.'?viewbox=auto' : null);
-                                    @endphp
-                                    <button type="button" wire:key="skill-chip-{{ $skill->id }}" wire:click="exploreSkill({{ (int) $skill->getKey() }})" aria-label="{{ __('Explorer la compétence :name', ['name' => $skill->localized('name')]) }}"
-                                        class="inline-flex h-8 items-center gap-1.5 rounded-xs border border-emerald-950/[0.09] bg-white px-2.5 font-mono text-[11px] font-medium text-[#173d31] transition-colors hover:border-emerald-600/40 hover:bg-emerald-500/[0.08] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/[0.09] dark:bg-[#08120e] dark:text-[#d5e7df] dark:hover:border-emerald-400/40 dark:hover:text-emerald-300">
-                                        @if ($skillIconUrl)
-                                            <img src="{{ $skillIconUrl }}" alt="" aria-hidden="true" loading="lazy" decoding="async" class="size-3.5 shrink-0 object-contain">
-                                        @endif
-                                        <span>{{ $skill->localized('name') }}</span>
-                                    </button>
-                                @endforeach
-                                @if ($category->count > 5)
-                                    <span class="inline-flex h-8 items-center rounded-xs border border-emerald-600/20 bg-emerald-500/[0.07] px-2 font-mono text-[11px] font-semibold tabular-nums text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">+{{ $category->count - 5 }}</span>
-                                @endif
-                            </div>
-
-                            @php
-                                $categoryProjects = $category->skills->flatMap->projects->unique('id')->take(2);
-                                $categoryCertifications = $category->skills->flatMap->certifications->unique('id')->take(2);
-                            @endphp
-                            @if ($categoryProjects->isNotEmpty() || $categoryCertifications->isNotEmpty())
-                                <div class="mt-auto pt-5">
-                                    <div class="space-y-1.5 border-t border-emerald-950/[0.07] pt-3.5 text-xs dark:border-white/[0.07]">
-                                        @foreach ($categoryProjects as $project)
-                                            <a href="{{ route('projects.show', $project) }}" wire:navigate
-                                                class="flex items-center justify-between gap-2 rounded-xs border border-emerald-950/[0.07] bg-white px-2.5 py-1.5 text-[#345448] transition-colors hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.07] dark:bg-[#08120e] dark:text-[#b8cdc4] dark:hover:border-emerald-400/35 dark:hover:text-emerald-300">
-                                                <span class="inline-flex min-w-0 items-center gap-1.5 truncate">
-                                                    <flux:icon.rectangle-stack class="size-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
-                                                    <span class="truncate">{{ $project->localized('title') }}</span>
+                            <div class="min-w-0">
+                                <div class="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+                                    @foreach ($category->skills as $skill)
+                                        @php
+                                            $brandLogo = match (mb_strtolower($skill->name)) {
+                                                'tailwind css' => 'tailwindcss/06B6D4',
+                                                'alpine.js' => 'alpinedotjs/8BC0D0',
+                                                'inertia.js' => 'inertia/9553E9',
+                                                'react' => 'react/61DAFB',
+                                                'vue.js' => 'vuedotjs/4FC08D',
+                                                default => null,
+                                            };
+                                            $skillIconUrl = $skill->icon ?: ($brandLogo ? 'https://cdn.simpleicons.org/'.$brandLogo.'?viewbox=auto' : null);
+                                            $skillEvidenceCount = $skill->projects->count() + $skill->certifications->count() + $skill->formationModules->count();
+                                        @endphp
+                                        <button type="button" wire:key="skill-chip-{{ $skill->id }}" wire:click="exploreSkill({{ (int) $skill->getKey() }})" aria-label="{{ __('Explorer la compétence :name', ['name' => $skill->localized('name')]) }}"
+                                            class="group flex min-h-[4.5rem] min-w-0 items-center gap-3 rounded-xs border border-emerald-950/[0.09] bg-white px-3 py-2.5 text-left transition duration-200 hover:-translate-y-px hover:border-emerald-600/35 hover:shadow-[0_8px_22px_-18px_rgba(11,31,24,0.4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/[0.09] dark:bg-[#0c1815] dark:text-white dark:hover:border-emerald-400/35 dark:hover:bg-[#102019] motion-reduce:transform-none motion-reduce:transition-none">
+                                            <span class="grid size-9 shrink-0 place-items-center rounded-xs border border-emerald-950/[0.07] bg-[#f8fbf9] p-1.5 text-emerald-700 dark:border-white/[0.07] dark:bg-[#08120e] dark:text-emerald-300">
+                                                @if ($skillIconUrl)
+                                                    <img src="{{ $skillIconUrl }}" alt="" aria-hidden="true" width="24" height="24" loading="lazy" decoding="async" class="size-6 object-contain">
+                                                @else
+                                                    <flux:icon.code-bracket class="size-4.5" aria-hidden="true" />
+                                                @endif
+                                            </span>
+                                            <span class="min-w-0 flex-1">
+                                                <span class="block truncate text-sm font-semibold text-[#14251d] group-hover:text-emerald-800 dark:text-[#e8f2ed] dark:group-hover:text-emerald-300">{{ $skill->localized('name') }}</span>
+                                                <span class="mt-0.5 block truncate text-[11px] text-[#64776f] dark:text-[#a7bcb1]">
+                                                    @if ($skillEvidenceCount > 0)
+                                                        {{ trans_choice(':count référence associée|:count références associées', $skillEvidenceCount, ['count' => $skillEvidenceCount]) }}
+                                                    @else
+                                                        {{ __('Technologie référencée') }}
+                                                    @endif
                                                 </span>
-                                                <flux:icon.arrow-up-right class="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
+                                            </span>
+                                            <flux:icon.arrow-up-right class="size-3.5 shrink-0 text-[#8ca398] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 motion-reduce:transition-none" aria-hidden="true" />
+                                        </button>
+                                    @endforeach
+                                </div>
+
+                                @if ($categoryProjects->isNotEmpty() || $categoryCertifications->isNotEmpty())
+                                    <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-emerald-950/[0.07] pt-3 dark:border-white/[0.07]">
+                                        <span class="mr-1 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Références') }}</span>
+                                        @foreach ($categoryProjects as $project)
+                                            <a href="{{ route('projects.show', $project) }}" wire:navigate class="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-xs border border-emerald-950/[0.08] bg-white px-2.5 text-xs font-medium text-[#345448] transition-colors hover:border-emerald-600/35 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#b8cdc4] dark:hover:border-emerald-400/35 dark:hover:text-emerald-300 motion-reduce:transition-none">
+                                                <flux:icon.rectangle-stack class="size-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                                                <span class="max-w-48 truncate">{{ $project->localized('title') }}</span>
+                                                <flux:icon.arrow-up-right class="size-3 shrink-0 opacity-60" aria-hidden="true" />
                                             </a>
                                         @endforeach
                                         @foreach ($categoryCertifications as $certification)
@@ -504,23 +427,23 @@ new #[Layout('layouts::main')] class extends Component {
                                                     ? $certification->credential_url
                                                     : null;
                                             @endphp
-                                            <div class="flex items-center justify-between gap-2 rounded-xs border border-emerald-600/20 bg-emerald-500/[0.06] px-2.5 py-1.5 text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-200">
-                                                <span class="inline-flex min-w-0 items-center gap-1.5 truncate">
+                                            @if ($safeCredentialUrl)
+                                                <a href="{{ $safeCredentialUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-xs border border-emerald-600/20 bg-emerald-500/[0.06] px-2.5 text-xs font-medium text-emerald-900 transition-colors hover:border-emerald-600/40 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-200 dark:hover:border-emerald-400/40 dark:hover:text-white motion-reduce:transition-none">
                                                     <flux:icon.check-badge class="size-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
-                                                    <span class="truncate font-medium">{{ $certification->name }}</span>
+                                                    <span class="max-w-48 truncate">{{ $certification->name }}</span>
+                                                    <span class="font-mono text-[10px] uppercase tracking-wider">{{ __('Vérifier') }}</span>
+                                                </a>
+                                            @else
+                                                <span class="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-xs border border-emerald-600/20 bg-emerald-500/[0.06] px-2.5 text-xs font-medium text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-200">
+                                                    <flux:icon.check-badge class="size-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                                                    <span class="max-w-48 truncate">{{ $certification->name }}</span>
                                                 </span>
-                                                @if ($safeCredentialUrl)
-                                                    <a href="{{ $safeCredentialUrl }}" target="_blank" rel="noopener noreferrer"
-                                                        class="shrink-0 font-mono text-[10px] underline decoration-emerald-500/50 underline-offset-2 hover:text-emerald-700 dark:hover:text-emerald-100">
-                                                        {{ __('Vérifier') }}
-                                                    </a>
-                                                @endif
-                                            </div>
+                                            @endif
                                         @endforeach
                                     </div>
-                                </div>
-                            @endif
-                        </article>
+                                @endif
+                            </div>
+                        </section>
                     @endforeach
                 </div>
 
@@ -530,7 +453,6 @@ new #[Layout('layouts::main')] class extends Component {
             @endif
         </div>
     </section>
-
     {{-- ==================== CTA FORMATIONS ==================== --}}
     <section class="bg-[#f4faf8] py-12 sm:py-16 dark:bg-[#050d0b]" aria-labelledby="skills-learning-title">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

@@ -13,14 +13,7 @@
         </a>
         <div class="flex items-center gap-2">
             <x-language-switcher />
-            <flux:tooltip content="{{ __('Changer le thème') }}">
-                <button type="button" x-data x-on:click="$flux.dark = !$flux.dark"
-                    aria-label="{{ __('Changer le thème') }}"
-                    class="grid size-10 place-items-center rounded-sm border border-[#d7e5dc] bg-white text-[#40594d] dark:border-white/[0.09] dark:bg-[#0c1913] dark:text-zinc-200">
-                    <flux:icon.sun x-show="$flux.dark" class="size-4" aria-hidden="true" />
-                    <flux:icon.moon x-show="!$flux.dark" class="size-4" aria-hidden="true" />
-                </button>
-            </flux:tooltip>
+            <x-theme-toggle />
         </div>
     </header>
 

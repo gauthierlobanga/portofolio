@@ -126,7 +126,7 @@ new #[Title('Mes évaluations')] #[Layout('layouts::app.sidebar')] class extends
 };
 ?>
 
-<flux:main data-no-global-animations class="min-h-dvh bg-[#f4faf8] px-4 py-8 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-10">
+<flux:main data-tour="assessment-overview" data-no-global-animations class="min-h-dvh bg-[#f4faf8] px-4 py-8 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-10">
     <div class="mx-auto flex w-full max-w-7xl flex-col gap-7">
         <header class="relative isolate overflow-hidden rounded-2xl border border-[#cfe3dc] bg-white p-6 shadow-sm shadow-emerald-950/[0.04] dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-9">
             <div class="pointer-events-none absolute -right-20 -top-24 -z-10 size-72 rounded-full bg-emerald-400/10 blur-3xl" aria-hidden="true"></div>

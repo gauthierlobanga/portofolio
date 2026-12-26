@@ -13,32 +13,8 @@ parameters:
 			path: app/Actions/Analytics/BuildPortfolioAnalyticsDashboard.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\PortfolioAnalyticsEvent\:\:\$page_views\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Analytics/BuildPortfolioAnalyticsDashboard.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\PortfolioAnalyticsEvent\:\:\$user_actions\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Analytics/BuildPortfolioAnalyticsDashboard.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\PortfolioAnalyticsEvent\:\:\$views\.$#'
 			identifier: property.notFound
-			count: 1
-			path: app/Actions/Analytics/BuildPortfolioAnalyticsDashboard.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\PortfolioAnalyticsEvent\:\:\$visitors\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Actions/Analytics/BuildPortfolioAnalyticsDashboard.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\ConnectionInterface\:\:getDriverName\(\)\.$#'
-			identifier: method.notFound
 			count: 1
 			path: app/Actions/Analytics/BuildPortfolioAnalyticsDashboard.php
 
@@ -63,18 +39,6 @@ parameters:
 		-
 			message: '#^Parameter \#3 \$moduleIds of method App\\Actions\\Analytics\\BuildPortfolioAnalyticsDashboard\:\:scopeEventsToTrainer\(\) expects list\<string\>, array\<string\> given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Actions/Analytics/BuildPortfolioAnalyticsDashboard.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>page_views" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Actions/Analytics/BuildPortfolioAnalyticsDashboard.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>user_actions" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Actions/Analytics/BuildPortfolioAnalyticsDashboard.php
 

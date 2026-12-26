@@ -280,9 +280,7 @@ class LearningSearch extends Component
             ->values();
     }
 
-    /**
-     * @return SupportCollection<int, array<string, string>>
-     */
+    /** @return SupportCollection<int, array{title: string, detail: string, href: string, icon: string, group: string, keywords: string}> */
     private function searchNavigation(string $search, User $user, bool $isTrainer, bool $canManageAllFormations): SupportCollection
     {
         $tokens = collect(explode(' ', $this->normalizeForSearch($search)))
@@ -295,13 +293,13 @@ class LearningSearch extends Component
 
         return $this->navigationCatalog($user, $isTrainer, $canManageAllFormations)
             ->map(function (array $item) use ($tokens): ?array {
-                $item['group'] = $this->normalizeDisplayLabel($item['group'] ?? '');
-                $titleNorm = $this->normalizeForSearch($item['title'] ?? '');
+                $item['group'] = $this->normalizeDisplayLabel($item['group']);
+                $titleNorm = $this->normalizeForSearch($item['title']);
                 $haystack = $this->normalizeForSearch([
-                    $item['title'] ?? '',
-                    $item['detail'] ?? '',
-                    $item['keywords'] ?? '',
-                    $item['group'] ?? '',
+                    $item['title'],
+                    $item['detail'],
+                    $item['keywords'],
+                    $item['group'],
                 ]);
 
                 foreach ($tokens as $token) {
@@ -327,9 +325,7 @@ class LearningSearch extends Component
             ->values();
     }
 
-    /**
-     * @return SupportCollection<int, array<string, string>>
-     */
+    /** @return SupportCollection<int, array{title: string, detail: string, href: string, icon: string, group: string, keywords: string}> */
     private function navigationCatalog(User $user, bool $isTrainer, bool $canManageAllFormations): SupportCollection
     {
         $items = collect([
@@ -534,9 +530,7 @@ class LearningSearch extends Component
         });
     }
 
-    /**
-     * @return SupportCollection<int, array<string, string>>
-     */
+    /** @return SupportCollection<int, array{title: string, detail: string, href: string, icon: string, type: string}> */
     private function quickResumeItems(User $user, bool $isTrainer): SupportCollection
     {
         if ($isTrainer) {
@@ -548,10 +542,10 @@ class LearningSearch extends Component
                 ->get(['id', 'title', 'slug', 'subtitle'])
                 ->map(fn (Formation $formation): array => [
                     'title' => $this->normalizeDisplayLabel($formation->localized('title')),
-                    'detail' => __('Gérer votre formation'),
+                    'detail' => $this->normalizeDisplayLabel(__('Gérer votre formation')),
                     'href' => route('formations.show', ['formation' => $formation->slug]),
                     'icon' => 'academic-cap',
-                    'type' => __('Formateur'),
+                    'type' => $this->normalizeDisplayLabel(__('Formateur')),
                 ]);
         }
 
@@ -566,17 +560,15 @@ class LearningSearch extends Component
             ->filter(fn (FormationRegistration $registration): bool => $registration->formation instanceof Formation)
             ->map(fn (FormationRegistration $registration): array => [
                 'title' => $this->normalizeDisplayLabel($registration->formation->localized('title')),
-                'detail' => __('Reprendre votre apprentissage'),
+                'detail' => $this->normalizeDisplayLabel(__('Reprendre votre apprentissage')),
                 'href' => route('formations.learn', ['formation' => $registration->formation->slug]),
                 'icon' => 'play-circle',
-                'type' => __('En cours'),
+                'type' => $this->normalizeDisplayLabel(__('En cours')),
             ])
             ->values();
     }
 
-    /**
-     * @return SupportCollection<int, array<string, string>>
-     */
+    /** @return SupportCollection<int, array{title: string, detail: string, href: string, icon: string, type: string}> */
     private function searchEvents(string $search, User $user, bool $isTrainer): SupportCollection
     {
         $contains = '%'.addcslashes($search, '\\%_').'%';
@@ -607,7 +599,7 @@ class LearningSearch extends Component
                         ? route('concours.show', ['announcement' => $announcement])
                         : ($isTrainer ? route('trainer.events') : route('dashboard.events')),
                     'icon' => $isCompetition ? 'trophy' : 'calendar-days',
-                    'type' => $isCompetition ? __('Concours') : __('Événement'),
+                    'type' => $this->normalizeDisplayLabel($isCompetition ? __('Concours') : __('Événement')),
                 ];
             })
             ->values();

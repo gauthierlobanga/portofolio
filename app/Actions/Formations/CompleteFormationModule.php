@@ -22,12 +22,14 @@ class CompleteFormationModule
     {
         $attempt->loadMissing(['user', 'assessment.module']);
 
-        $module = $attempt->assessment?->module;
+        $assessment = $attempt->assessment;
         $user = $attempt->user;
 
-        if ($attempt->status !== 'graded' || ! $module || ! $user) {
+        if ($attempt->status !== 'graded' || $assessment->formation_module_id === null) {
             return null;
         }
+
+        $module = $assessment->module;
 
         return $this->sync($user, $module, $attempt->started_at);
     }

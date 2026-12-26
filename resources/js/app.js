@@ -6,12 +6,8 @@ import "flowbite";
 import autoAnimate from "@formkit/auto-animate";
 import "./gaudev-logo-ui";
 import "./announcement-countdown";
-import "./learner-dashboard-charts";
-import "./portfolio-analytics-charts";
 import "./portfolio-analytics-telemetry";
 import "./push-notifications";
-import "./trainer-reviewed-submissions-charts";
-import "./trainer-corrections-heatmap";
 import "./submission-code-viewer";
 import "./rich-code-blocks";
 import "./google-analytics";
@@ -24,6 +20,25 @@ import { SplitText } from "gsap/SplitText";
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, SplitText);
 
+const currentRouteName = document.querySelector('meta[name="portfolio-analytics-route"]')?.content ?? "";
+const isDashboardRoute = /^(dashboard|trainer|learning|assessments)(?:\.|$)/i.test(currentRouteName)
+    || currentRouteName === "formations.suivi";
+const chartFeatureImports = [];
+
+if (isDashboardRoute || document.querySelector("[data-learning-dashboard-charts], [data-trainer-dashboard-charts]")) {
+    chartFeatureImports.push(
+        import("./learner-dashboard-charts"),
+        import("./trainer-reviewed-submissions-charts"),
+        import("./trainer-corrections-heatmap"),
+    );
+}
+
+if (currentRouteName.includes("portfolio-analytics") || document.querySelector("[data-portfolio-analytics-page]")) {
+    chartFeatureImports.push(import("./portfolio-analytics-charts"));
+}
+
+const chartFeaturesReady = Promise.all(chartFeatureImports);
+
 // Livewire 4 fournit son propre Alpine. Démarrer ce bundle après Flux permet
 // d'enregistrer les composants et plugins avant l'initialisation d'Alpine.
 window.Alpine = Alpine;
@@ -35,6 +50,47 @@ globalThis.autoAnimate = globalThis.autoAnimate || autoAnimate;
 
 const userPrefersReducedMotion = () =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+window.addEventListener("learning-release-tour-target", (event) => {
+    const targetName = event.detail?.target;
+
+    if (typeof targetName !== "string" || targetName.length === 0) return;
+
+    const target = Array.from(document.querySelectorAll("[data-tour]")).find(
+        (element) => element.dataset.tour === targetName,
+    );
+
+    if (!target) {
+        Livewire.dispatch("learning-release-tour-target-missing");
+
+        return;
+    }
+
+    target.scrollIntoView({
+        block: "center",
+        inline: "nearest",
+        behavior: userPrefersReducedMotion() ? "auto" : "smooth",
+    });
+    target.classList.add("learning-release-tour-target");
+
+    if (target.matches("button, a, input, select, textarea, [tabindex]:not([tabindex='-1'])")) {
+        target.focus({ preventScroll: true });
+    }
+
+    window.setTimeout(() => {
+        target.classList.remove("learning-release-tour-target");
+    }, 2200);
+});
+
+document.addEventListener("livewire:navigated", () => {
+    Livewire.dispatch("learning-release-guide-refresh");
+});
+
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+        Livewire.dispatch("learning-release-guide-refresh");
+    }
+});
 
 const ensureMainContentSkipTarget = () => {
     const mainContent =
@@ -92,6 +148,11 @@ document.addEventListener("alpine:init", () => {
     registerAssistantRobotMotion(Alpine, gsap);
     registerHeroSvgMotion(Alpine, gsap);
 
+    const installReminderStorageKey = "gaudev:pwa-install-reminder";
+    const installReminderDailyLimit = 6;
+    const installReminderCooldownMs = 4 * 60 * 60 * 1000;
+    const installReminderInitialDelayMs = 2200;
+
     Alpine.data("pwaStatus", () => ({
         offline: !navigator.onLine,
         installAvailable: false,
@@ -103,6 +164,7 @@ document.addEventListener("alpine:init", () => {
         installDialogOpen: false,
         installError: false,
         isInstalled: false,
+        installReminderDailyLimit,
         updateAvailable: false,
         installPrompt: null,
         waitingWorker: null,
@@ -165,6 +227,7 @@ document.addEventListener("alpine:init", () => {
         },
         destroy() {
             this.clearInstallCardTimer();
+            if (this.installCardVisible) window.__gaudevPwaInstallReminderVisible = false;
             this.displayModeQuery?.removeEventListener?.("change", this.displayModeChangeHandler);
         },
         isStandalone() {
@@ -172,6 +235,7 @@ document.addEventListener("alpine:init", () => {
                 || window.navigator.standalone === true;
         },
         markInstalled() {
+            window.__gaudevPwaInstallReminderVisible = false;
             this.isInstalled = true;
             this.installAvailable = false;
             this.iosInstallAvailable = false;
@@ -191,13 +255,80 @@ document.addEventListener("alpine:init", () => {
         scheduleInstallCard() {
             this.clearInstallCardTimer();
             this.installCardVisible = false;
+            if (this.isInstalled || this.isStandalone() || (!this.installAvailable && !this.iosInstallAvailable)) return;
+
+            const reminderState = this.getInstallReminderState();
+            const now = Date.now();
+            const nextLocalDay = new Date();
+            nextLocalDay.setHours(24, 0, 0, 0);
+            const untilNextDay = nextLocalDay.getTime() - now;
+            const cooldownRemaining = Math.max(0, installReminderCooldownMs - (now - reminderState.lastShownAt));
+            const delay = reminderState.count >= this.installReminderDailyLimit
+                ? untilNextDay + installReminderInitialDelayMs
+                : Math.max(installReminderInitialDelayMs, Math.min(cooldownRemaining, untilNextDay + installReminderInitialDelayMs));
+
             this.installCardTimer = window.setTimeout(() => {
-                this.installCardVisible = !this.isInstalled
+                const currentState = this.getInstallReminderState();
+                const canShowToday = currentState.count < this.installReminderDailyLimit;
+                const anotherReminderIsVisible = window.__gaudevPwaInstallReminderVisible === true;
+                this.installCardVisible = !anotherReminderIsVisible
+                    && canShowToday
+                    && !this.isInstalled
                     && !this.isStandalone()
                     && (this.installAvailable || this.iosInstallAvailable);
-                if (this.isStandalone()) this.markInstalled();
+                if (this.installCardVisible) {
+                    window.__gaudevPwaInstallReminderVisible = true;
+                    this.recordInstallReminderShown(currentState);
+                } else if (this.isStandalone()) {
+                    this.markInstalled();
+                }
                 this.installCardTimer = null;
-            }, 2200);
+            }, delay);
+        },
+        getLocalDayKey() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, "0");
+            const day = String(today.getDate()).padStart(2, "0");
+
+            return `${year}-${month}-${day}`;
+        },
+        getInstallReminderState() {
+            const today = this.getLocalDayKey();
+            let storedState = null;
+
+            try {
+                const storedValue = window.localStorage.getItem(installReminderStorageKey);
+                storedState = storedValue ? JSON.parse(storedValue) : null;
+            } catch {
+                storedState = window.__gaudevPwaInstallReminderFallback;
+            }
+
+            if (storedState?.date === today) {
+                return {
+                    date: today,
+                    count: Number.isFinite(storedState.count) ? Math.max(0, storedState.count) : 0,
+                    lastShownAt: Number.isFinite(storedState.lastShownAt) ? storedState.lastShownAt : 0,
+                };
+            }
+
+            const fallbackState = window.__gaudevPwaInstallReminderFallback;
+            if (fallbackState?.date === today) return fallbackState;
+
+            return { date: today, count: 0, lastShownAt: 0 };
+        },
+        recordInstallReminderShown(previousState) {
+            const nextState = {
+                date: this.getLocalDayKey(),
+                count: previousState.count + 1,
+                lastShownAt: Date.now(),
+            };
+
+            try {
+                window.localStorage.setItem(installReminderStorageKey, JSON.stringify(nextState));
+            } catch {
+                window.__gaudevPwaInstallReminderFallback = nextState;
+            }
         },
         clearInstallCardTimer() {
             if (this.installCardTimer === null) return;
@@ -258,9 +389,9 @@ document.addEventListener("alpine:init", () => {
         },
         dismissInstall() {
             this.clearInstallCardTimer();
+            window.__gaudevPwaInstallReminderVisible = false;
             this.installCardVisible = false;
-            this.installAvailable = false;
-            this.iosInstallAvailable = false;
+            this.scheduleInstallCard();
         },
         applyUpdate() {
             if (!this.waitingWorker) {
@@ -531,6 +662,10 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("liveNotificationAlert", (config) => ({
         notification: null,
         dismissTimer: null,
+        duration: 8000,
+        remaining: 8000,
+        startedAt: null,
+        pauses: [],
         init() {
             const dismissedNotificationId = window.sessionStorage.getItem("gaudev-pending-notification");
             const initialNotification = config.initialNotification;
@@ -541,6 +676,7 @@ document.addEventListener("alpine:init", () => {
         },
         receive(notification) {
             if (!notification || typeof notification.id !== "string") return;
+            if (this.notification?.id === notification.id) return;
 
             this.show({
                 id: notification.id,
@@ -550,12 +686,40 @@ document.addEventListener("alpine:init", () => {
         },
         show(notification) {
             window.clearTimeout(this.dismissTimer);
-            this.notification = notification;
+            const title = String(notification.title ?? "Nouvelle notification");
+            const message = String(notification.message ?? "Une nouvelle activité nécessite votre attention.");
+            this.duration = Math.min(12000, Math.max(6000, (title.length + message.length) * 70));
+            this.remaining = this.duration;
+            this.pauses = [];
+            this.notification = { ...notification, title, message, duration: this.duration };
             window.sessionStorage.setItem("gaudev-pending-notification", notification.id);
-            this.dismissTimer = window.setTimeout(() => this.dismiss(), 8000);
+            this.scheduleDismiss();
+        },
+        scheduleDismiss() {
+            if (!this.notification || this.pauses.length > 0) return;
+
+            this.startedAt = Date.now();
+            this.dismissTimer = window.setTimeout(() => this.dismiss(), this.remaining);
+        },
+        pause(reason) {
+            if (!this.notification || this.pauses.includes(reason)) return;
+
+            this.pauses.push(reason);
+
+            if (this.dismissTimer !== null) {
+                window.clearTimeout(this.dismissTimer);
+                this.remaining = Math.max(0, this.remaining - (Date.now() - this.startedAt));
+                this.dismissTimer = null;
+            }
+        },
+        resume(reason) {
+            this.pauses = this.pauses.filter((pauseReason) => pauseReason !== reason);
+
+            if (this.pauses.length === 0 && this.dismissTimer === null) this.scheduleDismiss();
         },
         dismiss() {
             window.clearTimeout(this.dismissTimer);
+            this.dismissTimer = null;
 
             if (this.notification?.id) {
                 window.sessionStorage.setItem("gaudev-pending-notification", this.notification.id);
@@ -567,6 +731,7 @@ document.addEventListener("alpine:init", () => {
             if (!notificationId || this.notification?.id !== String(notificationId)) return;
 
             window.clearTimeout(this.dismissTimer);
+            this.dismissTimer = null;
             window.sessionStorage.removeItem("gaudev-pending-notification");
             this.notification = null;
         },
@@ -574,6 +739,7 @@ document.addEventListener("alpine:init", () => {
             if (!this.notification?.id) return;
 
             window.clearTimeout(this.dismissTimer);
+            this.dismissTimer = null;
             window.sessionStorage.removeItem("gaudev-pending-notification");
             window.location.assign(config.urlTemplate.replace("NOTIFICATION_ID_PLACEHOLDER", encodeURIComponent(this.notification.id)));
         },
@@ -588,9 +754,11 @@ document.addEventListener("alpine:init", () => {
 
 // ---------- Livewire scroll-lock (préserve la position au filtre/tri) ----------
 // Active uniquement sur les pages ayant un élément [data-preserve-scroll].
-// Sauvegarde scrollY avant le commit, le restaure après le morph DOM.
+// Sauvegarde la position avant le commit et remet à zéro l'axe horizontal sur l'analytics.
 (() => {
     let savedY = null;
+    let savedX = null;
+    let resetHorizontalScroll = false;
     let active = false;
 
     document.addEventListener("livewire:init", () => {
@@ -603,6 +771,8 @@ document.addEventListener("alpine:init", () => {
 
                 // Sauvegarde avant le rendu
                 savedY = window.scrollY;
+                savedX = window.scrollX;
+                resetHorizontalScroll = anchor.closest("[data-portfolio-analytics-page]") !== null;
                 active = true;
 
                 succeed(({ snapshot, effect }) => {
@@ -610,7 +780,7 @@ document.addEventListener("alpine:init", () => {
                     active = false;
                     // Restaure la position après le morph
                     requestAnimationFrame(() => {
-                        window.scrollTo({ top: savedY, behavior: "auto" });
+                        window.scrollTo({ left: resetHorizontalScroll ? 0 : savedX, top: savedY, behavior: "auto" });
                         window.dispatchEvent(new Event("scroll"));
                     });
                 });
@@ -1639,9 +1809,9 @@ document.addEventListener("alpine:init", () => {
         },
     }));
 
-    Alpine.data("passkeyRegistration", () => ({
+    Alpine.data("passkeyRegistration", (options = {}) => ({
         supported: false,
-        showForm: false,
+        showForm: Boolean(options.expanded),
         name: "",
         loading: false,
         error: null,
@@ -3042,4 +3212,8 @@ if (
 
 import './echo';
 
-Livewire.start();
+chartFeaturesReady
+    .catch((error) => {
+        console.error("GauDev: impossible de charger les graphiques de cette page.", error);
+    })
+    .finally(() => Livewire.start());

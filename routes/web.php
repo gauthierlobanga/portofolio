@@ -43,13 +43,17 @@ Route::post('/analytics/page-performance', StorePortfolioPageTelemetryController
     ->name('analytics.page-performance');
 Route::get('/locations/city-search', [WorldLocationController::class, 'cities'])->middleware('throttle:120,1')->name('locations.cities');
 Route::get('/auth/{provider}/redirect', [SocialiteController::class, 'redirect'])
-    ->whereIn('provider', ['google', 'github'])
+    ->whereIn('provider', ['google', 'github', 'facebook'])
     ->middleware('throttle:10,1')
     ->name('socialite.redirect');
 Route::get('/auth/{provider}/callback', [SocialiteController::class, 'callback'])
-    ->whereIn('provider', ['google', 'github'])
+    ->whereIn('provider', ['google', 'github', 'facebook'])
     ->middleware('throttle:10,1')
     ->name('socialite.callback');
+Route::get('/auth/{provider}/reauth/redirect', [SocialiteController::class, 'reauthRedirect'])
+    ->whereIn('provider', ['google', 'github', 'facebook'])
+    ->middleware(['auth', 'verified', 'throttle:10,1'])
+    ->name('socialite.reauth.redirect');
 Route::post('/auth/password/setup', [SocialiteController::class, 'requestPasswordSetup'])
     ->middleware(['auth', 'verified', 'throttle:3,10'])
     ->name('socialite.password-setup');
@@ -128,6 +132,7 @@ Route::post('/newsletter/unsubscribe/{token}', [NewsletterController::class, 'un
 
 Route::view('/mentions-legales', 'pages.legal')->name('legal');
 Route::view('/politique-confidentialite', 'pages.privacy')->name('privacy');
+Route::view('/suppression-donnees', 'pages.data-deletion')->name('data-deletion');
 Route::view('/conditions-utilisation', 'pages.terms')->name('terms');
 Route::view('/cookies', 'pages.cookies')->name('cookies');
 
@@ -170,6 +175,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('throttle:10,1')
         ->name('dashboard.community.groups.messages.view-once');
     Route::livewire('/dashboard/community-management', CommunityManagement::class)->name('dashboard.community.manage');
+    Route::livewire('/dashboard/taches', 'pages::learning-tasks')->name('learning.tasks');
+    Route::livewire('/guide-utilisation', 'pages::usage-guide')->name('learning.guide');
     Route::livewire('/formations/suivi', 'pages::formations.suivi')->name('formations.suivi');
     Route::livewire('/trainer/campus', 'pages::trainer-campus')->name('trainer.campus');
     Route::livewire('/trainer/competitions', 'pages::trainer-competitions')->name('trainer.competitions');
@@ -226,6 +233,9 @@ Route::livewire('/verification/{code?}', 'pages::certificates.verify')
 
 // Route de suivi (doit être placée AVANT la route avec paramètre)
 Route::livewire('/formations/{formation:slug}/apprendre', 'pages::formations.learn')->name('formations.learn');
+Route::livewire('/formations/{formation:slug}/corrections/{project:slug}', 'pages::formations.correction-demo')
+    ->scopeBindings()
+    ->name('formations.corrections.show');
 
 // Route show (générique) – en dernier
 Route::livewire('/formations/{formation:slug}', 'pages::formations.show')->name('formations.show');

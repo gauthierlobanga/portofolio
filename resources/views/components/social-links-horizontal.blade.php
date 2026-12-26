@@ -66,7 +66,8 @@
                         @class([
                             'flex size-10 items-center justify-center rounded-md border border-transparent transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 motion-reduce:transition-none',
                             'text-white/70 hover:border-white/20 hover:bg-white/10 focus-visible:ring-emerald-300' => $appearance === 'dark',
-                            'text-zinc-600 hover:border-zinc-300 hover:bg-white dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/50' => $appearance !== 'dark',
+                            'text-zinc-600 dark:text-zinc-300' => $appearance === 'transparent',
+                            'text-zinc-600 hover:border-zinc-300 hover:bg-white dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/50' => ! in_array($appearance, ['dark', 'transparent'], true),
                             $tone,
                         ])>
                         @if ($platform === 'linkedin')

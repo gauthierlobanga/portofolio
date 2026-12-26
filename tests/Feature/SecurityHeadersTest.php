@@ -32,3 +32,48 @@ it('keeps the content security policy in production when the referer resembles t
         ]);
     }
 });
+
+it('allows the configured Pusher cluster in the production connection policy', function (): void {
+    $originalEnvironment = app()->environment();
+    $originalCluster = config('broadcasting.connections.pusher.options.cluster');
+    $originalHost = config('broadcasting.connections.pusher.options.host');
+    $originalPort = config('broadcasting.connections.pusher.options.port');
+
+    app()->detectEnvironment(static fn (): string => 'production');
+    config([
+        'broadcasting.connections.pusher.options.cluster' => 'eu',
+        'broadcasting.connections.pusher.options.host' => 'api-eu.pusher.com',
+        'broadcasting.connections.pusher.options.port' => 443,
+    ]);
+
+    try {
+        $response = $this->get('/')->assertOk();
+
+        expect($response->headers->get('Content-Security-Policy'))
+            ->toContain('wss://ws-eu.pusher.com')
+            ->toContain('https://sockjs-eu.pusher.com');
+    } finally {
+        app()->detectEnvironment(static fn (): string => $originalEnvironment);
+        config([
+            'broadcasting.connections.pusher.options.cluster' => $originalCluster,
+            'broadcasting.connections.pusher.options.host' => $originalHost,
+            'broadcasting.connections.pusher.options.port' => $originalPort,
+        ]);
+    }
+});
+
+it('allows the Pusher Beams browser SDK in the production policy', function (): void {
+    $originalEnvironment = app()->environment();
+
+    app()->detectEnvironment(static fn (): string => 'production');
+
+    try {
+        $response = $this->get('/')->assertOk();
+
+        expect($response->headers->get('Content-Security-Policy'))
+            ->toContain('https://*.pushnotifications.pusher.com')
+            ->toContain('https://js.pusher.com');
+    } finally {
+        app()->detectEnvironment(static fn (): string => $originalEnvironment);
+    }
+});

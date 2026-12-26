@@ -20,6 +20,8 @@
                     </clipPath>
                 </defs>
             </svg>
+        @elseif ($provider === 'facebook')
+            <x-si-facebook class="size-5 text-[#0866ff]" aria-hidden="true" />
         @endif
     </x-slot>
 

@@ -4,19 +4,26 @@ namespace App\Notifications;
 
 use App\Models\User;
 use App\Models\UserAssessmentAttempt;
+use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-final class AssessmentAttemptSubmitted extends Notification
+final class AssessmentAttemptSubmitted extends Notification implements ShouldQueue
 {
+    use Queueable;
     use RespectsNotificationPreferences;
 
-    public function __construct(public UserAssessmentAttempt $attempt) {}
+    public function __construct(public UserAssessmentAttempt $attempt)
+    {
+        $this->afterCommit();
+    }
 
     public function via(object $notifiable): array
     {
-        return $this->preferredChannels($notifiable, 'trainer', 'submissions', ['database', 'mail', 'broadcast']);
+        return $this->preferredChannels($notifiable, 'trainer', 'submissions', ['database', 'mail', 'broadcast', PusherBeamsChannel::class]);
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -28,9 +35,9 @@ final class AssessmentAttemptSubmitted extends Notification
         $mail = (new MailMessage)
             ->subject('Nouvelle évaluation à examiner')
             ->greeting($notifiable instanceof User ? 'Bonjour '.$notifiable->name.' !' : 'Bonjour !')
-            ->line(($this->attempt->user?->name ?? 'Un apprenant').' a soumis « '.$assessment->title.' ».')
+            ->line($this->attempt->user->name.' a soumis « '.$assessment->title.' ».')
             ->line('Formation : '.($formation?->title ?? 'Non précisée'))
-            ->line('E-mail de l’apprenant : '.$this->attempt->user?->email)
+            ->line('E-mail de l’apprenant : '.$this->attempt->user->email)
             ->line('Envoyée le : '.$this->attempt->completed_at?->translatedFormat('j F Y à H:i'));
 
         if ($this->attempt->score !== null) {
@@ -50,13 +57,13 @@ final class AssessmentAttemptSubmitted extends Notification
         return [
             'type' => 'assessment_attempt_submitted',
             'title' => 'Nouvelle évaluation à examiner',
-            'message' => ($this->attempt->user?->name ?? 'Un apprenant').' a soumis « '.$assessment->title.' » pour « '.($formation?->title ?? 'une formation').' ».',
+            'message' => $this->attempt->user->name.' a soumis « '.$assessment->title.' » pour « '.($formation?->title ?? 'une formation').' ».',
             'attempt_id' => $this->attempt->getKey(),
             'assessment_id' => $assessment->getKey(),
             'assessment_title' => $assessment->title,
             'formation_id' => $formation?->getKey(),
             'formation_title' => $formation?->title,
-            'learner_name' => $this->attempt->user?->name,
+            'learner_name' => $this->attempt->user->name,
             'url' => route('dashboard'),
         ];
     }

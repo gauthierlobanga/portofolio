@@ -9,6 +9,11 @@
         ['route' => 'support', 'label' => __('Support'), 'icon' => 'chat-bubble-left-right'],
         ['route' => 'community', 'label' => __('Communauté'), 'icon' => 'user-group'],
     ];
+    $user = auth()->user();
+
+    if ($user instanceof \App\Models\User && ($user->canAccessLearnerDashboard() || $user->canAccessTrainerDashboard())) {
+        $tabs[] = ['route' => 'learning.guide', 'label' => __('Guide d’utilisation'), 'icon' => 'book-open'];
+    }
 @endphp
 
 <nav aria-label="{{ __('Pages d’aide') }}" class="border-b border-emerald-950/[0.08] bg-white/80 dark:border-white/[0.08] dark:bg-[#050d0b]">

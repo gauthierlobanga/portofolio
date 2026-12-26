@@ -25,7 +25,7 @@ class UpdateAnnouncementRegistrationAttendance
             }
 
             if ($attendanceStatus === AnnouncementRegistration::ATTENDANCE_ABSENT) {
-                $eventEndsAt = $lockedRegistration->announcement?->event_ends_at;
+                $eventEndsAt = $lockedRegistration->announcement->event_ends_at;
 
                 if ($eventEndsAt === null || $eventEndsAt->isFuture()) {
                     return false;
