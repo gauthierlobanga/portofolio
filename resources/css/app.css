@@ -2569,6 +2569,44 @@ html:has(body.announcement-registration)::view-transition-new(*) {
     tab-size: 4;
 }
 
+.gd-toasts {
+    position: fixed;
+    right: 20px;
+    top: max(12px, env(safe-area-inset-top));
+    z-index: 100;
+    display: flex;
+    width: min(390px, calc(100vw - 24px));
+    flex-direction: column;
+    pointer-events: none;
+}
+
+.gd-toast {
+    animation: gd-toast-enter 550ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes gd-toast-enter {
+    from {
+        filter: blur(4px);
+        opacity: 0;
+        transform: translateY(-18px) scale(0.96);
+    }
+}
+
+@media (max-width: 520px) {
+    .gd-toasts {
+        right: 12px;
+        top: max(12px, env(safe-area-inset-top));
+        left: 12px;
+        width: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gd-toast {
+        animation: none;
+    }
+}
+
 @keyframes live-notification-toast-countdown {
     from { transform: scaleX(1); }
     to { transform: scaleX(0); }

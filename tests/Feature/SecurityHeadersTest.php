@@ -61,3 +61,19 @@ it('allows the configured Pusher cluster in the production connection policy', f
         ]);
     }
 });
+
+it('allows the Pusher Beams browser SDK in the production policy', function (): void {
+    $originalEnvironment = app()->environment();
+
+    app()->detectEnvironment(static fn (): string => 'production');
+
+    try {
+        $response = $this->get('/')->assertOk();
+
+        expect($response->headers->get('Content-Security-Policy'))
+            ->toContain('https://*.pushnotifications.pusher.com')
+            ->toContain('https://js.pusher.com');
+    } finally {
+        app()->detectEnvironment(static fn (): string => $originalEnvironment);
+    }
+});

@@ -4,7 +4,7 @@ try {
     console.error('GauDev: Pusher Beams service worker could not be loaded.', error);
 }
 
-const CACHE_NAME = 'gaudev-pwa-v3';
+const CACHE_NAME = 'gaudev-pwa-v4';
 const PRECACHE_CACHE = `${CACHE_NAME}-shell`;
 const OFFLINE_URL = '/offline';
 const PRECACHE_URLS = [
