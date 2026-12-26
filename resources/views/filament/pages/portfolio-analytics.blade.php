@@ -474,7 +474,8 @@
                     </div>
                     <p class="mt-2 text-[11px] text-gray-500 dark:text-gray-400">
                         {{ __('Survolez ou touchez un point pour comparer les valeurs de la minute.') }}</p>
-                    <table class="sr-only">
+                    <div class="portfolio-analytics-visually-hidden">
+                        <table>
                         <caption>{{ __('Visiteurs et pages vues par minute sur les 30 dernières minutes') }}</caption>
                         <thead><tr><th>{{ __('Heure') }}</th><th>{{ __('Visiteurs') }}</th><th>{{ __('Pages vues') }}</th></tr></thead>
                         <tbody>
@@ -482,7 +483,8 @@
                                 <tr><th>{{ $minutePoint['label'] }}</th><td>{{ $minutePoint['visitors'] }}</td><td>{{ $minutePoint['views'] }}</td></tr>
                             @endforeach
                         </tbody>
-                    </table>
+                        </table>
+                    </div>
                 </div>
             </article>
 
@@ -610,14 +612,16 @@
                             </div>
                         </div>
                     </div>
-                    <table class="sr-only">
+                    <div class="portfolio-analytics-visually-hidden">
+                        <table>
                         <caption>{{ __('Répartition des visiteurs par première visite observée') }}</caption>
                         <thead><tr><th>{{ __('Catégorie') }}</th><th>{{ __('Visiteurs') }}</th><th>{{ __('Part') }}</th></tr></thead>
                         <tbody>
                             <tr><th>{{ __('Nouveaux') }}</th><td>{{ $visitorCohorts['new'] }}</td><td>{{ number_format($visitorCohorts['new_percentage'], 1, ',', ' ') }} %</td></tr>
                             <tr><th>{{ __('Déjà observés') }}</th><td>{{ $visitorCohorts['returning'] }}</td><td>{{ number_format($visitorCohorts['returning_percentage'], 1, ',', ' ') }} %</td></tr>
                         </tbody>
-                    </table>
+                        </table>
+                    </div>
                 @else
                     <p role="status" class="mt-5 rounded-lg border border-dashed border-gray-200 px-4 py-5 text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
                         {{ __('Les cohortes apparaîtront après des pages vues consenties.') }}</p>
@@ -1144,7 +1148,8 @@
                                 role="img" tabindex="0"
                                 aria-label="{{ __('Graphique horizontal des pages les plus consultées. Les infobulles donnent le nombre de visiteurs uniques et la part des vues.') }}"></canvas>
                         </div>
-                        <table class="sr-only">
+                        <div class="portfolio-analytics-visually-hidden">
+                            <table>
                             <caption>{{ __('Données accessibles du graphique des pages les plus consultées') }}
                             </caption>
                             <thead>
@@ -1165,7 +1170,8 @@
                                     </tr>
                                 @endforeach
                             </tbody>
-                        </table>
+                            </table>
+                        </div>
                     </div>
                 @else
                     <div role="status"
@@ -1217,7 +1223,8 @@
                                 role="img" tabindex="0"
                                 aria-label="{{ __('Graphique horizontal des sources de trafic. Les infobulles indiquent les visites, les visiteurs uniques et leur part.') }}"></canvas>
                         </div>
-                        <table class="sr-only">
+                        <div class="portfolio-analytics-visually-hidden">
+                            <table>
                             <caption>{{ __('Données accessibles du graphique des sources de trafic') }}</caption>
                             <thead>
                                 <tr>
@@ -1237,7 +1244,8 @@
                                     </tr>
                                 @endforeach
                             </tbody>
-                        </table>
+                            </table>
+                        </div>
                     </div>
                 @else
                     <div role="status"
@@ -1377,7 +1385,7 @@
                     <x-filament::icon icon="heroicon-o-arrow-trending-up" class="size-5 shrink-0 text-emerald-600 dark:text-emerald-300" aria-hidden="true" />
                 </header>
                 @if ($conversionSummary['total_visitors'] > 0)
-                    <div class="mt-5 grid grid-cols-[minmax(7rem,0.75fr)_minmax(0,1fr)] items-center gap-4 sm:gap-6">
+                    <div class="mt-5 grid grid-cols-1 items-center gap-4 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] sm:gap-6">
                         <div class="relative mx-auto aspect-square w-full max-w-36 min-w-0"
                             data-portfolio-bar-chart="{{ json_encode($conversionChartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
                             <canvas wire:ignore data-portfolio-chart-canvas class="block h-full w-full" role="img" tabindex="0"
@@ -1396,14 +1404,16 @@
                             </div>
                         </dl>
                     </div>
-                    <table class="sr-only">
+                    <div class="portfolio-analytics-visually-hidden">
+                        <table>
                         <caption>{{ __('Résumé du taux de visiteurs ayant réalisé une action clé') }}</caption>
                         <thead><tr><th>{{ __('Groupe') }}</th><th>{{ __('Visiteurs') }}</th><th>{{ __('Pourcentage') }}</th></tr></thead>
                         <tbody>
                             <tr><th>{{ __('Avec action clé') }}</th><td>{{ $conversionSummary['converted_visitors'] }}</td><td>{{ number_format($conversionSummary['rate'], 1, ',', ' ') }} %</td></tr>
                             <tr><th>{{ __('Sans action clé') }}</th><td>{{ $conversionSummary['other_visitors'] }}</td><td>{{ number_format(max(0, 100 - $conversionSummary['rate']), 1, ',', ' ') }} %</td></tr>
                         </tbody>
-                    </table>
+                        </table>
+                    </div>
                 @else
                     <p role="status" class="mt-5 flex min-h-36 items-center justify-center text-center text-sm text-gray-500 dark:text-gray-400">
                         {{ __('Aucun visiteur avec page consultée sur cette période.') }}</p>
@@ -1428,7 +1438,8 @@
                         <canvas wire:ignore data-portfolio-chart-canvas class="block h-full w-full" role="img" tabindex="0"
                             aria-label="{{ __('Graphique horizontal des événements clés par source, avec le nombre de visiteurs uniques et la part du total.') }}"></canvas>
                     </div>
-                    <table class="sr-only">
+                    <div class="portfolio-analytics-visually-hidden">
+                        <table>
                         <caption>{{ __('Données accessibles des événements clés par source') }}</caption>
                         <thead><tr><th>{{ __('Source') }}</th><th>{{ __('Événements clés') }}</th><th>{{ __('Visiteurs uniques') }}</th><th>{{ __('Part') }}</th></tr></thead>
                         <tbody>
@@ -1436,7 +1447,8 @@
                                 <tr><th>{{ $source['label'] }}</th><td>{{ $source['events'] }}</td><td>{{ $source['visitors'] }}</td><td>{{ number_format($source['percentage'], 1, ',', ' ') }} %</td></tr>
                             @endforeach
                         </tbody>
-                    </table>
+                        </table>
+                    </div>
                 @else
                     <p role="status" class="mt-5 flex min-h-36 items-center justify-center text-center text-sm text-gray-500 dark:text-gray-400">
                         {{ __('Aucune action clé avec source mesurée sur cette période.') }}</p>
