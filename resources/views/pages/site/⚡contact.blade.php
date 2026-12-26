@@ -365,124 +365,142 @@ new #[Layout('layouts::main')] class extends Component
 };
 ?>
 
-<div>
-    {{-- ==================== HERO CONTACT ==================== --}}
-    <section class="relative isolate overflow-hidden border-b border-[#d7e4dd] bg-[#edf5f1] dark:border-white/[0.07] dark:bg-[#07100d]">
+<div class="bg-[#f7faf8] text-[#11221b] antialiased dark:bg-[#060f0c] dark:text-[#eaf3ef]">
+    {{-- ==================== HERO ==================== --}}
+    <section class="relative isolate overflow-hidden border-b border-[#dde7e1] bg-white/70 dark:border-white/[0.06] dark:bg-[#07110e]">
+        {{-- Fine architectural grid & soft ambient wash --}}
         <div aria-hidden="true" class="pointer-events-none absolute inset-0">
-            <div class="absolute inset-0 bg-[linear-gradient(to_right,rgba(16,55,39,.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,55,39,.035)_1px,transparent_1px)] bg-[size:52px_52px] dark:bg-[linear-gradient(to_right,rgba(148,163,184,.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,.045)_1px,transparent_1px)]"></div>
-            <div class="absolute -right-48 -top-52 size-[42rem] rounded-full border-[5rem] border-emerald-500/[0.06]"></div>
-            <div class="absolute -right-16 top-1/2 hidden size-[27rem] -translate-y-1/2 rounded-full border border-emerald-700/10 dark:border-emerald-300/15 lg:block"></div>
-            <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_15%_30%,rgba(16,185,129,.09),transparent_48%)] dark:bg-[radial-gradient(ellipse_at_15%_30%,rgba(16,185,129,.12),transparent_48%)]"></div>
+            <div class="absolute inset-0 bg-[linear-gradient(to_right,rgba(16,55,39,.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,55,39,.035)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_78%_75%_at_50%_0%,#000_35%,transparent_100%)] dark:bg-[linear-gradient(to_right,rgba(167,243,208,.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(167,243,208,.04)_1px,transparent_1px)]"></div>
+            <div class="absolute -left-24 -top-28 h-[26rem] w-[38rem] rounded-full bg-emerald-400/[0.07] blur-3xl dark:bg-emerald-500/[0.09]"></div>
+            <div class="absolute -right-24 top-8 h-[20rem] w-[28rem] rounded-full bg-teal-300/[0.06] blur-3xl dark:bg-emerald-400/[0.05]"></div>
         </div>
 
-        <div class="relative z-10 mx-auto max-w-7xl px-5 pb-14 pt-9 sm:px-8 sm:pb-16 sm:pt-11 lg:px-12 lg:pb-20">
-            <nav aria-label="{{ __('Fil d’Ariane') }}" class="mb-8 flex items-center gap-3 text-sm text-[#62786d] sm:mb-10 dark:text-[#91a89f]">
-                <a href="{{ route('home') }}" wire:navigate class="transition hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Accueil') }}</a>
-                <span aria-hidden="true">/</span>
-                <span aria-current="page" class="font-medium text-[#10231c] dark:text-white">{{ $supportMode ? 'Support' : 'Contact' }}</span>
+        <div class="relative z-10 mx-auto max-w-7xl px-5 pb-14 pt-8 sm:px-8 sm:pb-16 sm:pt-10 lg:px-12 lg:pb-20 lg:pt-12">
+            {{-- Breadcrumb --}}
+            <nav aria-label="{{ __('Fil d’Ariane') }}" class="mb-9 flex items-center gap-2.5 text-[13px] text-[#647a70] sm:mb-12 dark:text-[#8ea59b]">
+                <a href="{{ route('home') }}" wire:navigate class="transition-colors hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Accueil') }}</a>
+                <span aria-hidden="true" class="text-[#b6c8be] dark:text-white/20">/</span>
+                <span aria-current="page" class="font-medium text-[#11221b] dark:text-white/90">{{ $supportMode ? __('Support') : __('Contact') }}</span>
             </nav>
 
-            <div class="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
-                <div class="max-w-3xl lg:col-span-7" @if (! $supportMode) x-data="{ shown: false }" x-intersect.once="shown = true" @endif>
+            <div class="grid items-end gap-10 lg:grid-cols-12 lg:gap-14">
+                {{-- Left editorial intro --}}
+                <div class="max-w-2xl lg:col-span-7" @if (! $supportMode) x-data="{ shown: false }" x-intersect.once="shown = true" @endif>
                     @if ($supportMode)
-                        <span class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-emerald-900 shadow-sm dark:border-emerald-900/70 dark:bg-[#0c1815] dark:text-emerald-200">
-                            <flux:icon.lifebuoy class="size-4 text-emerald-700 dark:text-emerald-300" />
+                        <span class="inline-flex items-center gap-2 rounded-md border border-emerald-900/[0.09] bg-emerald-50/70 px-3 py-1 text-[11px] font-medium tracking-[0.08em] text-emerald-900 uppercase dark:border-emerald-400/20 dark:bg-emerald-400/[0.08] dark:text-emerald-200">
+                            <flux:icon.lifebuoy class="size-3.5 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
                             {{ __('Centre d’assistance GauDev') }}
                         </span>
-                        <h1 class="site-public-hero-title mt-5 text-balance font-semibold tracking-tight text-[#0b1a16] dark:text-white">
+                        <h1 class="site-public-hero-title mt-5 text-balance font-semibold tracking-[-0.03em] text-[#0c1c16] dark:text-white">
                             {{ __('Un souci ?') }} <span class="text-emerald-700 dark:text-emerald-400">{{ __('On avance ensemble.') }}</span>
                         </h1>
-                        <p class="site-public-hero-subtitle mt-5 max-w-2xl text-[#587068] dark:text-[#a6b9b1]">
+                        <p class="site-public-hero-subtitle mt-4 max-w-xl leading-relaxed text-[#576e64] dark:text-[#9eb5ab]">
                             {{ __('Décrivez votre demande et notre équipe vous guidera. Gardez votre numéro de ticket pour retrouver facilement son avancement.') }}
                         </p>
                         <div class="mt-6 flex flex-wrap gap-2" aria-label="{{ __('Sujets pris en charge') }}">
-                            @foreach ([__('Compte'), __('Formations'), __('Paiements'), __('Problème technique')] as $supportTopic)
-                                <span class="inline-flex items-center gap-1.5 rounded-full border border-[#cfe3dc] bg-white/80 px-3 py-1.5 text-xs font-medium text-[#36524a] dark:border-[#24483c] dark:bg-[#0c1815] dark:text-[#c5d4ce]">
-                                    <span class="size-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>{{ $supportTopic }}
+                            @foreach ([__('Compte'), __('Formations'), __('Paiements'), __('Problème technique')] as $topicIndex => $supportTopic)
+                                <span wire:key="support-topic-{{ $topicIndex }}" class="inline-flex items-center gap-2 rounded-md border border-[#dce6e0] bg-white/80 px-3 py-1 text-xs font-medium text-[#3c544a] dark:border-white/[0.09] dark:bg-white/[0.03] dark:text-[#b9ccc4]">
+                                    <span class="size-1.5 rounded-full bg-emerald-500/80" aria-hidden="true"></span>
+                                    {{ $supportTopic }}
                                 </span>
                             @endforeach
                         </div>
                     @else
-                    <p class="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-emerald-800 dark:text-emerald-400">
-                        <span class="h-px w-8 bg-emerald-600 dark:bg-emerald-400" aria-hidden="true"></span>
-                        {{ $settings->contact_hero_badge ?: 'Contact' }}
-                    </p>
+                        <div class="inline-flex items-center gap-2.5 rounded-md border border-emerald-900/[0.09] bg-emerald-50/75 px-3 py-1 text-[11px] font-medium tracking-[0.1em] text-emerald-900 uppercase dark:border-emerald-400/20 dark:bg-emerald-400/[0.08] dark:text-emerald-200">
+                            <span class="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" aria-hidden="true"></span>
+                            {{ $settings->contact_hero_badge ?: __('Contact') }}
+                        </div>
 
-                    @if ($settings->contact_hero_title)
-                        <h1 class="site-public-hero-title mt-5 text-balance font-bold tracking-tight text-[#10231c] transition-all duration-500 dark:text-white"
-                            :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'">
-                            {{ $settings->contact_hero_title }}
-                        </h1>
-                    @else
-                        <h1 class="site-public-hero-title mt-5 text-balance font-bold tracking-tight text-[#10231c] transition-all duration-500 dark:text-white"
-                            :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'">
-                            {{ __('Parlons de') }} <span class="text-emerald-700 dark:text-emerald-400">{{ __('votre projet.') }}</span>
-                        </h1>
-                    @endif
+                        @if ($settings->contact_hero_title)
+                            <h1 class="site-public-hero-title mt-5 text-balance font-semibold tracking-[-0.03em] text-[#0c1c16] transition-all duration-500 dark:text-white"
+                                :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'">
+                                {{ $settings->contact_hero_title }}
+                            </h1>
+                        @else
+                            <h1 class="site-public-hero-title mt-5 text-balance font-semibold tracking-[-0.03em] text-[#0c1c16] transition-all duration-500 dark:text-white"
+                                :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'">
+                                {{ __('Parlons de') }} <span class="text-emerald-700 dark:text-emerald-400">{{ __('votre projet.') }}</span>
+                            </h1>
+                        @endif
 
-                    <p class="site-public-hero-subtitle mt-5 max-w-2xl text-[#526b60] transition-all delay-100 duration-500 dark:text-[#b8c9c2]"
-                        :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'">
-                        {{ $settings->contact_hero_subtitle ?: 'Un projet web, une question sur les formations GauDev ou besoin d’un accompagnement ? Présentez votre objectif ; nous vous répondrons avec les prochaines étapes.' }}
-                    </p>
-                    <div class="mt-7 flex flex-wrap items-center gap-3 transition-all delay-150 duration-500"
-                        :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'">
-                        <a href="#support-request-form" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white shadow-[0_10px_24px_-14px_rgba(4,120,87,.8)] transition hover:-translate-y-0.5 hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-400 dark:text-[#07110d] dark:hover:bg-emerald-300 dark:focus-visible:ring-offset-[#07100d]">
-                            {{ __('Écrire un message') }}
-                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-                        </a>
-                        <span class="inline-flex items-center gap-2 px-2 text-xs font-medium text-[#62786d] dark:text-[#91a89f]">
-                            <span class="size-2 rounded-full bg-emerald-500 ring-4 ring-emerald-500/10" aria-hidden="true"></span>
-                            {{ __('Réponse par e-mail') }}
-                        </span>
-                    </div>
+                        <p class="site-public-hero-subtitle mt-4 max-w-xl leading-relaxed text-[#576e64] transition-all delay-75 duration-500 dark:text-[#9eb5ab]"
+                            :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'">
+                            {{ $settings->contact_hero_subtitle ?: 'Un projet web, une question sur les formations GauDev ou besoin d’un accompagnement ? Présentez votre objectif ; nous vous répondrons avec les prochaines étapes.' }}
+                        </p>
+
+                        <div class="mt-7 flex flex-wrap items-center gap-4 transition-all delay-150 duration-500"
+                            :class="shown ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'">
+                            <a href="#support-request-form"
+                                class="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-emerald-700 px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 motion-reduce:transition-none dark:bg-emerald-400 dark:text-[#06140f] dark:hover:bg-emerald-300 dark:focus-visible:ring-offset-[#07110e]">
+                                {{ __('Écrire un message') }}
+                                <flux:icon.arrow-down class="size-4" aria-hidden="true" />
+                            </a>
+                            <span class="inline-flex items-center gap-2 text-xs font-medium text-[#5f766c] dark:text-[#8ea59b]">
+                                <span class="relative flex size-2" aria-hidden="true">
+                                    <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50 motion-reduce:animate-none"></span>
+                                    <span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
+                                </span>
+                                {{ __('Réponse par e-mail sous 24–48 h ouvrées') }}
+                            </span>
+                        </div>
                     @endif
                 </div>
 
-                @if ($supportMode)
-                    <aside class="relative overflow-hidden rounded-3xl border border-[#cfe3dc] bg-white/90 p-5 shadow-sm shadow-emerald-950/5 dark:border-[#24483c] dark:bg-[#0c1815]/95 dark:shadow-black/20 sm:p-6 lg:col-span-5">
-                        <div aria-hidden="true" class="pointer-events-none absolute -right-12 -top-16 size-40 rounded-full bg-emerald-300/15 blur-2xl dark:bg-emerald-400/10"></div>
-                        <div class="relative flex items-start gap-4">
-                            <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-800 ring-1 ring-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-200 dark:ring-emerald-900/60"><flux:icon.chat-bubble-left-right class="size-6" /></span>
-                            <div class="min-w-0">
-                                <p class="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">{{ __('Un accompagnement simple') }}</p>
-                                <h2 class="mt-1 text-lg font-semibold tracking-tight text-[#0b1a16] dark:text-white">{{ __('Votre demande, suivie de bout en bout') }}</h2>
+                {{-- Right subtle process rail --}}
+                <aside class="lg:col-span-5">
+                    <div class="rounded-lg border border-[#dde7e1] bg-[#f8fbf9]/90 p-5 sm:p-6 dark:border-white/[0.07] dark:bg-white/[0.025]">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-[11px] font-medium tracking-[0.12em] text-emerald-800 uppercase dark:text-emerald-300">
+                                    {{ $supportMode ? __('Un accompagnement simple') : __('Espace contact') }}
+                                </p>
+                                <h2 class="mt-1 text-base font-semibold tracking-[-0.015em] text-[#0f211a] dark:text-white">
+                                    {{ $supportMode ? __('Votre demande, suivie de bout en bout') : __('Un premier échange, simplement') }}
+                                </h2>
                             </div>
-                        </div>
-                        <ol class="relative mt-5 space-y-4">
-                            @foreach ([__('Décrivez le problème et les étapes déjà essayées.'), __('Recevez une référence pour retrouver votre ticket.'), __('Consultez son statut depuis cette page.')] as $stepIndex => $supportStep)
-                                <li class="flex items-start gap-3">
-                                    <span class="grid size-7 shrink-0 place-items-center rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-900 dark:border-emerald-900/70 dark:bg-emerald-950/50 dark:text-emerald-200">{{ str_pad((string) ($stepIndex + 1), 2, '0', STR_PAD_LEFT) }}</span>
-                                    <span class="pt-1 text-sm leading-5 text-[#587068] dark:text-[#a6b9b1]">{{ $supportStep }}</span>
-                                </li>
-                            @endforeach
-                        </ol>
-                        <a href="#support-request-form" class="relative mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-400 dark:text-[#07110d] dark:hover:bg-emerald-300 dark:focus-visible:ring-offset-[#0c1815]">
-                            <flux:icon.ticket class="size-4" /> {{ __('Ouvrir un ticket') }} <flux:icon.arrow-down class="size-4" />
-                        </a>
-                    </aside>
-                @else
-                    <aside class="relative overflow-hidden rounded-2xl border border-[#d7e4dd] bg-white/90 p-5 shadow-[0_24px_60px_-48px_rgba(16,55,39,.6)] backdrop-blur sm:p-6 lg:col-span-5 dark:border-white/[0.08] dark:bg-[#0c1914]/90 dark:shadow-black/20">
-                        <div aria-hidden="true" class="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full border-[2.5rem] border-emerald-500/[0.06] dark:border-emerald-400/[0.06]"></div>
-                        <div class="relative flex items-start gap-4">
-                            <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-emerald-700 text-white shadow-lg shadow-emerald-950/10 dark:bg-emerald-400 dark:text-[#07110d]">
-                                <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" /></svg>
+                            <span class="grid size-9 shrink-0 place-items-center rounded-md border border-emerald-900/[0.08] bg-white text-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-emerald-300" aria-hidden="true">
+                                @if ($supportMode)
+                                    <flux:icon.chat-bubble-left-right class="size-4" />
+                                @else
+                                    <flux:icon.sparkles class="size-4" />
+                                @endif
                             </span>
-                            <div class="min-w-0 flex-1 pt-0.5">
-                                <p class="font-mono text-[10px] font-semibold uppercase tracking-[.16em] text-emerald-800 dark:text-emerald-300">{{ __('Espace contact') }}</p>
-                                <h2 class="mt-1 text-lg font-semibold tracking-tight text-[#10231c] dark:text-white">{{ __('Un premier échange, simplement') }}</h2>
-                                <p class="mt-1 text-sm leading-6 text-[#62786d] dark:text-[#a9c0b5]">{{ __('Quelques repères pour nous aider à comprendre votre demande.') }}</p>
-                            </div>
                         </div>
-                        <ol class="relative mt-5 space-y-3 border-t border-[#d7e4dd] pt-4 dark:border-white/[0.08]">
-                            @foreach ([__('Choisissez le sujet qui correspond à votre besoin.'), __('Décrivez le contexte et le résultat souhaité.'), __('Nous vous répondons par e-mail avec la suite à donner.')] as $contactStepIndex => $contactStep)
-                                <li class="flex items-start gap-3">
-                                    <span class="grid size-7 shrink-0 place-items-center rounded-lg border border-emerald-700/15 bg-emerald-50 font-mono text-[10px] font-semibold text-emerald-800 dark:border-emerald-300/15 dark:bg-emerald-400/[0.08] dark:text-emerald-300">{{ str_pad((string) ($contactStepIndex + 1), 2, '0', STR_PAD_LEFT) }}</span>
-                                    <span class="pt-1 text-sm leading-5 text-[#526b60] dark:text-[#b8c9c2]">{{ $contactStep }}</span>
+
+                        <ol class="mt-5 divide-y divide-[#e3ece7] border-t border-[#e3ece7] dark:divide-white/[0.06] dark:border-white/[0.06]">
+                            @php
+                                $heroSteps = $supportMode
+                                    ? [
+                                        __('Décrivez le problème et les étapes déjà essayées.'),
+                                        __('Recevez une référence unique pour retrouver votre ticket.'),
+                                        __('Consultez son avancement directement depuis cette page.'),
+                                    ]
+                                    : [
+                                        __('Choisissez le sujet qui correspond à votre besoin.'),
+                                        __('Décrivez le contexte et le résultat souhaité.'),
+                                        __('Nous vous répondons par e-mail avec la suite à donner.'),
+                                    ];
+                            @endphp
+                            @foreach ($heroSteps as $stepIndex => $stepText)
+                                <li wire:key="hero-step-{{ $stepIndex }}" class="flex items-start gap-3.5 py-3 first:pt-3.5 last:pb-0">
+                                    <span class="mt-0.5 font-mono text-[11px] font-medium tabular-nums text-emerald-700/90 dark:text-emerald-300/90">
+                                        {{ str_pad((string) ($stepIndex + 1), 2, '0', STR_PAD_LEFT) }}
+                                    </span>
+                                    <span class="text-[13.5px] leading-relaxed text-[#4f665c] dark:text-[#a2b9af]">{{ $stepText }}</span>
                                 </li>
                             @endforeach
                         </ol>
-                    </aside>
-                @endif
+
+                        @if ($supportMode)
+                            <a href="#support-request-form"
+                                class="mt-5 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-400 dark:text-[#06140f] dark:hover:bg-emerald-300 dark:focus-visible:ring-offset-[#07110e]">
+                                <flux:icon.ticket class="size-4" aria-hidden="true" />
+                                {{ __('Ouvrir un ticket') }}
+                                <flux:icon.arrow-down class="size-3.5" aria-hidden="true" />
+                            </a>
+                        @endif
+                    </div>
+                </aside>
             </div>
         </div>
     </section>
@@ -492,198 +510,409 @@ new #[Layout('layouts::main')] class extends Component
     @endif
 
     {{-- ==================== MAIN CONTENT ==================== --}}
-    <section class="relative z-0 mx-auto grid max-w-7xl grid-cols-1 items-start gap-6 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[minmax(0,1.65fr)_minmax(16rem,0.95fr)] lg:gap-8 lg:px-12">
-        <div class="order-2 space-y-5 lg:col-start-2 lg:row-start-1">
-        {{-- ADRESSES AVEC BORDURE SUBTILE --}}
-        @if (! $supportMode && !empty($this->addresses))
-            <div class="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-                <h3 class="mb-4 flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-white">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                    {{ $settings->contact_offices_title ?: 'Nos bureaux' }}
-                </h3>
+    <section class="relative z-0 mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-12 lg:py-20">
+        <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(19rem,1fr)] lg:gap-10">
 
-                <div class="grid gap-3">
-                    @foreach ($this->addresses as $addr)
-                        <div class="group flex items-start gap-3 rounded-xl bg-zinc-50 p-3.5 dark:bg-zinc-950">
-                            <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+            {{-- FORMULAIRE --}}
+            <div id="support-request-form"
+                class="scroll-mt-24 overflow-hidden rounded-lg border border-[#dce6e0] bg-white p-6 sm:p-8 lg:p-10 dark:border-white/[0.08] dark:bg-[#0b1612]">
+
+                <div class="mb-8 border-b border-[#e6eee9] pb-6 dark:border-white/[0.07]">
+                    <p class="text-[11px] font-medium tracking-[0.12em] text-emerald-800 uppercase dark:text-emerald-300">
+                        {{ $supportMode ? __('Nouvelle demande') : __('Formulaire') }}
+                    </p>
+                    <h2 class="mt-2 text-2xl font-semibold tracking-[-0.025em] text-[#0c1c16] sm:text-[1.75rem] dark:text-white">
+                        {{ $supportMode ? __('Ouvrir un ticket') : ($settings->contact_form_heading ?: __('Envoyez-moi un message')) }}
+                    </h2>
+                    <p class="mt-2 max-w-xl text-sm leading-relaxed text-[#5c7369] dark:text-[#98afa5]">
+                        {{ $supportMode ? __('Plus votre demande est précise, plus notre réponse sera utile.') : ($settings->contact_form_description ?: __('Remplissez le formulaire ci-dessous, nous vous répondrons dans les plus brefs délais.')) }}
+                    </p>
+                </div>
+
+                {{-- État succès --}}
+                @if ($sent)
+                    <div wire:key="success-message" wire:transition class="flex flex-col items-center justify-center py-10 text-center sm:py-14">
+                        <div class="grid size-16 place-items-center rounded-full border border-emerald-200/80 bg-emerald-50 text-emerald-700 ring-8 ring-emerald-500/[0.06] dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300 dark:ring-emerald-400/[0.05]">
+                            <flux:icon.check class="size-8" aria-hidden="true" />
+                        </div>
+                        <h3 class="mt-6 text-2xl font-semibold tracking-[-0.02em] text-[#0c1c16] dark:text-white">
+                            {{ $supportMode ? 'Demande enregistrée' : ($emailDeliveryFailed ? 'Message enregistré' : 'Message reçu !') }}
+                        </h3>
+                        @if ($emailDeliveryFailed)
+                            <p class="mt-2.5 max-w-lg text-sm leading-relaxed text-[#5c7369] dark:text-[#98afa5]">
+                                {{ __('Votre message a bien été sauvegardé. L’envoi d’un ou plusieurs courriels de notification a échoué ; réessayez plus tard ou contactez-nous directement par e-mail.') }}
+                            </p>
+                        @else
+                            <p class="mt-2.5 max-w-md text-sm leading-relaxed text-[#5c7369] dark:text-[#98afa5]">
+                                {{ $supportMode ? 'Votre demande a bien été transmise à notre équipe.' : 'Votre message est enregistré. L’envoi des notifications e-mail est en cours.' }}
+                            </p>
+                        @endif
+
+                        @if ($supportMode && filled($ticketReference))
+                            <div x-data="{ copied: false }" class="mt-5 inline-flex max-w-full items-center gap-2 rounded-md border border-[#dce6e0] bg-[#f7faf8] px-3.5 py-2 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                                <span class="truncate font-mono text-xs text-[#314a40] dark:text-[#c7d9d1]">
+                                    Référence : #{{ $ticketReference }}
+                                </span>
+                                <button type="button"
+                                    x-on:click="navigator.clipboard?.writeText('{{ $ticketReference }}'); copied = true; setTimeout(() => copied = false, 1800)"
+                                    class="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-emerald-700 transition hover:bg-emerald-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-emerald-300"
+                                    :aria-label="copied ? '{{ __('Référence copiée') }}' : '{{ __('Copier la référence') }}'">
+                                    <span x-show="!copied">{{ __('Copier') }}</span>
+                                    <span x-show="copied" x-cloak>{{ __('Copié') }}</span>
+                                </button>
                             </div>
-                            <div class="text-left">
-                                <h4 class="font-semibold text-zinc-900 dark:text-white">{{ $addr['label'] }}</h4>
-                                <p class="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-400">{{ $addr['address'] }}</p>
+                        @endif
+
+                        <button type="button" wire:click="$set('sent', false)"
+                            class="mt-8 inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-[#d6e2db] bg-white px-5 py-2 text-sm font-medium text-[#1b3128] transition-colors hover:border-emerald-600/40 hover:bg-[#f4f9f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/[0.12] dark:bg-white/[0.03] dark:text-white dark:hover:border-emerald-400/40 dark:hover:bg-white/[0.06]">
+                            <flux:icon.arrow-uturn-left class="size-4 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                            {{ __('Envoyer un autre message') }}
+                        </button>
+                    </div>
+                @else
+                    {{-- Formulaire actif --}}
+                    <form wire:key="contact-form" wire:submit="submit" novalidate class="space-y-6">
+                        @if ($errors->hasAny(['nomComplet', 'email', 'telephone', 'sujet', 'categorie', 'message']))
+                            <div role="alert" class="flex items-start gap-3 rounded-md border border-rose-200/80 bg-rose-50/60 p-3.5 text-sm text-rose-950 dark:border-rose-400/20 dark:bg-rose-400/[0.06] dark:text-rose-100">
+                                <flux:icon.exclamation-triangle class="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+                                <div class="min-w-0">
+                                    <p class="font-medium">{{ __('Vérifiez les champs du formulaire') }}</p>
+                                    <p class="mt-0.5 text-rose-900/75 dark:text-rose-100/75">{{ $errors->first() }}</p>
+                                </div>
+                            </div>
+                        @endif
+
+                        {{-- Sélecteur de sujet --}}
+                        @if ($supportMode)
+                            <fieldset>
+                                <legend class="mb-3 text-sm font-medium text-[#142820] dark:text-[#e1ece7]">{{ __('Type de demande') }}</legend>
+                                <div class="grid gap-2.5 sm:grid-cols-2">
+                                    @php
+                                        $supportOptions = [
+                                            ['label' => __('Problème technique'), 'subject' => 'Support technique', 'icon' => 'wrench-screwdriver'],
+                                            ['label' => __('Accès à une formation'), 'subject' => 'Formation', 'icon' => 'academic-cap'],
+                                            ['label' => __('Paiement et facturation'), 'subject' => 'Demande de devis', 'icon' => 'credit-card'],
+                                            ['label' => __('Évaluation ou correction'), 'subject' => 'Question générale', 'icon' => 'clipboard-document-check'],
+                                            ['label' => __('Autre demande'), 'subject' => 'Autre', 'icon' => 'chat-bubble-oval-left-ellipsis'],
+                                        ];
+                                    @endphp
+                                    @foreach ($supportOptions as $option)
+                                        @php $isSelected = $sujet === $option['subject']; @endphp
+                                        <button wire:key="support-subject-{{ \Illuminate\Support\Str::slug($option['subject']) }}"
+                                            type="button"
+                                            wire:click="selectSupportSubject('{{ $option['subject'] }}')"
+                                            aria-pressed="{{ $isSelected ? 'true' : 'false' }}"
+                                            @class([
+                                                'group flex min-h-14 items-center gap-3 rounded-lg border px-3.5 py-3 text-left text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/50 motion-reduce:transition-none',
+                                                'border-emerald-700/45 bg-emerald-50 text-emerald-900 dark:border-emerald-300/30 dark:bg-emerald-300/[0.10] dark:text-emerald-100' => $isSelected,
+                                                'border-[#dde7e1] bg-[#fafcfb] text-[#3a5248] hover:border-emerald-600/35 hover:bg-emerald-50/35 dark:border-white/[0.08] dark:bg-white/[0.02] dark:text-[#b7cac2] dark:hover:border-emerald-400/30 dark:hover:bg-white/[0.04]' => ! $isSelected,
+                                            ])>
+                                            <span @class([
+                                                'grid size-9 shrink-0 place-items-center rounded-md border transition-colors',
+                                                'border-emerald-600/20 bg-white text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/15 dark:text-emerald-300' => $isSelected,
+                                                'border-[#e1ebe5] bg-white text-[#647a70] group-hover:text-emerald-700 dark:border-white/[0.07] dark:bg-white/[0.04] dark:text-[#8fa69c] dark:group-hover:text-emerald-300' => ! $isSelected,
+                                            ]) aria-hidden="true">
+                                                <flux:icon :name="$option['icon']" class="size-4" />
+                                            </span>
+                                            <span class="min-w-0 flex-1">{{ $option['label'] }}</span>
+                                            @if ($isSelected)
+                                                <flux:icon.check-circle class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                            @endif
+                                        </button>
+                                    @endforeach
+                                </div>
+                            </fieldset>
+                        @else
+                            <fieldset aria-describedby="contact-subject-error" @if ($errors->has('sujet')) aria-invalid="true" @endif>
+                                <legend class="mb-3 flex items-center justify-between gap-3 text-sm font-medium text-[#142820] dark:text-[#e1ece7]">
+                                    <span>{{ __('Objet de votre message') }}</span>
+                                    <span wire:loading wire:target="sujet" aria-live="polite" class="text-xs font-normal text-[#6b8278] dark:text-[#8fa69c]">{{ __('Mise à jour…') }}</span>
+                                </legend>
+                                @php
+                                    $subjectOptions = [
+                                        ['label' => __('Demande de devis'), 'value' => 'Demande de devis', 'icon' => 'credit-card'],
+                                        ['label' => __('Question générale'), 'value' => 'Question générale', 'icon' => 'question-mark-circle'],
+                                        ['label' => __('Formation'), 'value' => 'Formation', 'icon' => 'academic-cap'],
+                                        ['label' => __('Support technique'), 'value' => 'Support technique', 'icon' => 'wrench-screwdriver'],
+                                        ['label' => __('Autre'), 'value' => 'Autre', 'icon' => 'chat-bubble-oval-left-ellipsis'],
+                                    ];
+                                @endphp
+                                <div class="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-3">
+                                    @foreach ($subjectOptions as $subjectOption)
+                                        <label wire:key="contact-subject-{{ \Illuminate\Support\Str::slug($subjectOption['value']) }}" class="group block cursor-pointer">
+                                            <input type="radio"
+                                                name="contact-subject"
+                                                value="{{ $subjectOption['value'] }}"
+                                                wire:model.live="sujet"
+                                                @checked($sujet === $subjectOption['value'])
+                                                class="peer sr-only"
+                                                aria-describedby="contact-subject-error">
+                                            <span class="flex min-h-12 items-center gap-2.5 rounded-md border border-[#dbe5df] bg-[#fbfcfb] px-3 py-2 text-[13px] font-medium text-[#41594f] transition-colors duration-150 group-hover:border-emerald-600/40 group-hover:bg-emerald-50/50 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-600/50 peer-checked:border-emerald-700/45 peer-checked:bg-emerald-50/70 peer-checked:text-emerald-950 motion-reduce:transition-none dark:border-white/[0.09] dark:bg-white/[0.025] dark:text-[#b2c6bd] dark:group-hover:border-emerald-400/35 dark:group-hover:bg-white/[0.04] dark:peer-checked:border-emerald-300/30 dark:peer-checked:bg-emerald-300/[0.10] dark:peer-checked:text-emerald-100">
+                                                <span class="grid size-8 shrink-0 place-items-center rounded-md border border-[#e5ece8] bg-white/80 text-current dark:border-white/[0.07] dark:bg-white/[0.04]">
+                                                    <flux:icon :name="$subjectOption['icon']" class="size-4" aria-hidden="true" />
+                                                </span>
+                                                <span class="min-w-0 flex-1 text-left leading-snug">{{ $subjectOption['label'] }}</span>
+                                                <span class="grid size-4 shrink-0 place-items-center text-emerald-700 opacity-0 transition-opacity group-has-[:checked]:opacity-100 motion-reduce:transition-none dark:text-emerald-300" aria-hidden="true">
+                                                    <flux:icon.check-circle class="size-4" />
+                                                </span>
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                <div id="contact-subject-error" aria-live="polite" class="mt-2">
+                                    <flux:error name="sujet" />
+                                </div>
+                            </fieldset>
+                        @endif
+
+                        {{-- Coordonnées --}}
+                        <div class="grid gap-5 sm:grid-cols-2">
+                            <flux:input wire:model.live.debounce.300ms="nomComplet"
+                                autocomplete="name"
+                                label="{{ __('Nom complet') }}"
+                                placeholder="{{ __('Ex. Jean Mbuyi') }}" />
+
+                            <flux:input type="email"
+                                wire:model.live.debounce.300ms="email"
+                                autocomplete="email"
+                                label="{{ __('Adresse e-mail') }}"
+                                placeholder="vous@exemple.com" />
+                        </div>
+
+                        <div class="sm:max-w-[calc(50%-0.625rem)]">
+                            <flux:input type="tel"
+                                wire:model.live.debounce.300ms="telephone"
+                                autocomplete="tel"
+                                :label="__('Téléphone')"
+                                :badge="__('Optionnel')"
+                                placeholder="+243 ..." />
+                        </div>
+
+                        {{-- Message avec compteur discret --}}
+                        <div x-data="{ get length() { return ($wire.message ?? '').length } }">
+                            <div class="relative">
+                                <flux:textarea wire:model.live.debounce.300ms="message"
+                                    label="{{ __('Message') }}"
+                                    rows="6"
+                                    maxlength="5000"
+                                    :placeholder="$supportMode ? __('Décrivez le problème : ce que vous essayez de faire, ce qui se passe et le message d’erreur éventuel.') : __('Présentez brièvement votre projet, vos objectifs, vos délais ou votre question…')" />
+                            </div>
+                            <div class="mt-2 flex items-center justify-between gap-3 text-xs text-[#698076] dark:text-[#869d93]">
+                                <span x-show="length > 0 && length < 10" x-cloak class="text-amber-700 dark:text-amber-300">
+                                    {{ __('Encore quelques caractères pour préciser votre demande.') }}
+                                </span>
+                                <span x-show="length === 0 || length >= 10">
+                                    {{ __('Minimum 10 caractères.') }}
+                                </span>
+                                <span class="font-mono tabular-nums" x-text="length + ' / 5000'"></span>
                             </div>
                         </div>
-                    @endforeach
+
+                        {{-- Pied du formulaire --}}
+                        <div class="flex flex-col-reverse items-start justify-between gap-4 border-t border-[#e6eee9] pt-6 sm:flex-row sm:items-center dark:border-white/[0.07]">
+                            <p class="flex items-center gap-2 text-xs leading-5 text-[#62796f] dark:text-[#8ea59b]">
+                                <flux:icon.lock-closed class="size-3.5 shrink-0 text-emerald-700/80 dark:text-emerald-400/80" aria-hidden="true" />
+                                {{ $supportMode ? __('Vos coordonnées servent uniquement au traitement de votre demande.') : __('Vos informations restent strictement confidentielles.') }}
+                            </p>
+
+                            <button type="submit"
+                                wire:loading.attr="disabled"
+                                wire:target="submit"
+                                class="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2.5 rounded-md bg-emerald-700 px-6 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-65 motion-reduce:transition-none sm:w-auto dark:bg-emerald-400 dark:text-[#06140f] dark:hover:bg-emerald-300 dark:focus-visible:ring-offset-[#0b1612]">
+                                <span wire:loading.remove wire:target="submit" class="inline-flex items-center gap-2">
+                                    <span>{{ $supportMode ? __('Envoyer ma demande') : __('Envoyer le message') }}</span>
+                                    <flux:icon.arrow-right class="size-4" aria-hidden="true" />
+                                </span>
+                                <span wire:loading.inline-flex wire:target="submit" class="items-center gap-2">
+                                    <svg class="size-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                                        <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4Z"></path>
+                                    </svg>
+                                    <span>{{ __('Envoi en cours…') }}</span>
+                                </span>
+                            </button>
+                        </div>
+                    </form>
+                @endif
+            </div>
+
+            {{-- SIDEBAR COORDONNÉES --}}
+            <div class="space-y-5 lg:sticky lg:top-24">
+
+                {{-- Contact direct --}}
+                <div class="rounded-lg border border-[#dce6e0] bg-white p-6 dark:border-white/[0.08] dark:bg-[#0b1612]">
+                    <p class="text-[11px] font-medium tracking-[0.12em] text-emerald-800 uppercase dark:text-emerald-300">
+                        {{ $supportMode ? __('Nous contacter') : __('Contact direct') }}
+                    </p>
+                    <p class="mt-2 text-sm leading-relaxed text-[#5c7369] dark:text-[#98afa5]">
+                        {{ __('Vous préférez un échange direct ? Écrivez-moi ou appelez-moi aux coordonnées ci-dessous.') }}
+                    </p>
+
+                    <div class="mt-5 divide-y divide-[#e6eee9] border-t border-[#e6eee9] dark:divide-white/[0.06] dark:border-white/[0.06]">
+                        @if ($contactEmail)
+                            <div x-data="{ copied: false }" class="flex items-center justify-between gap-2 py-3.5">
+                                <a href="mailto:{{ $contactEmail }}" class="group flex min-w-0 items-center gap-3 text-sm font-medium text-[#162a22] transition hover:text-emerald-700 dark:text-[#e3eee9] dark:hover:text-emerald-300">
+                                    <span class="grid size-9 shrink-0 place-items-center rounded-md border border-[#e0eae4] bg-[#f7faf8] text-emerald-700 transition group-hover:border-emerald-600/25 group-hover:bg-emerald-50 dark:border-white/[0.07] dark:bg-white/[0.03] dark:text-emerald-300" aria-hidden="true">
+                                        <flux:icon.envelope class="size-4" />
+                                    </span>
+                                    <span class="truncate">{{ $contactEmail }}</span>
+                                </a>
+                                <button type="button"
+                                    x-on:click="navigator.clipboard?.writeText(@js($contactEmail)); copied = true; setTimeout(() => copied = false, 1800)"
+                                    class="grid size-8 shrink-0 place-items-center rounded-md text-[#6b8278] transition hover:bg-emerald-500/10 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-[#889f95] dark:hover:text-emerald-300"
+                                    :aria-label="copied ? '{{ __('E-mail copié') }}' : '{{ __('Copier l’adresse e-mail') }}'"
+                                    :title="copied ? '{{ __('Copié') }}' : '{{ __('Copier') }}'">
+                                    <flux:icon.clipboard-document x-show="!copied" class="size-4" aria-hidden="true" />
+                                    <flux:icon.check x-show="copied" x-cloak class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                </button>
+                            </div>
+                        @endif
+
+                        @if ($secondaryEmail)
+                            <div x-data="{ copied: false }" class="flex items-center justify-between gap-2 py-3.5">
+                                <a href="mailto:{{ $secondaryEmail }}" class="group flex min-w-0 items-center gap-3 text-sm font-medium text-[#162a22] transition hover:text-emerald-700 dark:text-[#e3eee9] dark:hover:text-emerald-300">
+                                    <span class="grid size-9 shrink-0 place-items-center rounded-md border border-[#e0eae4] bg-[#f7faf8] text-emerald-700 transition group-hover:border-emerald-600/25 group-hover:bg-emerald-50 dark:border-white/[0.07] dark:bg-white/[0.03] dark:text-emerald-300" aria-hidden="true">
+                                        <flux:icon.envelope class="size-4" />
+                                    </span>
+                                    <span class="truncate">{{ $secondaryEmail }}</span>
+                                </a>
+                                <button type="button"
+                                    x-on:click="navigator.clipboard?.writeText(@js($secondaryEmail)); copied = true; setTimeout(() => copied = false, 1800)"
+                                    class="grid size-8 shrink-0 place-items-center rounded-md text-[#6b8278] transition hover:bg-emerald-500/10 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-[#889f95] dark:hover:text-emerald-300"
+                                    :aria-label="copied ? '{{ __('E-mail secondaire copié') }}' : '{{ __('Copier l’e-mail secondaire') }}'"
+                                    :title="copied ? '{{ __('Copié') }}' : '{{ __('Copier') }}'">
+                                    <flux:icon.clipboard-document x-show="!copied" class="size-4" aria-hidden="true" />
+                                    <flux:icon.check x-show="copied" x-cloak class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                </button>
+                            </div>
+                        @endif
+
+                        @if ($phone)
+                            <div x-data="{ copied: false }" class="flex items-center justify-between gap-2 py-3.5 last:pb-0">
+                                <a href="tel:{{ $phone }}" class="group flex min-w-0 items-center gap-3 text-sm font-medium text-[#162a22] transition hover:text-emerald-700 dark:text-[#e3eee9] dark:hover:text-emerald-300">
+                                    <span class="grid size-9 shrink-0 place-items-center rounded-md border border-[#e0eae4] bg-[#f7faf8] text-emerald-700 transition group-hover:border-emerald-600/25 group-hover:bg-emerald-50 dark:border-white/[0.07] dark:bg-white/[0.03] dark:text-emerald-300" aria-hidden="true">
+                                        <flux:icon.phone class="size-4" />
+                                    </span>
+                                    <span class="truncate tabular-nums">{{ $phone }}</span>
+                                </a>
+                                <button type="button"
+                                    x-on:click="navigator.clipboard?.writeText(@js($phone)); copied = true; setTimeout(() => copied = false, 1800)"
+                                    class="grid size-8 shrink-0 place-items-center rounded-md text-[#6b8278] transition hover:bg-emerald-500/10 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-[#889f95] dark:hover:text-emerald-300"
+                                    :aria-label="copied ? '{{ __('Numéro copié') }}' : '{{ __('Copier le numéro de téléphone') }}'"
+                                    :title="copied ? '{{ __('Copié') }}' : '{{ __('Copier') }}'">
+                                    <flux:icon.clipboard-document x-show="!copied" class="size-4" aria-hidden="true" />
+                                    <flux:icon.check x-show="copied" x-cloak class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                </button>
+                            </div>
+                        @endif
+                    </div>
                 </div>
-            </div>
-        @endif
 
-        <div class="rounded-3xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-            <p class="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">{{ $supportMode ? 'Nous contacter' : 'Contact direct' }}</p>
-            <div class="mt-4 grid gap-3">
-                @if ($phone)
-                    <a href="tel:{{ $phone }}" class="flex items-center gap-3 rounded-xl bg-zinc-50 px-3.5 py-3 text-sm font-medium text-zinc-800 transition-colors hover:bg-emerald-50 hover:text-emerald-900 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-emerald-950/50 dark:hover:text-emerald-200">
-                        <flux:icon.phone class="size-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
-                        <span>{{ $phone }}</span>
-                    </a>
+                {{-- Bureaux / Adresses --}}
+                @if (! $supportMode && ! empty($this->addresses))
+                <div class="rounded-lg border border-[#dce6e0] bg-white p-6 dark:border-white/[0.08] dark:bg-[#0b1612]">
+                        <h3 class="flex items-center gap-2 text-[11px] font-medium tracking-[0.12em] text-emerald-800 uppercase dark:text-emerald-300">
+                            <flux:icon.map-pin class="size-3.5" aria-hidden="true" />
+                            {{ $settings->contact_offices_title ?: __('Nos bureaux') }}
+                        </h3>
+
+                        <div class="mt-4 space-y-3">
+                            @foreach ($this->addresses as $addrIndex => $addr)
+                                <div wire:key="contact-address-{{ $addrIndex }}" class="flex items-start gap-3 rounded-md border border-[#e6eee9] bg-[#f8fbf9] p-3.5 dark:border-white/[0.06] dark:bg-white/[0.02]">
+                                    <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-md bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300" aria-hidden="true">
+                                        <flux:icon.map-pin class="size-4" />
+                                    </span>
+                                    <div class="min-w-0">
+                                        <h4 class="text-sm font-semibold text-[#11221b] dark:text-white">{{ $addr['label'] }}</h4>
+                                        <p class="mt-0.5 text-[13px] leading-relaxed text-[#5c7369] dark:text-[#98afa5]">{{ $addr['address'] }}</p>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
                 @endif
-                @if ($contactEmail)
-                    <a href="mailto:{{ $contactEmail }}" class="flex min-w-0 items-center gap-3 rounded-xl bg-zinc-50 px-3.5 py-3 text-sm font-medium text-zinc-800 transition-colors hover:bg-emerald-50 hover:text-emerald-900 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-emerald-950/50 dark:hover:text-emerald-200">
-                        <flux:icon.envelope class="size-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
-                        <span class="truncate">{{ $contactEmail }}</span>
-                    </a>
-                @endif
-                @if ($secondaryEmail)
-                    <a href="mailto:{{ $secondaryEmail }}" class="flex min-w-0 items-center gap-3 rounded-xl bg-zinc-50 px-3.5 py-3 text-sm font-medium text-zinc-800 transition-colors hover:bg-emerald-50 hover:text-emerald-900 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-emerald-950/50 dark:hover:text-emerald-200">
-                        <flux:icon.envelope class="size-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
-                        <span class="truncate">{{ $secondaryEmail }}</span>
-                    </a>
-                @endif
-            </div>
-            <p class="mt-4 border-t border-zinc-200 pt-4 text-sm leading-6 text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">{{ __('Présentez votre besoin, son contexte et le résultat souhaité pour faciliter notre premier échange.') }}</p>
-        </div>
 
-        @if ($supportMode)
-            <div class="rounded-3xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-                <h3 class="text-lg font-semibold text-zinc-950 dark:text-white">{{ __('Après l’envoi') }}</h3>
-                <p class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">Votre demande est enregistrée. Une référence s’affiche après l’envoi ; conservez-la si vous devez nous recontacter.</p>
-                <p class="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{{ __('Pour accélérer le diagnostic, indiquez le nom de la formation et les étapes déjà essayées.') }}</p>
-            </div>
+                {{-- Support : suivi de ticket --}}
+                @if ($supportMode)
+                    <div class="rounded-lg border border-[#dce6e0] bg-white p-6 dark:border-white/[0.08] dark:bg-[#0b1612]">
+                        <h3 class="text-base font-semibold tracking-[-0.015em] text-[#0c1c16] dark:text-white">{{ __('Après l’envoi') }}</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-[#5c7369] dark:text-[#98afa5]">
+                            {{ __('Votre demande est enregistrée. Une référence s’affiche après l’envoi ; conservez-la si vous devez nous recontacter.') }}
+                        </p>
+                        <p class="mt-2.5 text-sm leading-relaxed text-[#5c7369] dark:text-[#98afa5]">
+                            {{ __('Pour accélérer le diagnostic, indiquez le nom de la formation et les étapes déjà essayées.') }}
+                        </p>
+                    </div>
 
-            <div class="rounded-3xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-                <h3 class="text-lg font-semibold text-zinc-950 dark:text-white">{{ __('Suivre une demande') }}</h3>
-                <form wire:submit="lookupTicket" novalidate class="mt-4 space-y-3">
-                    <flux:input id="support-ticket-number" wire:model="ticketNumber" type="text" autocomplete="off" icon:leading="ticket" :label="__('Numéro du ticket')" :placeholder="__('#xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx')" />
-                    <flux:error name="ticketNumber" />
-
-                    <flux:input id="support-ticket-email" wire:model="ticketEmail" type="email" autocomplete="email" icon:leading="envelope" :label="__('Adresse e-mail')" placeholder="vous@exemple.com" />
-                    <flux:error name="ticketEmail" />
-
-                    <flux:button type="submit" variant="primary" color="emerald" icon:trailing="arrow-right" wire:loading.attr="disabled" wire:target="lookupTicket" class="min-h-12 w-full justify-center">
-                        {{ __('Suivre') }}
-                    </flux:button>
-                </form>
-                @if ($ticketLookupMessage !== '')
-                    <div role="status" class="mt-4 rounded-2xl border p-4 text-sm leading-6 {{ $ticketLookupSucceeded ? 'border-emerald-200/80 bg-emerald-50/70 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-100' : 'border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-200' }}">
-                        @if ($ticketLookupSucceeded && is_array($ticketLookupDetails))
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <span class="font-mono text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                                    #{{ $ticketLookupDetails['reference'] }}
-                                </span>
-                                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200">
-                                    {{ $ticketLookupDetails['status_label'] }}
-                                </span>
+                    <div class="rounded-lg border border-[#dce6e0] bg-white p-6 dark:border-white/[0.08] dark:bg-[#0b1612]">
+                        <h3 class="text-base font-semibold tracking-[-0.015em] text-[#0c1c16] dark:text-white">{{ __('Suivre une demande') }}</h3>
+                        <p class="mt-1 text-xs leading-relaxed text-[#647a70] dark:text-[#8fa69c]">
+                            {{ __('Renseignez votre référence et votre adresse e-mail pour voir le statut.') }}
+                        </p>
+                        <form wire:submit="lookupTicket" novalidate class="mt-4 space-y-3.5">
+                            <div>
+                                <flux:input id="support-ticket-number" wire:model="ticketNumber" type="text" autocomplete="off" icon:leading="ticket" :label="__('Numéro du ticket')" :placeholder="__('#xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx')" />
+                                <flux:error name="ticketNumber" />
+                            </div>
+                            <div>
+                                <flux:input id="support-ticket-email" wire:model="ticketEmail" type="email" autocomplete="email" icon:leading="envelope" :label="__('Adresse e-mail')" placeholder="vous@exemple.com" />
+                                <flux:error name="ticketEmail" />
                             </div>
 
-                            <div class="mt-3 grid grid-cols-3 gap-1.5" aria-hidden="true">
-                                <div class="h-1.5 rounded-full {{ $ticketLookupDetails['step'] >= 1 ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-zinc-200 dark:bg-zinc-700' }}"></div>
-                                <div class="h-1.5 rounded-full {{ $ticketLookupDetails['step'] >= 2 ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-zinc-200 dark:bg-zinc-700' }}"></div>
-                                <div class="h-1.5 rounded-full {{ $ticketLookupDetails['step'] >= 3 ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-zinc-200 dark:bg-zinc-700' }}"></div>
-                            </div>
+                            <button type="submit"
+                                wire:loading.attr="disabled"
+                                wire:target="lookupTicket"
+                                class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:opacity-65 dark:bg-emerald-400 dark:text-[#06140f] dark:hover:bg-emerald-300 dark:focus-visible:ring-offset-[#0b1612]">
+                                <span>{{ __('Vérifier le statut') }}</span>
+                                <flux:icon.arrow-right class="size-4" aria-hidden="true" />
+                            </button>
+                        </form>
 
-                            <p class="mt-3">{{ $ticketLookupMessage }}</p>
-                            @if ($ticketLookupDetails['created_at'] !== '')
-                                <p class="mt-2 text-xs text-emerald-800/75 dark:text-emerald-300/75">
-                                    {{ __('Créé le') }} {{ $ticketLookupDetails['created_at'] }}
-                                    @if ($ticketLookupDetails['answered_at'])
-                                        · {{ __('Répondu le') }} {{ $ticketLookupDetails['answered_at'] }}
+                        @if ($ticketLookupMessage !== '')
+                            <div role="status" class="mt-4 rounded-md border p-4 text-sm leading-relaxed {{ $ticketLookupSucceeded ? 'border-emerald-200/80 bg-emerald-50/60 text-emerald-950 dark:border-emerald-400/20 dark:bg-emerald-400/[0.07] dark:text-emerald-100' : 'border-[#dde7e1] bg-[#f7faf8] text-[#455c52] dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-[#c0d1c9]' }}">
+                                @if ($ticketLookupSucceeded && is_array($ticketLookupDetails))
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="font-mono text-xs font-medium tracking-wider text-emerald-800 uppercase dark:text-emerald-300">
+                                            #{{ $ticketLookupDetails['reference'] }}
+                                        </span>
+                                        <span class="inline-flex items-center gap-1.5 rounded-md bg-emerald-600/12 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200">
+                                            {{ $ticketLookupDetails['status_label'] }}
+                                        </span>
+                                    </div>
+
+                                    <div class="mt-3 grid grid-cols-3 gap-1.5" aria-hidden="true">
+                                        <div class="h-1 rounded-full {{ $ticketLookupDetails['step'] >= 1 ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-[#d8e3dd] dark:bg-white/10' }}"></div>
+                                        <div class="h-1 rounded-full {{ $ticketLookupDetails['step'] >= 2 ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-[#d8e3dd] dark:bg-white/10' }}"></div>
+                                        <div class="h-1 rounded-full {{ $ticketLookupDetails['step'] >= 3 ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-[#d8e3dd] dark:bg-white/10' }}"></div>
+                                    </div>
+
+                                    <p class="mt-3">{{ $ticketLookupMessage }}</p>
+                                    @if ($ticketLookupDetails['created_at'] !== '')
+                                        <p class="mt-2 text-xs text-emerald-800/75 dark:text-emerald-300/75">
+                                            {{ __('Créé le') }} {{ $ticketLookupDetails['created_at'] }}
+                                            @if ($ticketLookupDetails['answered_at'])
+                                                · {{ __('Répondu le') }} {{ $ticketLookupDetails['answered_at'] }}
+                                            @endif
+                                        </p>
                                     @endif
-                                </p>
-                            @endif
-                        @else
-                            <p>{{ $ticketLookupMessage }}</p>
+                                @else
+                                    <p>{{ $ticketLookupMessage }}</p>
+                                @endif
+                            </div>
                         @endif
                     </div>
                 @endif
-            </div>
-        @endif
 
-        @if (! $supportMode && !empty($socialLinks))
-            <div class="rounded-2xl border border-zinc-200 bg-transparent p-5 dark:border-zinc-800">
-                <h3 class="text-lg font-semibold text-zinc-950 dark:text-white">{{ __('Retrouvez-moi aussi sur') }}</h3>
-                <x-social-links-horizontal :links="$socialLinks" appearance="transparent" class="mt-3" list-class="gap-1.5" />
-            </div>
-        @endif
-        </div>
-
-        {{-- FORMULAIRE --}}
-        <div id="support-request-form" class="order-1 overflow-hidden rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 lg:col-start-1 lg:row-start-1 dark:border-zinc-800 dark:bg-zinc-900">
-            
-            <div class="mb-7 border-b border-zinc-200 pb-5 dark:border-zinc-800">
-                <h2 class="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
-                    {{ $supportMode ? 'Ouvrir un ticket' : ($settings->contact_form_heading ?: 'Envoyez-moi un message') }}
-                </h2>
-                <p class="mt-2 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                    {{ $supportMode ? 'Plus votre demande est précise, plus notre réponse sera utile.' : ($settings->contact_form_description ?: 'Remplissez le formulaire ci-dessous, nous vous répondrons dans les plus brefs délais.') }}
-                </p>
-            </div>
-
-            {{-- Succès --}}
-            @if ($sent)
-                <div wire:key="success-message" wire:transition class="flex flex-col items-center justify-center py-12 text-center">
-                    <div class="flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-500 dark:bg-emerald-900/30">
-                        <svg class="h-10 w-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                {{-- Réseaux sociaux --}}
+                @if (! $supportMode && ! empty($socialLinks))
+                    <div class="rounded-lg border border-[#dce6e0] bg-white/75 p-6 dark:border-white/[0.08] dark:bg-white/[0.02]">
+                        <h3 class="text-[11px] font-medium tracking-[0.12em] text-emerald-800 uppercase dark:text-emerald-300">
+                            {{ __('Retrouvez-moi aussi sur') }}
+                        </h3>
+                        <x-social-links-horizontal :links="$socialLinks" appearance="transparent" class="mt-3.5" list-class="gap-1.5" />
                     </div>
-                    <h3 class="mt-6 text-2xl font-bold text-zinc-900 dark:text-white">{{ $supportMode ? 'Demande enregistrée' : ($emailDeliveryFailed ? 'Message enregistré' : 'Message reçu !') }}</h3>
-                    @if ($emailDeliveryFailed)
-                        <p class="mt-2 max-w-xl text-zinc-600 dark:text-zinc-400">Votre message a bien été sauvegardé. L’envoi d’un ou plusieurs courriels de notification a échoué ; réessayez plus tard ou contactez-nous directement par e-mail.</p>
-                    @else
-                        <p class="mt-2 text-zinc-600 dark:text-zinc-400">{{ $supportMode ? 'Votre demande a bien été transmise à notre équipe.' : 'Votre message est enregistré. L’envoi des notifications e-mail est en cours.' }}</p>
-                    @endif
-                    @if ($supportMode && filled($ticketReference))
-                        <p class="mt-3 max-w-full break-all rounded-xl bg-zinc-100 px-4 py-3 font-mono text-xs text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">Référence : #{{ $ticketReference }}</p>
-                    @endif
-                    <flux:button variant="outline" type="button" wire:click="$set('sent', false)" class="mt-8">
-                        {{ __('Envoyer un autre message') }}
-                    </flux:button>
-                </div>
-            @else
-                {{-- Formulaire --}}
-                <form wire:key="contact-form" wire:submit="submit" novalidate class="space-y-5">
-                    @if ($errors->hasAny(['nomComplet', 'email', 'telephone', 'sujet', 'categorie', 'message']))
-                        <flux:callout variant="danger" icon="exclamation-triangle" :heading="__('Vérifiez les champs du formulaire')">
-                            <flux:callout.text>{{ $errors->first() }}</flux:callout.text>
-                        </flux:callout>
-                    @endif
-                    @if ($supportMode)
-                        <fieldset>
-                            <legend class="mb-3 text-sm font-semibold text-zinc-900 dark:text-white">{{ __('Type de demande') }}</legend>
-                            <div class="grid gap-2 sm:grid-cols-2">
-                                @foreach ([['Problème technique', 'Support technique', '⌘'], ['Accès à une formation', 'Formation', '▣'], ['Paiement et facturation', 'Demande de devis', '▤'], ['Évaluation ou correction', 'Question générale', '✓'], ['Autre demande', 'Autre', '?']] as [$label, $subject, $icon])
-                                    <button type="button" wire:click="selectSupportSubject('{{ $subject }}')" aria-pressed="{{ $sujet === $subject ? 'true' : 'false' }}" class="flex min-h-16 items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition {{ $sujet === $subject ? 'border-emerald-600 bg-emerald-50 text-zinc-950 dark:border-emerald-500 dark:bg-emerald-950/40 dark:text-white' : 'border-zinc-200 bg-white text-zinc-700 hover:border-emerald-500/60 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300' }}">
-                                        <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-emerald-100 font-mono text-lg text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" aria-hidden="true">{{ $icon }}</span>{{ $label }}
-                                    </button>
-                                @endforeach
-                            </div>
-                        </fieldset>
-                    @endif
-                    <div class="grid gap-5 sm:grid-cols-2">
-                        <flux:input wire:model.live.debounce.300ms="nomComplet" label="{{ __('Nom complet') }}" placeholder="{{ __('Votre nom') }}" />
-                        <flux:input type="email" wire:model.live.debounce.300ms="email" label="{{ __('Adresse e-mail') }}" placeholder="vous@exemple.com" />
-                    </div>
-
-                    @if ($supportMode)
-                        <flux:callout variant="secondary" color="emerald" icon="information-circle" :heading="__('Sujet sélectionné')">
-                            <flux:callout.text><span class="font-semibold">{{ $sujet }}</span></flux:callout.text>
-                        </flux:callout>
-                    @else
-                        <div>
-                            <x-responsive-select id="contact-subject" label="{{ __('Sujet') }}" model="sujet" :value="$sujet" :options="['Demande de devis' => 'Demande de devis', 'Question générale' => 'Question générale', 'Formation' => 'Formation', 'Support technique' => 'Support technique', 'Autre' => 'Autre']" />
-                            <flux:error name="sujet" />
-                        </div>
-                    @endif
-
-                    <flux:textarea wire:model.live.debounce.300ms="message" label="{{ __('Description') }}" rows="6" :placeholder="$supportMode ? 'Décrivez le problème : ce que vous essayez de faire, ce qui se passe et le message d’erreur éventuel.' : 'Décrivez votre besoin en quelques lignes'" />
-
-                    <div class="flex flex-col-reverse items-start justify-between gap-4 border-t border-zinc-200 pt-5 dark:border-zinc-800 sm:flex-row sm:items-center">
-                        <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ $supportMode ? 'Vos coordonnées servent uniquement au traitement de votre demande.' : 'Je vous réponds dès que possible.' }}</p>
-                        <flux:button variant="primary" type="submit" wire:loading.attr="disabled" class="w-full sm:w-auto">
-                            {{ $supportMode ? 'Envoyer ma demande' : 'Envoyer le message' }}
-                            <span class="ml-2 inline-grid size-7 place-items-center rounded-full bg-white/15" aria-hidden="true">→</span>
-                        </flux:button>
-                    </div>
-                </form>
-            @endif
+                @endif
+            </div>
         </div>
     </section>
 
