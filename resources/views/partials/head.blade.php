@@ -180,11 +180,14 @@
 <meta name="portfolio-analytics-endpoint" content="{{ route('analytics.page-performance') }}">
 
 {{-- Favicon --}}
-<link id="favicon-png" rel="icon" type="image/png" sizes="192x192" href="{{ asset('pwa-192.png') }}">
-<link id="favicon-svg" rel="alternate icon" type="image/svg+xml" href="{{ $faviconUrl }}"
-    data-favicon-href="{{ $faviconUrl }}">
-<link id="favicon-ico" rel="alternate icon" type="image/x-icon"
+<link id="favicon-ico" rel="icon" type="image/x-icon"
     href="{{ \App\Support\Branding\Favicon::centralIcoUrl() }}">
+<link id="favicon-16-png" rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}">
+<link id="favicon-32-png" rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
+<link id="favicon-48-png" rel="icon" type="image/png" sizes="48x48" href="{{ asset('favicon-48x48.png') }}">
+<link id="favicon-png" rel="icon" type="image/png" sizes="192x192" href="{{ asset('pwa-192.png') }}">
+<link id="favicon-svg" rel="icon" type="image/svg+xml" sizes="any" href="{{ $faviconUrl }}"
+    data-favicon-href="{{ $faviconUrl }}">
 <link id="apple-touch-icon" rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
 <meta name="apple-mobile-web-app-capable" content="yes">
