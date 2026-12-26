@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Enums\NavigationGroup;
+use App\Services\PhoneInputService;
 use App\Settings\SettingApp;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
@@ -18,6 +19,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Propaganistas\LaravelPhone\Rules\Phone;
 use UnitEnum;
 
 class ManageAppSettings extends SettingsPage
@@ -98,7 +100,11 @@ class ManageAppSettings extends SettingsPage
             }
         });
 
-        $data['phone'] = is_string($data['phone'] ?? null) ? trim($data['phone']) : '';
+        $phoneInput = app(PhoneInputService::class);
+        $data['phone'] = $phoneInput->normalize(
+            is_string($data['phone'] ?? null) ? $data['phone'] : null,
+            $phoneInput->defaultCountry(session('country')),
+        ) ?? '';
         $data['address'] = is_string($data['address'] ?? null) ? $data['address'] : '';
 
         return $data;
@@ -222,6 +228,12 @@ class ManageAppSettings extends SettingsPage
                                     ->minLength(7)
                                     ->maxLength(40)
                                     ->placeholder('+243 990 255 901')
+                                    ->rules(fn (): array => [
+                                        'nullable',
+                                        (new Phone)
+                                            ->country(app(PhoneInputService::class)->defaultCountry(session('country')))
+                                            ->international(),
+                                    ])
                                     ->helperText('Inclure l’indicatif du pays, par exemple +243.'),
                                 TextInput::make('email')
                                     ->label('Email principal')
