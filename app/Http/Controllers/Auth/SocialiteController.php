@@ -24,8 +24,12 @@ final class SocialiteController extends Controller
 
         $driver = Socialite::driver($provider);
 
-        if ($provider === 'github') {
-            $driver->scopes(['user:email']);
+        if ($driver instanceof AbstractProvider) {
+            if ($provider === 'github') {
+                $driver->scopes(['user:email']);
+            } elseif ($provider === 'facebook') {
+                $driver->scopes(['email']);
+            }
         }
 
         return $driver->redirect();
@@ -67,7 +71,12 @@ final class SocialiteController extends Controller
 
             return redirect()->route('login')->withErrors([
                 'social' => __('Le service de connexion :provider est temporairement indisponible. Réessayez ou utilisez votre adresse e-mail.', [
-                    'provider' => $provider === 'google' ? 'Google' : 'GitHub',
+                    'provider' => match ($provider) {
+                        'google' => 'Google',
+                        'github' => 'GitHub',
+                        'facebook' => 'Facebook',
+                        default => __('ce fournisseur'),
+                    },
                 ]),
             ]);
         }
@@ -170,7 +179,7 @@ final class SocialiteController extends Controller
 
         abort_unless($user instanceof User, 403);
         abort_unless(
-            $user->socialAccounts()->whereIn('provider', ['google', 'github'])->exists(),
+            $user->socialAccounts()->whereIn('provider', ['google', 'github', 'facebook'])->exists(),
             404,
         );
 

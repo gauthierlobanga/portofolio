@@ -13,7 +13,7 @@ use RuntimeException;
 final class SocialiteService
 {
     /** @var list<string> */
-    private const ALLOWED_PROVIDERS = ['google', 'github'];
+    private const ALLOWED_PROVIDERS = ['google', 'github', 'facebook'];
 
     public function isProviderEnabled(string $provider): bool
     {
@@ -42,7 +42,7 @@ final class SocialiteService
         }
 
         $providerId = trim((string) $socialUser->getId());
-        $email = $this->verifiedEmail($socialUser, $provider);
+        $email = $this->providerEmail($socialUser, $provider);
 
         if ($providerId === '' || $email === null) {
             throw new RuntimeException('Le fournisseur doit confirmer votre adresse e-mail pour continuer.');
@@ -108,13 +108,19 @@ final class SocialiteService
         }, attempts: 3);
     }
 
-    private function verifiedEmail(SocialiteUser $socialUser, string $provider): ?string
+    private function providerEmail(SocialiteUser $socialUser, string $provider): ?string
     {
         if ($provider === 'google') {
             $isVerified = filter_var(data_get($socialUser->getRaw(), 'email_verified', false), FILTER_VALIDATE_BOOLEAN);
             $email = $socialUser->getEmail();
 
-            return $isVerified && filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : null;
+            return $isVerified && filter_var($email, FILTER_VALIDATE_EMAIL) ? Str::lower($email) : null;
+        }
+
+        if ($provider === 'facebook') {
+            $email = $socialUser->getEmail();
+
+            return filter_var($email, FILTER_VALIDATE_EMAIL) ? Str::lower($email) : null;
         }
 
         $token = $socialUser->token ?? null;
