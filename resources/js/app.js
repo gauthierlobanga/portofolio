@@ -39,6 +39,17 @@ if (currentRouteName.includes("portfolio-analytics") || document.querySelector("
 
 const chartFeaturesReady = Promise.all(chartFeatureImports);
 
+const loadWorkWithUsFonts = () => {
+    if (!document.querySelector("[data-work-with-us-page]")) return;
+
+    import("./pages/work-with-us-fonts").catch((error) => {
+        console.error("Unable to load the work-with-us fonts.", error);
+    });
+};
+
+loadWorkWithUsFonts();
+document.addEventListener("livewire:navigated", loadWorkWithUsFonts);
+
 // Livewire 4 fournit son propre Alpine. Démarrer ce bundle après Flux permet
 // d'enregistrer les composants et plugins avant l'initialisation d'Alpine.
 window.Alpine = Alpine;
