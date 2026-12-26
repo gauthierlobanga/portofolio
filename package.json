@@ -11,7 +11,7 @@
         "@fontsource-variable/geist": "^6.0.0",
         "@fontsource-variable/geist-mono": "^6.0.0",
         "@formkit/auto-animate": "^0.10.0",
-        "@laravel/passkeys": "^0.2.0",
+        "@laravel/passkeys": "^0.4.2",
         "@pusher/push-notifications-web": "^1.1.0",
         "@tailwindcss/vite": "^4.1.11",
         "apexcharts": "^3.54.1",
