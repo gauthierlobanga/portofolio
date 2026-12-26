@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1546913433fcbfa94bb2bcf56119e190",
+    "content-hash": "bb7cfac1fafd956e2d649b8284633adb",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -6038,16 +6038,16 @@
         },
         {
             "name": "mallardduck/blade-lucide-icons",
-            "version": "1.26.32",
+            "version": "2.0.68",
             "source": {
                 "type": "git",
                 "url": "https://github.com/mallardduck/blade-lucide-icons.git",
-                "reference": "73f340c115fc1de71474d1413505ac931ed7af0a"
+                "reference": "8099b7b0ca9539e2b2108896ca761197fb274846"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/mallardduck/blade-lucide-icons/zipball/73f340c115fc1de71474d1413505ac931ed7af0a",
-                "reference": "73f340c115fc1de71474d1413505ac931ed7af0a",
+                "url": "https://api.github.com/repos/mallardduck/blade-lucide-icons/zipball/8099b7b0ca9539e2b2108896ca761197fb274846",
+                "reference": "8099b7b0ca9539e2b2108896ca761197fb274846",
                 "shasum": ""
             },
             "require": {
@@ -6092,9 +6092,9 @@
             ],
             "support": {
                 "issues": "https://github.com/mallardduck/blade-lucide-icons/issues",
-                "source": "https://github.com/mallardduck/blade-lucide-icons/tree/1.26.32"
+                "source": "https://github.com/mallardduck/blade-lucide-icons/tree/2.0.68"
             },
-            "time": "2026-07-31T02:26:33+00:00"
+            "time": "2026-12-23T04:39:13+00:00"
         },
         {
             "name": "maxmind-db/reader",
