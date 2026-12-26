@@ -2,12 +2,9 @@
 
 namespace App\Filament\Resources\Contacts\Schemas;
 
-use App\Filament\Forms\Components\PhoneInput;
 use App\Models\Contact;
-use App\Services\PhoneInputService;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\MarkdownEditor;
 use Filament\Forms\Components\Select;
@@ -18,7 +15,6 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Propaganistas\LaravelPhone\Rules\Phone;
 
 class ContactForm
 {
@@ -55,15 +51,13 @@ class ContactForm
                                             ->placeholder('jean.dupont@exemple.com')
                                             ->prefixIcon('heroicon-m-envelope'),
 
-                                        PhoneInput::make('telephone')
+                                        TextInput::make('telephone')
                                             ->label('Téléphone')
-                                            ->countryField('telephone_country')
-                                            ->rules(['nullable', (new Phone)->countryField('telephone_country')]),
-
-                                        Hidden::make('telephone_country')
-                                            ->default(fn (): string => app(PhoneInputService::class)->defaultCountry(session('country')))
-                                            ->rules(app(PhoneInputService::class)->countryRules('telephone'))
-                                            ->dehydrated(false),
+                                            ->tel()
+                                            ->minLength(7)
+                                            ->maxLength(40)
+                                            ->placeholder('+243 990 255 901')
+                                            ->helperText('Inclure l’indicatif du pays, par exemple +243.'),
                                     ]),
 
                                 TextInput::make('sujet')
@@ -200,9 +194,66 @@ class ContactForm
                                     ->keyLabel('Clé')
                                     ->valueLabel('Valeur')
                                     ->addActionLabel('Ajouter')
-                                    ->reorderable(),
+                                    ->reorderable()
+                                    ->afterStateHydrated(function (KeyValue $component): void {
+                                        $component->state(self::formatMetadataForKeyValue($component->getState()));
+                                    })
+                                    ->dehydrateStateUsing(fn (mixed $state): array => self::restoreStructuredMetadataValues($state))
+                                    ->helperText('Les valeurs simples restent du texte. Pour une liste ou un objet, utilisez un JSON valide.'),
                             ]),
                     ]),
             ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function formatMetadataForKeyValue(mixed $metadata): array
+    {
+        if (! is_array($metadata)) {
+            return [];
+        }
+
+        foreach ($metadata as $key => $value) {
+            if (is_array($value) || is_object($value)) {
+                $metadata[$key] = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            }
+        }
+
+        return $metadata;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function restoreStructuredMetadataValues(mixed $metadata): array
+    {
+        if (! is_array($metadata)) {
+            return [];
+        }
+
+        foreach ($metadata as $key => $value) {
+            if (! is_string($value)) {
+                continue;
+            }
+
+            $json = trim($value);
+
+            if (! in_array($json[0] ?? '', ['[', '{'], true)) {
+                continue;
+            }
+
+            try {
+                $decoded = json_decode($json, associative: true, flags: JSON_THROW_ON_ERROR);
+            } catch (\JsonException) {
+                continue;
+            }
+
+            if (is_array($decoded)) {
+                $metadata[$key] = $decoded;
+            }
+        }
+
+        return $metadata;
     }
 }

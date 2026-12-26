@@ -3,11 +3,8 @@
 namespace App\Filament\Pages;
 
 use App\Enums\NavigationGroup;
-use App\Filament\Forms\Components\PhoneInput;
-use App\Services\PhoneInputService;
 use App\Settings\SettingApp;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -21,7 +18,6 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Propaganistas\LaravelPhone\Rules\Phone;
 use UnitEnum;
 
 class ManageAppSettings extends SettingsPage
@@ -102,12 +98,8 @@ class ManageAppSettings extends SettingsPage
             }
         });
 
-        $data['phone'] = app(PhoneInputService::class)->normalize(
-            is_string($data['phone'] ?? null) ? $data['phone'] : null,
-            is_string($data['phone_country'] ?? null) ? $data['phone_country'] : null,
-        ) ?? '';
+        $data['phone'] = is_string($data['phone'] ?? null) ? trim($data['phone']) : '';
         $data['address'] = is_string($data['address'] ?? null) ? $data['address'] : '';
-        unset($data['phone_country']);
 
         return $data;
     }
@@ -224,20 +216,13 @@ class ManageAppSettings extends SettingsPage
                                 TextInput::make('address')
                                     ->label('Adresse principale')
                                     ->maxLength(255),
-                                PhoneInput::make('phone')
+                                TextInput::make('phone')
                                     ->label('Téléphone')
-                                    ->countryStatePath('data.phone_country', isAbsolute: true)
-                                    ->defaultCountry(fn (): string => app(PhoneInputService::class)->defaultCountry(session('country')))
-                                    ->rules(fn (Get $get): array => [
-                                        'nullable',
-                                        (new Phone)->country(app(PhoneInputService::class)->defaultCountry(
-                                            is_string($country = $get('data.phone_country', true)) ? $country : null,
-                                        )),
-                                    ]),
-                                Hidden::make('phone_country')
-                                    ->default(fn (): string => app(PhoneInputService::class)->defaultCountry(session('country')))
-                                    ->rules(app(PhoneInputService::class)->countryRules('data.phone'))
-                                    ->dehydrated(false),
+                                    ->tel()
+                                    ->minLength(7)
+                                    ->maxLength(40)
+                                    ->placeholder('+243 990 255 901')
+                                    ->helperText('Inclure l’indicatif du pays, par exemple +243.'),
                                 TextInput::make('email')
                                     ->label('Email principal')
                                     ->email()

@@ -3,13 +3,10 @@
 namespace App\Filament\Pages;
 
 use App\Enums\NavigationGroup;
-use App\Filament\Forms\Components\PhoneInput;
-use App\Services\PhoneInputService;
 use App\Settings\AboutSettings;
 use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TextColor;
@@ -22,7 +19,6 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Storage;
-use Propaganistas\LaravelPhone\Rules\Phone;
 use UnitEnum;
 
 class ManageAboutPage extends SettingsPage
@@ -747,16 +743,13 @@ class ManageAboutPage extends SettingsPage
                                             ->maxLength(255)
                                             ->placeholder(__('ex. contact@exemple.com'))
                                             ->helperText(__('Adresse e-mail affichée publiquement pour vous contacter.')),
-                                        PhoneInput::make('contact_phone')
+                                        TextInput::make('contact_phone')
                                             ->label('Téléphone')
-                                            ->countryField('contact_phone_country')
-                                            // ->maxLength(50)
-                                            ->rules(['nullable', (new Phone)->countryField('contact_phone_country')])
+                                            ->tel()
+                                            ->minLength(7)
+                                            ->maxLength(40)
+                                            ->placeholder('+243 990 255 901')
                                             ->helperText(__('Numéro de téléphone affiché publiquement.')),
-                                        Hidden::make('contact_phone_country')
-                                            ->default(fn (): string => app(PhoneInputService::class)->defaultCountry(session('country')))
-                                            ->rules(app(PhoneInputService::class)->countryRules('contact_phone'))
-                                            ->dehydrated(false),
                                         TextInput::make('address')
                                             ->label('Adresse')
                                             ->maxLength(255)
