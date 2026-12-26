@@ -59,7 +59,7 @@ it('seeds detailed learning paths and project briefs idempotently', function ():
         ->and(Project::query()->where('slug', 'gaudev-portfolio-plateforme-apprentissage')->count())->toBe(1);
 
     Livewire::test('pages::skills.index')
-        ->assertSee('Compétences & Stack')
+        ->assertSee('Compétences & stack')
         ->assertSee('Une stack moderne')
-        ->assertSee('Ce que je maîtrise');
+        ->assertSee('Les compétences derrière mes projets');
 });
