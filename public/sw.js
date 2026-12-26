@@ -4,7 +4,7 @@ try {
     console.error('GauDev: Pusher Beams service worker could not be loaded.', error);
 }
 
-const CACHE_NAME = 'gaudev-pwa-v2';
+const CACHE_NAME = 'gaudev-pwa-v3';
 const PRECACHE_CACHE = `${CACHE_NAME}-shell`;
 const OFFLINE_URL = '/offline';
 const PRECACHE_URLS = [
@@ -12,6 +12,9 @@ const PRECACHE_URLS = [
     '/manifest.webmanifest',
     '/favicon.ico',
     '/favicon.svg',
+    '/favicon-16x16.png',
+    '/favicon-32x32.png',
+    '/favicon-48x48.png',
     '/apple-touch-icon.png',
     '/pwa-192.png',
     '/pwa-512.png',
