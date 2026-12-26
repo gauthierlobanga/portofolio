@@ -8,6 +8,8 @@
     },
     "dependencies": {
         "@alpinejs/intersect": "^3.17.6",
+        "@fontsource-variable/geist": "^6.0.0",
+        "@fontsource-variable/geist-mono": "^6.0.0",
         "@formkit/auto-animate": "^0.10.0",
         "@laravel/passkeys": "^0.2.0",
         "@pusher/push-notifications-web": "^1.1.0",

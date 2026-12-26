@@ -44,6 +44,8 @@ new #[Layout('layouts::main')] class extends Component {
 
     public string $description = '';
 
+    public bool $confirmingInquiry = false;
+
     public bool $submitted = false;
 
     #[Locked]
@@ -108,21 +110,23 @@ new #[Layout('layouts::main')] class extends Component {
         return app(ProjectEstimatorService::class)->estimate($this->projectType, $this->timeline, $this->selectedOptions);
     }
 
-    public function submitInquiry(ProjectEstimatorService $estimator, TrackPortfolioEvent $track): void
+    public function requestInquiryConfirmation(ProjectEstimatorService $estimator): void
     {
-        $rateKey = 'work-with-us:' . hash('sha256', (string) request()->ip() . '|' . session()->getId());
+        $this->validate($this->inquiryValidationRules($estimator));
 
-        if (RateLimiter::tooManyAttempts($rateKey, 3)) {
-            $this->addError('description', __('Vous avez atteint la limite de demandes. Réessayez dans quelques minutes.'));
+        $this->confirmingInquiry = true;
+    }
 
-            return;
-        }
-
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    private function inquiryValidationRules(ProjectEstimatorService $estimator): array
+    {
         $typeKeys = implode(',', array_keys($estimator->projectTypes()));
         $timelineKeys = implode(',', array_keys($estimator->timelines()));
         $optionKeys = implode(',', array_keys($estimator->addOnOptions()));
 
-        $validated = $this->validate([
+        return [
             'projectType' => ['required', 'string', 'in:' . $typeKeys],
             'timeline' => ['required', 'string', 'in:' . $timelineKeys],
             'selectedOptions' => ['array'],
@@ -136,7 +140,21 @@ new #[Layout('layouts::main')] class extends Component {
             'appointmentSlot' => ['required', 'string', 'in:09:00 - 11:30,14:00 - 16:00,17:30 - 19:30'],
             'appointmentChannel' => ['required', 'string', 'in:visio_meet,zoom,whatsapp,phone'],
             'description' => ['required', 'string', 'min:15', 'max:4000'],
-        ]);
+        ];
+    }
+
+    public function submitInquiry(ProjectEstimatorService $estimator, TrackPortfolioEvent $track): void
+    {
+        $rateKey = 'work-with-us:' . hash('sha256', (string) request()->ip() . '|' . session()->getId());
+
+        if (RateLimiter::tooManyAttempts($rateKey, 3)) {
+            $this->addError('description', __('Vous avez atteint la limite de demandes. Réessayez dans quelques minutes.'));
+            $this->confirmingInquiry = false;
+
+            return;
+        }
+
+        $validated = $this->validate($this->inquiryValidationRules($estimator));
 
         $validated['telephone'] = app(PhoneInputService::class)->normalize($validated['telephone'] ?? null, $validated['telephoneCountry'] ?? null);
 
@@ -207,376 +225,376 @@ new #[Layout('layouts::main')] class extends Component {
         ]);
 
         $this->submittedReference = $reference;
+        $this->confirmingInquiry = false;
         $this->submitted = true;
     }
 }; ?>
 
-<section
-    class="relative isolate min-h-screen overflow-x-clip bg-[#f4faf8] pb-16 pt-8 dark:bg-[#050d0b] sm:pb-24 sm:pt-12"
-    data-no-global-animations>
+<section class="gd-work-with-us relative isolate overflow-x-clip pb-20 pt-10 sm:pb-24 sm:pt-16"
+    data-no-global-animations data-work-with-us-page>
+    <div class="gd-work-with-us__background" aria-hidden="true">
+        <span class="gd-work-with-us__halo gd-work-with-us__halo--start"></span>
+        <span class="gd-work-with-us__halo gd-work-with-us__halo--end"></span>
+    </div>
 
-    <div class="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
-        {{-- Hero Innovant --}}
-        <header
-            class="relative overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white p-6 dark:border-white/[0.08] dark:bg-[#0b1713] sm:p-10">
-            <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:items-center">
-                <div class="min-w-0">
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        <span
-                            class="inline-flex items-center gap-2 rounded-xs border border-emerald-600/20 bg-emerald-500/[0.07] px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
-                            <flux:icon.briefcase class="size-3.5 shrink-0" aria-hidden="true" />
-                            {{ __('Studio & Ingénierie · Disponible') }}
-                        </span>
-                        <span
-                            class="rounded-xs border border-emerald-950/[0.07] bg-[#f7fbf9] px-2.5 py-1 text-xs font-medium text-zinc-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-300">
-                            {{ __('Réponse sous 24h ouvrées') }}
-                        </span>
-                    </div>
+    <div class="gd-work-with-us__container mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
+        <header class="gd-work-with-us__hero">
+            <div class="gd-work-with-us__hero-copy">
+                <span class="gd-work-with-us__availability">
+                    <span aria-hidden="true"></span>
+                    {{ __('Studio disponible · réponse sous 24 h ouvrées') }}
+                </span>
 
-                    <h1
-                        class="site-public-hero-title mt-5 text-balance font-bold tracking-tight text-zinc-950 dark:text-white">
-                        {{ __('Travaillons ensemble') }}
-                        <span
-                            class="block bg-gradient-to-r from-emerald-700 via-teal-600 to-cyan-600 bg-clip-text text-transparent dark:from-emerald-400 dark:via-teal-300 dark:to-cyan-300">
-                            {{ __('et bâtissons votre solution sur-mesure.') }}
-                        </span>
-                    </h1>
+                <h1 class="gd-work-with-us__title mt-6 text-balance font-bold tracking-tight">
+                    {{ __('Travaillons ensemble') }}
+                    <span class="gd-work-with-us__title-accent">{{ __('sur votre solution') }}<br>{{ __('sur mesure.') }}</span>
+                </h1>
 
-                    <p class="site-public-hero-subtitle mt-4 max-w-2xl text-zinc-600 dark:text-zinc-300">
-                        {{ __('Configurez l’architecture de votre projet web, SaaS, e-learning ou IA, visualisez une fourchette budgétaire transparente en temps réel et bloquez votre appel de cadrage avec Gauthier Lobanga.') }}
-                    </p>
+                <p class="gd-work-with-us__lead mt-5">
+                    {{ __('Composez votre projet web, SaaS, e-learning ou IA, obtenez une fourchette budgétaire immédiate et réservez votre appel de cadrage avec Gauthier Lobanga.') }}
+                </p>
 
-                    <div class="mt-6 flex flex-wrap gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                        <span
-                            class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-950/[0.07] bg-[#f7fbf9] px-3 py-1.5 dark:border-white/[0.08] dark:bg-[#08120e]">
-                            <flux:icon.cpu-chip class="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                            {{ __('Laravel 13 · Livewire 4 · Filament 5') }}
-                        </span>
-                        <span
-                            class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-950/[0.07] bg-[#f7fbf9] px-3 py-1.5 dark:border-white/[0.08] dark:bg-[#08120e]">
-                            <flux:icon.shield-check class="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                            {{ __('Tests automatisés & sécurité OWASP') }}
-                        </span>
-                        <span
-                            class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-950/[0.07] bg-[#f7fbf9] px-3 py-1.5 dark:border-white/[0.08] dark:bg-[#08120e]">
-                            <flux:icon.globe-alt class="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                            {{ __('RDC & Collaboration internationale') }}
-                        </span>
-                    </div>
+                <div class="gd-work-with-us__actions">
+                    <a class="gd-work-with-us__button gd-work-with-us__button--primary" href="#work-step-project">
+                        {{ __('Estimer mon projet') }}
+                        <flux:icon.arrow-right class="size-4" aria-hidden="true" />
+                    </a>
+                    <a class="gd-work-with-us__button" href="#work-step-booking">
+                        <flux:icon.calendar-days class="size-4" aria-hidden="true" />
+                        {{ __('Réserver un appel de 30 min') }}
+                    </a>
                 </div>
 
-                <x-index-hero-visual type="work" />
+                <div class="gd-work-with-us__facts">
+                    <span><flux:icon.cpu-chip class="size-4" aria-hidden="true" />{{ __('Laravel 13 · Livewire 4 · Filament 5') }}</span>
+                    <span><flux:icon.shield-check class="size-4" aria-hidden="true" />{{ __('Tests & sécurité OWASP') }}</span>
+                    <span><flux:icon.globe-alt class="size-4" aria-hidden="true" />{{ __('RDC & international') }}</span>
+                </div>
             </div>
+
+            <ol class="gd-work-with-us__flow" aria-label="{{ __('Déroulement d’un projet') }}">
+                @foreach ([['icon' => 'adjustments-horizontal', 'title' => __('Configuration interactive'), 'sub' => __('Périmètre, options et estimation immédiate')], ['icon' => 'phone', 'title' => __('Appel de cadrage (30 min)'), 'sub' => __('Validation technique et planning')], ['icon' => 'arrow-path', 'title' => __('Sprints hebdomadaires'), 'sub' => __('Démos continues et accès staging')], ['icon' => 'rocket-launch', 'title' => __('Mise en production & support'), 'sub' => __('Code propriétaire et passation à l’équipe')]] as $item)
+                    <li class="gd-work-with-us__flow-item">
+                        <span class="gd-work-with-us__flow-icon"><flux:icon :name="$item['icon']" class="size-4" aria-hidden="true" /></span>
+                        <span class="gd-work-with-us__flow-copy">
+                            <strong>{{ $item['title'] }}</strong>
+                            <small>{{ $item['sub'] }}</small>
+                        </span>
+                    </li>
+                @endforeach
+            </ol>
         </header>
 
-        <ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="{{ __('Méthode en 4 temps') }}">
-            @foreach ([['step' => '01', 'title' => __('Configuration interactive'), 'sub' => __('Scope, options & estimation immédiate')], ['step' => '02', 'title' => __('Appel de cadrage (30 min)'), 'sub' => __('Validation technique & planning')], ['step' => '03', 'title' => __('Sprints hebdomadaires'), 'sub' => __('Démos continues & accès staging')], ['step' => '04', 'title' => __('Mise en production & support'), 'sub' => __('Code propriétaire & passation équipe')]] as $item)
-                <li class="flex items-start gap-3 border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                    <span
-                        class="grid size-7 shrink-0 place-items-center rounded-xs border border-emerald-600/20 bg-emerald-500/[0.08] font-mono text-[11px] font-semibold text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
-                        {{ $item['step'] }}
-                    </span>
-                    <div class="min-w-0">
-                        <p class="text-xs font-semibold text-zinc-950 dark:text-white">{{ $item['title'] }}</p>
-                        <p class="mt-1 text-[11px] leading-4 text-zinc-500 dark:text-[#91a89f]">{{ $item['sub'] }}</p>
-                    </div>
-                </li>
-            @endforeach
-        </ol>
+        <nav class="gd-work-with-us__step-nav mt-14 sm:mt-16" aria-label="{{ __('Étapes de votre demande') }}">
+            <a href="#work-step-project" data-work-step-link="project" aria-current="step">
+                <span class="gd-work-with-us__step-check"><flux:icon.check class="size-3.5" aria-hidden="true" /></span>
+                <span class="gd-work-with-us__step-copy"><strong>{{ __('Projet') }}</strong><small>{{ $this->projectTypes[$projectType]['label'] ?? __('Choisir une mission') }}</small></span>
+            </a>
+            <a href="#work-step-options" data-work-step-link="options">
+                <span class="gd-work-with-us__step-check"><flux:icon.check class="size-3.5" aria-hidden="true" /></span>
+                <span class="gd-work-with-us__step-copy"><strong>{{ __('Cadence & modules') }}</strong><small>{{ Str::before($this->timelines[$timeline]['label'] ?? '', ' (') }} · {{ count($selectedOptions) }} {{ __('modules') }}</small></span>
+            </a>
+            <a href="#work-step-booking" data-work-step-link="booking">
+                <span class="gd-work-with-us__step-check"><flux:icon.check class="size-3.5" aria-hidden="true" /></span>
+                <span class="gd-work-with-us__step-copy"><strong>{{ __('Appel & brief') }}</strong><small>{{ \Illuminate\Support\Carbon::parse($appointmentDate)->locale(app()->getLocale())->translatedFormat('d M') }} · {{ Str::before($appointmentSlot, ' - ') }}</small></span>
+            </a>
+        </nav>
 
-        @if ($submitted)
-            <div
-                class="overflow-hidden rounded-sm border border-emerald-600/25 bg-white p-6 dark:border-emerald-400/20 dark:bg-[#0c1815] sm:p-10">
-                <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-                    <div class="space-y-3">
-                        <span
-                            class="inline-flex items-center gap-2 rounded-xs border border-emerald-600/20 bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-950 dark:text-emerald-300">
-                            <flux:icon.check-badge class="size-4" /> {{ __('Dossier confirmé') }}
-                        </span>
-                        <h2 class="text-2xl font-bold text-zinc-950 dark:text-white sm:text-3xl">
-                            {{ __('Votre demande et votre créneau sont enregistrés !') }}
-                        </h2>
-                        <p class="max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-300">
-                            {{ __('Notre équipe a reçu votre estimation détaillée et prépare l’échange pour le créneau choisi. Conservez votre référence de dossier ci-dessous.') }}
-                        </p>
-                    </div>
-                    <div
-                        class="shrink-0 rounded-sm border border-emerald-600/20 bg-emerald-50/70 px-5 py-4 text-center dark:border-emerald-400/20 dark:bg-emerald-950/35">
-                        <p
-                            class="text-[11px] font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
-                            {{ __('Référence de suivi') }}</p>
-                        <p class="mt-1 font-mono text-xl font-bold text-zinc-950 dark:text-white">
-                            {{ $submittedReference }}</p>
-                    </div>
-                </div>
+        <form id="work-with-us-form" wire:submit="requestInquiryConfirmation" novalidate class="gd-work-with-us__form mt-4">
+            <div class="gd-work-with-us__sections">
+                @if ($errors->any())
+                    <flux:callout class="gd-work-with-us__errors" variant="danger" icon="exclamation-triangle"
+                        :heading="__('Vérifiez les champs du formulaire')">
+                        <flux:callout.text>{{ $errors->first() }}</flux:callout.text>
+                    </flux:callout>
+                @endif
 
-                <dl
-                    class="mt-8 grid gap-4 rounded-sm border border-emerald-950/[0.08] bg-[#f7fbf9] p-5 dark:border-white/[0.08] dark:bg-[#08120e] sm:grid-cols-3">
-                    <div>
-                        <dt class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Solution configurée') }}</dt>
-                        <dd class="mt-1 font-semibold text-zinc-950 dark:text-white">
-                            {{ $this->projectTypes[$projectType]['label'] ?? $projectType }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Estimation indicative') }}</dt>
-                        <dd class="mt-1 font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
-                            {{ number_format($this->estimate['min_usd'], 0, ',', ' ') }} –
-                            {{ number_format($this->estimate['max_usd'], 0, ',', ' ') }} USD
-                            (~{{ $this->estimate['estimated_weeks'] }} sem.)
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Rendez-vous souhaité') }}</dt>
-                        <dd class="mt-1 font-semibold text-zinc-950 dark:text-white">{{ $appointmentDate }} ·
-                            {{ $appointmentSlot }}</dd>
-                    </div>
-                </dl>
+                <section id="work-step-project" class="gd-work-with-us__step" data-work-step-section="project"
+                    aria-labelledby="step-project-type">
+                    <span class="gd-work-with-us__eyebrow">01</span>
+                    <h2 id="step-project-type" class="gd-work-with-us__step-title">{{ __('Quel type de mission ?') }}</h2>
+                    <p class="gd-work-with-us__step-description">{{ __('Choisissez un format. Vous pourrez l’ajuster pendant l’appel.') }}</p>
 
-                <div class="mt-7 flex flex-wrap gap-3">
-                    <flux:button :href="route('support')" wire:navigate variant="primary" icon="lifebuoy">
-                        {{ __('Suivre ma demande') }}</flux:button>
-                    <flux:button wire:click="$set('submitted', false)" variant="outline" icon="arrow-path">
-                        {{ __('Configurer un autre projet') }}</flux:button>
-                </div>
-            </div>
-        @else
-            <form wire:submit="submitInquiry" novalidate
-                class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
-                <div class="min-w-0 space-y-6">
-                    @if ($errors->any())
-                        <flux:callout variant="danger" icon="exclamation-triangle"
-                            :heading="__('Vérifiez les champs du formulaire')">
-                            <flux:callout.text>{{ $errors->first() }}</flux:callout.text>
-                        </flux:callout>
-                    @endif
-                    {{-- Étape 1 : Type de projet --}}
-                    <section
-                        class="rounded-sm border border-emerald-950/[0.08] bg-white p-6 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-8"
-                        aria-labelledby="step-project-type">
-                        @php
-                            $typeIcons = [
-                                'web_saas' => 'squares-2x2',
-                                'elearning_platform' => 'academic-cap',
-                                'ai_automation' => 'sparkles',
-                                'audit_rescue' => 'wrench-screwdriver',
-                                'tech_recruitment' => 'user-group',
-                            ];
-                        @endphp
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <span
-                                    class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Étape 01') }}</span>
-                                <h2 id="step-project-type"
-                                    class="mt-1 text-xl font-semibold text-zinc-950 dark:text-white">
-                                    {{ __('Nature du projet ou de la mission') }}</h2>
+                    @php
+                        $typeIcons = [
+                            'web_saas' => 'squares-2x2',
+                            'elearning_platform' => 'academic-cap',
+                            'ai_automation' => 'sparkles',
+                            'audit_rescue' => 'wrench-screwdriver',
+                            'tech_recruitment' => 'user-group',
+                        ];
+                    @endphp
+
+                    <fieldset class="gd-work-with-us__mission-list mt-5">
+                        <legend class="sr-only">{{ __('Choisissez une mission') }}</legend>
+                        @foreach ($this->projectTypes as $key => $type)
+                            <label wire:key="ptype-{{ $key }}" class="gd-work-with-us__mission-option">
+                                <input type="radio" name="projectType" wire:model.live="projectType" value="{{ $key }}">
+                                <span class="gd-work-with-us__mission-icon"><flux:icon :name="$typeIcons[$key] ?? 'briefcase'" class="size-4" aria-hidden="true" /></span>
+                                <span class="gd-work-with-us__mission-copy">
+                                    <strong>{{ $type['label'] }}</strong>
+                                    <small>{{ $type['description'] }}</small>
+                                </span>
+                                <span class="gd-work-with-us__mission-price">{{ __('Dès :amount USD', ['amount' => number_format($type['base_min'], 0, ',', ' ')]) }}</span>
+                                <span class="gd-work-with-us__mission-selected"><flux:icon.check-circle class="size-4" aria-hidden="true" /></span>
+                            </label>
+                        @endforeach
+                    </fieldset>
+                </section>
+
+                <section id="work-step-options" class="gd-work-with-us__step" data-work-step-section="options"
+                    aria-labelledby="step-options">
+                    <span class="gd-work-with-us__eyebrow">02</span>
+                    <h2 id="step-options" class="gd-work-with-us__step-title">{{ __('Cadence & modules') }}</h2>
+                    <p class="gd-work-with-us__step-description">{{ __('Ajustez le périmètre : l’estimation se met à jour à chaque choix.') }}</p>
+
+                    <div class="mt-6 space-y-7">
+                        <flux:radio.group wire:model.live="timeline" :label="__('Cadence de livraison')" variant="cards"
+                            class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                            @foreach ($this->timelines as $key => $item)
+                                <flux:radio wire:key="timeline-{{ $key }}" value="{{ $key }}"
+                                    :label="$item['label']"
+                                    :description="__('Coefficient ×:coef', ['coef' => $item['multiplier']])" />
+                            @endforeach
+                        </flux:radio.group>
+
+                        <flux:checkbox.group wire:model.live="selectedOptions" :label="__('Options complémentaires')"
+                            variant="cards" class="gd-work-with-us__addons grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            @foreach ($this->addOnOptions as $key => $option)
+                                <flux:checkbox wire:key="addon-{{ $key }}" value="{{ $key }}"
+                                    :label="$option['label']"
+                                    :description="'+ '.number_format($option['cost'], 0, ',', ' ').' USD · +'.$option['weeks'].' sem.'" />
+                            @endforeach
+                        </flux:checkbox.group>
+                    </div>
+                </section>
+
+                <section id="work-step-booking" class="gd-work-with-us__step" data-work-step-section="booking"
+                    aria-labelledby="step-booking">
+                    <span class="gd-work-with-us__eyebrow">03</span>
+                    <h2 id="step-booking" class="gd-work-with-us__step-title">{{ __('Votre appel de cadrage') }}</h2>
+                    <p class="gd-work-with-us__step-description">{{ __('30 minutes, sans engagement.') }}</p>
+
+                    <div class="mt-6 space-y-6">
+                        <fieldset class="gd-work-with-us__date-fieldset">
+                            <legend>{{ __('Date souhaitée') }}</legend>
+                            <div class="gd-work-with-us__date-grid">
+                                @foreach (range(0, 4) as $dateOffset)
+                                    @php
+                                        $dateOption = now()->startOfDay()->addDays($dateOffset);
+                                    @endphp
+                                    <label wire:key="appointment-date-{{ $dateOption->toDateString() }}" class="gd-work-with-us__date-option">
+                                        <input type="radio" name="appointmentDate" wire:model.live="appointmentDate" value="{{ $dateOption->toDateString() }}"
+                                            aria-label="{{ __('Choisir le :date', ['date' => $dateOption->locale(app()->getLocale())->translatedFormat('l j F')]) }}">
+                                        <span>{{ $dateOption->locale(app()->getLocale())->translatedFormat('D') }}</span>
+                                        <strong>{{ $dateOption->format('d') }}</strong>
+                                        <span>{{ $dateOption->locale(app()->getLocale())->translatedFormat('M') }}</span>
+                                    </label>
+                                @endforeach
                             </div>
-                            <span
-                                class="rounded-xs border border-emerald-600/20 bg-emerald-500/[0.07] px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                {{ count($this->projectTypes) }} {{ __('formats disponibles') }}
-                            </span>
-                        </div>
-
-                        <div class="mt-5">
-                            <flux:radio.group wire:model.live="projectType"
-                                :label="__('Sélectionnez le format de votre mission')" variant="cards"
-                                class="grid grid-cols-1 sm:grid-cols-2">
-                                @foreach ($this->projectTypes as $key => $type)
-                                    <flux:radio wire:key="ptype-{{ $key }}" value="{{ $key }}"
-                                        :icon="$typeIcons[$key] ?? 'briefcase'"
-                                        :label="$type['label'].
-                                        ' · '.__('dès $:min', ['min' => number_format($type['base_min'], 0, ',', ' ')])"
-                                        :description="$type['description']" />
-                                @endforeach
-                            </flux:radio.group>
-                        </div>
-                    </section>
-
-                    {{-- Étape 2 : Cadence & Modules complémentaires --}}
-                    <section
-                        class="rounded-sm border border-emerald-950/[0.08] bg-white p-6 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-8"
-                        aria-labelledby="step-options">
-                        <span
-                            class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Étape 02') }}</span>
-                        <h2 id="step-options" class="mt-1 text-xl font-semibold text-zinc-950 dark:text-white">
-                            {{ __('Cadence de livraison & modules clés') }}</h2>
-
-                        <div class="mt-5 space-y-6">
-                            <flux:radio.group wire:model.live="timeline" :label="__('Rythme souhaité')" variant="cards"
-                                class="grid grid-cols-1 sm:grid-cols-3">
-                                @foreach ($this->timelines as $key => $item)
-                                    <flux:radio wire:key="timeline-{{ $key }}" value="{{ $key }}"
-                                        :label="$item['label']"
-                                        :description="__('Coefficient ×:coef', ['coef' => $item['multiplier']])" />
-                                @endforeach
-                            </flux:radio.group>
-
-                            <flux:checkbox.group wire:model.live="selectedOptions"
-                                :label="__('Briques & options complémentaires')" variant="cards"
-                                class="grid grid-cols-1 sm:grid-cols-2">
-                                @foreach ($this->addOnOptions as $key => $option)
-                                    <flux:checkbox wire:key="addon-{{ $key }}" value="{{ $key }}"
-                                        :label="$option['label']"
-                                        :description="'+ '.number_format($option['cost'], 0, ',', ' ').
-                                        ' USD · +'.$option['weeks'].
-                                        ' sem.'" />
-                                @endforeach
-                            </flux:checkbox.group>
-                        </div>
-                    </section>
-
-                    {{-- Étape 3 : Créneau & Coordonnées --}}
-                    <section
-                        class="rounded-sm border border-emerald-950/[0.08] bg-white p-6 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-8"
-                        aria-labelledby="step-booking">
-                        <span
-                            class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Étape 03') }}</span>
-                        <h2 id="step-booking" class="mt-1 text-xl font-semibold text-zinc-950 dark:text-white">
-                            {{ __('Planifier votre appel de cadrage & brief') }}</h2>
-
-                        <div class="mt-5 space-y-5">
-                            <div class="grid min-w-0 gap-4 sm:grid-cols-3">
+                            <details class="gd-work-with-us__other-date">
+                                <summary>{{ __('Choisir une autre date') }}</summary>
                                 <x-date-picker wire:model="appointmentDate" mode="date" :min="now()->toDateString()"
-                                    :label="__('Date souhaitée')" required />
+                                    :label="__('Autre date')" required />
+                            </details>
+                        </fieldset>
 
-                                <div class="min-w-0 sm:col-span-2">
-                                    <flux:radio.group wire:model="appointmentSlot" :label="__('Créneau horaire')"
-                                        variant="cards" class="grid grid-cols-1 sm:grid-cols-3">
-                                        @foreach (['09:00 - 11:30', '14:00 - 16:00', '17:30 - 19:30'] as $slotOption)
-                                            <flux:radio value="{{ $slotOption }}" :label="$slotOption" />
-                                        @endforeach
-                                    </flux:radio.group>
-                                </div>
-                            </div>
+                        <flux:radio.group wire:model.live="appointmentSlot" :label="__('Créneau (heure de Kinshasa)')"
+                            variant="cards" class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                            @foreach (['09:00 - 11:30', '14:00 - 16:00', '17:30 - 19:30'] as $slotOption)
+                                <flux:radio wire:key="appointment-slot-{{ $loop->index }}" value="{{ $slotOption }}" :label="$slotOption" />
+                            @endforeach
+                        </flux:radio.group>
 
-                            <flux:radio.group wire:model="appointmentChannel" :label="__('Canal d’échange préféré')"
-                                variant="cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-                                <flux:radio value="visio_meet" icon="video-camera" label="Google Meet" />
-                                <flux:radio value="zoom" icon="computer-desktop" label="Zoom" />
-                                <flux:radio value="whatsapp" icon="chat-bubble-left-right" label="WhatsApp" />
-                                <flux:radio value="phone" icon="phone" :label="__('Téléphone')" />
-                            </flux:radio.group>
+                        <p class="gd-work-with-us__local-time">{{ __('Horaires affichés en heure de Kinshasa (UTC+2).') }}</p>
 
-                            <div class="grid gap-4 border-t border-zinc-100 pt-5 dark:border-zinc-800 sm:grid-cols-2">
-                                <flux:field>
-                                    <flux:label>{{ __('Nom complet') }}</flux:label>
-                                    <flux:input wire:model="fullName" required :placeholder="__('Ex : Jean Mbuyi')" />
-                                    <flux:error name="fullName" />
-                                </flux:field>
+                        <flux:radio.group wire:model.live="appointmentChannel" :label="__('Canal d’échange')"
+                            variant="cards" class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                            <flux:radio value="visio_meet" icon="video-camera" label="Google Meet" />
+                            <flux:radio value="zoom" icon="computer-desktop" label="Zoom" />
+                            <flux:radio value="whatsapp" icon="chat-bubble-left-right" label="WhatsApp" />
+                            <flux:radio value="phone" icon="phone" :label="__('Téléphone')" />
+                        </flux:radio.group>
 
-                                <flux:field>
-                                    <flux:label>{{ __('Email professionnel') }}</flux:label>
-                                    <flux:input type="email" wire:model="email" required
-                                        :placeholder="__('vous@entreprise.com')" />
-                                    <flux:error name="email" />
-                                </flux:field>
-
-                                <flux:field>
-                                    <flux:label for="work-with-us-telephone">{{ __('Téléphone / WhatsApp') }}
-                                    </flux:label>
-                                    <x-phone-input number-model="telephone" country-model="telephoneCountry"
-                                        :number="$telephone" :country="$telephoneCountry" id="work-with-us-telephone"
-                                        :placeholder="__('Saisir un numéro')" />
-                                    <flux:error name="telephone" />
-                                </flux:field>
-
-                                <flux:field>
-                                    <flux:label>{{ __('Organisation / Entreprise') }}</flux:label>
-                                    <flux:input wire:model="company" :placeholder="__('Facultatif')" />
-                                </flux:field>
-                            </div>
-
+                        <div class="gd-work-with-us__contact-grid">
                             <flux:field>
-                                <flux:label>{{ __('Objectifs, contexte et contraintes techniques') }}</flux:label>
-                                <flux:textarea wire:model="description" rows="4" required
-                                    placeholder="{{ __('Décrivez vos utilisateurs cibles, fonctionnalités prioritaires, budget cible ou poste à pourvoir...') }}" />
-                                <flux:error name="description" />
+                                <flux:label>{{ __('Nom complet') }}</flux:label>
+                                <flux:input wire:model="fullName" required :placeholder="__('Votre nom')" />
+                                <flux:error name="fullName" />
+                            </flux:field>
+                            <flux:field>
+                                <flux:label>{{ __('E-mail professionnel') }}</flux:label>
+                                <flux:input type="email" wire:model="email" required :placeholder="__('vous@entreprise.com')" />
+                                <flux:error name="email" />
+                            </flux:field>
+                            <flux:field>
+                                <flux:label for="work-with-us-telephone">{{ __('Téléphone / WhatsApp') }}</flux:label>
+                                <x-phone-input number-model="telephone" country-model="telephoneCountry"
+                                    :number="$telephone" :country="$telephoneCountry" id="work-with-us-telephone"
+                                    :placeholder="__('+243 …')" />
+                                <flux:error name="telephone" />
+                            </flux:field>
+                            <flux:field>
+                                <flux:label>{{ __('Organisation') }}</flux:label>
+                                <flux:input wire:model="company" :placeholder="__('Facultatif')" />
+                                <flux:error name="company" />
                             </flux:field>
                         </div>
-                    </section>
+
+                        <flux:field>
+                            <flux:label>{{ __('Objectifs, contexte et contraintes') }}</flux:label>
+                            <div class="gd-work-with-us__prompt-list" aria-label="{{ __('Ajouter un repère au brief') }}">
+                                @foreach ([__('Utilisateurs cibles :'), __('Fonctionnalités clés :'), __('Échéance :'), __('Budget :')] as $prompt)
+                                    <button type="button" data-description-prompt="{{ $prompt }}"
+                                        x-data x-on:click="$wire.description = ($wire.description ? $wire.description + '\n' : '') + $el.dataset.descriptionPrompt + '\n'">
+                                        <span aria-hidden="true">+</span>{{ Str::before($prompt, ':') }}
+                                    </button>
+                                @endforeach
+                            </div>
+                            <flux:textarea wire:model.live.debounce.400ms="description" rows="5" required maxlength="4000"
+                                :placeholder="__('Décrivez les utilisateurs, les fonctionnalités prioritaires, le budget ou les contraintes…')" />
+                            <div class="gd-work-with-us__description-meta">
+                                <flux:error name="description" />
+                                <span>{{ __('Votre brouillon reste sur cet appareil jusqu’à l’envoi.') }}</span>
+                                <span>{{ mb_strlen($description) }} / 4000</span>
+                            </div>
+                        </flux:field>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="gd-work-with-us__estimate h-fit lg:sticky lg:top-24" aria-labelledby="work-estimate-heading">
+                <div class="gd-work-with-us__estimate-header">
+                    <h2 id="work-estimate-heading">{{ __('Votre estimation') }}</h2>
+                    <span><i aria-hidden="true"></i>{{ __('En direct') }}</span>
                 </div>
 
-                {{-- Panneau récapitulatif Blueprint Live Sticky --}}
-                <aside
-                    class="h-fit space-y-5 rounded-sm border border-emerald-950/[0.08] bg-white p-6 dark:border-white/[0.08] dark:bg-[#0c1815] lg:sticky lg:top-24">
-                    <div class="flex items-center justify-between gap-2">
-                        <p
-                            class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">
-                            {{ __('Blueprint Estimation') }}
-                        </p>
-                        <flux:badge size="sm" color="emerald" class="!rounded-xs">{{ __('Temps réel') }}
-                        </flux:badge>
-                    </div>
+                <p class="gd-work-with-us__price">
+                    {{ number_format($this->estimate['min_usd'], 0, ',', ' ') }} –
+                    {{ number_format($this->estimate['max_usd'], 0, ',', ' ') }} USD
+                </p>
+                <p class="gd-work-with-us__price-note">{{ __('Fourchette indicative · ~:weeks semaines', ['weeks' => $this->estimate['estimated_weeks']]) }}</p>
+                <div class="gd-work-with-us__range" role="img" aria-label="{{ __('Estimation entre :min et :max dollars sur une échelle de 0 à 15 000 dollars', ['min' => $this->estimate['min_usd'], 'max' => $this->estimate['max_usd']]) }}">
+                    <span style="width: {{ min(100, max(0, ($this->estimate['min_usd'] / 15000) * 100)) }}%"></span>
+                </div>
+                <div class="gd-work-with-us__range-labels"><span>0 USD</span><span>15 000 USD</span></div>
 
-                    <div
-                        class="rounded-xs border border-emerald-600/20 bg-emerald-500/[0.05] p-4 dark:border-emerald-400/20 dark:bg-emerald-400/[0.06]">
-                        <p class="text-xs font-medium text-emerald-900/75 dark:text-emerald-200/80">
-                            {{ __('Fourchette budgétaire indicative') }}</p>
-                        <p class="mt-1 text-2xl font-bold tabular-nums tracking-tight text-zinc-950 dark:text-white">
-                            {{ number_format($this->estimate['min_usd'], 0, ',', ' ') }} –
-                            {{ number_format($this->estimate['max_usd'], 0, ',', ' ') }} USD
-                        </p>
-                        <div
-                            class="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                            <flux:icon.clock class="size-3.5 shrink-0" />
-                            <span>{{ __('Délai estimé : ~:weeks semaine(s)', ['weeks' => $this->estimate['estimated_weeks']]) }}</span>
-                        </div>
-                    </div>
+                <dl class="gd-work-with-us__breakdown">
+                    <div><dt>{{ $this->projectTypes[$projectType]['label'] ?? __('Mission') }}</dt><dd>{{ __('dès :amount', ['amount' => number_format($this->projectTypes[$projectType]['base_min'] ?? 0, 0, ',', ' ')]) }}</dd></div>
+                    @foreach ($this->addOnOptions as $key => $option)
+                        @if (in_array($key, $selectedOptions, true))
+                            <div wire:key="estimate-addon-{{ $key }}"><dt>{{ $option['label'] }}</dt><dd>+ {{ number_format($option['cost'], 0, ',', ' ') }}</dd></div>
+                        @endif
+                    @endforeach
+                    <div><dt>{{ __('Cadence') }}</dt><dd>{{ Str::before($this->timelines[$timeline]['label'] ?? '', ' (') }} · ×{{ $this->timelines[$timeline]['multiplier'] ?? '1' }}</dd></div>
+                </dl>
 
-                    <div class="space-y-2.5 border-b border-emerald-950/[0.07] pb-4 text-xs dark:border-white/[0.07]">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-zinc-500 dark:text-zinc-400">{{ __('Architecture') }}</span>
-                            <span
-                                class="truncate font-semibold text-zinc-900 dark:text-white">{{ $this->projectTypes[$projectType]['label'] ?? '' }}</span>
-                        </div>
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-zinc-500 dark:text-zinc-400">{{ __('Cadence') }}</span>
-                            <span
-                                class="font-semibold text-zinc-900 dark:text-white">{{ $this->timelines[$timeline]['label'] ?? '' }}</span>
-                        </div>
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-zinc-500 dark:text-zinc-400">{{ __('Modules actifs') }}</span>
-                            <span
-                                class="font-semibold text-zinc-900 dark:text-white">{{ count($selectedOptions) }}</span>
-                        </div>
-                    </div>
+                <div class="gd-work-with-us__roadmap">
+                    <p>{{ __('Feuille de route prévisionnelle') }}</p>
+                    <div aria-hidden="true"><span></span><span></span><span></span></div>
+                    <div class="gd-work-with-us__roadmap-labels"><span>{{ __('Cadrage') }}</span><span>{{ $this->estimate['estimated_weeks'] }} {{ __('sem. de sprints') }}</span><span>{{ __('Mise en ligne') }}</span></div>
+                </div>
 
-                    <ul class="space-y-2 text-xs text-zinc-600 dark:text-zinc-300">
-                        <li class="flex items-center gap-2">
-                            <flux:icon.check-circle class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                            <span>{{ __('100 % propriété du code source & dépôt Git') }}</span>
-                        </li>
-                        <li class="flex items-center gap-2">
-                            <flux:icon.check-circle class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                            <span>{{ __('Devis ferme remis après l’appel de cadrage') }}</span>
-                        </li>
-                        <li class="flex items-center gap-2">
-                            <flux:icon.check-circle class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                            <span>{{ __('Aucun engagement financier à l’envoi') }}</span>
-                        </li>
-                    </ul>
+                @php
+                    $channelLabel = [
+                        'visio_meet' => 'Google Meet',
+                        'zoom' => 'Zoom',
+                        'whatsapp' => 'WhatsApp',
+                        'phone' => __('Téléphone'),
+                    ][$appointmentChannel] ?? $appointmentChannel;
+                    $copySummary = implode(' · ', [
+                        __('Mission') . ': ' . ($this->projectTypes[$projectType]['label'] ?? $projectType),
+                        __('Estimation') . ': ' . number_format($this->estimate['min_usd'], 0, ',', ' ') . ' – ' . number_format($this->estimate['max_usd'], 0, ',', ' ') . ' USD',
+                        __('Appel') . ': ' . $appointmentDate . ' · ' . $appointmentSlot . ' · ' . $channelLabel,
+                    ]);
+                @endphp
+                <p class="gd-work-with-us__appointment">
+                    <flux:icon.calendar-days class="size-4 shrink-0" aria-hidden="true" />
+                    <span>{{ \Illuminate\Support\Carbon::parse($appointmentDate)->locale(app()->getLocale())->translatedFormat('D j M') }} · {{ $appointmentSlot }} · {{ $channelLabel }}</span>
+                </p>
 
-                    <flux:button type="submit" variant="primary" icon="calendar-days" wire:loading.attr="disabled"
-                        wire:target="submitInquiry" class="w-full">
-                        {{ __('Réserver mon créneau & envoyer') }}
-                    </flux:button>
-                </aside>
-            </form>
-        @endif
+                <flux:button type="submit" variant="primary" icon="paper-airplane" wire:loading.attr="disabled"
+                    wire:target="requestInquiryConfirmation" class="gd-work-with-us__submit w-full">
+                    <span wire:loading.remove wire:target="requestInquiryConfirmation">{{ __('Réserver mon créneau') }}</span>
+                    <span wire:loading wire:target="requestInquiryConfirmation">{{ __('Vérification des informations…') }}</span>
+                </flux:button>
 
-        {{-- Bandeau garanties pro --}}
-        <section class="grid gap-4 sm:grid-cols-3" aria-label="{{ __('Engagements GauDev Studio') }}">
-            @foreach ([['icon' => 'code-bracket-square', 'title' => __('Qualité industrielle'), 'desc' => __('Architecture modulaire, typage strict PHP 8.4, tests automatisés Pest et zéro dette technique cachée.')], ['icon' => 'banknotes', 'title' => __('Jalons transparents'), 'desc' => __('Découpage clair par livrables avec validation visuelle à chaque étape avant déploiement.')], ['icon' => 'rocket-launch', 'title' => __('Accompagnement durable'), 'desc' => __('Documentation complète, formation de vos équipes et maintenance évolutive sur mesure.')]] as $guarantee)
-                <article
-                    class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                    <span
-                        class="inline-flex size-9 items-center justify-center rounded-xs border border-emerald-600/15 bg-emerald-500/[0.07] text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-950/60 dark:text-emerald-300">
-                        <flux:icon :name="$guarantee['icon']" class="size-4" />
-                    </span>
-                    <h3 class="mt-3 text-base font-semibold text-zinc-950 dark:text-white">{{ $guarantee['title'] }}
-                    </h3>
-                    <p class="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">{{ $guarantee['desc'] }}</p>
+                <button class="gd-work-with-us__copy" type="button" data-copy-summary data-summary="{{ $copySummary }}"
+                    data-default-label="{{ __('Copier le récapitulatif') }}" data-copied-label="{{ __('Copié') }}"
+                    data-failed-label="{{ __('Copie impossible') }}"
+                    data-copied-status="{{ __('Le récapitulatif a été copié dans le presse-papiers.') }}"
+                    data-failed-status="{{ __('Autorisez l’accès au presse-papiers ou sélectionnez le récapitulatif manuellement.') }}">
+                    <flux:icon.square-2-stack class="size-4" aria-hidden="true" />
+                    <span data-copy-label>{{ __('Copier le récapitulatif') }}</span>
+                </button>
+                <p class="gd-work-with-us__copy-status" data-copy-status aria-live="polite"></p>
+
+                <ul class="gd-work-with-us__promises">
+                    <li><flux:icon.check class="size-4" aria-hidden="true" />{{ __('Code source et dépôt Git à vous') }}</li>
+                    <li><flux:icon.check class="size-4" aria-hidden="true" />{{ __('Devis ferme après l’appel de cadrage') }}</li>
+                    <li><flux:icon.check class="size-4" aria-hidden="true" />{{ __('Aucun engagement financier à l’envoi') }}</li>
+                </ul>
+            </aside>
+        </form>
+
+        <section class="gd-work-with-us__guarantees mt-12 sm:mt-16" aria-label="{{ __('Engagements GauDev Studio') }}">
+            @foreach ([['icon' => 'code-bracket', 'title' => __('Qualité industrielle'), 'desc' => __('Architecture modulaire, typage strict PHP 8.4, tests Pest.')], ['icon' => 'arrow-right-circle', 'title' => __('Jalons transparents'), 'desc' => __('Livrables clairs et validation visuelle avant chaque déploiement.')], ['icon' => 'lifebuoy', 'title' => __('Accompagnement durable'), 'desc' => __('Documentation, formation des équipes et maintenance évolutive.')]] as $guarantee)
+                <article class="gd-work-with-us__guarantee">
+                    <span><flux:icon :name="$guarantee['icon']" class="size-4" aria-hidden="true" /></span>
+                    <div><h3>{{ $guarantee['title'] }}</h3><p>{{ $guarantee['desc'] }}</p></div>
                 </article>
             @endforeach
         </section>
     </div>
+
+    <a class="gd-work-with-us__mobile-estimate" href="#work-step-booking"
+        aria-label="{{ __('Aller à la réservation') }}">
+        <span class="gd-work-with-us__mobile-estimate-copy">
+            <strong>{{ number_format($this->estimate['min_usd'], 0, ',', ' ') }} – {{ number_format($this->estimate['max_usd'], 0, ',', ' ') }} USD</strong>
+            <small>~ {{ $this->estimate['estimated_weeks'] }} {{ __('semaines') }}</small>
+        </span>
+        <span class="gd-work-with-us__mobile-estimate-action">{{ __('Réserver') }}</span>
+    </a>
+
+    <flux:modal :closable="false" :dismissible="false" :escapable="false" wire:model.self="confirmingInquiry" class="gd-work-with-us__success-modal gd-work-with-us__confirmation-modal w-full max-w-lg">
+        <div class="gd-work-with-us__success">
+            <span class="gd-work-with-us__success-icon"><flux:icon.paper-airplane class="size-5" aria-hidden="true" /></span>
+            <h2>{{ __('Confirmer votre demande') }}</h2>
+            <p>{{ __('Vérifiez le récapitulatif. En confirmant, votre demande sera enregistrée et transmise à l’équipe GauDev.') }}</p>
+            <dl>
+                <div><dt>{{ __('Mission') }}</dt><dd>{{ $this->projectTypes[$projectType]['label'] ?? $projectType }}</dd></div>
+                <div><dt>{{ __('Estimation') }}</dt><dd>{{ number_format($this->estimate['min_usd'], 0, ',', ' ') }} – {{ number_format($this->estimate['max_usd'], 0, ',', ' ') }} USD</dd></div>
+                <div><dt>{{ __('Appel') }}</dt><dd>{{ \Illuminate\Support\Carbon::parse($appointmentDate)->locale(app()->getLocale())->translatedFormat('D j M') }} · {{ $appointmentSlot }} · {{ $channelLabel ?? '' }}</dd></div>
+                <div><dt>{{ __('Contact') }}</dt><dd>{{ $fullName }} · {{ $email }}</dd></div>
+            </dl>
+            <div class="gd-work-with-us__confirmation-actions">
+                <flux:button type="button" variant="ghost" wire:click="$set('confirmingInquiry', false)"
+                    wire:loading.attr="disabled" wire:target="submitInquiry">
+                    {{ __('Modifier ma demande') }}
+                </flux:button>
+                <flux:button type="button" variant="primary" icon="paper-airplane" wire:click="submitInquiry"
+                    wire:loading.attr="disabled" wire:target="submitInquiry">
+                    <span wire:loading.remove wire:target="submitInquiry">{{ __('Confirmer et envoyer') }}</span>
+                    <span wire:loading wire:target="submitInquiry">{{ __('Envoi en cours…') }}</span>
+                </flux:button>
+            </div>
+        </div>
+    </flux:modal>
+
+    <flux:modal :closable="false" wire:model.self="submitted" class="gd-work-with-us__success-modal w-full max-w-lg">
+        <div class="gd-work-with-us__success">
+            <span class="gd-work-with-us__success-icon"><flux:icon.check class="size-6" aria-hidden="true" /></span>
+            <h2>{{ __('Demande prête') }}</h2>
+            <p>{{ __('Votre demande a bien été enregistrée. Conservez cette référence pour le suivi de votre dossier.') }}</p>
+            <p class="gd-work-with-us__success-reference">{{ __('Référence') }} <strong>{{ $submittedReference }}</strong></p>
+            <dl>
+                <div><dt>{{ __('Mission') }}</dt><dd>{{ $this->projectTypes[$projectType]['label'] ?? $projectType }}</dd></div>
+                <div><dt>{{ __('Estimation') }}</dt><dd>{{ number_format($this->estimate['min_usd'], 0, ',', ' ') }} – {{ number_format($this->estimate['max_usd'], 0, ',', ' ') }} USD</dd></div>
+                <div><dt>{{ __('Appel') }}</dt><dd>{{ \Illuminate\Support\Carbon::parse($appointmentDate)->locale(app()->getLocale())->translatedFormat('D j M') }} · {{ $appointmentSlot }} · {{ $channelLabel ?? '' }}</dd></div>
+            </dl>
+            <flux:button type="button" variant="primary" class="w-full" wire:click="$set('submitted', false)">
+                {{ __('Fermer') }}
+            </flux:button>
+        </div>
+    </flux:modal>
 </section>
