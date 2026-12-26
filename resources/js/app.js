@@ -2000,6 +2000,247 @@ document.addEventListener("alpine:init", () => {
         currentNumberOfDigits: null,
     }));
 
+    Alpine.data("serviceGallery", (items = []) => ({
+        items: Array.isArray(items) ? items : [],
+        view: "grid",
+        activeIndex: 0,
+        lightbox: false,
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+        isDragging: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        touchStartX: 0,
+        touchDeltaX: 0,
+        autoplay: false,
+        autoplayTimer: null,
+        autoplayProgress: 0,
+        progressTimer: null,
+        imageLoading: false,
+        get current() {
+            return this.items[this.activeIndex] ?? null;
+        },
+        get total() {
+            return this.items.length;
+        },
+        get counterLabel() {
+            const current = String(this.activeIndex + 1).padStart(2, "0");
+            const total = String(this.total).padStart(2, "0");
+            return `${current} / ${total}`;
+        },
+        init() {
+            this.preloadNeighbors(0);
+        },
+        destroy() {
+            this.stopAutoplay();
+            this.unlockScroll();
+        },
+        setView(mode) {
+            this.view = mode === "spotlight" ? "spotlight" : "grid";
+            this.preloadNeighbors(this.activeIndex);
+        },
+        select(index) {
+            if (!this.total) return;
+            const nextIndex = (index + this.total) % this.total;
+            if (nextIndex !== this.activeIndex) {
+                this.imageLoading = true;
+            }
+            this.activeIndex = nextIndex;
+            this.resetZoom();
+            this.preloadNeighbors(nextIndex);
+            this.scrollThumbIntoView(nextIndex);
+            if (this.autoplay) {
+                this.restartAutoplayProgress();
+            }
+        },
+        openLightbox(index = this.activeIndex) {
+            if (!this.total) return;
+            this.activeIndex = (index + this.total) % this.total;
+            this.resetZoom();
+            this.imageLoading = true;
+            this.lightbox = true;
+            this.lockScroll();
+            this.preloadNeighbors(this.activeIndex);
+            this.$nextTick(() => {
+                this.scrollThumbIntoView(this.activeIndex);
+            });
+        },
+        closeLightbox() {
+            this.lightbox = false;
+            this.stopAutoplay();
+            this.resetZoom();
+            this.unlockScroll();
+        },
+        next() {
+            this.select(this.activeIndex + 1);
+        },
+        prev() {
+            this.select(this.activeIndex - 1);
+        },
+        onImageLoad() {
+            this.imageLoading = false;
+        },
+        toggleZoom() {
+            if (this.zoom > 1) {
+                this.resetZoom();
+            } else {
+                this.zoom = 1.85;
+                this.panX = 0;
+                this.panY = 0;
+            }
+        },
+        zoomIn() {
+            this.zoom = Math.min(3, Number((this.zoom + 0.5).toFixed(2)));
+        },
+        zoomOut() {
+            const next = Math.max(1, Number((this.zoom - 0.5).toFixed(2)));
+            this.zoom = next;
+            if (next === 1) {
+                this.panX = 0;
+                this.panY = 0;
+            }
+        },
+        resetZoom() {
+            this.zoom = 1;
+            this.panX = 0;
+            this.panY = 0;
+            this.isDragging = false;
+        },
+        startDrag(event) {
+            if (this.zoom <= 1) return;
+            this.isDragging = true;
+            this.dragStartX = event.clientX - this.panX;
+            this.dragStartY = event.clientY - this.panY;
+        },
+        onDrag(event) {
+            if (!this.isDragging || this.zoom <= 1) return;
+            this.panX = event.clientX - this.dragStartX;
+            this.panY = event.clientY - this.dragStartY;
+        },
+        endDrag() {
+            this.isDragging = false;
+        },
+        onTouchStart(event) {
+            if (this.zoom > 1 || !event.touches?.length) return;
+            this.touchStartX = event.touches[0].clientX;
+            this.touchDeltaX = 0;
+        },
+        onTouchMove(event) {
+            if (this.zoom > 1 || !event.touches?.length) return;
+            this.touchDeltaX = event.touches[0].clientX - this.touchStartX;
+        },
+        onTouchEnd() {
+            if (this.zoom > 1) return;
+            if (Math.abs(this.touchDeltaX) > 48) {
+                if (this.touchDeltaX < 0) {
+                    this.next();
+                } else {
+                    this.prev();
+                }
+            }
+            this.touchDeltaX = 0;
+        },
+        toggleAutoplay() {
+            if (this.autoplay) {
+                this.stopAutoplay();
+            } else {
+                this.startAutoplay();
+            }
+        },
+        startAutoplay() {
+            if (this.total < 2) return;
+            this.autoplay = true;
+            this.restartAutoplayProgress();
+        },
+        restartAutoplayProgress() {
+            if (this.autoplayTimer) clearInterval(this.autoplayTimer);
+            if (this.progressTimer) clearInterval(this.progressTimer);
+            this.autoplayProgress = 0;
+            const duration = 4500;
+            const step = 50;
+            this.progressTimer = setInterval(() => {
+                this.autoplayProgress = Math.min(
+                    100,
+                    this.autoplayProgress + (step / duration) * 100,
+                );
+            }, step);
+            this.autoplayTimer = setInterval(() => {
+                this.select(this.activeIndex + 1);
+            }, duration);
+        },
+        stopAutoplay() {
+            this.autoplay = false;
+            this.autoplayProgress = 0;
+            if (this.autoplayTimer) {
+                clearInterval(this.autoplayTimer);
+                this.autoplayTimer = null;
+            }
+            if (this.progressTimer) {
+                clearInterval(this.progressTimer);
+                this.progressTimer = null;
+            }
+        },
+        handleKeydown(event) {
+            if (!this.lightbox) return;
+            if (event.key === "Escape") {
+                this.closeLightbox();
+            } else if (event.key === "ArrowRight") {
+                event.preventDefault();
+                this.next();
+            } else if (event.key === "ArrowLeft") {
+                event.preventDefault();
+                this.prev();
+            } else if (event.key === "+" || event.key === "=") {
+                event.preventDefault();
+                this.zoomIn();
+            } else if (event.key === "-") {
+                event.preventDefault();
+                this.zoomOut();
+            } else if (event.key === "0") {
+                event.preventDefault();
+                this.resetZoom();
+            } else if (event.key === " ") {
+                event.preventDefault();
+                this.toggleAutoplay();
+            }
+        },
+        preloadNeighbors(index) {
+            if (this.total < 2) return;
+            const candidates = [
+                this.items[(index + 1) % this.total],
+                this.items[(index - 1 + this.total) % this.total],
+            ];
+            candidates.forEach((item) => {
+                const src = item?.large || item?.url;
+                if (src) {
+                    const img = new Image();
+                    img.src = src;
+                }
+            });
+        },
+        scrollThumbIntoView(index) {
+            this.$nextTick(() => {
+                const selector = `[data-gallery-thumb="${index}"]`;
+                const el = document.querySelector(selector);
+                el?.scrollIntoView({
+                    behavior: "smooth",
+                    inline: "center",
+                    block: "nearest",
+                });
+            });
+        },
+        lockScroll() {
+            document.documentElement.classList.add("overflow-hidden");
+        },
+        unlockScroll() {
+            document.documentElement.classList.remove("overflow-hidden");
+        },
+        get imageTransformStyle() {
+            return `transform: translate(${this.panX}px, ${this.panY}px) scale(${this.zoom});`;
+        },
+    }));
+
     Alpine.data("teamMemberGrid", () => ({
         init() {
             if (
