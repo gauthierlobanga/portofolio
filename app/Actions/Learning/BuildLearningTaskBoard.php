@@ -6,6 +6,7 @@ use App\Models\AnnouncementRegistration;
 use App\Models\Assessment;
 use App\Models\Formation;
 use App\Models\FormationModule;
+use App\Models\FormationModulePurchase;
 use App\Models\FormationRegistration;
 use App\Models\ModuleProject;
 use App\Models\User;
@@ -14,6 +15,7 @@ use App\Models\UserModuleProgress;
 use App\Models\UserProjectSubmission;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
@@ -43,9 +45,47 @@ final class BuildLearningTaskBoard
             ->when(! $hasPremiumAccess, fn (Builder $query): Builder => $query->whereIn('id', $registrations->pluck('formation_id')))
             ->orderBy('title')
             ->limit(100)
-            ->get(['id', 'title', 'slug', 'is_active', 'published_at']);
+            ->get([
+                'id',
+                'title',
+                'slug',
+                'is_active',
+                'published_at',
+                'price',
+                'delivery_mode',
+                'requires_admission_test',
+                'admission_assessment_id',
+            ]);
+        $passedAdmissionAssessmentIds = collect();
+
+        if (! $hasPremiumAccess) {
+            $requiredAdmissionAssessmentIds = $formations
+                ->where('requires_admission_test', true)
+                ->pluck('admission_assessment_id')
+                ->filter()
+                ->unique();
+
+            if ($requiredAdmissionAssessmentIds->isNotEmpty()) {
+                $passedAdmissionAssessmentIds = UserAssessmentAttempt::query()
+                    ->whereBelongsTo($user, 'user')
+                    ->whereIn('assessment_id', $requiredAdmissionAssessmentIds)
+                    ->where('status', 'graded')
+                    ->where('passed', true)
+                    ->whereHas('assessment', fn (Builder $query): Builder => $query
+                        ->whereIn('formation_id', $formations->modelKeys())
+                        ->whereNull('formation_module_id')
+                        ->where('type', 'admission'))
+                    ->pluck('assessment_id')
+                    ->map(static fn (string $assessmentId): string => $assessmentId)
+                    ->flip();
+            }
+        }
+
         $accessibleFormations = $formations
-            ->filter(fn (Formation $formation): bool => $formation->canAccessLearningContent($user))
+            ->filter(fn (Formation $formation): bool => $user->hasVerifiedEmail()
+                && ($hasPremiumAccess
+                    || ! $formation->requires_admission_test
+                    || $passedAdmissionAssessmentIds->has((string) $formation->admission_assessment_id)))
             ->keyBy(fn (Formation $formation): string => (string) $formation->getKey());
         $formationIds = $accessibleFormations->keys();
 
@@ -53,22 +93,40 @@ final class BuildLearningTaskBoard
 
         if ($formationIds->isNotEmpty()) {
             $modules = FormationModule::query()
+                ->without('projects')
                 ->where('is_active', true)
                 ->whereIn('formation_id', $formationIds)
-                ->with('formation:id,title,slug,is_active,published_at')
+                ->with([
+                    'formation:id,title,slug,is_active,published_at',
+                    'prerequisiteModule' => static function (BelongsTo $relation): void {
+                        $relation->without('projects');
+                    },
+                ])
                 ->orderBy('sort_order')
                 ->limit(150)
                 ->get();
+            $progressModuleIds = array_values(array_unique([
+                ...$modules->modelKeys(),
+                ...$modules->pluck('prerequisite_module_id')->filter()->all(),
+            ]));
             $moduleProgress = UserModuleProgress::query()
                 ->whereBelongsTo($user, 'user')
-                ->whereIn('formation_module_id', $modules->modelKeys())
+                ->whereIn('formation_module_id', $progressModuleIds)
                 ->get(['formation_module_id', 'status'])
                 ->keyBy('formation_module_id');
+            $completedModuleIds = $moduleProgress
+                ->filter(fn (UserModuleProgress $progress): bool => $progress->status === 'completed')
+                ->keys()
+                ->flip();
 
             foreach ($modules as $module) {
-                $formation = $module->formation;
+                $formation = $module->getRelation('formation');
 
-                if (! $module->prerequisitesSatisfiedFor((string) $user->getKey())) {
+                if (! $formation instanceof Formation) {
+                    continue;
+                }
+
+                if (! $module->prerequisitesSatisfiedFor((string) $user->getKey(), $completedModuleIds)) {
                     continue;
                 }
 
@@ -92,7 +150,14 @@ final class BuildLearningTaskBoard
         if ($formationIds->isNotEmpty()) {
             $projects = ModuleProject::query()
                 ->with([
-                    'module.formation',
+                    'module' => static function (BelongsTo $relation): void {
+                        $relation->without('projects')->with([
+                            'formation',
+                            'prerequisiteModule' => static function (BelongsTo $prerequisite): void {
+                                $prerequisite->without('projects');
+                            },
+                        ]);
+                    },
                     'submissions' => fn (HasMany $query): HasMany => $query
                         ->whereBelongsTo($user, 'user')
                         ->latest('created_at'),
@@ -106,16 +171,53 @@ final class BuildLearningTaskBoard
                 ->orderBy('created_at')
                 ->limit(75)
                 ->get();
+            $projectPrerequisiteIds = $projects
+                ->map(fn (ModuleProject $project): ?string => $project->getRelation('module')?->prerequisite_module_id)
+                ->filter()
+                ->unique();
+
+            if ($projectPrerequisiteIds->isNotEmpty()) {
+                $completedModuleIds = $completedModuleIds->merge(
+                    UserModuleProgress::query()
+                        ->whereBelongsTo($user, 'user')
+                        ->whereIn('formation_module_id', $projectPrerequisiteIds)
+                        ->where('status', 'completed')
+                        ->pluck('formation_module_id')
+                        ->map(static fn (string $moduleId): string => $moduleId)
+                        ->flip(),
+                );
+            }
+
+            $paidModuleIds = collect();
+
+            if (! $hasPremiumAccess && $projects->isNotEmpty()) {
+                $paidModuleIds = FormationModulePurchase::query()
+                    ->whereBelongsTo($user, 'user')
+                    ->whereIn('formation_module_id', $projects->pluck('formation_module_id')->unique())
+                    ->where('status', FormationModulePurchase::STATUS_PAID)
+                    ->pluck('formation_module_id')
+                    ->map(static fn (string $moduleId): string => $moduleId)
+                    ->flip();
+            }
 
             foreach ($projects as $project) {
-                $module = $project->module;
-                $formation = $module->formation;
+                $module = $project->getRelation('module');
+
+                if (! $module instanceof FormationModule) {
+                    continue;
+                }
+
+                $formation = $module->getRelation('formation');
+
+                if (! $formation instanceof Formation) {
+                    continue;
+                }
 
                 $registration = $registrationByFormation->get($formation->getKey());
 
                 if (! $formation->is_active || $formation->published_at?->isPast() !== true
-                    || ! $formation->canAccessModuleContent($module, $user)
-                    || ! $module->prerequisitesSatisfiedFor((string) $user->getKey())) {
+                    || ((float) ($formation->price ?? 0) <= 0 && $module->is_paid && ! $hasPremiumAccess && ! $paidModuleIds->has((string) $module->getKey()))
+                    || ! $module->prerequisitesSatisfiedFor((string) $user->getKey(), $completedModuleIds)) {
                     continue;
                 }
 
@@ -147,7 +249,12 @@ final class BuildLearningTaskBoard
                             ->where('is_active', true)
                             ->whereIn('formation_id', $formationIds));
                 })
-                ->with(['formation', 'module.formation'])
+                ->with([
+                    'formation',
+                    'module' => static function (BelongsTo $relation): void {
+                        $relation->without('projects')->with('formation');
+                    },
+                ])
                 ->orderBy('opens_at')
                 ->limit(100)
                 ->get();
@@ -196,7 +303,10 @@ final class BuildLearningTaskBoard
                     continue;
                 }
 
-                if (! $attempt && $assessment->availabilityState() === 'available' && $assessment->isAvailableFor($user)) {
+                $requiresActiveRegistration = $formation->delivery_mode === 'in_person';
+
+                if (! $attempt && $assessment->availabilityState() === 'available'
+                    && (! $requiresActiveRegistration || $registrationByFormation->has($formation->getKey()))) {
                     $assessmentTasks[] = $this->task(
                         title: $assessment->title,
                         context: $formation->title,
