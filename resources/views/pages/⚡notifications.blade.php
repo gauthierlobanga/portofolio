@@ -519,7 +519,7 @@ new #[Title('Notifications')] #[Layout('layouts::app.sidebar')] class extends Co
                     data-push-reminder-settings
                     data-instance-id="{{ $pushConfiguration['instance_id'] ?? '' }}"
                     data-user-id="{{ Auth::id() }}"
-                    data-auth-url="{{ route('notifications.push.beams-auth') }}"
+                    data-auth-url="{{ route('notifications.push.beams-auth', [], false) }}"
                     data-enabled="{{ $pushReminderEnabled ? 'true' : 'false' }}"
                     class="border border-emerald-700/15 bg-[#f2faf6] p-5 dark:border-emerald-400/15 dark:bg-[#0a1712]"
                 >

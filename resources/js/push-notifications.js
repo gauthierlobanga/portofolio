@@ -3,6 +3,14 @@ const syncing = new Set();
 const disabledMessage = "Les rappels sont désactivés pour votre compte.";
 let beamsSdk = null;
 
+const messageFor = (error, fallback) => {
+    if (error instanceof TypeError && error.message === "Failed to fetch") {
+        return "Impossible de joindre le service push. Vérifiez votre connexion, puis rechargez la page et réessayez.";
+    }
+
+    return error instanceof Error ? error.message : fallback;
+};
+
 const getClient = async (instanceId) => {
     if (clients.has(instanceId)) return clients.get(instanceId);
 
@@ -67,7 +75,7 @@ const associateDevice = async (settings, requestPermission = false) => {
 
     if (permission !== "granted") {
         throw new Error(permission === "denied"
-            ? "Les notifications sont bloquées dans les réglages du navigateur. Autorisez-les pour GauDev, puis réessayez."
+            ? "Les notifications sont bloquées pour GauDev. Ouvrez les autorisations du site depuis l’icône à côté de l’adresse, autorisez les notifications, rechargez la page, puis réessayez."
             : "Autorisez les notifications dans la fenêtre du navigateur pour activer les rappels.");
     }
 
@@ -123,9 +131,10 @@ const togglePushReminders = async (settings, button) => {
         if (!wasEnabled) {
             const client = clients.get(settings.dataset.instanceId);
             await client?.stop().catch(() => {});
+            clients.delete(settings.dataset.instanceId);
         }
 
-        updateFeedback(settings, error instanceof Error ? error.message : "Impossible d’activer les rappels pour le moment.");
+        updateFeedback(settings, messageFor(error, "Impossible d’activer les rappels pour le moment."));
     }
 };
 
@@ -140,7 +149,7 @@ const syncEnabledDevices = async () => {
 
         associateDevice(settings)
             .then(() => updateFeedback(settings, "Les rappels sont activés. Cet appareil est associé à votre compte GauDev.", true))
-            .catch((error) => updateFeedback(settings, error instanceof Error ? error.message : "La synchronisation des rappels a échoué."))
+            .catch((error) => updateFeedback(settings, messageFor(error, "La synchronisation des rappels a échoué.")))
             .finally(() => syncing.delete(key));
     });
 };

@@ -226,7 +226,7 @@ new #[Layout('layouts::main')] class extends Component
 
         foreach ($recipients as $recipient) {
             try {
-                Mail::to($recipient)->send(new \App\Mail\ContactFormSubmitted($contact));
+                Mail::to($recipient)->queue(new \App\Mail\ContactFormSubmitted($contact));
             } catch (\Throwable $exception) {
                 $this->emailDeliveryFailed = true;
                 Log::error('Le message de contact a été enregistré, mais un e-mail administrateur n’a pas été expédié.', [
@@ -238,12 +238,13 @@ new #[Layout('layouts::main')] class extends Component
 
         try {
             if ($settings->contact_auto_reply_enabled) {
-                Mail::to($contact->email)->send(new \App\Mail\ContactAutoReply(
+                Mail::to($contact->email)->queue(new \App\Mail\ContactAutoReply(
                     $contact,
                     $settings->contact_auto_reply_message,
                 ));
             }
         } catch (\Throwable $exception) {
+            $this->emailDeliveryFailed = true;
             Log::warning('La confirmation e-mail du formulaire de contact n’a pas été expédiée.', [
                 'contact_id' => $contact->getKey(),
                 'exception' => $exception::class,
@@ -623,11 +624,11 @@ new #[Layout('layouts::main')] class extends Component
                     <div class="flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-500 dark:bg-emerald-900/30">
                         <svg class="h-10 w-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
                     </div>
-                    <h3 class="mt-6 text-2xl font-bold text-zinc-900 dark:text-white">{{ $supportMode ? 'Demande enregistrée' : ($emailDeliveryFailed ? 'Message enregistré' : 'Message envoyé !') }}</h3>
+                    <h3 class="mt-6 text-2xl font-bold text-zinc-900 dark:text-white">{{ $supportMode ? 'Demande enregistrée' : ($emailDeliveryFailed ? 'Message enregistré' : 'Message reçu !') }}</h3>
                     @if ($emailDeliveryFailed)
-                        <p class="mt-2 max-w-xl text-zinc-600 dark:text-zinc-400">Votre message a bien été sauvegardé. L’envoi d’un courriel de notification a échoué ; réessayez plus tard ou contactez-nous directement par e-mail.</p>
+                        <p class="mt-2 max-w-xl text-zinc-600 dark:text-zinc-400">Votre message a bien été sauvegardé. L’envoi d’un ou plusieurs courriels de notification a échoué ; réessayez plus tard ou contactez-nous directement par e-mail.</p>
                     @else
-                        <p class="mt-2 text-zinc-600 dark:text-zinc-400">{{ $supportMode ? 'Votre demande a bien été transmise à notre équipe.' : 'Nous avons bien reçu votre message et vous répondrons rapidement.' }}</p>
+                        <p class="mt-2 text-zinc-600 dark:text-zinc-400">{{ $supportMode ? 'Votre demande a bien été transmise à notre équipe.' : 'Votre message est enregistré. L’envoi des notifications e-mail est en cours.' }}</p>
                     @endif
                     @if ($supportMode && filled($ticketReference))
                         <p class="mt-3 max-w-full break-all rounded-xl bg-zinc-100 px-4 py-3 font-mono text-xs text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">Référence : #{{ $ticketReference }}</p>

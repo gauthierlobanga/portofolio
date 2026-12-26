@@ -39,6 +39,17 @@ if (currentRouteName.includes("portfolio-analytics") || document.querySelector("
 
 const chartFeaturesReady = Promise.all(chartFeatureImports);
 
+const loadWorkWithUsFonts = () => {
+    if (!document.querySelector("[data-work-with-us-page]")) return;
+
+    import("./pages/work-with-us-fonts").catch((error) => {
+        console.error("Unable to load the work-with-us fonts.", error);
+    });
+};
+
+loadWorkWithUsFonts();
+document.addEventListener("livewire:navigated", loadWorkWithUsFonts);
+
 // Livewire 4 fournit son propre Alpine. Démarrer ce bundle après Flux permet
 // d'enregistrer les composants et plugins avant l'initialisation d'Alpine.
 window.Alpine = Alpine;
@@ -662,6 +673,10 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("liveNotificationAlert", (config) => ({
         notification: null,
         dismissTimer: null,
+        duration: 8000,
+        remaining: 8000,
+        startedAt: null,
+        pauses: [],
         init() {
             const dismissedNotificationId = window.sessionStorage.getItem("gaudev-pending-notification");
             const initialNotification = config.initialNotification;
@@ -672,6 +687,7 @@ document.addEventListener("alpine:init", () => {
         },
         receive(notification) {
             if (!notification || typeof notification.id !== "string") return;
+            if (this.notification?.id === notification.id) return;
 
             this.show({
                 id: notification.id,
@@ -681,12 +697,40 @@ document.addEventListener("alpine:init", () => {
         },
         show(notification) {
             window.clearTimeout(this.dismissTimer);
-            this.notification = notification;
+            const title = String(notification.title ?? "Nouvelle notification");
+            const message = String(notification.message ?? "Une nouvelle activité nécessite votre attention.");
+            this.duration = Math.min(12000, Math.max(6000, (title.length + message.length) * 70));
+            this.remaining = this.duration;
+            this.pauses = [];
+            this.notification = { ...notification, title, message, duration: this.duration };
             window.sessionStorage.setItem("gaudev-pending-notification", notification.id);
-            this.dismissTimer = window.setTimeout(() => this.dismiss(), 8000);
+            this.scheduleDismiss();
+        },
+        scheduleDismiss() {
+            if (!this.notification || this.pauses.length > 0) return;
+
+            this.startedAt = Date.now();
+            this.dismissTimer = window.setTimeout(() => this.dismiss(), this.remaining);
+        },
+        pause(reason) {
+            if (!this.notification || this.pauses.includes(reason)) return;
+
+            this.pauses.push(reason);
+
+            if (this.dismissTimer !== null) {
+                window.clearTimeout(this.dismissTimer);
+                this.remaining = Math.max(0, this.remaining - (Date.now() - this.startedAt));
+                this.dismissTimer = null;
+            }
+        },
+        resume(reason) {
+            this.pauses = this.pauses.filter((pauseReason) => pauseReason !== reason);
+
+            if (this.pauses.length === 0 && this.dismissTimer === null) this.scheduleDismiss();
         },
         dismiss() {
             window.clearTimeout(this.dismissTimer);
+            this.dismissTimer = null;
 
             if (this.notification?.id) {
                 window.sessionStorage.setItem("gaudev-pending-notification", this.notification.id);
@@ -698,6 +742,7 @@ document.addEventListener("alpine:init", () => {
             if (!notificationId || this.notification?.id !== String(notificationId)) return;
 
             window.clearTimeout(this.dismissTimer);
+            this.dismissTimer = null;
             window.sessionStorage.removeItem("gaudev-pending-notification");
             this.notification = null;
         },
@@ -705,6 +750,7 @@ document.addEventListener("alpine:init", () => {
             if (!this.notification?.id) return;
 
             window.clearTimeout(this.dismissTimer);
+            this.dismissTimer = null;
             window.sessionStorage.removeItem("gaudev-pending-notification");
             window.location.assign(config.urlTemplate.replace("NOTIFICATION_ID_PLACEHOLDER", encodeURIComponent(this.notification.id)));
         },
