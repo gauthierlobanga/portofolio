@@ -2,7 +2,7 @@
     @php
         $linkedSocialProviders = auth()->user()
             ->socialAccounts()
-            ->whereIn('provider', ['google', 'github'])
+        ->whereIn('provider', ['google', 'github', 'facebook'])
             ->pluck('provider')
             ->all();
         $hasLinkedSocialAccount = $linkedSocialProviders !== [];
@@ -55,11 +55,15 @@
                         @enderror
 
                         <div class="mt-4 flex flex-col gap-2 sm:flex-row">
-                            @foreach (['google' => 'Google', 'github' => 'GitHub'] as $provider => $label)
+                            @foreach (['google' => 'Google', 'github' => 'GitHub', 'facebook' => 'Facebook'] as $provider => $label)
                                 @if (in_array($provider, $linkedSocialProviders, true))
                                     <a href="{{ route('socialite.reauth.redirect', ['provider' => $provider]) }}"
                                         class="inline-flex min-h-11 items-center justify-center gap-2 border border-emerald-700/15 bg-white px-4 py-2.5 text-sm font-semibold text-[#14231c] transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-white/10 dark:bg-[#0b1711] dark:text-white dark:hover:bg-white/[0.06]">
-                                        <flux:icon name="{{ $provider === 'google' ? 'globe-alt' : 'code-bracket' }}" class="size-4 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                                        @if ($provider === 'facebook')
+                                            <x-si-facebook class="size-4 text-[#0866ff]" aria-hidden="true" />
+                                        @else
+                                            <flux:icon name="{{ $provider === 'google' ? 'globe-alt' : 'code-bracket' }}" class="size-4 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                                        @endif
                                         {{ __('Continuer avec :provider', ['provider' => $label]) }}
                                     </a>
                                 @endif

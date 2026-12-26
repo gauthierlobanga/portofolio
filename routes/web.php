@@ -43,15 +43,15 @@ Route::post('/analytics/page-performance', StorePortfolioPageTelemetryController
     ->name('analytics.page-performance');
 Route::get('/locations/city-search', [WorldLocationController::class, 'cities'])->middleware('throttle:120,1')->name('locations.cities');
 Route::get('/auth/{provider}/redirect', [SocialiteController::class, 'redirect'])
-    ->whereIn('provider', ['google', 'github'])
+    ->whereIn('provider', ['google', 'github', 'facebook'])
     ->middleware('throttle:10,1')
     ->name('socialite.redirect');
 Route::get('/auth/{provider}/callback', [SocialiteController::class, 'callback'])
-    ->whereIn('provider', ['google', 'github'])
+    ->whereIn('provider', ['google', 'github', 'facebook'])
     ->middleware('throttle:10,1')
     ->name('socialite.callback');
 Route::get('/auth/{provider}/reauth/redirect', [SocialiteController::class, 'reauthRedirect'])
-    ->whereIn('provider', ['google', 'github'])
+    ->whereIn('provider', ['google', 'github', 'facebook'])
     ->middleware(['auth', 'verified', 'throttle:10,1'])
     ->name('socialite.reauth.redirect');
 Route::post('/auth/password/setup', [SocialiteController::class, 'requestPasswordSetup'])
