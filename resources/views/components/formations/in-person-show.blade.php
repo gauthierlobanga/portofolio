@@ -475,7 +475,7 @@
                     @endif
                 </section>
 
-                <x-trainer-card :user="$formation->user" />
+                <x-trainer-card :user="$formation->user" :transparent="true" />
 
                 <section
                     class="overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] dark:border-white/[0.08] dark:bg-[#0c1815]"

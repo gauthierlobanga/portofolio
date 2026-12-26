@@ -148,6 +148,11 @@ document.addEventListener("alpine:init", () => {
     registerAssistantRobotMotion(Alpine, gsap);
     registerHeroSvgMotion(Alpine, gsap);
 
+    const installReminderStorageKey = "gaudev:pwa-install-reminder";
+    const installReminderDailyLimit = 6;
+    const installReminderCooldownMs = 4 * 60 * 60 * 1000;
+    const installReminderInitialDelayMs = 2200;
+
     Alpine.data("pwaStatus", () => ({
         offline: !navigator.onLine,
         installAvailable: false,
@@ -159,6 +164,7 @@ document.addEventListener("alpine:init", () => {
         installDialogOpen: false,
         installError: false,
         isInstalled: false,
+        installReminderDailyLimit,
         updateAvailable: false,
         installPrompt: null,
         waitingWorker: null,
@@ -221,6 +227,7 @@ document.addEventListener("alpine:init", () => {
         },
         destroy() {
             this.clearInstallCardTimer();
+            if (this.installCardVisible) window.__gaudevPwaInstallReminderVisible = false;
             this.displayModeQuery?.removeEventListener?.("change", this.displayModeChangeHandler);
         },
         isStandalone() {
@@ -228,6 +235,7 @@ document.addEventListener("alpine:init", () => {
                 || window.navigator.standalone === true;
         },
         markInstalled() {
+            window.__gaudevPwaInstallReminderVisible = false;
             this.isInstalled = true;
             this.installAvailable = false;
             this.iosInstallAvailable = false;
@@ -247,13 +255,80 @@ document.addEventListener("alpine:init", () => {
         scheduleInstallCard() {
             this.clearInstallCardTimer();
             this.installCardVisible = false;
+            if (this.isInstalled || this.isStandalone() || (!this.installAvailable && !this.iosInstallAvailable)) return;
+
+            const reminderState = this.getInstallReminderState();
+            const now = Date.now();
+            const nextLocalDay = new Date();
+            nextLocalDay.setHours(24, 0, 0, 0);
+            const untilNextDay = nextLocalDay.getTime() - now;
+            const cooldownRemaining = Math.max(0, installReminderCooldownMs - (now - reminderState.lastShownAt));
+            const delay = reminderState.count >= this.installReminderDailyLimit
+                ? untilNextDay + installReminderInitialDelayMs
+                : Math.max(installReminderInitialDelayMs, Math.min(cooldownRemaining, untilNextDay + installReminderInitialDelayMs));
+
             this.installCardTimer = window.setTimeout(() => {
-                this.installCardVisible = !this.isInstalled
+                const currentState = this.getInstallReminderState();
+                const canShowToday = currentState.count < this.installReminderDailyLimit;
+                const anotherReminderIsVisible = window.__gaudevPwaInstallReminderVisible === true;
+                this.installCardVisible = !anotherReminderIsVisible
+                    && canShowToday
+                    && !this.isInstalled
                     && !this.isStandalone()
                     && (this.installAvailable || this.iosInstallAvailable);
-                if (this.isStandalone()) this.markInstalled();
+                if (this.installCardVisible) {
+                    window.__gaudevPwaInstallReminderVisible = true;
+                    this.recordInstallReminderShown(currentState);
+                } else if (this.isStandalone()) {
+                    this.markInstalled();
+                }
                 this.installCardTimer = null;
-            }, 2200);
+            }, delay);
+        },
+        getLocalDayKey() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, "0");
+            const day = String(today.getDate()).padStart(2, "0");
+
+            return `${year}-${month}-${day}`;
+        },
+        getInstallReminderState() {
+            const today = this.getLocalDayKey();
+            let storedState = null;
+
+            try {
+                const storedValue = window.localStorage.getItem(installReminderStorageKey);
+                storedState = storedValue ? JSON.parse(storedValue) : null;
+            } catch {
+                storedState = window.__gaudevPwaInstallReminderFallback;
+            }
+
+            if (storedState?.date === today) {
+                return {
+                    date: today,
+                    count: Number.isFinite(storedState.count) ? Math.max(0, storedState.count) : 0,
+                    lastShownAt: Number.isFinite(storedState.lastShownAt) ? storedState.lastShownAt : 0,
+                };
+            }
+
+            const fallbackState = window.__gaudevPwaInstallReminderFallback;
+            if (fallbackState?.date === today) return fallbackState;
+
+            return { date: today, count: 0, lastShownAt: 0 };
+        },
+        recordInstallReminderShown(previousState) {
+            const nextState = {
+                date: this.getLocalDayKey(),
+                count: previousState.count + 1,
+                lastShownAt: Date.now(),
+            };
+
+            try {
+                window.localStorage.setItem(installReminderStorageKey, JSON.stringify(nextState));
+            } catch {
+                window.__gaudevPwaInstallReminderFallback = nextState;
+            }
         },
         clearInstallCardTimer() {
             if (this.installCardTimer === null) return;
@@ -314,9 +389,9 @@ document.addEventListener("alpine:init", () => {
         },
         dismissInstall() {
             this.clearInstallCardTimer();
+            window.__gaudevPwaInstallReminderVisible = false;
             this.installCardVisible = false;
-            this.installAvailable = false;
-            this.iosInstallAvailable = false;
+            this.scheduleInstallCard();
         },
         applyUpdate() {
             if (!this.waitingWorker) {

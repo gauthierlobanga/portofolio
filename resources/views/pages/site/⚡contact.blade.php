@@ -598,16 +598,9 @@ new #[Layout('layouts::main')] class extends Component
         @endif
 
         @if (! $supportMode && !empty($socialLinks))
-            <div class="rounded-3xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+            <div class="rounded-2xl border border-zinc-200 bg-transparent p-5 dark:border-zinc-800">
                 <h3 class="text-lg font-semibold text-zinc-950 dark:text-white">{{ __('Retrouvez-moi aussi sur') }}</h3>
-                <div class="mt-4 flex flex-wrap gap-2.5">
-                    @foreach ($socialLinks as $platform => $url)
-                        <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ ucfirst($platform) }}"
-                            class="grid size-12 place-items-center rounded-xl border border-zinc-200 text-zinc-600 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-emerald-500 dark:hover:text-emerald-300">
-                            <span class="font-mono text-sm font-bold" aria-hidden="true">{{ match ($platform) { 'github' => 'GH', 'linkedin' => 'in', 'youtube' => '▶', 'facebook' => 'f', 'instagram' => '◎', 'x' => 'X', default => '↗' } }}</span>
-                        </a>
-                    @endforeach
-                </div>
+                <x-social-links-horizontal :links="$socialLinks" appearance="transparent" class="mt-3" list-class="gap-1.5" />
             </div>
         @endif
         </div>
