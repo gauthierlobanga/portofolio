@@ -126,8 +126,8 @@
         $schemaGraph[] = [
             '@type' => 'WebSite',
             '@id' => $homeUrl . '#website',
-            'name' => 'GauDev',
-            'alternateName' => 'GauDev par Gauthier Lobanga',
+            'name' => 'GauDev Plateforme',
+            'alternateName' => ['GauDev'],
             'url' => $homeUrl,
             'description' => 'GauDev, le site de Gauthier Lobanga, développeur web full-stack spécialisé en Laravel, Livewire et Filament.',
             'publisher' => ['@id' => $homeUrl . '#organization'],
