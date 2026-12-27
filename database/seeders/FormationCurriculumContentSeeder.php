@@ -75,7 +75,7 @@ class FormationCurriculumContentSeeder extends Seeder
                     $seededChapters++;
 
                     foreach ($lessons as $lessonIndex => $lessonData) {
-                        $lessonSlug = Str::slug($lessonData['slug'] ?? $lessonData['title']);
+                        $lessonSlug = Str::slug($lessonData['slug'] !== '' ? $lessonData['slug'] : $lessonData['title']);
 
                         FormationLesson::query()->updateOrCreate(
                             [
@@ -1313,8 +1313,8 @@ HTML,
     {
         $objectives = array_values(array_filter($module->objectives ?? [], 'is_string'));
         $project = $module->projects->first();
-        $projectTitle = e($project?->title ?? 'Livrable pratique du module');
-        $projectDesc = e($project?->description ?? 'Mettez en pratique les notions vues dans ce module et documentez vos choix.');
+        $projectTitle = e($project->title ?? 'Livrable pratique du module');
+        $projectDesc = e($project->description ?? 'Mettez en pratique les notions vues dans ce module et documentez vos choix.');
 
         $rawDescription = (string) $module->description;
         $alreadyEnriched = str_starts_with(trim($rawDescription), '<h2>Présentation du module</h2>');
