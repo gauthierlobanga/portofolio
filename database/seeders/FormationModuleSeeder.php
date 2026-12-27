@@ -30,6 +30,7 @@ class FormationModuleSeeder extends Seeder
 
             foreach ($modules as $index => $data) {
                 $moduleSlug = $formationSlug.'-'.$data['slug'];
+                $pricing = $this->modulePricing($formationSlug, $data['slug']);
                 $module = FormationModule::query()->updateOrCreate(
                     ['slug' => $moduleSlug],
                     [
@@ -38,6 +39,8 @@ class FormationModuleSeeder extends Seeder
                         'description' => $data['description'],
                         'sort_order' => $index + 1,
                         'is_active' => true,
+                        'is_paid' => $pricing['is_paid'],
+                        'price' => $pricing['is_paid'] ? $pricing['price'] : null,
                         'prerequisite_module_id' => $previousModule?->getKey(),
                         'objectives' => $data['objectives'],
                     ],
@@ -200,6 +203,61 @@ class FormationModuleSeeder extends Seeder
                 $this->module('activites-validation-architecture', 'Modéliser un processus et valider la cohérence', 'Décrivez décisions et transitions puis reliez les diagrammes aux exigences et aux tests.', ['Représenter décisions et gardes', 'Relier diagrammes et critères d’acceptation', 'Faire relire le modèle par les parties prenantes'], 'Projet final : dossier UML de réservation', 'Remettez cas d’utilisation, classes, séquence et activité d’un même système avec glossaire, hypothèses et traçabilité des règles.', 6, 150),
             ],
         ];
+    }
+
+    /**
+     * Define transparent freemium pricing (free introductory modules + paid advanced modules)
+     * for open-enrollment paths while keeping beginner foundations fully free.
+     *
+     * @return array{is_paid: bool, price: ?float}
+     */
+    private function modulePricing(string $formationSlug, string $moduleSlug): array
+    {
+        $paidModules = [
+            'laravel-applications-metier' => [
+                'interfaces-livewire' => 19.00,
+                'droits-tests' => 24.00,
+                'livraison-application' => 29.00,
+            ],
+            'filament-backoffice-metier' => [
+                'medias-contenu' => 15.00,
+                'indicateurs-equipe' => 19.00,
+                'backoffice-production' => 25.00,
+            ],
+            'interfaces-accessibles-tailwind' => [
+                'composants-accessibles' => 12.00,
+                'etats-interactifs' => 12.00,
+                'revue-interface' => 15.00,
+            ],
+            'livewire-applications-reactives' => [
+                'navigation-evenements' => 15.00,
+                'tests-securite-livewire' => 19.00,
+            ],
+            'react-inertia-applications-modernes' => [
+                'navigation-inertia' => 19.00,
+                'autorisations-tests-react-inertia' => 24.00,
+            ],
+            'deploiement-applications-web' => [
+                'pipeline-livraison' => 18.00,
+                'surveillance-restauration' => 22.00,
+            ],
+            'cybersecurite-applications-web' => [
+                'identites-secrets-donnees' => 19.00,
+                'journalisation-incidents' => 24.00,
+            ],
+            'analyse-donnees-pratique' => [
+                'visualisations-donnees' => 14.00,
+                'rapport-recommandations' => 19.00,
+            ],
+        ];
+
+        $price = $paidModules[$formationSlug][$moduleSlug] ?? null;
+
+        if ($price !== null) {
+            return ['is_paid' => true, 'price' => $price];
+        }
+
+        return ['is_paid' => false, 'price' => null];
     }
 
     /** @param list<string> $objectives

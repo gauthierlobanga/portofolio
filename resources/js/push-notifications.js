@@ -1,5 +1,7 @@
 const clients = new Map();
 const syncing = new Set();
+const associatedDevices = new Set();
+const authenticationBlocked = new Set();
 const disabledMessage = "Les rappels sont désactivés pour votre compte.";
 let beamsSdk = null;
 
@@ -8,7 +10,25 @@ const messageFor = (error, fallback) => {
         return "Impossible de joindre le service push. Vérifiez votre connexion, puis rechargez la page et réessayez.";
     }
 
+    if (error instanceof Error && /\b401\b/.test(error.message)) {
+        return "L’authentification des rappels a expiré ou a été refusée. Reconnectez-vous à GauDev, rechargez la page, puis réessayez.";
+    }
+
     return error instanceof Error ? error.message : fallback;
+};
+
+const associationKey = (instanceId, userId) => `${instanceId}:${userId}`;
+const isUnauthorized = (error) => error instanceof Error && /\b401\b/.test(error.message);
+
+const clearDeviceAssociation = async (instanceId, userId) => {
+    try {
+        await clients.get(instanceId)?.stop();
+    } catch {
+        // An expired Beams session must not block the GauDev application session.
+    }
+
+    clients.delete(instanceId);
+    associatedDevices.delete(associationKey(instanceId, userId));
 };
 
 const getClient = async (instanceId) => {
@@ -58,6 +78,7 @@ const configFrom = (settings) => ({
 
 const associateDevice = async (settings, requestPermission = false) => {
     const { instanceId, userId, authUrl } = configFrom(settings);
+    const key = associationKey(instanceId, userId);
 
     if (!instanceId || !userId || !authUrl) {
         throw new Error("Le service de rappels push n’est pas configuré pour ce compte.");
@@ -79,6 +100,18 @@ const associateDevice = async (settings, requestPermission = false) => {
             : "Autorisez les notifications dans la fenêtre du navigateur pour activer les rappels.");
     }
 
+    if (requestPermission) authenticationBlocked.delete(key);
+
+    if (authenticationBlocked.has(key)) {
+        throw new Error("Reconnectez-vous à GauDev puis rechargez la page pour rétablir les rappels push.");
+    }
+
+    const existingClient = clients.get(instanceId);
+
+    if (associatedDevices.has(key) && existingClient) return existingClient;
+
+    associatedDevices.delete(key);
+
     const client = await getClient(instanceId);
     await client.start();
     await client.setUserId(userId, new beamsSdk.TokenProvider({
@@ -86,6 +119,7 @@ const associateDevice = async (settings, requestPermission = false) => {
         queryParams: { user_id: userId },
         credentials: "same-origin",
     }));
+    associatedDevices.add(key);
 
     return client;
 };
@@ -122,16 +156,18 @@ const togglePushReminders = async (settings, button) => {
             client = clients.get(instanceId);
             if (!client && instanceId) client = await getClient(instanceId);
             await client?.stop();
+            clients.delete(instanceId);
+            associatedDevices.delete(associationKey(instanceId, settings.dataset.userId));
             updateFeedback(settings, disabledMessage, false);
             return;
         }
 
         updateFeedback(settings, "Les rappels sont activés. Cet appareil est associé à votre compte GauDev.", true);
     } catch (error) {
+        if (isUnauthorized(error)) authenticationBlocked.add(associationKey(settings.dataset.instanceId, settings.dataset.userId));
+
         if (!wasEnabled) {
-            const client = clients.get(settings.dataset.instanceId);
-            await client?.stop().catch(() => {});
-            clients.delete(settings.dataset.instanceId);
+            await clearDeviceAssociation(settings.dataset.instanceId, settings.dataset.userId);
         }
 
         updateFeedback(settings, messageFor(error, "Impossible d’activer les rappels pour le moment."));
@@ -149,7 +185,14 @@ const syncEnabledDevices = async () => {
 
         associateDevice(settings)
             .then(() => updateFeedback(settings, "Les rappels sont activés. Cet appareil est associé à votre compte GauDev.", true))
-            .catch((error) => updateFeedback(settings, messageFor(error, "La synchronisation des rappels a échoué.")))
+            .catch(async (error) => {
+                if (isUnauthorized(error)) {
+                    authenticationBlocked.add(key);
+                    await clearDeviceAssociation(instanceId, userId);
+                }
+
+                updateFeedback(settings, messageFor(error, "La synchronisation des rappels a échoué."));
+            })
             .finally(() => syncing.delete(key));
     });
 };
@@ -174,6 +217,10 @@ document.addEventListener("submit", async (event) => {
         await client.stop();
     } catch {
         // Logout must remain available if Pusher cannot clear this device.
+    } finally {
+        clients.delete(instanceId);
+        associatedDevices.clear();
+        authenticationBlocked.clear();
     }
 
     HTMLFormElement.prototype.submit.call(form);
