@@ -2,17 +2,25 @@
 
 use App\Actions\Formations\GenerateFormationCertificateQrCode;
 use App\Actions\Recommendations\BuildLearningRecommendations;
+use App\Models\Announcement;
+use App\Models\AnnouncementRegistration;
 use App\Models\Formation;
 use App\Models\FormationModule;
 use App\Models\FormationRegistration;
 use App\Models\User;
 use App\Models\UserAssessmentAttempt;
 use App\Models\UserModuleProgress;
+use App\Notifications\AnnouncementAccessAvailable;
+use App\Services\CompetitionService;
 use App\Support\Notifications\NotificationBadge;
+use App\Support\SearchTerm;
 use App\ValueObjects\UserPreferences;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -27,6 +35,17 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
     public string $careerGoalContext = '';
 
     public bool $careerGoalSaved = false;
+
+    public string $catalogSearch = '';
+
+    public string $catalogFilter = 'all';
+
+    public ?string $competitionReservationFeedback = null;
+
+    public ?string $competitionReservationError = null;
+
+    /** @var list<string> */
+    private const CATALOG_FILTERS = ['all', 'free', 'online', 'in_person'];
 
     public function mount(): void
     {
@@ -70,6 +89,114 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
     public function updatedCareerGoalContext(): void
     {
         $this->careerGoalSaved = false;
+    }
+
+    public function setCatalogFilter(string $filter): void
+    {
+        $this->catalogFilter = in_array($filter, self::CATALOG_FILTERS, true)
+            ? $filter
+            : 'all';
+    }
+
+    public function resetCatalogFilters(): void
+    {
+        $this->catalogSearch = '';
+        $this->catalogFilter = 'all';
+    }
+
+    public function reserveCompetition(string $announcementId): void
+    {
+        $this->competitionReservationFeedback = null;
+        $this->competitionReservationError = null;
+
+        $user = auth()->user();
+        abort_unless($user instanceof User && $user->is_active, 403);
+
+        if (! $user->hasVerifiedEmail()) {
+            $this->competitionReservationError = __('Vérifiez votre adresse e-mail avant de réserver votre place.');
+
+            return;
+        }
+
+        $normalizedEmail = mb_strtolower(trim($user->email));
+        $createdRegistration = null;
+
+        try {
+            $result = DB::transaction(function () use ($announcementId, $user, $normalizedEmail, &$createdRegistration): string {
+                $competition = Announcement::query()
+                    ->whereKey($announcementId)
+                    ->visibleCompetition()
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $competition instanceof Announcement) {
+                    return 'unavailable';
+                }
+
+                if ($competition->registrationFor($user) !== null) {
+                    return 'already_registered';
+                }
+
+                if (! $competition->acceptsRegistrations()) {
+                    return 'closed';
+                }
+
+                if ((float) ($competition->price ?? 0) > 0) {
+                    return 'paid:'.$competition->getKey();
+                }
+
+                if ($competition->competition_max_participants !== null
+                    && $competition->registrations()->count() >= $competition->competition_max_participants) {
+                    return 'full';
+                }
+
+                $registration = $competition->registrations()->create([
+                    'user_id' => $user->getKey(),
+                    'full_name' => trim($user->name !== '' ? $user->name : $user->email),
+                    'email' => $normalizedEmail,
+                    'phone' => filled($user->telephone) ? $user->telephone : null,
+                    'participant_type' => 'student',
+                    'amount' => 0,
+                    'currency' => $competition->currency ?: 'USD',
+                    'payment_status' => AnnouncementRegistration::PAYMENT_FREE,
+                    'terms_accepted_at' => now(),
+                    'reminders_opt_in' => false,
+                    'competition_pseudonym' => app(CompetitionService::class)->pseudonym(),
+                ]);
+
+                $createdRegistration = $registration->loadMissing('announcement');
+
+                return 'created';
+            }, attempts: 3);
+        } catch (QueryException $exception) {
+            if ((string) $exception->getCode() === '23000') {
+                $this->competitionReservationFeedback = __('Votre place est déjà réservée.');
+
+                return;
+            }
+
+            throw $exception;
+        }
+
+        if (str_starts_with($result, 'paid:')) {
+            $this->redirectRoute('announcements.registration.start', ['announcement' => substr($result, 5)]);
+
+            return;
+        }
+
+        match ($result) {
+            'created' => $this->competitionReservationFeedback = __('Votre place est réservée. Retrouvez les détails dans vos notifications.'),
+            'already_registered' => $this->competitionReservationFeedback = __('Votre place est déjà réservée.'),
+            'full' => $this->competitionReservationError = __('Le nombre maximal de participants est atteint.'),
+            'closed' => $this->competitionReservationError = __('Les inscriptions pour ce concours sont fermées.'),
+            default => $this->competitionReservationError = __('Ce concours n’est plus disponible.'),
+        };
+
+        if ($createdRegistration instanceof AnnouncementRegistration) {
+            $user->notify(new AnnouncementAccessAvailable($createdRegistration));
+        }
+
+        unset($this->dashboardData);
     }
 
     #[Computed]
@@ -180,31 +307,118 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
         }
 
         if (! $user->canAccessLearnerDashboard()) {
+            $formationColumns = [
+                'id',
+                'title',
+                'slug',
+                'subtitle',
+                'excerpt',
+                'niveau',
+                'location',
+                'duration',
+                'delivery_mode',
+                'status',
+                'start_date',
+                'registration_deadline',
+                'is_active',
+                'price',
+                'currency',
+                'sort_order',
+                'published_at',
+            ];
+
+            $featuredFormation = Formation::query()
+                ->published()
+                ->where('status', '!=', 'completed')
+                ->whereNotNull('start_date')
+                ->whereDate('start_date', '>=', today())
+                ->where(function (Builder $query): void {
+                    $query->whereNull('registration_deadline')
+                        ->orWhereDate('registration_deadline', '>=', today());
+                })
+                ->with(['media', 'localizedContentTranslations'])
+                ->withCount([
+                    'modules as active_modules_count' => fn (Builder $modules): Builder => $modules->where('is_active', true),
+                ])
+                ->orderBy('start_date')
+                ->orderBy('sort_order')
+                ->first($formationColumns);
+
+            $filter = in_array($this->catalogFilter, self::CATALOG_FILTERS, true)
+                ? $this->catalogFilter
+                : 'all';
+            $search = SearchTerm::normalize($this->catalogSearch);
+
+            $rawCountsQuery = Formation::query()->published();
+
+            if ($search !== '') {
+                SearchTerm::whereLike($rawCountsQuery, ['title', 'subtitle', 'niveau', 'location'], $search);
+            }
+
+            $rawCounts = $rawCountsQuery
+                ->selectRaw('COUNT(*) as total_count')
+                ->selectRaw('SUM(CASE WHEN price IS NULL OR price <= 0 THEN 1 ELSE 0 END) as free_count')
+                ->selectRaw("SUM(CASE WHEN delivery_mode = 'online' THEN 1 ELSE 0 END) as online_count")
+                ->selectRaw("SUM(CASE WHEN delivery_mode = 'in_person' THEN 1 ELSE 0 END) as in_person_count")
+                ->toBase()
+                ->first();
+
+            $filterCounts = [
+                'all' => (int) ($rawCounts->total_count ?? 0),
+                'free' => (int) ($rawCounts->free_count ?? 0),
+                'online' => (int) ($rawCounts->online_count ?? 0),
+                'in_person' => (int) ($rawCounts->in_person_count ?? 0),
+            ];
+
+            $catalogQuery = Formation::query()
+                ->published()
+                ->with(['media', 'localizedContentTranslations'])
+                ->withCount([
+                    'modules as active_modules_count' => fn (Builder $modules): Builder => $modules->where('is_active', true),
+                ]);
+
+            if ($search !== '') {
+                SearchTerm::whereLike($catalogQuery, ['title', 'subtitle', 'niveau', 'location'], $search);
+            }
+
+            match ($filter) {
+                'free' => $catalogQuery->where(function (Builder $query): void {
+                    $query->whereNull('price')
+                        ->orWhere('price', '<=', 0);
+                }),
+                'online' => $catalogQuery->where('delivery_mode', 'online'),
+                'in_person' => $catalogQuery->where('delivery_mode', 'in_person'),
+                default => null,
+            };
+
+            $catalogFormations = $catalogQuery
+                ->orderBy('sort_order')
+                ->orderByDesc('published_at')
+                ->limit(12)
+                ->get($formationColumns);
+
+            $normalizedEmail = mb_strtolower(trim($user->email));
+            $activeCompetition = Announcement::query()
+                ->visibleCompetition()
+                ->with(['registrations' => fn ($query) => $query
+                    ->where(function (Builder $sub) use ($user, $normalizedEmail): void {
+                        $sub->where('user_id', $user->getKey())
+                            ->orWhereRaw('LOWER(email) = ?', [$normalizedEmail]);
+                    })
+                    ->latest('created_at')])
+                ->first();
+
+            $competitionRegistration = $activeCompetition?->registrations->first();
+
             return [
                 'dashboardAudience' => 'restricted',
-                'featuredFormations' => Formation::query()
-                    ->published()
-                    ->with(['media', 'localizedContentTranslations'])
-                    ->withCount([
-                        'modules as active_modules_count' => fn (Builder $modules): Builder => $modules->where('is_active', true),
-                    ])
-                    ->orderBy('sort_order')
-                    ->orderByDesc('published_at')
-                    ->limit(12)
-                    ->get([
-                        'id',
-                        'title',
-                        'slug',
-                        'subtitle',
-                        'excerpt',
-                        'niveau',
-                        'duration',
-                        'delivery_mode',
-                        'price',
-                        'currency',
-                        'sort_order',
-                        'published_at',
-                    ]),
+                'featuredFormation' => $featuredFormation,
+                'featuredFormations' => $catalogFormations,
+                'filterCounts' => $filterCounts,
+                'activeCompetition' => $activeCompetition,
+                'competitionRegistration' => $competitionRegistration,
+                'activeFilter' => $filter,
+                'searchTerm' => $search,
             ];
         }
 
@@ -443,9 +657,16 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
 };
 ?>
 
-<flux:main data-tour="learning-dashboard" data-no-global-animations class="min-h-dvh w-full min-w-0 overflow-x-clip bg-[#f4faf8] px-3 py-5 text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-7 sm:py-7 lg:px-10">
-    <div class="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6">
-        @island(name: 'trainer-dashboard', lazy: true, skip: $this->dashboardAudience !== 'trainer')
+<flux:main data-tour="learning-dashboard" data-no-global-animations @class([
+    'min-h-dvh w-full min-w-0 overflow-x-clip',
+    'bg-[#f7faf9] p-0 text-[#0b1a14] dark:bg-[#040d0a] dark:text-[#e8f4ee]' => $this->dashboardAudience === 'restricted',
+    'bg-[#f4faf8] px-3 py-5 text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-7 sm:py-7 lg:px-10' => $this->dashboardAudience !== 'restricted',
+])>
+    <div @class([
+        'w-full min-w-0' => $this->dashboardAudience === 'restricted',
+        'mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6' => $this->dashboardAudience !== 'restricted',
+    ])>
+        @island(name: 'trainer-dashboard', defer: true, skip: $this->dashboardAudience !== 'trainer')
         @placeholder
             @if ($this->dashboardAudience === 'trainer')
                 <section class="space-y-5" role="status" aria-live="polite" aria-busy="true" aria-label="{{ __('Chargement du tableau de bord formateur') }}">
@@ -716,135 +937,350 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
             </section>
         @endisland
 
-        @island(name: 'restricted-dashboard', lazy: true, skip: $this->dashboardAudience !== 'restricted')
-        @placeholder
-            @if ($this->dashboardAudience === 'restricted')
-                <section class="space-y-5" role="status" aria-live="polite" aria-busy="true" aria-label="{{ __('Chargement du catalogue de formations') }}">
-                    <span class="sr-only">{{ __('Chargement des formations disponibles…') }}</span>
-                    <div class="h-64 animate-pulse rounded-sm border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
-                    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                        @foreach (range(1, 6) as $skeletonCard)
-                            <div wire:key="restricted-dashboard-placeholder-{{ $skeletonCard }}" class="h-72 animate-pulse rounded-sm border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]"></div>
-                        @endforeach
-                    </div>
-                </section>
-            @endif
-        @endplaceholder
         @if ($this->dashboardAudience === 'restricted')
             @php
-                $featuredFormations = $this->dashboardData['featuredFormations'];
+                $restrictedData = $this->dashboardData;
+                $nextFormation = $restrictedData['featuredFormation'];
+                $catalogFormations = $restrictedData['featuredFormations'];
+                $activeCompetition = $restrictedData['activeCompetition'];
+                $competitionRegistration = $restrictedData['competitionRegistration'];
+                $activeFilter = $restrictedData['activeFilter'];
+                $searchTerm = $restrictedData['searchTerm'];
+                $filterCounts = $restrictedData['filterCounts'];
+                $deliveryLabels = \App\Models\Formation::deliveryModes();
+                $formatConciseLocation = static function (\App\Models\Formation $formation) use ($deliveryLabels): string {
+                    $mode = $deliveryLabels[$formation->delivery_mode] ?? ($formation->delivery_mode ?: __('Format à préciser'));
+                    if ($formation->delivery_mode === 'in_person' && filled($formation->location)) {
+                        $beforeSeparator = trim(\Illuminate\Support\Str::before((string) $formation->location, '·'));
+                        $city = trim(\Illuminate\Support\Str::before($beforeSeparator, ','));
+                        if ($city !== '' && strcasecmp($city, 'En ligne') !== 0) {
+                            return __('Présentiel').', '.$city;
+                        }
+                    }
+
+                    return $mode;
+                };
+                $formatPrice = static fn (\App\Models\Formation $formation): string => (float) ($formation->price ?? 0) > 0
+                    ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'USD')
+                    : __('Gratuit');
+                $illustrationFor = static function (\App\Models\Formation $formation, int $index = 0): int {
+                    if ($formation->delivery_mode === 'in_person') {
+                        return 1;
+                    }
+                    if ($formation->delivery_mode === 'hybrid' || str_contains(mb_strtolower($formation->title), 'filament')) {
+                        return 2;
+                    }
+
+                    return $index % 3;
+                };
+                $filterTabs = [
+                    'all' => ['label' => __('Toutes'), 'icon' => 'squares-2x2'],
+                    'free' => ['label' => __('Gratuites'), 'icon' => 'sparkles'],
+                    'online' => ['label' => __('En ligne'), 'icon' => 'computer-desktop'],
+                    'in_person' => ['label' => __('Présentiel'), 'icon' => 'map-pin'],
+                ];
             @endphp
 
-            <div class="space-y-8">
-                <section class="relative isolate min-w-0 overflow-hidden rounded-sm border border-[#cfe3dc] bg-white dark:border-[#1a332c] dark:bg-[#0c1815]" aria-labelledby="learning-access-title">
-                    <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_55%_90%_at_100%_0%,rgba(16,185,129,0.14),transparent_70%)] dark:bg-[radial-gradient(ellipse_55%_90%_at_100%_0%,rgba(16,185,129,0.12),transparent_70%)]" aria-hidden="true"></div>
-                    <div class="grid gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-center lg:p-10">
-                        <div class="min-w-0">
-                            <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
-                                <flux:icon.academic-cap class="size-4" /> {{ __('Espace apprenant') }}
+            <div data-learner-v2-dashboard class="gd-learner-v2">
+                <div
+                    class="gd-v2-bar"
+                    x-data="{
+                        focusSearch(event) {
+                            const tag = event.target?.tagName?.toLowerCase();
+                            if (tag === 'input' || tag === 'textarea' || tag === 'select' || event.target?.isContentEditable) return;
+                            if (event.key === '/' || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k')) {
+                                event.preventDefault();
+                                this.$refs.searchInput?.focus();
+                            }
+                        }
+                    }"
+                    x-on:keydown.window="focusSearch($event)"
+                >
+                    <label class="gd-v2-search">
+                        <flux:icon.magnifying-glass class="gd-v2-search-icon" aria-hidden="true" />
+                        <input
+                            x-ref="searchInput"
+                            type="search"
+                            wire:model.live.debounce.300ms="catalogSearch"
+                            placeholder="{{ __('Rechercher une formation, un niveau, une ville…') }}"
+                            aria-label="{{ __('Rechercher une formation') }}"
+                            x-on:keydown.escape="$wire.set('catalogSearch', ''); $el.blur()"
+                        />
+                        <span wire:loading wire:target="catalogSearch" class="gd-v2-search-spinner" aria-hidden="true"></span>
+                        @if ($searchTerm !== '')
+                            <button
+                                type="button"
+                                class="gd-v2-search-clear"
+                                wire:click="$set('catalogSearch', '')"
+                                wire:loading.remove
+                                wire:target="catalogSearch"
+                                aria-label="{{ __('Effacer la recherche') }}"
+                            >
+                                <flux:icon.x-mark class="size-3.5" aria-hidden="true" />
+                            </button>
+                        @else
+                            <kbd class="gd-v2-search-kbd" wire:loading.remove wire:target="catalogSearch" aria-hidden="true">Ctrl K</kbd>
+                        @endif
+                    </label>
+                    <div class="gd-v2-theme">
+                        <x-theme-toggle size="compact" variant="subtle" />
+                    </div>
+                </div>
+
+                <header>
+                    <h1>{{ __('Bonjour, :name', ['name' => auth()->user()->name]) }}</h1>
+                    <p class="gd-v2-lead">{{ __('Vous n’êtes inscrit à aucune formation pour le moment.') }}</p>
+                    @if (session('learning-access-notice'))
+                        <p class="gd-v2-status" role="status">{{ session('learning-access-notice') }}</p>
+                    @endif
+                </header>
+
+                @if ($nextFormation !== null)
+                    @php
+                        $nextTitle = $nextFormation->localized('title');
+                        $nextExcerpt = $nextFormation->localizedPlainText('excerpt', 180) ?: $nextFormation->localized('subtitle');
+                        $nextCover = $nextFormation->large_url;
+                        $nextArt = $illustrationFor($nextFormation, 1);
+                    @endphp
+                    <section class="gd-v2-card gd-v2-feat" aria-labelledby="next-session-title">
+                        <div class="gd-v2-feat-body">
+                            <span class="gd-v2-over">
+                                {{ __('Prochaine session · débute le :date', ['date' => $nextFormation->start_date->translatedFormat('j F Y')]) }}
                             </span>
-                            <h1 id="learning-access-title" class="mt-5 max-w-2xl text-3xl font-semibold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef] sm:text-4xl">
-                                {{ __('Votre prochain parcours commence ici') }}
-                            </h1>
-                            <p class="mt-3 max-w-2xl text-sm leading-6 text-[#587068] dark:text-[#a6b9b1] sm:text-base">
-                                {{ __('Choisissez une formation pour débloquer votre espace de suivi, vos évaluations et les outils de progression. Votre profil et vos paramètres de sécurité restent accessibles.') }}
-                            </p>
-                            @if (session('learning-access-notice'))
-                                <p class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-100" role="status">
-                                    {{ session('learning-access-notice') }}
-                                </p>
+                            <h2 id="next-session-title">{{ $nextTitle }}</h2>
+                            @if (filled($nextExcerpt))
+                                <p>{{ $nextExcerpt }}</p>
                             @endif
-                            <div class="mt-6 flex flex-wrap gap-3">
-                                <a href="{{ route('formations.index') }}" wire:navigate class="inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#06100d] dark:hover:bg-emerald-400">
-                                    {{ __('Explorer le catalogue') }} <flux:icon.arrow-right class="size-4" />
+                            <dl class="gd-v2-facts">
+                                <div>
+                                    <dt>{{ __('Format') }}</dt>
+                                    <dd>{{ $formatConciseLocation($nextFormation) }}</dd>
+                                </div>
+                                <div>
+                                    <dt>{{ __('Niveau') }}</dt>
+                                    <dd>{{ filled($nextFormation->niveau) ? $nextFormation->niveau : __('Tous niveaux') }}</dd>
+                                </div>
+                                <div>
+                                    <dt>{{ __('Programme') }}</dt>
+                                    <dd>{{ trans_choice(':count module|:count modules', (int) $nextFormation->active_modules_count, ['count' => (int) $nextFormation->active_modules_count]) }}</dd>
+                                </div>
+                                <div>
+                                    <dt>{{ __('Tarif') }}</dt>
+                                    <dd>{{ $formatPrice($nextFormation) }}</dd>
+                                </div>
+                            </dl>
+                            <div class="gd-v2-row">
+                                <a class="gd-v2-btn gd-v2-btn--primary" href="{{ route('formations.show', $nextFormation->slug) }}" wire:navigate>
+                                    {{ __('Voir le programme') }}
+                                    <flux:icon.arrow-right class="size-[17px]" aria-hidden="true" />
                                 </a>
-                                <a href="{{ route('community') }}" wire:navigate class="inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-xl border border-[#cfe3dc] bg-white/80 px-5 py-2.5 text-center text-sm font-semibold text-[#24483b] transition hover:border-emerald-500 hover:text-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-[#28483d] dark:bg-[#0a1511]/80 dark:text-[#d5e1dc] dark:hover:text-emerald-300">
-                                    <flux:icon.user-group class="size-4" /> {{ __('Découvrir la communauté') }}
-                                </a>
+                                <a class="gd-v2-btn" href="#cat">{{ __('Tout le catalogue') }}</a>
                             </div>
                         </div>
+                        <div class="gd-v2-art" aria-hidden="true">
+                            @if (filled($nextCover))
+                                <img src="{{ $nextCover }}" alt="" loading="eager" decoding="async" />
+                            @elseif ($nextArt === 0)
+                                <svg viewBox="0 0 340 120" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><g transform="translate(170 26)"><path d="M0 0l70 24L0 48l-70-24z"/><path d="M-70 40L0 64l70-24" opacity=".55"/><path d="M-70 56L0 80l70-24" opacity=".25"/></g></svg>
+                            @elseif ($nextArt === 2)
+                                <svg viewBox="0 0 340 120" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><g transform="translate(100 20)"><rect width="140" height="80" rx="4"/><path d="M36 0v80M36 22h104" opacity=".55"/><path d="M10 16h16M10 30h16M10 44h16M50 40h76M50 52h76M50 64h48" opacity=".3"/></g></svg>
+                            @else
+                                <svg viewBox="0 0 340 120" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><g transform="translate(108 24)"><rect width="124" height="68" rx="4"/><path d="M-12 80h148M20 20h44M20 32h70M20 44h56" opacity=".55"/></g></svg>
+                            @endif
+                        </div>
+                    </section>
+                @endif
 
-                        <aside class="rounded-sm border border-[#cfe3dc] bg-[#f7fbf9]/90 p-5 dark:border-[#1a332c] dark:bg-[#091410]/85" aria-label="{{ __('Les étapes pour démarrer') }}">
-                            <div class="flex items-center gap-3">
-                                <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"><flux:icon.sparkles class="size-5" /></span>
-                                <div>
-                                    <p class="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">{{ __('Démarrage simple') }}</p>
-                                    <h2 class="mt-0.5 font-semibold text-[#10231c] dark:text-[#e8f2ef]">{{ __('Votre parcours en trois étapes') }}</h2>
-                                </div>
+                @if ($activeCompetition !== null)
+                    @php
+                        $competitionStart = $activeCompetition->event_starts_at ?? $activeCompetition->starts_at;
+                        $competitionPrize = trim((string) ($activeCompetition->competition_prize ?? ''));
+                        $competitionSummary = $competitionPrize !== ''
+                            ? $competitionPrize
+                            : \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish(strip_tags((string) $activeCompetition->localized('message'))), 180);
+                        $competitionIsPaid = (float) ($activeCompetition->price ?? 0) > 0;
+                        $competitionIsReserved = $competitionRegistration !== null;
+                        $competitionCanReserve = ! $competitionIsReserved
+                            && $activeCompetition->acceptsRegistrations()
+                            && auth()->user()->hasVerifiedEmail();
+                    @endphp
+                    <section class="gd-v2-card gd-v2-notice" aria-label="{{ __('Concours actif') }}">
+                        @if ($competitionStart !== null)
+                            <div class="gd-v2-date" aria-label="{{ $competitionStart->translatedFormat('j F Y') }}">
+                                <b>{{ $competitionStart->translatedFormat('j') }}</b>
+                                <span>{{ rtrim($competitionStart->translatedFormat('M'), '.') }}.</span>
                             </div>
-                            <ol class="mt-5 space-y-4">
-                                <li class="flex gap-3"><span class="grid size-7 shrink-0 place-items-center rounded-full border border-emerald-700/20 text-xs font-bold text-emerald-800 dark:border-emerald-400/25 dark:text-emerald-300">1</span><span class="pt-1 text-sm text-[#587068] dark:text-[#a6b9b1]">{{ __('Choisissez un sujet et un niveau adaptés.') }}</span></li>
-                                <li class="flex gap-3"><span class="grid size-7 shrink-0 place-items-center rounded-full border border-emerald-700/20 text-xs font-bold text-emerald-800 dark:border-emerald-400/25 dark:text-emerald-300">2</span><span class="pt-1 text-sm text-[#587068] dark:text-[#a6b9b1]">{{ __('Consultez le programme et les modalités d’accès.') }}</span></li>
-                                <li class="flex gap-3"><span class="grid size-7 shrink-0 place-items-center rounded-full border border-emerald-700/20 text-xs font-bold text-emerald-800 dark:border-emerald-400/25 dark:text-emerald-300">3</span><span class="pt-1 text-sm text-[#587068] dark:text-[#a6b9b1]">{{ __('Retrouvez votre progression depuis ce tableau de bord.') }}</span></li>
-                            </ol>
-                        </aside>
-                    </div>
-                </section>
+                        @endif
+                        <div class="gd-v2-notice-copy">
+                            <b>{{ $activeCompetition->localized('title') }}</b>
+                            <p>
+                                @if ($competitionStart !== null)
+                                    {{ __('Débute le :date.', ['date' => $competitionStart->translatedFormat('j F Y')]) }}
+                                @endif
+                                @if ($competitionSummary !== '')
+                                    {{ $competitionSummary }}
+                                @endif
+                            </p>
+                        </div>
+                        <a class="gd-v2-textlink" href="{{ route('concours.show', $activeCompetition) }}#reglement" wire:navigate>{{ __('Règlement') }}</a>
+
+                        @if ($competitionIsReserved)
+                            <button type="button" class="gd-v2-btn gd-v2-btn--reserved" aria-pressed="true" disabled>
+                                <flux:icon.check class="size-[16px]" aria-hidden="true" />
+                                {{ __('Place réservée') }}
+                            </button>
+                        @elseif ($competitionIsPaid && $activeCompetition->acceptsRegistrations())
+                            <a class="gd-v2-btn" href="{{ route('announcements.registration.start', $activeCompetition) }}">
+                                {{ __('Réserver ma place') }}
+                            </a>
+                        @elseif ($competitionCanReserve)
+                            <button
+                                type="button"
+                                class="gd-v2-btn"
+                                wire:click="reserveCompetition('{{ $activeCompetition->getKey() }}')"
+                                wire:loading.attr="disabled"
+                                wire:target="reserveCompetition"
+                                aria-pressed="false"
+                            >
+                                <span wire:loading.remove wire:target="reserveCompetition">{{ __('Réserver ma place') }}</span>
+                                <span wire:loading wire:target="reserveCompetition">{{ __('Réservation…') }}</span>
+                            </button>
+                        @elseif (! auth()->user()->hasVerifiedEmail())
+                            <a class="gd-v2-btn" href="{{ route('verification.notice') }}">{{ __('Vérifier mon e-mail') }}</a>
+                        @else
+                            <span class="gd-v2-meta">{{ __('Inscriptions closes') }}</span>
+                        @endif
+                    </section>
+
+                    @if ($competitionReservationFeedback !== null)
+                        <p class="gd-v2-status" role="status" aria-live="polite">{{ $competitionReservationFeedback }}</p>
+                    @endif
+                    @if ($competitionReservationError !== null)
+                        <p class="gd-v2-status" role="alert">{{ $competitionReservationError }}</p>
+                    @endif
+                @endif
 
                 <section aria-labelledby="featured-formations-title">
-                    <div class="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ __('À découvrir') }}</p>
-                            <h2 id="featured-formations-title" class="mt-1 text-2xl font-semibold tracking-tight text-[#0b1a16] dark:text-[#e8f2ef]">{{ __('Des formations pour commencer') }}</h2>
-                            <p class="mt-1 text-sm text-[#587068] dark:text-[#a6b9b1]">{{ __('Une sélection du catalogue, mise à jour avec les parcours publiés.') }}</p>
+                    <div class="gd-v2-head" id="cat">
+                        <div class="gd-v2-head-title">
+                            <h2 id="featured-formations-title">{{ __('Formations pour commencer') }}</h2>
+                            <span class="gd-v2-head-count">{{ trans_choice(':count résultat|:count résultats', $filterCounts[$activeFilter] ?? $catalogFormations->count(), ['count' => $filterCounts[$activeFilter] ?? $catalogFormations->count()]) }}</span>
                         </div>
-                        <a href="{{ route('formations.index') }}" wire:navigate class="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-emerald-800 hover:text-emerald-950 dark:text-emerald-300 dark:hover:text-emerald-200">
-                            {{ __('Explorer tout le catalogue') }} <flux:icon.arrow-right class="size-4" />
+                        <a class="gd-v2-textlink gd-v2-catalog-link" href="{{ route('formations.index') }}" wire:navigate>
+                            <span>{{ __('Explorer le catalogue') }}</span>
+                            <flux:icon.arrow-right class="size-3.5" aria-hidden="true" />
                         </a>
                     </div>
 
-                    @if ($featuredFormations->isNotEmpty())
-                        <div class="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                            @foreach ($featuredFormations as $formation)
-                                @php
-                                    $formationCover = $formation->large_url;
-                                    $formationTitle = $formation->localized('title');
-                                    $formationSubtitle = $formation->localized('subtitle');
-                                    $formationExcerpt = $formation->localizedPlainText('excerpt', 120);
-                                @endphp
-                                <a wire:key="dashboard-discovery-formation-{{ $formation->getKey() }}" href="{{ route('formations.show', $formation->slug) }}" wire:navigate class="group flex min-w-0 flex-col overflow-hidden rounded-sm border border-[#cfe3dc] bg-white transition duration-200 hover:-translate-y-0.5 hover:border-emerald-500/50 hover:shadow-lg hover:shadow-emerald-950/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#1a332c] dark:bg-[#0c1815] dark:hover:border-emerald-500/40 dark:hover:shadow-emerald-950/20">
-                                    <div class="relative aspect-[16/9] overflow-hidden bg-[#eaf5f1] dark:bg-[#12251f]">
-                                        @if (filled($formationCover))
-                                            <img src="{{ $formationCover }}" alt="{{ $formationTitle }}" loading="lazy" decoding="async" class="size-full object-contain transition-opacity duration-300 group-hover:opacity-95 motion-reduce:transition-none" />
-                                        @else
-                                            <div class="grid size-full place-items-center bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,.18),transparent_60%)] text-emerald-800 dark:text-emerald-300"><flux:icon.book-open-text class="size-10" /></div>
+                    <div
+                        class="gd-v2-tabs"
+                        role="group"
+                        aria-label="{{ __('Filtrer les formations') }}"
+                        x-data
+                        x-on:keydown.arrow-right.prevent="
+                            const buttons = Array.from($el.querySelectorAll('button'));
+                            const index = buttons.indexOf(document.activeElement);
+                            if (index >= 0) { buttons[(index + 1) % buttons.length].focus(); }
+                        "
+                        x-on:keydown.arrow-left.prevent="
+                            const buttons = Array.from($el.querySelectorAll('button'));
+                            const index = buttons.indexOf(document.activeElement);
+                            if (index >= 0) { buttons[(index - 1 + buttons.length) % buttons.length].focus(); }
+                        "
+                        x-on:keydown.home.prevent="$el.querySelector('button')?.focus()"
+                        x-on:keydown.end.prevent="const buttons = $el.querySelectorAll('button'); buttons[buttons.length - 1]?.focus()"
+                    >
+                        @foreach ($filterTabs as $filterKey => $filterMeta)
+                            <button
+                                type="button"
+                                wire:key="catalog-filter-{{ $filterKey }}"
+                                wire:click="setCatalogFilter('{{ $filterKey }}')"
+                                aria-pressed="{{ $activeFilter === $filterKey ? 'true' : 'false' }}"
+                            >
+                                <flux:icon :name="$filterMeta['icon']" class="gd-v2-tab-icon" aria-hidden="true" />
+                                <span>{{ $filterMeta['label'] }}</span>
+                                <span class="gd-v2-tab-count">{{ $filterCounts[$filterKey] ?? 0 }}</span>
+                            </button>
+                        @endforeach
+                    </div>
+
+                    <div
+                        class="gd-v2-grid"
+                        wire:loading.class="opacity-60"
+                        wire:target="catalogSearch,setCatalogFilter,resetCatalogFilters"
+                    >
+                        @forelse ($catalogFormations as $formation)
+                            @php
+                                $formationCover = $formation->large_url;
+                                $formationTitle = $formation->localized('title');
+                                $formationArt = $illustrationFor($formation, $loop->index);
+                                $shortMode = match ($formation->delivery_mode) {
+                                    'in_person' => __('Présentiel'),
+                                    'hybrid' => __('Hybride'),
+                                    default => __('En ligne'),
+                                };
+                                $sessionDateText = null;
+                                if ($formation->start_date !== null) {
+                                    $sessionDateText = $formation->start_date->isFuture()
+                                        ? __('Débute le :date', ['date' => $formation->start_date->translatedFormat('j M Y')])
+                                        : __('Session commencée le :date', ['date' => $formation->start_date->translatedFormat('j M Y')]);
+                                }
+                            @endphp
+                            <a wire:key="dashboard-discovery-formation-{{ $formation->getKey() }}" href="{{ route('formations.show', $formation->slug) }}" wire:navigate class="gd-v2-card gd-v2-course" aria-label="{{ $formationTitle }}">
+                                <div class="gd-v2-cover" aria-hidden="true">
+                                    @if (filled($formationCover))
+                                        <img src="{{ $formationCover }}" alt="" loading="lazy" decoding="async" />
+                                    @elseif ($formationArt === 0)
+                                        <svg viewBox="0 0 340 120" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><g transform="translate(170 26)"><path d="M0 0l70 24L0 48l-70-24z"/><path d="M-70 40L0 64l70-24" opacity=".55"/><path d="M-70 56L0 80l70-24" opacity=".25"/></g></svg>
+                                    @elseif ($formationArt === 2)
+                                        <svg viewBox="0 0 340 120" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><g transform="translate(100 20)"><rect width="140" height="80" rx="4"/><path d="M36 0v80M36 22h104" opacity=".55"/><path d="M10 16h16M10 30h16M10 44h16M50 40h76M50 52h76M50 64h48" opacity=".3"/></g></svg>
+                                    @else
+                                        <svg viewBox="0 0 340 120" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><g transform="translate(108 24)"><rect width="124" height="68" rx="4"/><path d="M-12 80h148M20 20h44M20 32h70M20 44h56" opacity=".55"/></g></svg>
+                                    @endif
+                                </div>
+                                <div class="gd-v2-course-body">
+                                    <div class="gd-v2-badge-row">
+                                        <span class="gd-v2-mode-tag">{{ $shortMode }}</span>
+                                        @if (filled($formation->niveau))
+                                            <span aria-hidden="true">·</span>
+                                            <span>{{ $formation->niveau }}</span>
                                         @endif
-                                        <span class="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/90 px-3 py-1 text-xs font-semibold text-[#24483b] shadow-sm backdrop-blur dark:border-white/10 dark:bg-[#091410]/90 dark:text-[#d5e1dc]">
-                                            {{ (float) $formation->price > 0 ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'USD') : __('Gratuit') }}
+                                        <span aria-hidden="true">·</span>
+                                        <span>{{ trans_choice(':count module|:count modules', (int) $formation->active_modules_count, ['count' => (int) $formation->active_modules_count]) }}</span>
+                                    </div>
+                                    <h3>{{ $formationTitle }}</h3>
+                                    @if ($sessionDateText !== null)
+                                        <span class="gd-v2-meta">{{ $sessionDateText }}</span>
+                                    @endif
+                                </div>
+                                <div class="gd-v2-course-bar">
+                                    <span class="gd-v2-course-price-cell">{{ $formatPrice($formation) }}</span>
+                                    <span class="gd-v2-course-action-cell">
+                                        <span>{{ __('Consulter') }}</span>
+                                        <span class="gd-v2-course-arrow" aria-hidden="true">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 28 22" fill="none">
+                                                <path class="fill-current" d="M1 10H5.96046e-08V12H1V10ZM27 12C27.5523 12 28 11.5523 28 11C28 10.4477 27.5523 10 27 10V12ZM18 1V5.96046e-08H16V1H18ZM26.4207 11.7774C26.9055 12.0419 27.5129 11.8632 27.7774 11.3783C28.0419 10.8935 27.8632 10.286 27.3783 10.0216L26.4207 11.7774ZM15.9999 20.8995V21.8995H17.9999V20.8995H15.9999ZM1 12H26.8994V10H1V12ZM26.8994 12H27V10H26.8994V12ZM16 1C16 2.47241 16.7953 3.87873 17.7716 5.0769C18.7678 6.29956 20.0716 7.44977 21.3383 8.42854C22.6109 9.41186 23.8784 10.2469 24.825 10.835C25.2993 11.1295 25.6952 11.3635 25.9738 11.5245C26.1131 11.605 26.2233 11.6674 26.2993 11.71C26.3374 11.7314 26.3669 11.7478 26.3873 11.7591C26.3975 11.7647 26.4055 11.7691 26.411 11.7721C26.4138 11.7737 26.416 11.7749 26.4176 11.7758C26.4184 11.7762 26.4191 11.7765 26.4196 11.7768C26.4199 11.777 26.4201 11.7771 26.4202 11.7772C26.4205 11.7773 26.4207 11.7774 26.8995 10.8995C27.3783 10.0216 27.3784 10.0217 27.3785 10.0217C27.3785 10.0217 27.3785 10.0217 27.3785 10.0217C27.3784 10.0216 27.3781 10.0215 27.3777 10.0213C27.3769 10.0208 27.3756 10.0201 27.3736 10.019C27.3697 10.0168 27.3634 10.0134 27.3549 10.0087C27.3378 9.99926 27.3118 9.98479 27.2773 9.96547C27.2084 9.92682 27.1058 9.86878 26.9745 9.79288C26.7117 9.64102 26.3342 9.41799 25.8804 9.13606C24.9708 8.57104 23.7635 7.77501 22.5612 6.84596C21.353 5.91235 20.182 4.86894 19.322 3.81356C18.4422 2.73371 18 1.77759 18 1H16ZM26.8994 11C26.5248 10.0728 26.5245 10.0729 26.5242 10.0731C26.524 10.0731 26.5237 10.0733 26.5234 10.0734C26.5228 10.0736 26.522 10.0739 26.5211 10.0743C26.5193 10.0751 26.5169 10.076 26.5138 10.0773C26.5078 10.0797 26.4994 10.0832 26.4888 10.0876C26.4674 10.0964 26.4369 10.1091 26.3979 10.1257C26.3199 10.1587 26.2077 10.2071 26.0662 10.2703C25.7834 10.3967 25.3826 10.5825 24.903 10.824C23.9463 11.3055 22.6639 12.0142 21.3751 12.919C20.0914 13.8201 18.7665 14.94 17.7546 16.2535C16.7415 17.5685 15.9999 19.1342 15.9999 20.8995H17.9999C17.9999 19.715 18.4958 18.5685 19.3389 17.4742C20.1831 16.3784 21.333 15.3922 22.5242 14.5559C23.7103 13.7232 24.9028 13.0632 25.8022 12.6104C26.2507 12.3846 26.6233 12.2119 26.8818 12.0965C27.011 12.0388 27.1115 11.9955 27.1785 11.967C27.212 11.9528 27.2371 11.9424 27.2533 11.9357C27.2613 11.9324 27.2671 11.93 27.2706 11.9286C27.2724 11.9279 27.2735 11.9274 27.2741 11.9271C27.2744 11.927 27.2745 11.927 27.2745 11.927C27.2745 11.927 27.2744 11.927 27.2744 11.927C27.2742 11.9271 27.274 11.9272 26.8994 11Z" />
+                                            </svg>
                                         </span>
-                                    </div>
-                                    <div class="flex flex-1 flex-col p-5">
-                                        <div class="flex flex-wrap items-center gap-2 text-xs text-[#71877f] dark:text-[#91a89f]">
-                                            @if (filled($formation->niveau)) <span>{{ $formation->niveau }}</span>@endif
-                                            @if (filled($formation->niveau) && filled($formation->delivery_mode)) <span aria-hidden="true">·</span>@endif
-                                            @if (filled($formation->delivery_mode)) <span>{{ \App\Models\Formation::deliveryModes()[$formation->delivery_mode] ?? $formation->delivery_mode }}</span>@endif
-                                        </div>
-                                        <h3 class="mt-3 line-clamp-2 text-lg font-semibold leading-6 text-[#10231c] group-hover:text-emerald-800 dark:text-[#e8f2ef] dark:group-hover:text-emerald-300">{{ $formationTitle }}</h3>
-                                        @if (filled($formationSubtitle))
-                                            <p class="mt-1 line-clamp-1 text-sm font-medium text-[#587068] dark:text-[#a6b9b1]">{{ $formationSubtitle }}</p>
-                                        @endif
-                                        <p class="mt-3 line-clamp-3 flex-1 text-sm leading-6 text-[#71877f] dark:text-[#91a89f]">{{ $formationExcerpt ?: __('Découvrez un parcours pratique, avec des modules et des objectifs de progression clairement présentés.') }}</p>
-                                        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2eee8] pt-4 text-xs font-medium text-[#587068] dark:border-[#1a332c] dark:text-[#a6b9b1]">
-                                            <span class="inline-flex items-center gap-1.5"><flux:icon.document-check class="size-4" />{{ trans_choice(':count module|:count modules', (int) $formation->active_modules_count, ['count' => (int) $formation->active_modules_count]) }}</span>
-                                            @if (filled($formation->duration)) <span class="inline-flex items-center gap-1.5"><flux:icon.clock class="size-4" />{{ $formation->duration }}</span>@endif
-                                        </div>
-                                        <span class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">{{ __('Consulter le parcours') }} <flux:icon.arrow-right class="size-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" /></span>
-                                    </div>
-                                </a>
-                            @endforeach
-                        </div>
-                    @else
-                        <div class="rounded-sm border border-dashed border-[#b7d1c7] bg-white p-6 text-sm text-[#587068] dark:border-[#1a332c] dark:bg-[#0c1815] dark:text-[#a6b9b1]">
-                            {{ __('Le catalogue se met à jour. Consultez-le pour voir les prochains parcours publiés.') }}
-                            <a href="{{ route('formations.index') }}" wire:navigate class="ml-1 font-semibold text-emerald-800 underline-offset-4 hover:underline dark:text-emerald-300">{{ __('Ouvrir le catalogue') }}</a>
-                        </div>
-                    @endif
+                                    </span>
+                                </div>
+                            </a>
+                        @empty
+                            <div class="gd-v2-empty">
+                                <p>{{ __('Aucune formation ne correspond.') }}</p>
+                                @if ($searchTerm !== '' || $activeFilter !== 'all')
+                                    <button type="button" class="gd-v2-btn mt-3" wire:click="resetCatalogFilters">
+                                        {{ __('Réinitialiser les filtres') }}
+                                    </button>
+                                @endif
+                            </div>
+                        @endforelse
+                    </div>
                 </section>
             </div>
         @endif
-        @endisland
 
-        @island(name: 'learner-dashboard', lazy: true, skip: $this->dashboardAudience !== 'learner')
+        @island(name: 'learner-dashboard', defer: true, skip: $this->dashboardAudience !== 'learner')
         @placeholder
             @if ($this->dashboardAudience === 'learner')
                 <section class="space-y-5" role="status" aria-live="polite" aria-busy="true" aria-label="{{ __('Chargement du tableau de bord apprenant') }}">

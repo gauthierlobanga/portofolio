@@ -2,19 +2,15 @@
 
 namespace App\Filament\Resources\UserSubscriptions\Schemas;
 
-use App\Filament\Forms\Components\PhoneInput;
 use App\Models\Formation;
 use App\Models\UserSubscription;
-use App\Services\PhoneInputService;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
-use Propaganistas\LaravelPhone\Rules\Phone;
 
 class UserSubscriptionForm
 {
@@ -75,16 +71,12 @@ class UserSubscriptionForm
                             ->label(__('Référence transaction'))
                             ->maxLength(255),
 
-                        PhoneInput::make('phone_number')
+                        TextInput::make('phone_number')
                             ->label(__('Téléphone Mobile Money'))
-                            ->countryField('phone_number_country')
+                            ->tel()
+                            ->minLength(7)
                             ->maxLength(40)
-                            ->rules(['nullable', (new Phone)->countryField('phone_number_country')]),
-
-                        Hidden::make('phone_number_country')
-                            ->default(fn (): string => app(PhoneInputService::class)->defaultCountry(session('country')))
-                            ->rules(app(PhoneInputService::class)->countryRules('phone_number'))
-                            ->dehydrated(false),
+                            ->placeholder('+243 990 255 901'),
 
                         TextInput::make('amount')
                             ->label(__('Montant payé'))

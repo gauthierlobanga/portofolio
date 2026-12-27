@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -41,6 +42,21 @@ final class WeeklyLearningDigestNotification extends Notification
         }
 
         return $message->action(__('Reprendre mon parcours'), $this->summary['next_url']);
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        return new WebPushMessage(
+            title: 'Votre résumé hebdomadaire',
+            body: $this->summary['completed_modules'].' module(s) terminé(s) cette semaine. Ouvrez GauDev pour poursuivre.',
+            tag: 'resume-hebdo',
+            url: $this->summary['next_url'],
+            actions: [
+                ['action' => 'open', 'title' => 'Reprendre'],
+                ['action' => 'later', 'title' => 'Plus tard'],
+            ],
+            type: 'weekly_learning_digest',
+        );
     }
 
     /**

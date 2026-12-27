@@ -3,6 +3,8 @@
 namespace App\Notifications;
 
 use App\Models\CommentReport;
+use App\Notifications\Channels\PusherBeamsChannel;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -13,14 +15,32 @@ class ContentReportSubmitted extends Notification implements ShouldQueue
 
     public function __construct(
         public CommentReport $report,
-    ) {}
+    ) {
+        $this->afterCommit();
+    }
 
     /**
      * @return array<int, string>
      */
     public function via(object $notifiable): array
     {
-        return ['database', 'broadcast'];
+        return ['database', 'broadcast', PusherBeamsChannel::class];
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        $data = $this->toArray($notifiable);
+
+        return new WebPushMessage(
+            title: 'Nouveau signalement à examiner',
+            body: 'Un membre a signalé un contenu dans l’espace d’échange.',
+            tag: 'signalement-'.$this->report->getKey(),
+            url: (string) ($data['url'] ?? route('notifications')),
+            actions: [
+                ['action' => 'open', 'title' => 'Examiner'],
+            ],
+            type: 'content_report_submitted',
+        );
     }
 
     /**

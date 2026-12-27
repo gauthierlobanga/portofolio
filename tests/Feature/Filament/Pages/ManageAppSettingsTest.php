@@ -31,7 +31,7 @@ function seedManageAppSettingsPhoneCountries(): void
     ]);
 }
 
-it('saves a DRC phone number selected in the admin settings form', function (): void {
+it('normalizes a DRC phone number entered without a country selector', function (): void {
     seedManageAppSettingsPhoneCountries();
 
     $admin = User::factory()->create(['is_active' => true]);
@@ -42,7 +42,6 @@ it('saves a DRC phone number selected in the admin settings form', function (): 
         ->set('data.name', 'Gaudev')
         ->set('data.address', '')
         ->set('data.phone', '990 255 901')
-        ->set('data.phone_country', 'CD')
         ->set('data.email', 'contact@gaudev.test')
         ->call('save')
         ->assertHasNoErrors();
@@ -51,7 +50,7 @@ it('saves a DRC phone number selected in the admin settings form', function (): 
     expect(app(SettingApp::class)->refresh()->address)->toBe('');
 });
 
-it('rejects a DRC phone number when another country is selected in admin settings', function (): void {
+it('accepts a full international phone number without a country selector', function (): void {
     seedManageAppSettingsPhoneCountries();
 
     $admin = User::factory()->create(['is_active' => true]);
@@ -62,10 +61,11 @@ it('rejects a DRC phone number when another country is selected in admin setting
         ->set('data.name', 'Gaudev')
         ->set('data.address', 'Matadi')
         ->set('data.email', 'contact@gaudev.test')
-        ->set('data.phone', '+243990255901')
-        ->set('data.phone_country', 'FR')
+        ->set('data.phone', '+33 6 12 34 56 78')
         ->call('save')
-        ->assertHasErrors('data.phone');
+        ->assertHasNoErrors();
+
+    expect(app(SettingApp::class)->refresh()->phone)->toBe('+33612345678');
 });
 
 it('saves whether the Filament language switcher is enabled', function (): void {
@@ -79,7 +79,6 @@ it('saves whether the Filament language switcher is enabled', function (): void 
         ->set('data.name', 'Gaudev')
         ->set('data.address', 'Matadi')
         ->set('data.phone', '990 255 901')
-        ->set('data.phone_country', 'CD')
         ->set('data.email', 'contact@gaudev.test')
         ->set('data.filament_language_switcher_enabled', false)
         ->call('save')

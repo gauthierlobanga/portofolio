@@ -46,16 +46,33 @@ it('publishes an app-branded reminder only to its target account', function (): 
 
     app(PusherBeamsService::class)->publishToUser(
         $user,
-        'Un rappel vous attend',
-        'Reprenez votre exercice.',
+        'Devoir à rendre demain',
+        'API REST avec Sanctum. Déposez votre travail.',
         route('notifications'),
-        ['type' => 'project_deadline_reminder'],
+        [
+            'type' => 'project_deadline_reminder',
+            'tag' => 'devoir-27',
+            'actions' => [
+                ['action' => 'open', 'title' => 'Déposer'],
+                ['action' => 'later', 'title' => 'Plus tard'],
+            ],
+        ],
     );
 
     Http::assertSent(fn (Request $request): bool => $request->url() === 'https://gaudev-test-instance.pushnotifications.pusher.com/publish_api/v1/instances/gaudev-test-instance/publishes/users'
         && $request->header('Authorization') === ['Bearer gaudev-test-secret-0123456789abcdef0123456789']
         && $request['users'] === [(string) $user->getAuthIdentifier()]
-        && $request['web']['notification']['title'] === 'GauDev · Un rappel vous attend'
+        && $request['web']['notification']['title'] === 'Devoir à rendre demain'
+        && $request['web']['notification']['body'] === 'API REST avec Sanctum. Déposez votre travail.'
         && $request['web']['notification']['icon'] === asset('pwa-192.png')
-        && $request['web']['data']['type'] === 'project_deadline_reminder');
+        && ! isset($request['web']['notification']['tag'])
+        && ! isset($request['web']['notification']['actions'])
+        && $request['web']['data']['type'] === 'project_deadline_reminder'
+        && $request['web']['data']['tag'] === 'devoir-27'
+        && $request['web']['data']['renotify'] === true
+        && $request['web']['data']['badge'] === asset('pwa-badge-96.png')
+        && $request['web']['data']['actions'] === [
+            ['action' => 'open', 'title' => 'Déposer'],
+            ['action' => 'later', 'title' => 'Plus tard'],
+        ]);
 });

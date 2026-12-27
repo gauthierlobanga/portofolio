@@ -2,8 +2,12 @@
 
 namespace App\Notifications;
 
+use App\Models\Formation;
 use App\Models\FormationCertificate;
+use App\Models\User;
+use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -21,7 +25,27 @@ final class CertificateReadyForPublication extends Notification implements Shoul
 
     public function via(object $notifiable): array
     {
-        return $this->preferredChannels($notifiable, 'trainer', 'alerts', ['mail', 'database', 'broadcast']);
+        return $this->preferredChannels($notifiable, 'trainer', 'alerts', ['mail', 'database', 'broadcast', PusherBeamsChannel::class]);
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        $this->certificate->loadMissing(['user', 'formation']);
+        $formation = $this->certificate->formation;
+        $user = $this->certificate->user;
+        $formationTitle = $formation instanceof Formation ? $formation->title : 'une formation';
+        $learnerName = $user instanceof User ? $user->name : 'Un apprenant';
+
+        return new WebPushMessage(
+            title: 'Certificat prêt à publier',
+            body: $learnerName.' a terminé « '.$formationTitle.' ».',
+            tag: 'certificat-pret-'.$this->certificate->getKey(),
+            url: route('filament.admin.resources.formation-registrations.index'),
+            actions: [
+                ['action' => 'open', 'title' => 'Publier'],
+            ],
+            type: 'certificate_ready_for_publication',
+        );
     }
 
     public function toMail(object $notifiable): MailMessage

@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -39,6 +40,20 @@ final class TrainerDailySummary extends Notification implements ShouldQueue
         return $message
             ->action('Ouvrir les notifications', route('notifications'))
             ->line('Vous recevez ce résumé selon vos préférences de notification.');
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        return new WebPushMessage(
+            title: 'Résumé formateur du jour',
+            body: count($this->items).' notification(s) non lue(s) des dernières 24 heures.',
+            tag: 'resume-formateur',
+            url: route('notifications'),
+            actions: [
+                ['action' => 'open', 'title' => 'Consulter'],
+            ],
+            type: 'trainer_daily_summary',
+        );
     }
 
     /** @return array<string, mixed> */

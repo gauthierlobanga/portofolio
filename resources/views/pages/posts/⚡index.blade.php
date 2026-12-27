@@ -191,13 +191,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
 
                 <div class="flex flex-col justify-center gap-4 p-6 sm:p-8 lg:p-10">
                     <div class="flex flex-wrap items-center gap-3 text-sm text-[#64776f] dark:text-[#91a89f]">
-                        @if ($featuredPost->categories->isNotEmpty())
-                            <span
-                                class="rounded-xs border border-emerald-600/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">
-                                {{ $featuredPost->categories->first()->nom }}
-                            </span>
-                        @endif
-                        <time datetime="{{ $featuredPost->published_at?->toIso8601String() }}">
+                        <time datetime="{{ $featuredPost->published_at?->toIso8601String() ?? $featuredPost->created_at->toIso8601String() }}">
                             {{ $featuredPost->published_at?->translatedFormat('d F Y') ?? $featuredPost->created_at->translatedFormat('d F Y') }}
                         </time>
                         @if ($featuredPost->reading_time)
@@ -370,39 +364,17 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                                 {{ $post->localizedPlainText('excerpt', 120) ?: $post->localizedPlainText('content', 120) }}
                             </p>
 
-                            {{-- Métadonnées --}}
-                            <div class="mt-3 flex items-center justify-between gap-3">
-                                <span class="text-sm text-zinc-500 dark:text-zinc-400 flex items-center gap-1">
-                                    @if ($post->categories->isNotEmpty())
-                                        <span
-                                            class="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/60 bg-white px-2 py-0.5 text-xs font-medium dark:border-zinc-700 dark:bg-zinc-800">
-                                            {{ $post->categories->first()->nom }}
-                                        </span>
-                                    @endif
-                                </span>
-                                <time class="text-sm text-zinc-500 dark:text-zinc-400">
-                                    {{ $post->published_at?->translatedFormat('d F Y') ?? $post->created_at->translatedFormat('d F Y') }}
-                                </time>
-                            </div>
-
-                            {{-- Auteur + vues --}}
-                            <div class="mt-2 flex items-center justify-between gap-3">
+                            {{-- Auteur + date de publication --}}
+                            <div class="mt-auto flex items-center justify-between gap-3 pt-3">
                                 <div class="flex min-w-0 items-center gap-2">
                                     <x-user-avatar :user="$post->user" size="size-10" />
                                     <span class="max-w-40 truncate text-sm text-zinc-600 dark:text-zinc-400">
                                         <strong>{{ $post->user?->name ?? 'GauDev' }}</strong>
                                     </span>
                                 </div>
-                                <span class="flex items-center gap-1 text-sm text-zinc-500 dark:text-zinc-400">
-                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor"
-                                        viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                    </svg>
-                                    {{ $post->views_count ?? 0 }}
-                                </span>
+                                <time datetime="{{ $post->published_at?->toIso8601String() ?? $post->created_at->toIso8601String() }}" class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400">
+                                    {{ $post->published_at?->translatedFormat('d F Y') ?? $post->created_at->translatedFormat('d F Y') }}
+                                </time>
                             </div>
                         </div>
 

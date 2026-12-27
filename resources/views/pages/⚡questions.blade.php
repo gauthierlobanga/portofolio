@@ -2,6 +2,7 @@
 
 use App\Actions\Community\ModerateReportedContent;
 use App\Actions\Questions\GenerateQuestionAssistantAnswer;
+use App\Jobs\GenerateQuestionAssistantAnswerJob;
 use App\Models\CommentReport;
 use App\Models\Formation;
 use App\Models\FormationModule;
@@ -201,9 +202,9 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
             $trainer->notify(new FormationQuestionAsked($question));
         }
 
-        app(GenerateQuestionAssistantAnswer::class)->execute($question);
+        GenerateQuestionAssistantAnswerJob::dispatch($question);
 
-        Flux::toast(heading: __('Question publiée'), text: __('Votre question est visible et l’Assistant GauDev a préparé une première piste en attendant le formateur.'), variant: 'success');
+        Flux::toast(heading: __('Question publiée'), text: __('Votre question est visible. L’Assistant GauDev prépare une première piste en attendant le formateur.'), variant: 'success');
     }
 
     public function openAssistantSheet(): void
