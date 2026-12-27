@@ -5458,6 +5458,35 @@ body.learner-v2-shell [data-flux-main] {
     }
 }
 
+/* Smooth scrolling for formation learning workspace */
+html:has(#formation-learning-workspace) {
+    scroll-behavior: smooth;
+    scroll-padding-block-start: calc(4.75rem + env(safe-area-inset-top));
+}
+
+#formation-learning-workspace {
+    overflow-x: clip;
+    scroll-behavior: smooth;
+}
+
+.formation-learn-sidebar {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    scroll-behavior: smooth;
+}
+
+#formation-learning-workspace .prose :is(h1, h2, h3, h4, h5, h6) {
+    scroll-margin-top: 5.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html:has(#formation-learning-workspace),
+    #formation-learning-workspace,
+    .formation-learn-sidebar {
+        scroll-behavior: auto;
+    }
+}
+
 @media (max-width: 63.999rem) {
     .gd-v2-theme {
         display: none;
