@@ -2,8 +2,11 @@
 
 namespace App\Notifications;
 
+use App\Models\Formation;
 use App\Models\FormationCertificate;
+use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -21,7 +24,7 @@ final class CertificatePublished extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return $this->preferredChannels($notifiable, 'learner', 'announcements', ['mail', 'database', 'broadcast']);
+        return $this->preferredChannels($notifiable, 'learner', 'announcements', ['mail', 'database', 'broadcast', PusherBeamsChannel::class]);
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -31,6 +34,24 @@ final class CertificatePublished extends Notification implements ShouldQueue
             ->greeting('Félicitations '.$notifiable->name.' !')
             ->line('Votre certificat pour « '.$this->certificate->formation->title.' » est disponible après validation de vos résultats.')
             ->action('Consulter mon certificat', route('formations.certificates.show', $this->certificate->certificate_number));
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        $this->certificate->loadMissing('formation');
+        $formation = $this->certificate->formation;
+        $formationTitle = $formation instanceof Formation ? $formation->title : 'votre formation';
+
+        return new WebPushMessage(
+            title: 'Votre certificat est prêt',
+            body: 'Formation '.$formationTitle.' terminée. Téléchargez votre certificat.',
+            tag: 'certificat-'.$this->certificate->getKey(),
+            url: route('formations.certificates.show', $this->certificate->certificate_number),
+            actions: [
+                ['action' => 'open', 'title' => 'Télécharger'],
+            ],
+            type: 'certificate_published',
+        );
     }
 
     /** @return array<string, mixed> */

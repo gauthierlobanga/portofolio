@@ -10,7 +10,7 @@ class PlatformAssessmentRadarChartWidget extends ChartWidget
 {
     use InteractsWithDashboardFilters;
 
-    protected ?string $maxHeight = '11rem';
+    protected ?string $maxHeight = '18rem';
 
     protected ?string $heading = 'Taux de réussite par évaluation';
 
@@ -83,7 +83,9 @@ class PlatformAssessmentRadarChartWidget extends ChartWidget
     {
         return [
             'animation' => ['duration' => 300, 'easing' => 'easeOutQuart'],
+            'responsive' => true,
             'maintainAspectRatio' => false,
+            'layout' => ['padding' => ['top' => 14, 'right' => 14, 'bottom' => 6, 'left' => 14]],
             'plugins' => [
                 'legend' => [
                     'position' => 'bottom',
@@ -92,22 +94,27 @@ class PlatformAssessmentRadarChartWidget extends ChartWidget
             ],
             'scales' => [
                 'x' => [
+                    'display' => false,
                     'grid' => ['display' => false],
                 ],
                 'y' => [
+                    'display' => false,
                     'grid' => ['display' => false],
                 ],
                 'r' => [
                     'min' => 0,
                     'max' => 100,
                     'grid' => [
-                        'display' => false,
-                        'drawOnChartArea' => false,
-                        'drawTicks' => false,
+                        'display' => true,
+                        'circular' => false,
+                        'color' => 'rgba(148, 163, 184, 0.22)',
                     ],
-                    'angleLines' => ['display' => false],
-                    'ticks' => ['display' => false],
-                    'pointLabels' => ['color' => '#94a3b8', 'font' => ['size' => 10]],
+                    'angleLines' => [
+                        'display' => true,
+                        'color' => 'rgba(148, 163, 184, 0.18)',
+                    ],
+                    'ticks' => ['display' => false, 'stepSize' => 25],
+                    'pointLabels' => ['color' => '#94a3b8', 'font' => ['size' => 11]],
                 ],
             ],
         ];

@@ -10,7 +10,7 @@ class PlatformContentPerformancePolarAreaChartWidget extends ChartWidget
 {
     use InteractsWithDashboardFilters;
 
-    protected ?string $maxHeight = '11rem';
+    protected ?string $maxHeight = '18rem';
 
     protected ?string $heading = 'Performance par type de contenu';
 
@@ -56,7 +56,9 @@ class PlatformContentPerformancePolarAreaChartWidget extends ChartWidget
     {
         return [
             'animation' => ['duration' => 300, 'easing' => 'easeOutQuart'],
+            'responsive' => true,
             'maintainAspectRatio' => false,
+            'layout' => ['padding' => ['top' => 12, 'right' => 12, 'bottom' => 6, 'left' => 12]],
             'plugins' => [
                 'legend' => [
                     'position' => 'bottom',

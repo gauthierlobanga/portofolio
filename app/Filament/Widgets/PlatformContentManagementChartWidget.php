@@ -13,7 +13,7 @@ class PlatformContentManagementChartWidget extends ChartWidget
 {
     use InteractsWithDashboardFilters;
 
-    protected ?string $maxHeight = '11rem';
+    protected ?string $maxHeight = '18rem';
 
     protected ?string $heading = 'Répartition des contenus';
 
@@ -54,6 +54,7 @@ class PlatformContentManagementChartWidget extends ChartWidget
     {
         return [
             'animation' => ['duration' => 280, 'easing' => 'easeOutQuart'],
+            'responsive' => true,
             'maintainAspectRatio' => false,
             'layout' => ['padding' => ['top' => 14, 'right' => 10]],
             'plugins' => [

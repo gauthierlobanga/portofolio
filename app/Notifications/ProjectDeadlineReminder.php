@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\ModuleProject;
 use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -41,6 +42,28 @@ final class ProjectDeadlineReminder extends Notification implements ShouldQueue
                 'formation' => $this->project->module->formation->slug,
                 'project' => $this->project->slug,
             ]));
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        $this->project->loadMissing('module.formation');
+        $formation = $this->project->module->formation;
+        $projectUrl = route('formations.projects.show', [
+            'formation' => $formation->slug,
+            'project' => $this->project->slug,
+        ]);
+
+        return new WebPushMessage(
+            title: 'Devoir à rendre le '.$this->deadlineAt->translatedFormat('j M à H:i'),
+            body: $this->project->title.', formation '.$formation->title.'. Vous n’avez pas encore déposé votre travail.',
+            tag: 'devoir-'.$this->project->getKey(),
+            url: $projectUrl,
+            actions: [
+                ['action' => 'open', 'title' => 'Déposer'],
+                ['action' => 'secondary', 'title' => 'Voir la consigne', 'url' => $projectUrl],
+            ],
+            type: 'project_deadline_reminder',
+        );
     }
 
     /** @return array<string, mixed> */

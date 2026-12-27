@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\UserProjectSubmission;
 use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\AnonymousNotifiable;
@@ -47,6 +48,25 @@ final class ProjectSubmissionReceived extends Notification implements ShouldQueu
         }
 
         return $mail->action('Ouvrir la correction', $this->reviewUrl($notifiable));
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        $this->submission->loadMissing(['user', 'project.module.formation']);
+        $project = $this->submission->project;
+        $formation = $project->module->formation;
+        $learnerName = $this->submission->user->name;
+
+        return new WebPushMessage(
+            title: 'Devoir à corriger',
+            body: $learnerName.' a déposé « '.$project->title.' » ('.$formation->title.').',
+            tag: 'devoir-soumission-'.$this->submission->getKey(),
+            url: $this->reviewUrl($notifiable),
+            actions: [
+                ['action' => 'open', 'title' => 'Corriger'],
+            ],
+            type: 'project_submission_received',
+        );
     }
 
     /** @return array<string, mixed> */

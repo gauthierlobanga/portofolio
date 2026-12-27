@@ -61,10 +61,26 @@ final class PusherBeamsService
             throw new RuntimeException('L’identifiant utilisateur ne peut pas être publié auprès de Beams.');
         }
 
-        $applicationName = trim((string) config('app.name', 'GauDev')) ?: 'GauDev';
         $notificationTitle = Str::limit(Str::squish(strip_tags($title)), 100, '');
         $notificationBody = Str::limit(Str::squish(strip_tags($body)), 240, '');
         $deepLink = $this->safeDeepLink($url);
+        $tag = is_string($metadata['tag'] ?? null) && trim($metadata['tag']) !== ''
+            ? Str::limit(Str::slug($metadata['tag']), 64, '')
+            : null;
+        $renotify = array_key_exists('renotify', $metadata)
+            ? (bool) $metadata['renotify']
+            : $tag !== null;
+        $actions = $this->safeActions(is_array($metadata['actions'] ?? null) ? $metadata['actions'] : []);
+        $badge = asset('pwa-badge-96.png');
+
+        $dataPayload = array_filter([
+            'type' => is_string($metadata['type'] ?? null) ? $metadata['type'] : null,
+            'url' => $deepLink,
+            'tag' => $tag,
+            'renotify' => $tag !== null ? $renotify : null,
+            'badge' => $badge,
+            'actions' => $actions !== [] ? $actions : null,
+        ], static fn (mixed $value): bool => $value !== null && $value !== '');
 
         try {
             $response = Http::acceptJson()
@@ -76,16 +92,13 @@ final class PusherBeamsService
                     'web' => [
                         'time_to_live' => self::AUTH_TOKEN_LIFETIME_SECONDS,
                         'notification' => [
-                            'title' => Str::limit($applicationName.' · '.$notificationTitle, 120, ''),
+                            'title' => $notificationTitle,
                             'body' => $notificationBody,
                             'icon' => asset('pwa-192.png'),
                             'deep_link' => $deepLink,
                             'hide_notification_if_site_has_focus' => true,
                         ],
-                        'data' => array_filter([
-                            'type' => is_string($metadata['type'] ?? null) ? $metadata['type'] : null,
-                            'url' => $deepLink,
-                        ]),
+                        'data' => $dataPayload,
                     ],
                 ]);
         } catch (Throwable $exception) {
@@ -95,6 +108,41 @@ final class PusherBeamsService
         if (! $response->successful()) {
             throw new RuntimeException('Pusher Beams a refusé la publication du rappel push (HTTP '.$response->status().').');
         }
+    }
+
+    /**
+     * @param  array<int, mixed>  $rawActions
+     * @return list<array{action: string, title: string, url?: string}>
+     */
+    private function safeActions(array $rawActions): array
+    {
+        $actions = [];
+
+        foreach (array_slice($rawActions, 0, 2) as $rawAction) {
+            if (! is_array($rawAction)) {
+                continue;
+            }
+
+            $action = is_string($rawAction['action'] ?? null) ? trim($rawAction['action']) : '';
+            $title = is_string($rawAction['title'] ?? null) ? Str::limit(Str::squish(strip_tags($rawAction['title'])), 40, '') : '';
+
+            if ($action === '' || $title === '') {
+                continue;
+            }
+
+            $entry = [
+                'action' => $action,
+                'title' => $title,
+            ];
+
+            if (is_string($rawAction['url'] ?? null) && trim($rawAction['url']) !== '') {
+                $entry['url'] = $this->safeDeepLink($rawAction['url']);
+            }
+
+            $actions[] = $entry;
+        }
+
+        return $actions;
     }
 
     /** @return array{instance_id: string, secret_key: string}|null */

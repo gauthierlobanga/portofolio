@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -32,6 +33,28 @@ final class LearningActivityAvailable extends Notification implements ShouldQueu
     public function via(object $notifiable): array
     {
         return $this->preferredChannels($notifiable, 'learner', $this->preferenceCategory, ['database', 'broadcast', PusherBeamsChannel::class]);
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        $titlePrefix = match ($this->activityType) {
+            'module' => 'Nouveau module : ',
+            'assessment' => 'Nouvelle évaluation : ',
+            'project_correction' => 'Correction publiée : ',
+            default => 'Nouvelle activité : ',
+        };
+
+        return new WebPushMessage(
+            title: $titlePrefix.$this->activityTitle,
+            body: 'Formation '.$this->formationTitle.'. '.$this->message,
+            tag: 'activite-'.$this->activityType.'-'.$this->activityId,
+            url: $this->url,
+            actions: [
+                ['action' => 'open', 'title' => 'Ouvrir'],
+                ['action' => 'later', 'title' => 'Plus tard'],
+            ],
+            type: 'learning_activity_available',
+        );
     }
 
     /** @return array<string, mixed> */
