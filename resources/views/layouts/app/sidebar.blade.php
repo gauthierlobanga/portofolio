@@ -9,6 +9,11 @@
     $broadcastClient = app(\App\Support\RuntimeIntegrationSettings::class)->publicBroadcastConfiguration();
     $isPrivateMessages = request()->routeIs('dashboard.community.groups.messages.show');
     $isQuestionsPage = request()->routeIs('questions.index');
+    $isRestrictedLearnerDashboard =
+        auth()->check() &&
+        request()->routeIs('dashboard') &&
+        ! auth()->user()->canAccessTrainerDashboard() &&
+        ! auth()->user()->canAccessLearnerDashboard();
     $showDashboardSearch =
         auth()->check() &&
         request()->routeIs(
@@ -44,7 +49,7 @@
 @endphp
 
 <body
-    class="site-theme app-shell min-h-dvh min-w-0 bg-[#f4faf8] dark:bg-[#050d0b] {{ $showDashboardSearch ? 'dashboard-search-layout' : '' }} {{ $isPrivateMessages ? 'private-messages-shell' : '' }} {{ $isQuestionsPage ? 'questions-page' : '' }}"
+    class="site-theme app-shell min-h-dvh min-w-0 {{ $isRestrictedLearnerDashboard ? 'learner-v2-shell bg-[#f7faf9] dark:bg-[#040d0a]' : 'bg-[#f4faf8] dark:bg-[#050d0b]' }} {{ $showDashboardSearch ? 'dashboard-search-layout' : '' }} {{ $isPrivateMessages ? 'private-messages-shell' : '' }} {{ $isQuestionsPage ? 'questions-page' : '' }}"
     @auth data-authenticated-user-id="{{ auth()->id() }}"
         data-pusher-beams-instance-id="{{ config('services.pusher_beams.instance_id') }}" @endauth
     @if ($broadcastClient['enabled']) data-broadcast-driver="{{ $broadcastClient['driver'] }}"
@@ -157,6 +162,11 @@
                         :current="request()->routeIs('notifications')" wire:navigate>
                         {{ __('Notifications') }}
                     </flux:sidebar.item>
+                @else
+                    <flux:sidebar.item icon="squares-2x2" :href="route('dashboard')"
+                        :current="request()->routeIs('dashboard')" wire:navigate>
+                        {{ __('Accueil') }}
+                    </flux:sidebar.item>
                 @endif
                 <flux:sidebar.item icon="book-open" :href="route('learning.guide')"
                     :current="request()->routeIs('learning.guide')" wire:navigate>
@@ -230,7 +240,7 @@
             <flux:spacer />
 
             <div class="flex items-center gap-1.5">
-                @unless ($showDashboardSearch)
+                @unless ($showDashboardSearch || $isRestrictedLearnerDashboard)
                     <a href="{{ route('search') }}" wire:navigate aria-label="{{ __('Rechercher sur le site') }}"
                         class="inline-flex size-9 items-center justify-center rounded-xl text-zinc-500 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-zinc-400 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-300">
                         <flux:icon.magnifying-glass class="size-5" />
@@ -263,7 +273,9 @@
 
             <x-desktop-user-menu position="top" align="end" />
         </flux:header>
-        <x-announcement-banner />
+        <div class="dashboard-banner-row min-w-0">
+            <x-announcement-banner />
+        </div>
     @endunless
 
     @if ($showDashboardSearch)
@@ -282,6 +294,7 @@
 
     {{ $slot }}
 
+    <div class="app-shell-utilities">
     @unless ($isPrivateMessages)
         @auth
             @if (auth()->user()->canAccessTrainerDashboard() || auth()->user()->canAccessLearningWorkspace())
@@ -330,6 +343,7 @@
 
     <x-pwa-status />
     <livewire:passkey-enrollment-prompt />
+    </div>
 
     @if (request()->routeIs('questions.index'))
         @filamentScripts

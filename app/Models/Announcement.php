@@ -282,6 +282,40 @@ class Announcement extends Model
     }
 
     /**
+     * Scope competitions visible to all learners that have not yet ended.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeVisibleCompetition(Builder $query): Builder
+    {
+        return $query->where('event_type', 'competition')
+            ->where('target_audience', 'all')
+            ->where('is_active', true)
+            ->where(function (Builder $query): void {
+                $query->whereNull('starts_at')
+                    ->orWhere('starts_at', '<=', now());
+            })
+            ->where(function (Builder $query): void {
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>=', now());
+            })
+            ->where(function (Builder $query): void {
+                $query->whereNull('event_starts_at')
+                    ->orWhere('event_starts_at', '>', now())
+                    ->orWhere(function (Builder $query): void {
+                        $query->whereNotNull('event_ends_at')
+                            ->where('event_ends_at', '>=', now());
+                    })
+                    ->orWhere(function (Builder $query): void {
+                        $query->whereNotNull('competition_submission_deadline')
+                            ->where('competition_submission_deadline', '>=', now());
+                    });
+            })
+            ->orderByRaw('COALESCE(event_starts_at, starts_at, created_at) ASC');
+    }
+
+    /**
      * scopeForVendors.
      */
     public function scopeForVendors(Builder $query): Builder

@@ -174,11 +174,11 @@ function drawDoughnutTotal(chart, context) {
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.fillStyle = chartTextColor(chart);
-    context.font = '600 13px "Albert Sans", ui-sans-serif, system-ui, sans-serif';
-    context.fillText(formatValue(total), x, y - 3);
+    context.font = '700 18px "Albert Sans", ui-sans-serif, system-ui, sans-serif';
+    context.fillText(formatValue(total), x, y - 5);
     context.fillStyle = "#87988e";
-    context.font = '500 8px "Albert Sans", ui-sans-serif, system-ui, sans-serif';
-    context.fillText("TOTAL", x, y + 10);
+    context.font = '600 9px "Albert Sans", ui-sans-serif, system-ui, sans-serif';
+    context.fillText("TOTAL", x, y + 12);
 }
 
 function drawRadarLabels(chart, context) {
@@ -234,12 +234,12 @@ const gauDevChartLabelsPlugin = {
         ctx.save();
 
         if (chart.config.type === "bar") {
-            ctx.font = '600 9px "Albert Sans", ui-sans-serif, system-ui, sans-serif';
+            ctx.font = '600 10px "Albert Sans", ui-sans-serif, system-ui, sans-serif';
             drawBarLabels(chart, ctx);
         }
 
         if (["pie", "doughnut", "polarArea"].includes(chart.config.type)) {
-            ctx.font = '600 9px "Albert Sans", ui-sans-serif, system-ui, sans-serif';
+            ctx.font = '600 10px "Albert Sans", ui-sans-serif, system-ui, sans-serif';
             drawArcLabels(chart, ctx);
         }
 
@@ -248,7 +248,7 @@ const gauDevChartLabelsPlugin = {
         }
 
         if (chart.config.type === "radar") {
-            ctx.font = '600 9px "Albert Sans", ui-sans-serif, system-ui, sans-serif';
+            ctx.font = '600 10px "Albert Sans", ui-sans-serif, system-ui, sans-serif';
             drawRadarLabels(chart, ctx);
         }
 

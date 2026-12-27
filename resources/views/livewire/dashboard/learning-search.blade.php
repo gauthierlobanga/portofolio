@@ -1,5 +1,5 @@
 <div
-    class="relative w-full min-w-0"
+    class="relative flex w-full min-w-0 items-center gap-3"
     x-data="{
         open: false,
         activeIndex: -1,
@@ -45,7 +45,7 @@
     wire:poll.60s="refreshNotificationCount"
     x-on:portfolio-notification-received.window="$wire.refreshNotificationCount()"
 >
-    <div class="relative w-full min-w-0">
+    <div class="relative min-w-0 flex-1">
         {{-- Barre de recherche intelligente --}}
         <div
             class="group relative flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-lg border border-[#cfe3dc] bg-white px-3.5 py-1.5 shadow-[0_1px_4px_rgba(16,42,33,0.035)] transition duration-150 focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-500/15 dark:border-[#1b362e] dark:bg-[#0b1814] dark:shadow-black/20 dark:focus-within:border-emerald-400 dark:focus-within:ring-emerald-400/15"
@@ -267,7 +267,7 @@
                 x-data
                 aria-label="{{ __('Changer le thème clair ou sombre') }}"
                 x-on:click="$flux.dark = !$flux.dark"
-                class="relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#cfe3dc] bg-white text-[#20362f] shadow-[0_2px_10px_rgba(16,42,33,0.04)] transition hover:border-emerald-700 hover:bg-[#f4faf7] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#1b362e] dark:bg-[#0b1814] dark:text-[#d5e1dc] dark:hover:border-emerald-500 dark:hover:bg-[#11241e] dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400"
+                class="relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-[#cfe3dc] bg-white text-[#20362f] shadow-[0_1px_4px_rgba(16,42,33,0.035)] transition hover:border-emerald-600 hover:bg-[#f4faf7] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#1b362e] dark:bg-[#0b1814] dark:text-[#d5e1dc] dark:hover:border-emerald-400 dark:hover:bg-[#11241e] dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400"
             >
                 <flux:icon.sun x-show="!$flux.dark" class="size-4.5" />
                 <flux:icon.moon x-show="$flux.dark" class="size-4.5" />
@@ -279,7 +279,7 @@
                 type="button"
                 aria-haspopup="dialog"
                 aria-label="Notifications{{ $unreadCount > 0 ? ', '.$unreadCount.' non lue(s)' : '' }}"
-                class="relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#cfe3dc] bg-white text-[#20362f] shadow-[0_2px_10px_rgba(16,42,33,0.04)] transition hover:border-emerald-700 hover:bg-[#f4faf7] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#1b362e] dark:bg-[#0b1814] dark:text-[#d5e1dc] dark:hover:border-emerald-500 dark:hover:bg-[#11241e] dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400"
+                class="relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-[#cfe3dc] bg-white text-[#20362f] shadow-[0_1px_4px_rgba(16,42,33,0.035)] transition hover:border-emerald-600 hover:bg-[#f4faf7] hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#1b362e] dark:bg-[#0b1814] dark:text-[#d5e1dc] dark:hover:border-emerald-400 dark:hover:bg-[#11241e] dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400"
             >
                 <flux:icon.bell class="size-4.5" />
                 @if ($unreadCount > 0)

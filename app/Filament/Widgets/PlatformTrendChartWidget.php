@@ -13,7 +13,7 @@ class PlatformTrendChartWidget extends ChartWidget
 {
     use InteractsWithDashboardFilters;
 
-    protected ?string $maxHeight = '11rem';
+    protected ?string $maxHeight = '18rem';
 
     protected ?string $heading = 'Tendances de la plateforme';
 
@@ -87,7 +87,9 @@ class PlatformTrendChartWidget extends ChartWidget
     {
         return [
             'animation' => ['duration' => 300, 'easing' => 'easeOutQuart'],
+            'responsive' => true,
             'maintainAspectRatio' => false,
+            'layout' => ['padding' => ['top' => 18, 'right' => 18, 'left' => 4]],
             'plugins' => [
                 'legend' => [
                     'position' => 'bottom',

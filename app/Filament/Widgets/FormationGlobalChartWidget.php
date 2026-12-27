@@ -8,6 +8,8 @@ use Filament\Widgets\ChartWidget;
 
 class FormationGlobalChartWidget extends ChartWidget
 {
+    protected ?string $maxHeight = '18rem';
+
     protected ?string $heading = 'Inscriptions aux formations (6 derniers mois)';
 
     protected static ?int $sort = 2;
@@ -42,5 +44,33 @@ class FormationGlobalChartWidget extends ChartWidget
     protected function getType(): string
     {
         return 'line';
+    }
+
+    protected function getOptions(): array
+    {
+        return [
+            'animation' => ['duration' => 300, 'easing' => 'easeOutQuart'],
+            'responsive' => true,
+            'maintainAspectRatio' => false,
+            'layout' => ['padding' => ['top' => 14, 'right' => 14, 'left' => 4]],
+            'plugins' => [
+                'legend' => [
+                    'position' => 'bottom',
+                    'labels' => ['usePointStyle' => true, 'boxWidth' => 8, 'padding' => 14],
+                ],
+            ],
+            'scales' => [
+                'x' => [
+                    'grid' => ['display' => false],
+                    'border' => ['display' => false],
+                ],
+                'y' => [
+                    'beginAtZero' => true,
+                    'ticks' => ['precision' => 0],
+                    'grid' => ['display' => false],
+                    'border' => ['display' => false],
+                ],
+            ],
+        ];
     }
 }

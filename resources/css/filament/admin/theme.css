@@ -178,16 +178,27 @@
 }
 
 .fi-wi-chart .fi-wi-chart-canvas-ctn {
-    max-height: 11rem;
+    position: relative;
+    width: 100%;
+    height: 18rem;
+    min-height: 18rem;
+    max-height: 18rem;
+    padding: 0.5rem 0.75rem 0.75rem;
+}
+
+.fi-wi-chart .fi-wi-chart-canvas-ctn > canvas {
+    display: block;
+    max-width: 100%;
+    max-height: 100% !important;
 }
 
 .fi-wi-chart {
-    --chart-bar-border-radius: 0;
-    --chart-border-width: 1;
+    --chart-bar-border-radius: 4;
+    --chart-border-width: 1.5;
     --chart-line-tension: 0.32;
-    --chart-point-radius: 2;
+    --chart-point-radius: 3;
     --chart-legend-box-width: 9;
-    --chart-legend-border-radius: 0;
+    --chart-legend-border-radius: 2;
 }
 
 .fi-wi-chart .fi-section {
@@ -197,13 +208,9 @@
 }
 
 .fi-wi-chart .fi-section-header-heading {
-    font-size: 0.9rem;
+    font-size: 0.925rem;
     font-weight: 600;
     letter-spacing: -0.015em;
-}
-
-.fi-wi-chart .fi-wi-chart-canvas-ctn {
-    padding: 0.25rem 0.75rem 0.5rem;
 }
 
 .dark .fi-wi-chart .fi-section {
@@ -214,8 +221,10 @@
 
 @media (max-width: 39.999rem) {
     .fi-wi-chart .fi-wi-chart-canvas-ctn {
-        max-height: 9.5rem;
-        padding-inline: 0.25rem;
+        height: 16rem;
+        min-height: 16rem;
+        max-height: 16rem;
+        padding: 0.375rem 0.25rem 0.5rem;
     }
 }
 
