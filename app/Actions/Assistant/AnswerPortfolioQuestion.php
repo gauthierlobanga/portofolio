@@ -8,10 +8,15 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Laravel\Ai\Enums\Lab;
+use Laravel\Ai\Exceptions\FailoverableException;
 use Laravel\Ai\Exceptions\InsufficientCreditsException;
+use Laravel\Ai\Exceptions\ProviderConnectionException;
+use Laravel\Ai\Exceptions\ProviderOverloadedException;
 use Laravel\Ai\Exceptions\RateLimitedException;
 use Laravel\Ai\Files\File;
 use Laravel\Ai\Models\Conversation;
+use Laravel\Ai\Responses\AgentResponse;
 use Throwable;
 
 class AnswerPortfolioQuestion
@@ -89,7 +94,7 @@ class AnswerPortfolioQuestion
                     : $agent->continue($conversationId, as: $user);
             }
 
-            $response = $agent->prompt($prompt, attachments: $attachments, timeout: 25);
+            $response = $this->promptWithRecovery($agent, $prompt, $attachments, $provider);
 
             return [
                 'answer' => trim($response->text) !== '' ? trim($response->text) : 'Je n’ai pas pu formuler une réponse. '.$this->sourceFallback($sources),
@@ -118,6 +123,17 @@ class AnswerPortfolioQuestion
                 'conversation_id' => $conversationId,
                 'available' => false,
             ];
+        } catch (ProviderOverloadedException|ProviderConnectionException $exception) {
+            Log::warning('Portfolio assistant providers are temporarily unavailable.', [
+                'provider' => $provider,
+                'exception' => $exception::class,
+            ]);
+
+            return [
+                'answer' => 'Le service de réponse intelligente est momentanément indisponible. Réessaie dans quelques instants. '.$this->sourceFallback($sources),
+                'conversation_id' => $conversationId,
+                'available' => false,
+            ];
         } catch (ConnectionException $exception) {
             Log::warning('Portfolio assistant cannot reach its configured AI provider.', [
                 'provider' => $provider,
@@ -143,6 +159,70 @@ class AnswerPortfolioQuestion
                 'available' => false,
             ];
         }
+    }
+
+    /**
+     * Retry transient provider failures once, then use a configured text provider when available.
+     * Attachments stay with the primary provider to avoid sending them to another service.
+     *
+     * @param  list<File>  $attachments
+     */
+    private function promptWithRecovery(
+        PortfolioAssistantAgent $agent,
+        string $prompt,
+        array $attachments,
+        string $primaryProvider,
+    ): AgentResponse {
+        try {
+            return $agent->prompt($prompt, attachments: $attachments, provider: $primaryProvider, timeout: 25);
+        } catch (FailoverableException $exception) {
+            $lastException = $exception;
+
+            if ($exception instanceof ProviderOverloadedException || $exception instanceof ProviderConnectionException) {
+                usleep(500_000);
+
+                try {
+                    return $agent->prompt($prompt, attachments: $attachments, provider: $primaryProvider, timeout: 25);
+                } catch (FailoverableException $retryException) {
+                    $lastException = $retryException;
+                }
+            }
+
+            $fallbackProvider = $attachments === []
+                ? $this->configuredFallbackProvider($primaryProvider)
+                : null;
+
+            if (! $fallbackProvider instanceof Lab) {
+                throw $lastException;
+            }
+
+            Log::notice('Portfolio assistant is failing over to a configured provider.', [
+                'primary_provider' => $primaryProvider,
+                'fallback_provider' => $fallbackProvider->value,
+            ]);
+
+            return $agent->prompt($prompt, provider: $fallbackProvider, timeout: 25);
+        }
+    }
+
+    private function configuredFallbackProvider(string $primaryProvider): ?Lab
+    {
+        $candidates = match ($primaryProvider) {
+            'gemini' => [Lab::OpenAI, Lab::Anthropic],
+            'openai' => [Lab::Gemini, Lab::Anthropic],
+            'anthropic' => [Lab::Gemini, Lab::OpenAI],
+            default => [Lab::Gemini, Lab::OpenAI, Lab::Anthropic],
+        };
+
+        foreach ($candidates as $candidate) {
+            $key = config("ai.providers.{$candidate->value}.key");
+
+            if (is_string($key) && trim($key) !== '') {
+                return $candidate;
+            }
+        }
+
+        return null;
     }
 
     /**
