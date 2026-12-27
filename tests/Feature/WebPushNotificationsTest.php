@@ -173,7 +173,7 @@ it('builds explicit privacy-safe WebPush payloads for every push-enabled notific
         [new AssessmentAttemptSubmitted($attempt), $trainer, ['87.5', '87,5', 'aminata.secret@example.test']],
         [new ProjectSubmissionReviewed($submission), $learner, ['18', '20', '/ 20']],
         [new ProjectSubmissionReceived($submission), $trainer, ['18', 'aminata.secret@example.test']],
-        [new ProjectDeadlineReminder($project, Carbon::now()->addDays(3), (string) $approvedRegistration->getKey()), $learner, ['20', '18']],
+        [new ProjectDeadlineReminder($project, Carbon::create(2026, 6, 15, 10, 30, 0), (string) $approvedRegistration->getKey()), $learner, ['20', '18']],
         [new LearningActivityAvailable('module', (string) $module->getKey(), $module->title, (string) $formation->getKey(), $formation->title, 'Nouveau module', 'Commencez Livewire Forms.', route('formations.learn', ['formation' => $formation->slug]), 'announcements'), $learner, []],
         [new InPersonSessionReminder($approvedRegistration), $learner, []],
         [new LearningAccessExpiring($approvedRegistration), $learner, []],
