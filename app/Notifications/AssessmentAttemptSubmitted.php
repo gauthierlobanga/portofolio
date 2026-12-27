@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\UserAssessmentAttempt;
 use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -45,6 +46,25 @@ final class AssessmentAttemptSubmitted extends Notification implements ShouldQue
         }
 
         return $mail->action('Ouvrir mon espace formateur', route('dashboard'));
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        $this->attempt->loadMissing(['user', 'assessment.module.formation', 'assessment.formation']);
+        $assessment = $this->attempt->assessment;
+        $formation = $assessment->module !== null ? $assessment->module->formation : $assessment->formation;
+        $formationTitle = $formation !== null ? $formation->title : 'formation';
+
+        return new WebPushMessage(
+            title: 'Évaluation à examiner',
+            body: $this->attempt->user->name.' a soumis « '.$assessment->title.' » ('.$formationTitle.').',
+            tag: 'soumission-eval-'.$this->attempt->getKey(),
+            url: route('dashboard'),
+            actions: [
+                ['action' => 'open', 'title' => 'Examiner'],
+            ],
+            type: 'assessment_attempt_submitted',
+        );
     }
 
     /** @return array<string, mixed> */

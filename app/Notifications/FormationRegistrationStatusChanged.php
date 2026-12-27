@@ -3,7 +3,9 @@
 namespace App\Notifications;
 
 use App\Models\FormationRegistration;
+use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -21,7 +23,7 @@ final class FormationRegistrationStatusChanged extends Notification implements S
 
     public function via(object $notifiable): array
     {
-        return $this->preferredChannels($notifiable, 'learner', 'announcements', ['mail', 'database', 'broadcast']);
+        return $this->preferredChannels($notifiable, 'learner', 'announcements', ['mail', 'database', 'broadcast', PusherBeamsChannel::class]);
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -48,6 +50,42 @@ final class FormationRegistrationStatusChanged extends Notification implements S
         }
 
         return $message;
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        $this->registration->loadMissing('formation');
+        $formation = $this->registration->formation;
+        $hasImmediateAccess = $this->registration->hasActiveAccess();
+        $paymentNeedsApproval = $this->registration->status === FormationRegistration::STATUS_PENDING
+            && $this->registration->payment_status === FormationRegistration::PAYMENT_PAID;
+
+        if ($hasImmediateAccess) {
+            return new WebPushMessage(
+                title: 'Inscription acceptée : '.$formation->title,
+                body: 'Vous avez accès à la formation. Commencez par le module 1.',
+                tag: 'inscription-'.$this->registration->getKey(),
+                url: route('formations.learn', ['formation' => $formation->slug]),
+                actions: [
+                    ['action' => 'open', 'title' => 'Commencer'],
+                    ['action' => 'secondary', 'title' => 'Voir le programme', 'url' => route('formations.show', ['formation' => $formation->slug])],
+                ],
+                type: 'formation_registration_status_changed',
+            );
+        }
+
+        return new WebPushMessage(
+            title: $paymentNeedsApproval ? 'Inscription en cours de validation' : 'Mise à jour : '.$formation->title,
+            body: $paymentNeedsApproval
+                ? 'Formation '.$formation->title.' : votre dossier est en cours de validation par l’équipe.'
+                : 'Le statut de votre inscription à '.$formation->title.' a été mis à jour.',
+            tag: 'inscription-'.$this->registration->getKey(),
+            url: route('formations.show', ['formation' => $formation->slug]),
+            actions: [
+                ['action' => 'open', 'title' => 'Voir le détail'],
+            ],
+            type: 'formation_registration_status_changed',
+        );
     }
 
     public function toArray(object $notifiable): array

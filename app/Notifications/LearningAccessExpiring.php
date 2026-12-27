@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\FormationRegistration;
 use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -37,6 +38,25 @@ final class LearningAccessExpiring extends Notification implements ShouldQueue
             ->line('Votre accès à la formation « '.$formation->title.' » arrive à échéance le '.$this->registration->access_expires_at?->translatedFormat('j F Y à H:i').'.')
             ->line('Vous pouvez terminer les leçons et déposer vos travaux avant cette date.')
             ->action('Continuer la formation', route('formations.show', ['formation' => $formation->slug]));
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        $this->registration->loadMissing('formation');
+        $formation = $this->registration->formation;
+        $date = $this->registration->access_expires_at?->translatedFormat('j M à H:i') ?? 'bientôt';
+
+        return new WebPushMessage(
+            title: 'Accès bientôt expiré',
+            body: $formation->title.' : accès jusqu’au '.$date.'. Terminez vos modules avant l’échéance.',
+            tag: 'acces-'.$this->registration->getKey(),
+            url: route('formations.show', ['formation' => $formation->slug]),
+            actions: [
+                ['action' => 'open', 'title' => 'Continuer'],
+                ['action' => 'later', 'title' => 'Plus tard'],
+            ],
+            type: 'learning_access_expiring',
+        );
     }
 
     /** @return array<string, mixed> */

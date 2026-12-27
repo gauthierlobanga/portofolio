@@ -7,6 +7,7 @@ use App\Models\AnnouncementRegistration;
 use App\Models\User;
 use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -39,6 +40,20 @@ final class CompetitionSubmissionReceived extends Notification implements Should
             ->greeting(__('Bonjour :name !', ['name' => $recipientName]))
             ->line(__('Une nouvelle copie a été déposée pour « :title » et attend votre correction.', ['title' => $this->announcement->title]))
             ->action(__('Ouvrir les corrections'), route('trainer.competitions.corrections', $this->announcement));
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        return new WebPushMessage(
+            title: 'Copie à corriger : '.$this->announcement->title,
+            body: 'Une nouvelle copie de concours attend votre correction.',
+            tag: 'concours-copie-'.$this->registration->getKey(),
+            url: route('trainer.competitions.corrections', $this->announcement),
+            actions: [
+                ['action' => 'open', 'title' => 'Corriger'],
+            ],
+            type: 'competition_submission_received',
+        );
     }
 
     /** @return array<string, string> */
