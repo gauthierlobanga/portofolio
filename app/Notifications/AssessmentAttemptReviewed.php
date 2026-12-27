@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\UserAssessmentAttempt;
 use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -49,6 +50,23 @@ final class AssessmentAttemptReviewed extends Notification implements ShouldQueu
         }
 
         return $mail->action('Voir le résultat et le retour', route('assessments.take', $assessment));
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        $this->attempt->loadMissing(['assessment.module.formation', 'assessment.formation']);
+        $assessment = $this->attempt->assessment;
+
+        return new WebPushMessage(
+            title: 'Votre évaluation a été corrigée',
+            body: $assessment->title.'. Ouvrez GauDev pour voir la note et les commentaires.',
+            tag: 'evaluation-'.$assessment->getKey(),
+            url: route('assessments.take', $assessment),
+            actions: [
+                ['action' => 'open', 'title' => 'Voir la correction'],
+            ],
+            type: 'assessment_attempt_reviewed',
+        );
     }
 
     public function toArray(object $notifiable): array

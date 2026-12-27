@@ -17,11 +17,17 @@ it('publishes a complete installable PWA manifest and service worker', function 
 
     expect(file_exists(public_path('pwa-192.png')))->toBeTrue()
         ->and(file_exists(public_path('pwa-512.png')))->toBeTrue()
-        ->and(file_exists(public_path('pwa-maskable-512.png')))->toBeTrue();
+        ->and(file_exists(public_path('pwa-maskable-512.png')))->toBeTrue()
+        ->and(file_exists(public_path('pwa-badge-96.png')))->toBeTrue();
 
     expect($serviceWorker)->toContain('SKIP_WAITING')
         ->toContain('OFFLINE_URL')
-        ->toContain("importScripts('https://js.pusher.com/beams/service-worker.js')");
+        ->toContain('/pwa-badge-96.png')
+        ->toContain("importScripts('https://js.pusher.com/beams/service-worker.js')")
+        ->toContain('onNotificationReceived')
+        ->toContain("addEventListener('push'")
+        ->toContain("addEventListener('notificationclick'")
+        ->toContain("event.action === 'later'");
 });
 
 it('renders the offline page with retry support', function (): void {

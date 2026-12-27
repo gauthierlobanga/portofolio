@@ -6,6 +6,7 @@ use App\Models\Formation;
 use App\Models\UserProjectSubmission;
 use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -48,6 +49,24 @@ class ProjectSubmissionReviewed extends Notification implements ShouldQueue
         }
 
         return $mail->action('Voir le retour du formateur', $this->actionUrl($formation));
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        $this->submission->loadMissing(['project.module.formation']);
+        $project = $this->submission->project;
+        $formation = $project->module->formation;
+
+        return new WebPushMessage(
+            title: 'Votre devoir a été corrigé',
+            body: $project->title.'. Ouvrez GauDev pour voir la note et les commentaires.',
+            tag: 'devoir-'.$project->getKey(),
+            url: $this->actionUrl($formation),
+            actions: [
+                ['action' => 'open', 'title' => 'Voir la correction'],
+            ],
+            type: 'project_submission_reviewed',
+        );
     }
 
     public function toArray(object $notifiable): array

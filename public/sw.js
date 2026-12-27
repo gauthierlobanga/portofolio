@@ -4,7 +4,7 @@ try {
     console.error('GauDev: Pusher Beams service worker could not be loaded.', error);
 }
 
-const CACHE_NAME = 'gaudev-pwa-v4';
+const CACHE_NAME = 'gaudev-pwa-v5';
 const PRECACHE_CACHE = `${CACHE_NAME}-shell`;
 const OFFLINE_URL = '/offline';
 const PRECACHE_URLS = [
@@ -19,7 +19,122 @@ const PRECACHE_URLS = [
     '/pwa-192.png',
     '/pwa-512.png',
     '/pwa-maskable-512.png',
+    '/pwa-badge-96.png',
 ];
+
+const safeSameOriginUrl = (candidate) => {
+    try {
+        const resolved = new URL(candidate || '/', self.location.origin);
+        return resolved.origin === self.location.origin ? resolved.href : self.location.origin;
+    } catch {
+        return self.location.origin;
+    }
+};
+
+const showExplicitPushNotification = (raw = {}) => {
+    const title = typeof raw.title === 'string' && raw.title.trim() !== '' ? raw.title.trim() : '';
+    const body = typeof raw.body === 'string' && raw.body.trim() !== '' ? raw.body.trim() : '';
+
+    if (!title || !body) {
+        console.warn('[push] charge utile incomplète', raw);
+    }
+
+    const tag = typeof raw.tag === 'string' && raw.tag.trim() !== '' ? raw.tag.trim() : undefined;
+    const actions = Array.isArray(raw.actions) ? raw.actions.slice(0, 2) : [];
+    const targetUrl = safeSameOriginUrl(raw.data?.url || raw.url || '/');
+
+    return self.registration.showNotification(title || 'GauDev', {
+        body: body || 'Ouvrez GauDev pour voir le détail.',
+        icon: raw.icon || '/pwa-192.png',
+        badge: raw.badge || '/pwa-badge-96.png',
+        tag,
+        renotify: Boolean(tag) && raw.renotify !== false,
+        data: {
+            url: targetUrl,
+            type: raw.data?.type || raw.type || null,
+            actions,
+        },
+        actions: actions
+            .filter((item) => item && typeof item.action === 'string' && typeof item.title === 'string')
+            .map((item) => ({ action: item.action, title: item.title })),
+    });
+};
+
+if (self.PusherPushNotifications) {
+    self.PusherPushNotifications.onNotificationReceived = ({ payload, pushEvent }) => {
+        const notification = payload?.notification || {};
+        const data = payload?.data || {};
+
+        const work = (async () => {
+            if (
+                notification.hide_notification_if_site_has_focus === true
+                && typeof self.PusherPushNotifications._hasFocusedClient === 'function'
+                && await self.PusherPushNotifications._hasFocusedClient()
+            ) {
+                return;
+            }
+
+            await showExplicitPushNotification({
+                title: notification.title,
+                body: notification.body,
+                icon: notification.icon,
+                badge: data.badge,
+                tag: data.tag,
+                renotify: data.renotify,
+                actions: data.actions,
+                data: {
+                    url: data.url || notification.deep_link || '/',
+                    type: data.type || null,
+                },
+            });
+        })();
+
+        if (pushEvent && typeof pushEvent.waitUntil === 'function') {
+            pushEvent.waitUntil(work);
+        }
+    };
+}
+
+self.addEventListener('push', (event) => {
+    let payload = {};
+
+    try {
+        payload = event.data?.json() ?? {};
+    } catch {
+        payload = { body: event.data?.text() };
+    }
+
+    if (payload?.data?.pusher && self.PusherPushNotifications?.onNotificationReceived) {
+        return;
+    }
+
+    event.waitUntil(showExplicitPushNotification(payload));
+});
+
+self.addEventListener('notificationclick', (event) => {
+    if (event.notification.data?.pusher) {
+        return;
+    }
+
+    event.notification.close();
+
+    if (event.action === 'later') {
+        return;
+    }
+
+    const storedActions = Array.isArray(event.notification.data?.actions) ? event.notification.data.actions : [];
+    const matchedAction = event.action
+        ? storedActions.find((item) => item && item.action === event.action && typeof item.url === 'string' && item.url.trim() !== '')
+        : null;
+    const target = safeSameOriginUrl(matchedAction?.url || event.notification.data?.url || '/');
+
+    event.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+            const same = list.find((client) => client.url === target);
+            return same ? same.focus() : self.clients.openWindow(target);
+        }),
+    );
+});
 
 self.addEventListener('install', (event) => {
     event.waitUntil(

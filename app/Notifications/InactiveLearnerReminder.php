@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -32,6 +33,21 @@ final class InactiveLearnerReminder extends Notification implements ShouldQueue
             ->greeting('Bonjour '.$notifiable->name.' !')
             ->line('Votre espace de formation vous attend. Reprenez là où vous vous étiez arrêté et avancez à votre rythme.')
             ->action('Reprendre ma formation', route('formations.index'));
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        return new WebPushMessage(
+            title: 'Reprenez votre parcours GauDev',
+            body: 'Vos cours vous attendent. Reprenez là où vous vous êtes arrêté.',
+            tag: 'reprise-parcours',
+            url: route('formations.index'),
+            actions: [
+                ['action' => 'open', 'title' => 'Reprendre'],
+                ['action' => 'later', 'title' => 'Plus tard'],
+            ],
+            type: 'inactive_learner_reminder',
+        );
     }
 
     /** @return array<string, mixed> */

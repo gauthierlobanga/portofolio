@@ -2,8 +2,11 @@
 
 namespace App\Notifications;
 
+use App\Models\Formation;
 use App\Models\FormationRegistration;
+use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\AnonymousNotifiable;
@@ -25,7 +28,7 @@ final class FormationRegistrationAdminAlert extends Notification implements Shou
     {
         return $notifiable instanceof AnonymousNotifiable
             ? ['mail']
-            : $this->preferredChannels($notifiable, 'trainer', 'registrations', ['mail', 'database', 'broadcast']);
+            : $this->preferredChannels($notifiable, 'trainer', 'registrations', ['mail', 'database', 'broadcast', PusherBeamsChannel::class]);
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -57,6 +60,28 @@ final class FormationRegistrationAdminAlert extends Notification implements Shou
         }
 
         return $details->action('Ouvrir la gestion des inscriptions', route('filament.admin.resources.formation-registrations.index'));
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        $registration = $this->registration->loadMissing(['formation', 'user']);
+        $formation = $registration->formation;
+        $formationTitle = $formation instanceof Formation ? $formation->title : 'une formation';
+        $isConfirmedFreeRegistration = $registration->hasActiveAccess()
+            && $registration->payment_status === FormationRegistration::PAYMENT_FREE;
+
+        return new WebPushMessage(
+            title: $isConfirmedFreeRegistration ? 'Nouvelle inscription confirmée' : 'Nouvelle demande d’inscription',
+            body: $isConfirmedFreeRegistration
+                ? 'Un apprenant s’est inscrit à '.$formationTitle.'.'
+                : 'Un apprenant souhaite suivre '.$formationTitle.'. À valider ou refuser.',
+            tag: 'demande-'.$registration->getKey(),
+            url: route('filament.admin.resources.formation-registrations.index'),
+            actions: [
+                ['action' => 'open', 'title' => 'Examiner'],
+            ],
+            type: 'formation_registration_admin_alert',
+        );
     }
 
     public function toArray(object $notifiable): array
