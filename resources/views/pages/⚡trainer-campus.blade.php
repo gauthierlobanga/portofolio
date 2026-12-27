@@ -1034,7 +1034,7 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                 <flux:badge color="emerald" icon="user-group">{{ $groups->count() }} {{ __('groupes') }}
                 </flux:badge>
             </div>
-            <div class="mt-5 grid min-w-0 gap-6 xl:grid-cols-[minmax(18rem,.72fr)_minmax(0,1.28fr)]">
+            <div class="mt-5 grid min-w-0 max-w-full grid-cols-1 gap-6 xl:grid-cols-[minmax(18rem,.72fr)_minmax(0,1.28fr)]">
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <h3 class="text-sm font-semibold">{{ __('Créer et modifier les groupes') }}</h3>
@@ -1167,10 +1167,10 @@ new #[Title('Suivi Campus | Formateur')] #[Layout('layouts::app.sidebar')] class
                 </div>
                 <div class="min-w-0">
                     <h3 class="font-semibold">{{ __('Groupes existants') }}</h3>
-                    <div class="mt-3 grid min-w-0 gap-4 sm:grid-cols-2">
+                    <div class="mt-3 grid min-w-0 max-w-full grid-cols-1 gap-4 sm:grid-cols-2">
                         @forelse ($groups as $group)
                             <article wire:key="trainer-campus-group-{{ $group->id }}"
-                                class="min-w-0 overflow-hidden border border-[#d7e4dd] bg-white transition-colors hover:border-emerald-700/25 dark:border-white/10 dark:bg-[#0c1815] dark:hover:border-emerald-300/20">
+                                class="w-full min-w-0 max-w-full overflow-hidden border border-[#d7e4dd] bg-white transition-colors hover:border-emerald-700/25 dark:border-white/10 dark:bg-[#0c1815] dark:hover:border-emerald-300/20">
                                 <div class="relative aspect-[16/5] overflow-hidden border-b border-[#d7e4dd] bg-[#e8f3ee] dark:border-white/10 dark:bg-[#10251d]">
                                     @if ($group->coverUrl())
                                         <img src="{{ $group->coverUrl() }}"

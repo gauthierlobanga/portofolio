@@ -515,7 +515,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
     };
 @endphp
 
-<div id="formation-learning-workspace" data-no-global-animations class="no-transition min-h-screen bg-[#f4faf8] text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1]" x-data="{ sidebarHidden: false }">
+<div id="formation-learning-workspace" data-no-global-animations class="no-transition min-h-dvh bg-[#f4faf8] text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1]" x-data="{ sidebarHidden: false }">
     <header class="sticky top-0 z-10 border-b border-emerald-950/[0.08] bg-white/95 backdrop-blur-sm dark:border-white/[0.08] dark:bg-[#0c1815]/95 lg:z-40">
         <div class="mx-auto flex min-h-14 max-w-[1680px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <div class="flex min-w-0 items-center gap-3">
@@ -559,7 +559,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
 
     <main class="grid w-full lg:grid-cols-[minmax(0,1fr)_22rem]" :style="sidebarHidden ? 'grid-template-columns:minmax(0,1fr)' : ''">
         <aside x-show="!sidebarHidden"
-            class="order-2 max-h-[34rem] overflow-y-auto border-t border-emerald-950/[0.08] bg-white lg:col-start-2 lg:row-start-1 lg:order-2 lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] lg:max-h-none lg:border-l lg:border-t-0 dark:border-white/[0.08] dark:bg-[#0c1815]"
+            class="formation-learn-sidebar order-2 overflow-y-auto border-t border-emerald-950/[0.08] bg-white lg:col-start-2 lg:row-start-1 lg:order-2 lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)] lg:max-h-none lg:border-l lg:border-t-0 dark:border-white/[0.08] dark:bg-[#0c1815]"
             aria-label="{{ __('Contenu du cours') }}">
             <div class="border-b border-emerald-950/[0.08] p-5 dark:border-white/[0.08]">
                 <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Sommaire du cours') }}</p>
@@ -580,7 +580,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                         $moduleProject = $module->projects->first();
                     @endphp
                     <li wire:key="learning-path-module-{{ $module->getKey() }}">
-                        <button type="button" wire:click="selectModule('{{ $module->getKey() }}')" @disabled($isLocked) aria-current="{{ $isSelected ? 'step' : 'false' }}"
+                        <button type="button" wire:click="selectModule('{{ $module->getKey() }}')" x-on:click="if (window.innerWidth < 1024) { window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }" @disabled($isLocked) aria-current="{{ $isSelected ? 'step' : 'false' }}"
                             class="flex w-full gap-3 border-l-2 px-4 py-3.5 text-left transition-colors sm:px-5 {{ $isSelected ? 'border-l-emerald-600 bg-emerald-500/[0.07] dark:border-l-emerald-400 dark:bg-emerald-500/[0.09]' : 'border-l-transparent hover:bg-[#f8fbf9] dark:hover:bg-[#08120e]' }} {{ $isLocked ? 'cursor-not-allowed opacity-60' : '' }}">
                             <span class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-xs border text-xs font-semibold {{ $isCompleted ? 'border-emerald-600/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : ($isSelected ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-[#05120d]' : 'border-emerald-950/[0.1] bg-[#f8fbf9] text-[#4f6d63] dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#9cb2a9]') }}">
                                 @if ($isCompleted)

@@ -3,6 +3,8 @@
 namespace App\Notifications;
 
 use App\Models\CommunityModerationAlert;
+use App\Notifications\Channels\PusherBeamsChannel;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -11,12 +13,29 @@ class CommunityModerationAlertSubmitted extends Notification implements ShouldQu
 {
     use Queueable;
 
-    public function __construct(public CommunityModerationAlert $alert) {}
+    public function __construct(public CommunityModerationAlert $alert)
+    {
+        $this->afterCommit();
+    }
 
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
-        return ['database', 'broadcast'];
+        return ['database', 'broadcast', PusherBeamsChannel::class];
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        return new WebPushMessage(
+            title: 'Alerte de modération',
+            body: 'Une publication de la communauté nécessite votre vérification.',
+            tag: 'moderation-'.$this->alert->getKey(),
+            url: route('dashboard.community.manage'),
+            actions: [
+                ['action' => 'open', 'title' => 'Vérifier'],
+            ],
+            type: 'community_moderation_alert',
+        );
     }
 
     /** @return array<string, mixed> */

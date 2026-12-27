@@ -462,7 +462,7 @@ new #[Title('Analytique des formations')] #[Layout('layouts::app.sidebar')] clas
                         {{ __('Les valeurs des formulaires, mots de passe et contenus saisis ne sont jamais enregistrés dans ce fil.') }}
                     </p>
                 </div>
-                <div class="mt-5">
+                <div class="mt-5 w-full min-w-0 overflow-x-auto">
                     <flux:table>
                         <flux:table.columns>
                             <flux:table.column>{{ __('Événement') }}</flux:table.column>

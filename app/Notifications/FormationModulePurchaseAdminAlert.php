@@ -2,8 +2,11 @@
 
 namespace App\Notifications;
 
+use App\Models\FormationModule;
 use App\Models\FormationModulePurchase;
+use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -22,7 +25,25 @@ final class FormationModulePurchaseAdminAlert extends Notification implements Sh
 
     public function via(object $notifiable): array
     {
-        return $this->preferredChannels($notifiable, 'trainer', 'registrations', ['mail', 'database']);
+        return $this->preferredChannels($notifiable, 'trainer', 'registrations', ['mail', 'database', 'broadcast', PusherBeamsChannel::class]);
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        $this->purchase->loadMissing(['user', 'module.formation']);
+        $module = $this->purchase->module;
+        $moduleTitle = $module instanceof FormationModule ? $module->title : 'un module';
+
+        return new WebPushMessage(
+            title: 'Paiement de module à vérifier',
+            body: 'Une nouvelle demande d’accès attend votre vérification pour « '.$moduleTitle.' ».',
+            tag: 'module-achat-'.$this->purchase->getKey(),
+            url: route('filament.admin.resources.formation-module-purchases.index'),
+            actions: [
+                ['action' => 'open', 'title' => 'Vérifier'],
+            ],
+            type: 'formation_module_purchase_admin_alert',
+        );
     }
 
     public function toMail(object $notifiable): MailMessage
