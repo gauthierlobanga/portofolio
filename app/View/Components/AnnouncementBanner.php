@@ -70,6 +70,18 @@ final class AnnouncementBanner extends Component
             ->orderByRaw('COALESCE(event_starts_at, starts_at) ASC')
             ->first();
 
+        if ($this->announcement?->isCompetition()
+            && $user !== null
+            && request()->routeIs('dashboard')
+            && ! $user->canAccessTrainerDashboard()
+            && ! $user->canAccessLearnerDashboard()) {
+            $dashboardCompetitionId = Announcement::query()->visibleCompetition()->value('id');
+
+            if ($dashboardCompetitionId !== null && (string) $dashboardCompetitionId === (string) $this->announcement->getKey()) {
+                $this->announcement = null;
+            }
+        }
+
         if ($this->announcement?->requires_paid_registration && $user !== null) {
             $this->registration = $this->announcement->registrationFor($user);
         }

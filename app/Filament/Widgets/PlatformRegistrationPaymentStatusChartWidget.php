@@ -10,7 +10,7 @@ class PlatformRegistrationPaymentStatusChartWidget extends ChartWidget
 {
     use InteractsWithDashboardFilters;
 
-    protected ?string $maxHeight = '11rem';
+    protected ?string $maxHeight = '18rem';
 
     protected ?string $heading = 'Paiements des inscriptions';
 
@@ -53,8 +53,10 @@ class PlatformRegistrationPaymentStatusChartWidget extends ChartWidget
     {
         return [
             'animation' => ['duration' => 300, 'easing' => 'easeOutQuart'],
+            'responsive' => true,
             'maintainAspectRatio' => false,
             'cutout' => '72%',
+            'layout' => ['padding' => ['top' => 10, 'right' => 12, 'bottom' => 6, 'left' => 12]],
             'plugins' => [
                 'legend' => [
                     'position' => 'bottom',
