@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\Formation;
 use App\Models\FormationCertificate;
 use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
@@ -38,10 +39,12 @@ final class CertificatePublished extends Notification implements ShouldQueue
     public function toWebPush(object $notifiable): WebPushMessage
     {
         $this->certificate->loadMissing('formation');
+        $formation = $this->certificate->formation;
+        $formationTitle = $formation instanceof Formation ? $formation->title : 'votre formation';
 
         return new WebPushMessage(
             title: 'Votre certificat est prêt',
-            body: 'Formation '.$this->certificate->formation->title.' terminée. Téléchargez votre certificat.',
+            body: 'Formation '.$formationTitle.' terminée. Téléchargez votre certificat.',
             tag: 'certificat-'.$this->certificate->getKey(),
             url: route('formations.certificates.show', $this->certificate->certificate_number),
             actions: [

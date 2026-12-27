@@ -14,7 +14,6 @@ use Illuminate\Support\Str;
 
 /**
  * @property Carbon|null $access_expires_at
- * @property-read Formation $formation
  */
 class FormationRegistration extends Model
 {
@@ -284,6 +283,10 @@ class FormationRegistration extends Model
     public function hasEligiblePayment(): bool
     {
         $formation = $this->formation;
+
+        if (! $formation) {
+            return false;
+        }
 
         return (float) ($formation->price ?? 0) > 0
             ? $this->payment_status === self::PAYMENT_PAID

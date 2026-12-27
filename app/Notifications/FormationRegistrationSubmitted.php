@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\Formation;
 use App\Models\FormationRegistration;
 use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
@@ -53,17 +54,24 @@ final class FormationRegistrationSubmitted extends Notification implements Shoul
     {
         $this->registration->loadMissing('formation');
         $formation = $this->registration->formation;
+        $formationTitle = $formation instanceof Formation ? $formation->title : 'votre formation';
+        $formationShowUrl = $formation instanceof Formation
+            ? route('formations.show', ['formation' => $formation->slug])
+            : route('formations.suivi');
+        $formationLearnUrl = $formation instanceof Formation
+            ? route('formations.learn', ['formation' => $formation->slug])
+            : route('formations.suivi');
         $hasImmediateAccess = $this->hasImmediateAccess();
 
         if ($hasImmediateAccess) {
             return new WebPushMessage(
-                title: 'Inscription acceptée : '.$formation->title,
+                title: 'Inscription acceptée : '.$formationTitle,
                 body: 'Vous avez accès à la formation. Commencez par le module 1.',
                 tag: 'inscription-'.$this->registration->getKey(),
-                url: route('formations.learn', ['formation' => $formation->slug]),
+                url: $formationLearnUrl,
                 actions: [
                     ['action' => 'open', 'title' => 'Commencer'],
-                    ['action' => 'secondary', 'title' => 'Voir le programme', 'url' => route('formations.show', ['formation' => $formation->slug])],
+                    ['action' => 'secondary', 'title' => 'Voir le programme', 'url' => $formationShowUrl],
                 ],
                 type: 'formation_registration_submitted',
             );
@@ -71,9 +79,9 @@ final class FormationRegistrationSubmitted extends Notification implements Shoul
 
         return new WebPushMessage(
             title: 'Demande d’inscription reçue',
-            body: 'Formation '.$formation->title.' : votre dossier est en cours d’examen. Vous serez averti de la décision.',
+            body: 'Formation '.$formationTitle.' : votre dossier est en cours d’examen. Vous serez averti de la décision.',
             tag: 'inscription-'.$this->registration->getKey(),
-            url: route('formations.show', ['formation' => $formation->slug]),
+            url: $formationShowUrl,
             actions: [
                 ['action' => 'open', 'title' => 'Suivre ma demande'],
             ],

@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\Formation;
 use App\Models\FormationRegistration;
 use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
@@ -47,16 +48,22 @@ final class InPersonSessionReminder extends Notification implements ShouldQueue
     {
         $this->registration->loadMissing('formation');
         $formation = $this->registration->formation;
-        $date = $formation->start_date?->translatedFormat('j F') ?? 'demain';
-        $location = filled($formation->location)
+        $formationTitle = $formation instanceof Formation ? $formation->title : 'votre formation';
+        $formationUrl = $formation instanceof Formation
+            ? route('formations.show', ['formation' => $formation->slug])
+            : route('formations.suivi');
+        $date = $formation instanceof Formation && $formation->start_date !== null
+            ? $formation->start_date->translatedFormat('j F')
+            : 'demain';
+        $location = $formation instanceof Formation && filled($formation->location)
             ? 'Lieu : '.$formation->location.'.'
             : 'Consultez les détails sur GauDev.';
 
         return new WebPushMessage(
-            title: 'Session demain : '.$formation->title,
+            title: 'Session demain : '.$formationTitle,
             body: 'Début demain ('.$date.'). '.$location,
-            tag: 'session-'.$formation->getKey(),
-            url: route('formations.show', ['formation' => $formation->slug]),
+            tag: 'session-'.($formation instanceof Formation ? $formation->getKey() : $this->registration->formation_id),
+            url: $formationUrl,
             actions: [
                 ['action' => 'open', 'title' => 'Détails'],
                 ['action' => 'later', 'title' => 'Plus tard'],

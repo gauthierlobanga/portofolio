@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\Formation;
 use App\Models\FormationRegistration;
 use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
@@ -44,13 +45,17 @@ final class LearningAccessExpiring extends Notification implements ShouldQueue
     {
         $this->registration->loadMissing('formation');
         $formation = $this->registration->formation;
+        $formationTitle = $formation instanceof Formation ? $formation->title : 'Votre formation';
+        $formationUrl = $formation instanceof Formation
+            ? route('formations.show', ['formation' => $formation->slug])
+            : route('formations.suivi');
         $date = $this->registration->access_expires_at?->translatedFormat('j M à H:i') ?? 'bientôt';
 
         return new WebPushMessage(
             title: 'Accès bientôt expiré',
-            body: $formation->title.' : accès jusqu’au '.$date.'. Terminez vos modules avant l’échéance.',
+            body: $formationTitle.' : accès jusqu’au '.$date.'. Terminez vos modules avant l’échéance.',
             tag: 'acces-'.$this->registration->getKey(),
-            url: route('formations.show', ['formation' => $formation->slug]),
+            url: $formationUrl,
             actions: [
                 ['action' => 'open', 'title' => 'Continuer'],
                 ['action' => 'later', 'title' => 'Plus tard'],
