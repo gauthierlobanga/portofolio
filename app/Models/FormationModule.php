@@ -27,6 +27,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property string|null $slug
  * @property string|null $description
  * @property int $sort_order
+ * @property array<int, mixed>|null $objectives
  * @property-read Formation $formation
  * @property-read Collection|ModuleProject[] $projects
  * @property-read Collection|UserModuleProgress[] $userProgress
