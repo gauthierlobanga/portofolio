@@ -15,6 +15,7 @@
 <flux:dropdown :position="$position" :align="$align">
     <button type="button"
         aria-label="{{ __('Ouvrir le menu du profil') }}"
+        data-profile-menu-trigger
         @class([
             'group inline-flex min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-colors duration-200 hover:bg-emerald-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/50 dark:hover:bg-emerald-400/[0.06] dark:focus-visible:ring-emerald-400/50',
             'w-full justify-start px-2.5 py-2' => $showName,

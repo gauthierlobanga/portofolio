@@ -23,4 +23,22 @@ export default defineConfig({
             ignored: ["**/storage/framework/views/**"],
         },
     },
+    build: {
+        rolldownOptions: {
+            output: {
+                codeSplitting: {
+                    groups: [
+                        {
+                            name: "vendor-livewire",
+                            test: /[\\/]vendor[\\/]livewire[\\/]livewire[\\/]/,
+                        },
+                        {
+                            name: "vendor-gsap",
+                            test: /[\\/]node_modules[\\/]gsap[\\/]/,
+                        },
+                    ],
+                },
+            },
+        },
+    },
 });

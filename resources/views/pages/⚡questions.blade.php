@@ -120,11 +120,6 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
             ->statePath('replyData');
     }
 
-    public function updatedModuleId(): void
-    {
-        $this->selectedQuestionId = '';
-    }
-
     public function cancelQuestion(): void
     {
         $this->reset('questionTitle', 'questionModuleId');
@@ -541,7 +536,9 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
             ->latest()
             ->limit(100)
             ->get();
-        $selectedQuestion = $this->selectedQuestionId !== '' ? $questions->firstWhere('id', $this->selectedQuestionId) : $questions->first();
+        $selectedQuestion = $this->selectedQuestionId !== ''
+            ? $questions->firstWhere('id', $this->selectedQuestionId) ?? $questions->first()
+            : $questions->first();
 
         if ($selectedQuestion) {
             $selectedQuestion->load([

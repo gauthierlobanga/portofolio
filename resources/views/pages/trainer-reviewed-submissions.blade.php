@@ -170,6 +170,45 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
         $bestActivityDate = $bestActivityCount > 0
             ? CarbonImmutable::parse((string) array_search($bestActivityCount, $dailyCounts, true))->translatedFormat('j M')
             : null;
+        $monthLabels = collect(range(1, 12))
+            ->map(fn (int $month): string => CarbonImmutable::create($activityYear, $month, 1)->translatedFormat('M'))
+            ->all();
+        $monthlyTotalCounts = array_map(
+            static fn (int $gradedCount, int $reworkCount): int => $gradedCount + $reworkCount,
+            $monthlyGradedCounts,
+            $monthlyReworkCounts,
+        );
+        $yearGradedCount = array_sum($monthlyGradedCounts);
+        $yearReworkCount = array_sum($monthlyReworkCounts);
+        $quarterLabels = [
+            __('T1 · janvier à mars'),
+            __('T2 · avril à juin'),
+            __('T3 · juillet à septembre'),
+            __('T4 · octobre à décembre'),
+        ];
+        $quarterActivityCounts = array_map('array_sum', array_chunk($monthlyTotalCounts, 3));
+        $correctionOutcomeBreakdown = array_map(
+            fn (string $label, int $count, string $color): array => [
+                'label' => $label,
+                'count' => $count,
+                'percentage' => $yearActivityCount > 0 ? round(($count / $yearActivityCount) * 100, 1) : 0.0,
+                'color' => $color,
+            ],
+            [__('Notes publiées'), __('Reprises demandées')],
+            [$yearGradedCount, $yearReworkCount],
+            ['#059669', '#d97706'],
+        );
+        $contributionQuarterBreakdown = array_map(
+            fn (string $label, int $count, string $color): array => [
+                'label' => $label,
+                'count' => $count,
+                'percentage' => $yearActivityCount > 0 ? round(($count / $yearActivityCount) * 100, 1) : 0.0,
+                'color' => $color,
+            ],
+            $quarterLabels,
+            $quarterActivityCounts,
+            ['#059669', '#0ea5e9', '#f59e0b', '#8b5cf6'],
+        );
         $submissions = $this->submissionScopeQuery()
             ->whereIn('status', [UserProjectSubmission::STATUS_SUBMITTED, UserProjectSubmission::STATUS_GRADED, UserProjectSubmission::STATUS_REJECTED]);
 
@@ -214,6 +253,8 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
             'averageActivityPerDay' => $elapsedDays > 0 ? round($yearActivityCount / $elapsedDays, 1) : 0,
             'bestActivityDate' => $bestActivityDate,
             'bestActivityCount' => $bestActivityCount,
+            'correctionOutcomeBreakdown' => $correctionOutcomeBreakdown,
+            'contributionQuarterBreakdown' => $contributionQuarterBreakdown,
             'moduleFilter' => $this->moduleFilter,
             'moduleOptions' => $this->availableModulesQuery()
                 ->with('formation:id,title')
@@ -224,11 +265,45 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                     'label' => $module->formation->localized('title').' · '.$module->localized('title'),
                 ]),
             'correctionChartData' => [
-                'labels' => collect(range(1, 12))
-                    ->map(fn (int $month): string => CarbonImmutable::create($activityYear, $month, 1)->translatedFormat('M'))
-                    ->all(),
+                'labels' => $monthLabels,
                 'graded' => $monthlyGradedCounts,
                 'rework' => $monthlyReworkCounts,
+            ],
+            'correctionDistributionChartData' => [
+                'type' => 'doughnut',
+                'labels' => [__('Notes publiées'), __('Reprises demandées')],
+                'series' => [[
+                    'label' => __('Corrections'),
+                    'data' => [$yearGradedCount, $yearReworkCount],
+                    'percentages' => array_column($correctionOutcomeBreakdown, 'percentage'),
+                    'colors' => ['#059669', '#d97706'],
+                    'totalValue' => $yearActivityCount,
+                ]],
+            ],
+            'contributionVolumeChartData' => [
+                'type' => 'bar',
+                'orientation' => 'vertical',
+                'labels' => $monthLabels,
+                'series' => [[
+                    'label' => __('Corrections'),
+                    'data' => $monthlyTotalCounts,
+                    'valueLabels' => array_map(
+                        static fn (int $count): string => $count > 0 ? number_format($count, 0, ',', ' ') : '',
+                        $monthlyTotalCounts,
+                    ),
+                    'color' => '#059669',
+                ]],
+            ],
+            'contributionQuarterChartData' => [
+                'type' => 'doughnut',
+                'labels' => $quarterLabels,
+                'series' => [[
+                    'label' => __('Corrections'),
+                    'data' => $quarterActivityCounts,
+                    'percentages' => array_column($contributionQuarterBreakdown, 'percentage'),
+                    'colors' => ['#059669', '#0ea5e9', '#f59e0b', '#8b5cf6'],
+                    'totalValue' => $yearActivityCount,
+                ]],
             ],
             'reviewedSubmissions' => $submissions
                 ->with(['user.media', 'project.module.formation', 'media'])
@@ -631,7 +706,7 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
             </section>
         @endif
 
-        <section wire:key="correction-chart-{{ $activityYear }}-{{ $moduleFilter }}" x-data="trainerCorrectionActivityChart(@js($correctionChartData))" class="min-w-0 overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6" aria-labelledby="correction-trend-heading">
+        <section wire:key="correction-chart-{{ $activityYear }}-{{ $moduleFilter }}" x-data="trainerCorrectionActivityChart(@js($correctionChartData))" class="min-w-0 overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6" aria-labelledby="correction-trend-heading" data-correction-chart-page>
             <div class="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(35rem,auto)] xl:items-center">
                 <div class="min-w-0">
                     <flux:badge color="green" icon="chart-bar">{{ __('Analyse des corrections') }}</flux:badge>
@@ -640,45 +715,73 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                 </div>
                 <div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between xl:flex-nowrap xl:justify-end">
                     <span class="shrink-0 whitespace-nowrap text-sm font-medium text-[#587068] dark:text-[#a4b8b0]">{{ number_format($yearActivityCount, 0, ',', ' ') }} correction{{ $yearActivityCount === 1 ? '' : 's' }} en {{ $activityYear }}</span>
-                    <div class="flex flex-wrap gap-2 xl:flex-nowrap" role="group" aria-label="{{ __('Afficher ou masquer les séries du graphique') }}">
-                        <button type="button" @click="toggleDataset(0)" :aria-pressed="isDatasetVisible(0)" :class="isDatasetVisible(0) ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300' : 'border-[#dcebe5] bg-white text-[#71877f] dark:border-[#1a332c] dark:bg-[#102019] dark:text-[#71877f]'" class="inline-flex min-h-9 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold" aria-label="{{ __('Afficher ou masquer les notes publiées') }}">
-                            <flux:icon.check-circle class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />{{ __('Notes publiées') }}
-                        </button>
-                        <button type="button" @click="toggleDataset(1)" :aria-pressed="isDatasetVisible(1)" :class="isDatasetVisible(1) ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300' : 'border-[#dcebe5] bg-white text-[#71877f] dark:border-[#1a332c] dark:bg-[#102019] dark:text-[#71877f]'" class="inline-flex min-h-9 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold" aria-label="{{ __('Afficher ou masquer les reprises demandées') }}">
-                            <flux:icon.arrow-path class="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />{{ __('Reprises demandées') }}
-                        </button>
-                    </div>
+                    @if ($yearActivityCount > 0)
+                        <div class="flex flex-wrap gap-2 xl:flex-nowrap" role="group" aria-label="{{ __('Afficher ou masquer les séries du graphique') }}">
+                            <button type="button" @click="toggleDataset(0)" :aria-pressed="isDatasetVisible(0)" :class="isDatasetVisible(0) ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300' : 'border-[#dcebe5] bg-white text-[#71877f] dark:border-[#1a332c] dark:bg-[#102019] dark:text-[#71877f]'" class="inline-flex min-h-9 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold" aria-label="{{ __('Afficher ou masquer les notes publiées') }}">
+                                <flux:icon.check-circle class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />{{ __('Notes publiées') }}
+                            </button>
+                            <button type="button" @click="toggleDataset(1)" :aria-pressed="isDatasetVisible(1)" :class="isDatasetVisible(1) ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300' : 'border-[#dcebe5] bg-white text-[#71877f] dark:border-[#1a332c] dark:bg-[#102019] dark:text-[#71877f]'" class="inline-flex min-h-9 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold" aria-label="{{ __('Afficher ou masquer les reprises demandées') }}">
+                                <flux:icon.arrow-path class="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />{{ __('Reprises demandées') }}
+                            </button>
+                        </div>
+                    @endif
                 </div>
             </div>
 
-            <div class="relative mt-5 h-64 min-w-0 w-full sm:h-72">
-                <canvas x-ref="canvas" wire:ignore role="img" aria-label="{{ __('Graphique des notes publiées et des reprises demandées par mois') }}"></canvas>
-                <div
-                    x-ref="tooltip"
-                    x-cloak
-                    x-show="tooltip.visible"
-                    role="status"
-                    aria-live="polite"
-                    class="pointer-events-none absolute left-0 top-0 z-50 w-60 max-w-[calc(100%_-_1rem)] rounded-xl border border-[#cfe3dc] bg-white p-2.5 text-[#0b1a16] shadow-lg dark:border-[#24483c] dark:bg-[#102019] dark:text-[#e8f2ef]"
-                    style="transform: translate3d(-9999px, -9999px, 0); will-change: transform;">
-                    <strong class="text-xs font-semibold" x-text="tooltip.title"></strong>
-                    <div class="mt-1.5 space-y-1">
-                        <template x-for="entry in tooltip.entries" :key="entry.label">
-                            <div class="flex items-center justify-between gap-4 text-xs">
-                                <span class="flex min-w-0 items-center gap-2 text-[#587068] dark:text-[#a4b8b0]">
-                                    <span class="size-2 shrink-0 rounded-full" :style="{ backgroundColor: entry.color }"></span>
-                                    <span class="truncate" x-text="entry.label"></span>
-                                </span>
-                                <span class="shrink-0 font-semibold" x-text="new Intl.NumberFormat('fr-FR').format(entry.value)"></span>
+            @if ($yearActivityCount > 0)
+                <div class="mt-5 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(15rem,0.75fr)]">
+                    <div class="min-w-0">
+                        <p class="mb-2 text-xs font-medium text-[#587068] dark:text-[#a4b8b0]">{{ __('Notes et reprises par mois') }}</p>
+                        <div class="relative h-64 min-w-0 w-full sm:h-72">
+                            <canvas x-ref="canvas" wire:ignore role="img" aria-label="{{ __('Graphique des notes publiées et des reprises demandées par mois') }}"></canvas>
+                            <div
+                                x-ref="tooltip"
+                                x-cloak
+                                x-show="tooltip.visible"
+                                role="status"
+                                aria-live="polite"
+                                class="pointer-events-none absolute left-0 top-0 z-50 w-60 max-w-[calc(100%_-_1rem)] rounded-xl border border-[#cfe3dc] bg-white p-2.5 text-[#0b1a16] shadow-lg dark:border-[#24483c] dark:bg-[#102019] dark:text-[#e8f2ef]"
+                                style="transform: translate3d(-9999px, -9999px, 0); will-change: transform;">
+                                <strong class="text-xs font-semibold" x-text="tooltip.title"></strong>
+                                <div class="mt-1.5 space-y-1">
+                                    <template x-for="entry in tooltip.entries" :key="entry.label">
+                                        <div class="flex items-center justify-between gap-4 text-xs">
+                                            <span class="flex min-w-0 items-center gap-2 text-[#587068] dark:text-[#a4b8b0]">
+                                                <span class="size-2 shrink-0 rounded-full" :style="{ backgroundColor: entry.color }"></span>
+                                                <span class="truncate" x-text="entry.label"></span>
+                                            </span>
+                                            <span class="shrink-0 font-semibold" x-text="new Intl.NumberFormat('fr-FR').format(entry.value)"></span>
+                                        </div>
+                                    </template>
+                                </div>
+                                <div class="mt-1.5 flex items-center justify-between border-t border-[#e3eee9] pt-1.5 text-[11px] dark:border-[#1a332c]">
+                                    <span class="text-[#71877f] dark:text-[#8aa39c]">{{ __('Total du mois') }}</span>
+                                    <strong x-text="new Intl.NumberFormat('fr-FR').format(tooltip.total)"></strong>
+                                </div>
                             </div>
-                        </template>
+                        </div>
                     </div>
-                    <div class="mt-1.5 flex items-center justify-between border-t border-[#e3eee9] pt-1.5 text-[11px] dark:border-[#1a332c]">
-                        <span class="text-[#71877f] dark:text-[#8aa39c]">{{ __('Total du mois') }}</span>
-                        <strong x-text="new Intl.NumberFormat('fr-FR').format(tooltip.total)"></strong>
+                    <div class="min-w-0">
+                        <p class="mb-2 text-xs font-medium text-[#587068] dark:text-[#a4b8b0]">{{ __('Répartition annuelle') }}</p>
+                        <div class="relative mx-auto h-56 min-w-0 max-w-sm" data-portfolio-bar-chart="{{ json_encode($correctionDistributionChartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
+                            <canvas wire:ignore data-portfolio-chart-canvas class="block h-full w-full" role="img" tabindex="0" aria-label="{{ __('Graphique en anneau des notes publiées et des reprises demandées pour :year', ['year' => $activityYear]) }}"></canvas>
+                        </div>
                     </div>
+                    <ul class="grid min-w-0 gap-x-4 gap-y-2 border-t border-[#e3eee9] pt-4 sm:grid-cols-2 dark:border-[#1a332c] lg:col-span-2" aria-label="{{ __('Répartition des corrections') }}">
+                        @foreach ($correctionOutcomeBreakdown as $outcome)
+                            <li class="flex min-w-0 items-center gap-2.5 text-xs">
+                                <span class="size-2.5 shrink-0 rounded-full" style="background-color: {{ $outcome['color'] }}" aria-hidden="true"></span>
+                                <span class="min-w-0 flex-1 truncate font-medium text-[#0b1a16] dark:text-[#e8f2ef]">{{ $outcome['label'] }}</span>
+                                <span class="shrink-0 tabular-nums text-[#587068] dark:text-[#a4b8b0]">{{ number_format($outcome['count'], 0, ',', ' ') }} · {{ number_format($outcome['percentage'], 1, ',', ' ') }} %</span>
+                            </li>
+                        @endforeach
+                    </ul>
                 </div>
-            </div>
+            @else
+                <div class="mt-5 border-t border-[#e3eee9] py-8 text-center text-sm text-[#71877f] dark:border-[#1a332c] dark:text-[#8aa39c]" role="status">
+                    {{ __('Les graphiques apparaîtront après la première correction sur cette période.') }}
+                </div>
+            @endif
         </section>
 
         <section class="min-w-0 overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6" aria-labelledby="correction-activity-heading">
@@ -725,6 +828,36 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                     </p>
                 </div>
             </div>
+
+            @if ($yearActivityCount > 0)
+                <div class="mt-6 grid min-w-0 gap-5 border-t border-[#e3eee9] pt-5 dark:border-[#1a332c] lg:grid-cols-2" data-correction-history-charts>
+                    <div class="min-w-0">
+                        <p class="mb-2 text-xs font-medium text-[#587068] dark:text-[#a4b8b0]">{{ __('Volume des corrections par mois') }}</p>
+                        <div class="relative h-56 min-w-0" data-portfolio-bar-chart="{{ json_encode($contributionVolumeChartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
+                            <canvas wire:ignore data-portfolio-chart-canvas class="block h-full w-full" role="img" tabindex="0" aria-label="{{ __('Nombre de corrections par mois en :year', ['year' => $activityYear]) }}"></canvas>
+                        </div>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="mb-2 text-xs font-medium text-[#587068] dark:text-[#a4b8b0]">{{ __('Part de l’activité par trimestre') }}</p>
+                        <div class="relative mx-auto h-56 min-w-0 max-w-sm" data-portfolio-bar-chart="{{ json_encode($contributionQuarterChartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
+                            <canvas wire:ignore data-portfolio-chart-canvas class="block h-full w-full" role="img" tabindex="0" aria-label="{{ __('Graphique en anneau de la part des corrections par trimestre en :year', ['year' => $activityYear]) }}"></canvas>
+                        </div>
+                    </div>
+                    <ul class="grid min-w-0 gap-x-4 gap-y-2 border-t border-[#e3eee9] pt-4 sm:grid-cols-2 lg:col-span-2 dark:border-[#1a332c]" aria-label="{{ __('Détail des corrections par trimestre') }}">
+                        @foreach ($contributionQuarterBreakdown as $quarter)
+                            <li class="flex min-w-0 items-center gap-2.5 text-xs">
+                                <span class="size-2.5 shrink-0 rounded-full" style="background-color: {{ $quarter['color'] }}" aria-hidden="true"></span>
+                                <span class="min-w-0 flex-1 truncate font-medium text-[#0b1a16] dark:text-[#e8f2ef]">{{ $quarter['label'] }}</span>
+                                <span class="shrink-0 tabular-nums text-[#587068] dark:text-[#a4b8b0]">{{ number_format($quarter['count'], 0, ',', ' ') }} · {{ number_format($quarter['percentage'], 1, ',', ' ') }} %</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @else
+                <div class="mt-6 border-t border-[#e3eee9] py-8 text-center text-sm text-[#71877f] dark:border-[#1a332c] dark:text-[#8aa39c]" role="status">
+                    {{ __('Aucune activité de correction enregistrée en :year.', ['year' => $activityYear]) }}
+                </div>
+            @endif
 
         </section>
 

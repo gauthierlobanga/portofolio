@@ -176,23 +176,23 @@
             const update = this.wire.$set(this.model, option.value, this.live);
 
             if (this.live) {
-                this.closeAfterUpdate(update);
+                this.closeAfterUpdate(update, restoreFocus);
             }
         }
 
         if (this.action) {
             const update = this.wire.$call(this.action, ...this.arguments, option.value);
 
-            this.closeAfterUpdate(update);
+            this.closeAfterUpdate(update, restoreFocus);
         }
     },
-    closeAfterUpdate(update) {
+    closeAfterUpdate(update, restoreFocus = false) {
         this.closeAfterMorph = true;
 
         if (update && typeof update.finally === 'function') {
             update.finally(() => {
                 this.closeAfterMorph = false;
-                this.closeMenu();
+                this.closeMenu(restoreFocus);
 
                 this.$nextTick(() => {
                     if (!this.open && this.$refs.menu) {
@@ -312,7 +312,7 @@
             <template x-for="(option, index) in filteredOptions" :key="option.value">
                 <button type="button" role="option" tabindex="-1" :id="'{{ $id }}-option-' + index"
                     :data-option-index="index" :aria-selected="selectedValue === option.value ? 'true' : 'false'"
-                    x-on:mouseenter="activeIndex = index" x-on:click.stop="choose(option)"
+                    x-on:mouseenter="activeIndex = index" x-on:click.stop="choose(option, true)"
                     :class="[
                         activeIndex === index ?
                         'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' :
