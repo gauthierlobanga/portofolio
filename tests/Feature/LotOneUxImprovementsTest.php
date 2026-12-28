@@ -106,7 +106,8 @@ it('renders visitor-friendly notices when assistant connection fails', function 
     );
 
     expect($answer)
-        ->toContain('Consulte les ressources publiques pertinentes affichées ci-dessous.')
+        ->toContain('J’ai repéré 1 ressource(s) GauDev : Développement Laravel GauDev.')
+        ->toContain('Ouvrez les liens affichés ci-dessous, ou précisez le module et l’étape qui vous bloquent.')
         ->not->toContain('openai')
         ->not->toContain('127.0.0.1');
 
