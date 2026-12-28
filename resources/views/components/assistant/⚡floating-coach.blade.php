@@ -196,10 +196,14 @@ new class extends Component {
         $this->resetValidation('attachments');
     }
 
-    public function askQuick(FindPublicPortfolioContent $findContent, AnswerPortfolioQuestion $answerQuestion): void
+    public function askQuick(?string $submittedQuestion = null): void
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 403);
+
+        if ($submittedQuestion !== null) {
+            $this->quickQuestion = $submittedQuestion;
+        }
 
         $validated = $this->validate([
             'quickQuestion' => ['nullable', 'string', 'min:3', 'max:1000'],
@@ -231,7 +235,7 @@ new class extends Component {
 
         RateLimiter::hit($rateKey, 60);
         try {
-            $sources = $question === '' ? collect() : $findContent->execute($question)->take(3);
+            $sources = $question === '' ? collect() : app(FindPublicPortfolioContent::class)->execute($question, $user)->take(3);
         } catch (\Throwable $exception) {
             report($exception);
             $sources = collect();
@@ -243,7 +247,7 @@ new class extends Component {
 
         try {
             $storedFiles = $this->storeAssistantAttachments($user);
-            $result = $answerQuestion->executeConversation(
+            $result = app(AnswerPortfolioQuestion::class)->executeConversation(
                 $question,
                 $this->quickSources,
                 $user,
@@ -255,7 +259,16 @@ new class extends Component {
             $this->deleteStoredAttachments($storedFiles['paths']);
             report($exception);
             $this->assistantUnavailable = true;
-            $this->quickAnswer = __('Impossible de joindre le service de réponse. Réessayez dans quelques instants.');
+            $this->quickAnswer = __('Je ne peux pas joindre le service de réponse pour le moment. Vérifiez les ressources GauDev ci-dessous, puis réessayez.');
+            $this->persistAssistantFallback(
+                $user,
+                $question !== '' ? $question : __('Analyse le fichier joint.'),
+                $this->quickAnswer,
+                array_map(fn (TemporaryUploadedFile $file): string => $file->getClientOriginalName(), $this->attachments),
+            );
+            $this->quickQuestion = '';
+            $this->attachments = [];
+            $this->resetValidation();
 
             return;
         }
@@ -265,6 +278,16 @@ new class extends Component {
 
         if (!$result['available']) {
             $this->deleteStoredAttachments($storedFiles['paths']);
+            $this->conversationId = $result['conversation_id'] ?? $this->conversationId;
+            $this->persistAssistantFallback(
+                $user,
+                $question !== '' ? $question : __('Analyse le fichier joint.'),
+                $this->quickAnswer,
+                array_map(fn (File $file): string => (string) $file->name(), $storedFiles['attachments']),
+            );
+            $this->quickQuestion = '';
+            $this->attachments = [];
+            $this->resetValidation();
 
             return;
         }
@@ -286,13 +309,33 @@ new class extends Component {
         unset($this->conversationList);
     }
 
+    public function retryLastQuestion(): void
+    {
+        $lastQuestion = collect($this->messages)
+            ->reverse()
+            ->first(fn (array $message): bool => $message['role'] === 'user');
+
+        if (! is_array($lastQuestion) || trim($lastQuestion['content']) === '') {
+            return;
+        }
+
+        $this->messages = array_slice($this->messages, 0, -2);
+        $this->askQuick($lastQuestion['content']);
+    }
+
     /**
      * @return Builder<Conversation>
      */
     private function ownedConversationsQuery(User $user): Builder
     {
         return Conversation::query()
-            ->where('user_id', $user->getKey())
+            ->where(function (Builder $owner) use ($user): void {
+                $owner->where('user_id', $user->getKey())
+                    ->orWhere(function (Builder $participant) use ($user): void {
+                        $participant->where('participant_type', $user->getMorphClass())
+                            ->where('participant_id', (string) $user->getKey());
+                    });
+            })
             ->whereHas('messages', fn (Builder $query): Builder => $query->where('agent', PortfolioAssistantAgent::class));
     }
 
@@ -336,7 +379,13 @@ new class extends Component {
 
         $this->messages = ConversationMessage::query()
             ->where('conversation_id', $this->conversationId)
-            ->where('user_id', $user->getKey())
+            ->where(function (Builder $owner) use ($user): void {
+                $owner->where('user_id', $user->getKey())
+                    ->orWhere(function (Builder $participant) use ($user): void {
+                        $participant->where('participant_type', $user->getMorphClass())
+                            ->where('participant_id', (string) $user->getKey());
+                    });
+            })
             ->where('agent', PortfolioAssistantAgent::class)
             ->latest('created_at')
             ->latest('id')
@@ -354,6 +403,79 @@ new class extends Component {
                     ->all(),
             ])
             ->all();
+    }
+
+    /** @param list<string> $attachmentNames */
+    private function persistAssistantFallback(User $user, string $question, string $answer, array $attachmentNames): void
+    {
+        try {
+            $conversation = $this->conversationId === null
+                ? null
+                : $this->ownedConversationsQuery($user)->whereKey($this->conversationId)->first();
+
+            if (!$conversation instanceof Conversation) {
+                $conversation = Conversation::query()->create([
+                    'id' => (string) Str::uuid(),
+                    'user_id' => $user->getKey(),
+                    'participant_type' => $user->getMorphClass(),
+                    'participant_id' => (string) $user->getKey(),
+                    'title' => Str::limit($question, 80),
+                ]);
+            }
+
+            $this->conversationId = (string) $conversation->getKey();
+            $lastUserMessage = $conversation->messages()
+                ->where('agent', PortfolioAssistantAgent::class)
+                ->where('role', 'user')
+                ->latest('created_at')
+                ->first();
+            $hasStoredQuestion = $lastUserMessage instanceof ConversationMessage
+                && $this->displayQuestion((string) $lastUserMessage->content) === $question;
+
+            if (!$hasStoredQuestion) {
+                ConversationMessage::query()->create([
+                    'id' => (string) Str::uuid(),
+                    'conversation_id' => $conversation->getKey(),
+                    'user_id' => $user->getKey(),
+                    'participant_type' => $user->getMorphClass(),
+                    'participant_id' => (string) $user->getKey(),
+                    'agent' => PortfolioAssistantAgent::class,
+                    'role' => 'user',
+                    'content' => "Question de l’utilisateur :\n{$question}",
+                    'attachments' => array_map(fn (string $name): array => ['name' => $name], $attachmentNames),
+                    'tool_calls' => [],
+                    'tool_results' => [],
+                    'usage' => [],
+                    'meta' => [],
+                    'approval_state' => null,
+                ]);
+            }
+
+            ConversationMessage::query()->create([
+                'id' => (string) Str::uuid(),
+                'conversation_id' => $conversation->getKey(),
+                'user_id' => $user->getKey(),
+                'participant_type' => $user->getMorphClass(),
+                'participant_id' => (string) $user->getKey(),
+                'agent' => PortfolioAssistantAgent::class,
+                'role' => 'assistant',
+                'content' => $answer,
+                'attachments' => [],
+                'tool_calls' => [],
+                'tool_results' => [],
+                'usage' => [],
+                'meta' => [],
+                'approval_state' => null,
+            ]);
+
+            $conversation->forceFill(['updated_at' => now()])->saveQuietly();
+            $this->loadConversationMessages($user);
+            unset($this->conversationList);
+        } catch (\Throwable $exception) {
+            report($exception);
+            $this->messages[] = ['role' => 'user', 'content' => $question, 'attachments' => $attachmentNames];
+            $this->messages[] = ['role' => 'assistant', 'content' => $answer, 'attachments' => []];
+        }
     }
 
     private function displayQuestion(string $storedPrompt): string
@@ -548,6 +670,10 @@ new class extends Component {
             @endphp
             <div x-data="{
                 voiceUnsupported: false,
+                submitting: false,
+                optimisticQuestion: '',
+                progressMessage: @js(__('Recherche dans vos formations et ressources GauDev…')),
+                progressTimer: null,
                 dictate() {
                     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
                     if (!SpeechRecognition) { this.voiceUnsupported = true; return; }
@@ -556,6 +682,32 @@ new class extends Component {
                     recognition.lang = document.documentElement.lang || 'fr-FR';
                     recognition.onresult = (event) => $wire.set('quickQuestion', event.results[0][0].transcript);
                     recognition.start();
+                },
+                submitQuestion() {
+                    const question = this.$refs.question.value.trim();
+                    if (this.submitting || (!question && this.$refs.assistantUpload.files.length === 0)) return;
+                    this.optimisticQuestion = question || @js(__('Analyse du fichier joint'));
+                    this.submitting = true;
+                    const progressMessages = [
+                        @js(__('Recherche dans vos formations et ressources GauDev…')),
+                        @js(__('Vérification des contenus accessibles à votre compte…')),
+                        @js(__('Préparation d’une réponse claire et des prochaines étapes…')),
+                    ];
+                    let progressIndex = 0;
+                    this.progressMessage = progressMessages[0];
+                    this.$refs.question.value = '';
+                    this.progressTimer = window.setInterval(() => {
+                        progressIndex = Math.min(progressIndex + 1, progressMessages.length - 1);
+                        this.progressMessage = progressMessages[progressIndex];
+                    }, 1800);
+                    this.$nextTick(() => { this.$refs.thread.scrollTop = this.$refs.thread.scrollHeight; });
+                    this.$wire.call('askQuick', question).finally(() => {
+                        window.clearInterval(this.progressTimer);
+                        this.progressTimer = null;
+                        this.submitting = false;
+                        this.optimisticQuestion = '';
+                        this.$nextTick(() => { this.$refs.thread.scrollTop = this.$refs.thread.scrollHeight; });
+                    });
                 },
                 speak(text) {
                     if (!('speechSynthesis' in window)) { this.voiceUnsupported = true; return; }
@@ -716,20 +868,23 @@ new class extends Component {
                         </div>
                     </header>
 
-                    <div x-ref="thread" x-init="$nextTick(() => $el.scrollTop = $el.scrollHeight)" x-effect="$wire.messages.length; $nextTick(() => $el.scrollTop = $el.scrollHeight)" class="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6" aria-live="polite">
-                        <div wire:loading.flex wire:target="askQuick" role="status" class="mx-auto mb-4 max-w-3xl items-center gap-3 rounded-sm border border-emerald-600/20 bg-white px-4 py-3 text-sm text-[#10231c] dark:border-emerald-400/20 dark:bg-[#0c1815] dark:text-emerald-100">
+                    <div x-ref="thread" x-init="$nextTick(() => $el.scrollTop = $el.scrollHeight)" x-effect="$wire.messages.length; submitting; $nextTick(() => $el.scrollTop = $el.scrollHeight)" class="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6" aria-live="polite">
+                        <div x-show="submitting && optimisticQuestion !== ''" x-cloak class="mx-auto mb-4 max-w-3xl rounded-sm border border-emerald-600/20 bg-emerald-500/[0.08] px-4 py-3 text-sm text-[#10231c] dark:border-emerald-400/20 dark:text-zinc-100">
+                            <p class="whitespace-pre-wrap break-words leading-6" x-text="optimisticQuestion"></p>
+                        </div>
+                        <div x-show="submitting" x-cloak role="status" aria-live="polite" class="mx-auto mb-4 flex max-w-3xl items-center gap-3 rounded-sm border border-emerald-600/20 bg-white px-4 py-3 text-sm text-[#10231c] dark:border-emerald-400/20 dark:bg-[#0c1815] dark:text-emerald-100">
                             <span class="grid size-8 shrink-0 place-items-center rounded-xs bg-emerald-600 text-white dark:bg-emerald-500 dark:text-[#04120c]"><x-assistant.robot-mark class="size-5.5 overflow-visible" /></span>
-                            <span class="min-w-0 flex-1"><span class="block text-xs font-semibold">{{ __('GauDev prépare votre réponse') }}</span><span class="text-[11px] text-[#64776f] dark:text-[#91a89f]">{{ __('Analyse de votre demande et de vos ressources.') }}</span></span>
+                            <span class="min-w-0 flex-1"><span class="block text-xs font-semibold">{{ __('GauDev prépare votre réponse') }}</span><span class="text-[11px] text-[#64776f] dark:text-[#91a89f]" x-text="progressMessage"></span></span>
                             <span class="flex shrink-0 items-center gap-1" aria-hidden="true"><span class="size-1.5 animate-pulse rounded-full bg-emerald-500 [animation-delay:0ms]"></span><span class="size-1.5 animate-pulse rounded-full bg-emerald-500 [animation-delay:180ms]"></span><span class="size-1.5 animate-pulse rounded-full bg-emerald-500 [animation-delay:360ms]"></span></span>
                         </div>
                         @if ($assistantUnavailable)
                             <div role="alert" class="mb-4 rounded-sm border border-amber-500/25 bg-amber-50/80 p-3 text-xs text-amber-950 dark:border-amber-400/25 dark:bg-amber-950/35 dark:text-amber-100">
-                                <div class="flex items-start gap-2"><flux:icon.exclamation-triangle class="mt-0.5 size-4 shrink-0" /><p class="min-w-0 flex-1 leading-5">{{ $quickAnswer ?: __('Impossible de se connecter. Veuillez réessayer.') }}</p><button type="button" wire:click="askQuick" wire:loading.attr="disabled" class="shrink-0 rounded-xs bg-amber-500 px-2.5 py-1 text-xs font-semibold text-amber-950 hover:bg-amber-400">{{ __('Réessayer') }}</button></div>
+                                <div class="flex items-start gap-2"><flux:icon.exclamation-triangle class="mt-0.5 size-4 shrink-0" /><p class="min-w-0 flex-1 leading-5">{{ __('Le fournisseur d’IA n’a pas répondu. Consultez la réponse de secours et les ressources affichées, ou réessayez.') }}</p><button type="button" wire:click="retryLastQuestion" wire:loading.attr="disabled" class="shrink-0 rounded-xs bg-amber-500 px-2.5 py-1 text-xs font-semibold text-amber-950 hover:bg-amber-400">{{ __('Réessayer') }}</button></div>
                             </div>
                         @endif
 
                         @if ($messages === [])
-                            <div class="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center gap-5 py-6">
+                            <div x-show="!submitting" x-cloak class="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center gap-5 py-6">
                                 <section class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-7">
                                     <span class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                                         <flux:icon.sparkles class="size-4" />
@@ -776,9 +931,9 @@ new class extends Component {
                     </div>
 
                     <div class="shrink-0 border-t border-emerald-950/[0.08] bg-white px-3 pb-2.5 pt-2.5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:px-5">
-                        <form wire:submit="askQuick" class="mx-auto w-full max-w-3xl rounded-sm border border-emerald-950/[0.1] bg-[#f8fbf9] p-2.5 transition-colors focus-within:border-emerald-600/50 dark:border-white/[0.1] dark:bg-[#08120e] dark:focus-within:border-emerald-400/45">
+                        <form x-on:submit.prevent="submitQuestion()" class="mx-auto w-full max-w-3xl rounded-sm border border-emerald-950/[0.1] bg-[#f8fbf9] p-2.5 transition-colors focus-within:border-emerald-600/50 dark:border-white/[0.1] dark:bg-[#08120e] dark:focus-within:border-emerald-400/45">
                             <label for="floating-coach-q" class="sr-only">{{ __('Posez votre question à GauDev') }}</label>
-                            <textarea id="floating-coach-q" x-ref="question" rows="2" wire:model="quickQuestion" placeholder="{{ __('Posez une question à GauDev…') }}" x-on:keydown.enter="if (! $event.shiftKey) { $event.preventDefault(); $wire.call('askQuick') }" class="max-h-32 min-h-11 w-full resize-y border-0 bg-transparent p-0 text-sm leading-6 text-[#10231c] placeholder:text-[#82968e] focus:ring-0 dark:text-white dark:placeholder:text-zinc-500"></textarea>
+                            <textarea id="floating-coach-q" x-ref="question" rows="2" wire:model="quickQuestion" placeholder="{{ __('Posez une question à GauDev…') }}" x-on:keydown.enter="if (! $event.shiftKey) { $event.preventDefault(); submitQuestion() }" class="max-h-32 min-h-11 w-full resize-y border-0 bg-transparent p-0 text-sm leading-6 text-[#10231c] placeholder:text-[#82968e] focus:ring-0 dark:text-white dark:placeholder:text-zinc-500"></textarea>
                             <flux:error name="quickQuestion" />
                             <input x-ref="assistantUpload" type="file" wire:model="attachments" multiple accept=".pdf,.txt,.md,.png,.jpg,.jpeg,.webp" class="sr-only" />
                             <div class="mt-2 flex items-center justify-between gap-2 border-t border-emerald-950/[0.06] pt-2 dark:border-white/[0.06]">
@@ -787,7 +942,7 @@ new class extends Component {
                                     <button type="button" wire:click="toggleSidebarPanel('skills')" aria-label="{{ __('Choisir le style de réponse') }}" class="inline-flex min-h-8 items-center gap-1.5 rounded-xs border border-emerald-950/[0.08] bg-white px-2.5 text-xs font-medium text-[#345448] transition-colors hover:border-emerald-500/35 dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#b8cdc4]"><flux:icon.shield-check class="size-3.5 text-emerald-600 dark:text-emerald-400" />{{ __(':mode', ['mode' => match ($responseMode) { 'learning' => __('Pas à pas'), 'writing' => __('Rédaction'), 'coding' => __('Code'), default => __('Équilibré') }]) }}</button>
                                     <button type="button" x-on:click="dictate()" aria-label="{{ __('Dicter une question') }}" class="grid size-8 place-items-center rounded-xs text-[#566b62] hover:bg-white hover:text-[#10231c] dark:text-[#91a89f] dark:hover:bg-white/[0.06]"><flux:icon.microphone class="size-4" /></button>
                                 </div>
-                                <button type="submit" wire:loading.attr="disabled" wire:target="askQuick,attachments" aria-label="{{ __('Envoyer la question') }}" class="grid size-8 place-items-center rounded-xs bg-emerald-700 text-white transition-colors hover:bg-emerald-800 disabled:opacity-50 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400"><span wire:loading.remove wire:target="askQuick"><flux:icon.arrow-up class="size-4" /></span><span wire:loading wire:target="askQuick"><flux:icon.arrow-path class="size-4 animate-spin" /></span></button>
+                                <button type="submit" x-bind:disabled="submitting" aria-label="{{ __('Envoyer la question') }}" class="grid size-8 place-items-center rounded-xs bg-emerald-700 text-white transition-colors hover:bg-emerald-800 disabled:opacity-50 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400"><span x-show="!submitting"><flux:icon.arrow-up class="size-4" /></span><span x-cloak x-show="submitting"><flux:icon.arrow-path class="size-4 animate-spin" /></span></button>
                             </div>
                             @if ($attachments !== [])
                                 <div class="mt-2 flex flex-wrap gap-1.5 border-t border-emerald-950/[0.06] pt-2 dark:border-white/[0.06]">

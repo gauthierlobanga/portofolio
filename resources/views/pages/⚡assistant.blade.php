@@ -97,7 +97,8 @@ new #[Layout('layouts::main')] class extends Component
 
         RateLimiter::hit($rateLimitKey, 60);
         $this->answeredQuestion = trim($validated['question']);
-        $sources = $findContent->execute($this->answeredQuestion);
+        $user = Auth::user();
+        $sources = $findContent->execute($this->answeredQuestion, $user instanceof User ? $user : null);
 
         $selectedType = [
             'formations' => 'Formation',

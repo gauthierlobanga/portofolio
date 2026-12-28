@@ -52,6 +52,7 @@ class NotificationBadge
             'in_person_session_reminder' => ['label' => 'Rappel de session présentielle', 'color' => 'fuchsia', 'icon' => 'calendar-days'],
             'learning_access_expiring' => ['label' => 'Accès bientôt expiré', 'color' => 'orange', 'icon' => 'clock'],
             'learning_activity_available' => ['label' => 'Activité de formation', 'color' => 'emerald', 'icon' => 'academic-cap'],
+            'module_project_submission_reminder' => ['label' => 'Projet de module à remettre', 'color' => 'amber', 'icon' => 'clipboard-document-check'],
             'project_deadline_reminder' => ['label' => 'Échéance à venir', 'color' => 'rose', 'icon' => 'clock'],
             'project_submission_reviewed' => ['label' => 'Projet corrigé', 'color' => 'green', 'icon' => 'check-circle'],
             'trainer_daily_summary' => ['label' => 'Résumé quotidien', 'color' => 'zinc', 'icon' => 'chart-bar'],

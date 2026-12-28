@@ -1,9 +1,15 @@
 <?php
 
+use App\Models\Assessment;
+use App\Models\Formation;
 use App\Models\FormationModule;
+use App\Models\ModuleProject;
 use App\Models\User;
-use App\Support\SearchTerm;
+use App\Models\UserAssessmentAttempt;
 use App\Models\UserProjectSubmission;
+use App\Notifications\ModuleProjectSubmissionReminder;
+use App\Support\SearchTerm;
+use Flux\Flux;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -29,6 +35,16 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
 
     #[Locked]
     public int $activityYear;
+
+    #[Locked]
+    public ?string $reminderProjectId = null;
+
+    #[Locked]
+    public ?string $reminderLearnerId = null;
+
+    public bool $showProjectReminderModal = false;
+
+    public string $projectReminderMessage = '';
 
     public function mount(): void
     {
@@ -111,6 +127,7 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
             ->orderByDesc('submitted_at')
             ->limit(4)
             ->get();
+        $moduleProjectReminderCandidates = $this->moduleProjectReminderCandidates();
         $reviewedCounts = (clone $reviewedSubmissions)
             ->toBase()
             ->selectRaw('COUNT(*) as total_count')
@@ -178,6 +195,13 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
             'submissionCount' => $submissionCount,
             'pendingCount' => $pendingCount,
             'pendingSubmissions' => $pendingSubmissions,
+            'moduleProjectReminderCandidates' => $moduleProjectReminderCandidates,
+            'reminderProject' => $this->reminderProjectId !== null
+                ? ModuleProject::query()->with('module.formation')->find($this->reminderProjectId)
+                : null,
+            'reminderLearner' => $this->reminderLearnerId !== null
+                ? User::query()->find($this->reminderLearnerId)
+                : null,
             'gradedCount' => $gradedCount,
             'reworkCount' => $reworkCount,
             'totalCount' => $totalCount,
@@ -213,6 +237,205 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                 ->orderByDesc('graded_at')
                 ->orderByDesc('updated_at')
                 ->paginate(8),
+        ];
+    }
+
+    public function openProjectReminder(string $projectId, string $learnerId): void
+    {
+        $this->projectReminderContext($projectId, $learnerId);
+
+        $this->reminderProjectId = $projectId;
+        $this->reminderLearnerId = $learnerId;
+        $this->projectReminderMessage = '';
+        $this->resetValidation();
+        $this->showProjectReminderModal = true;
+    }
+
+    public function sendProjectReminder(): void
+    {
+        abort_unless($this->reminderProjectId !== null && $this->reminderLearnerId !== null, 404);
+
+        ['trainer' => $trainer, 'learner' => $learner, 'project' => $project, 'assessment' => $assessment] = $this->projectReminderContext(
+            $this->reminderProjectId,
+            $this->reminderLearnerId,
+        );
+
+        $validated = $this->validate([
+            'projectReminderMessage' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $message = trim((string) ($validated['projectReminderMessage'] ?? ''));
+
+        $learner->notify(new ModuleProjectSubmissionReminder(
+            $project,
+            $assessment,
+            $trainer->name,
+            $message !== '' ? $message : null,
+        ));
+
+        $this->showProjectReminderModal = false;
+        $this->reminderProjectId = null;
+        $this->reminderLearnerId = null;
+        $this->projectReminderMessage = '';
+
+        Flux::toast(
+            heading: __('Rappel envoyé'),
+            text: __('Le rappel du projet a été transmis à l’apprenant par ses canaux de notification activés.'),
+            variant: 'success',
+        );
+    }
+
+    /**
+     * @return list<array{project: ModuleProject, module: FormationModule, formation: Formation, learner: User, evaluatedAt: string}>
+     */
+    private function moduleProjectReminderCandidates(): array
+    {
+        $trainer = Auth::user();
+        abort_unless($trainer instanceof User, 403);
+
+        $modulesQuery = FormationModule::query()
+            ->where('is_active', true)
+            ->whereHas('formation', fn (Builder $formations): Builder => $formations
+                ->where('is_active', true)
+                ->whereNotNull('published_at')
+                ->where('published_at', '<=', now()))
+            ->whereHas('projects', fn (Builder $projects): Builder => $projects->where('is_mandatory', true));
+
+        if (! $trainer->hasAnyRole(['super_admin', 'admin', 'Manager'])) {
+            $modulesQuery->whereHas('formation', fn (Builder $formations): Builder => $formations->where('user_id', $trainer->getKey()));
+        }
+
+        $modules = $modulesQuery
+            ->with(['formation', 'projects'])
+            ->get()
+            ->keyBy(fn (FormationModule $module): string => (string) $module->getKey());
+
+        if ($modules->isEmpty()) {
+            return [];
+        }
+
+        $projectIds = $modules
+            ->flatMap(fn (FormationModule $module): array => $module->projects->where('is_mandatory', true)->modelKeys())
+            ->unique()
+            ->values()
+            ->all();
+        $attempts = UserAssessmentAttempt::query()
+            ->whereIn('status', ['completed', 'graded'])
+            ->whereNotNull('completed_at')
+            ->whereHas('assessment', fn (Builder $assessments): Builder => $assessments
+                ->where('is_active', true)
+                ->whereIn('formation_module_id', $modules->keys()->all()))
+            ->with(['user', 'assessment'])
+            ->orderByDesc('completed_at')
+            ->orderByDesc('id')
+            ->limit(500)
+            ->get()
+            ->unique(fn (UserAssessmentAttempt $attempt): string => $attempt->user_id.'|'.$attempt->assessment->formation_module_id)
+            ->values();
+
+        if ($attempts->isEmpty()) {
+            return [];
+        }
+
+        $existingSubmissionKeys = UserProjectSubmission::query()
+            ->whereIn('user_id', $attempts->pluck('user_id')->unique()->values()->all())
+            ->whereIn('module_project_id', $projectIds)
+            ->get(['user_id', 'module_project_id'])
+            ->mapWithKeys(fn (UserProjectSubmission $submission): array => [
+                $submission->user_id.'|'.$submission->module_project_id => true,
+            ])
+            ->all();
+        $candidates = [];
+
+        foreach ($attempts as $attempt) {
+            $learner = $attempt->user;
+            $module = $modules->get((string) $attempt->assessment->formation_module_id);
+
+            if (! $learner instanceof User || ! $module instanceof FormationModule || $attempt->completed_at === null) {
+                continue;
+            }
+
+            $formation = $module->formation;
+
+            if (! $learner->hasVerifiedEmail()
+                || ! $formation->canAccessModuleContent($module, $learner)
+                || ! $module->prerequisitesSatisfiedFor((string) $learner->getKey())) {
+                continue;
+            }
+
+            foreach ($module->projects->where('is_mandatory', true) as $project) {
+                $candidateKey = $learner->getKey().'|'.$project->getKey();
+
+                if (isset($existingSubmissionKeys[$candidateKey]) || isset($candidates[$candidateKey])) {
+                    continue;
+                }
+
+                $candidates[$candidateKey] = [
+                    'project' => $project,
+                    'module' => $module,
+                    'formation' => $formation,
+                    'learner' => $learner,
+                    'evaluatedAt' => $attempt->completed_at->translatedFormat('d M Y à H:i'),
+                ];
+            }
+        }
+
+        return array_slice(array_values($candidates), 0, 8);
+    }
+
+    /**
+     * @return array{trainer: User, learner: User, project: ModuleProject, assessment: Assessment}
+     */
+    private function projectReminderContext(string $projectId, string $learnerId): array
+    {
+        $trainer = Auth::user();
+        abort_unless($trainer instanceof User, 403);
+
+        $project = ModuleProject::query()
+            ->with('module.formation')
+            ->findOrFail($projectId);
+        $learner = User::query()->findOrFail($learnerId);
+        $module = $project->module;
+        $formation = $module->formation;
+
+        abort_unless(
+            $trainer->hasAnyRole(['super_admin', 'admin', 'Manager'])
+                || (string) $formation->user_id === (string) $trainer->getKey(),
+            403,
+        );
+        abort_unless(
+            $project->is_mandatory
+                && $module->is_active
+                && $formation->is_active
+                && $formation->published_at?->isPast()
+                && $learner->hasVerifiedEmail()
+                && $formation->canAccessModuleContent($module, $learner)
+                && $module->prerequisitesSatisfiedFor((string) $learner->getKey()),
+            404,
+        );
+        abort_unless(
+            ! UserProjectSubmission::query()
+                ->where('user_id', $learner->getKey())
+                ->where('module_project_id', $project->getKey())
+                ->exists(),
+            409,
+        );
+
+        $attempt = UserAssessmentAttempt::query()
+            ->where('user_id', $learner->getKey())
+            ->whereIn('status', ['completed', 'graded'])
+            ->whereNotNull('completed_at')
+            ->whereHas('assessment', fn (Builder $assessments): Builder => $assessments
+                ->where('is_active', true)
+                ->where('formation_module_id', $module->getKey()))
+            ->with('assessment')
+            ->latest('completed_at')
+            ->firstOrFail();
+
+        return [
+            'trainer' => $trainer,
+            'learner' => $learner,
+            'project' => $project,
+            'assessment' => $attempt->assessment,
         ];
     }
 
@@ -367,6 +590,41 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                             <a href="{{ route('trainer.submissions.review', ['submission' => $pendingSubmission]) }}" wire:navigate class="mt-4 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xs border border-emerald-600/20 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-emerald-400/20 dark:text-emerald-300 dark:hover:bg-emerald-950/30">
                                 {{ __('Corriger la remise') }} <flux:icon.arrow-up-right class="size-4" aria-hidden="true" />
                             </a>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
+        @if ($moduleProjectReminderCandidates !== [])
+            <section class="overflow-hidden rounded-sm border border-amber-500/25 bg-white p-5 dark:border-amber-400/20 dark:bg-[#0c1815] sm:p-6" aria-labelledby="project-reminder-heading">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div class="flex min-w-0 items-start gap-3">
+                        <span class="grid size-10 shrink-0 place-items-center rounded-xs border border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300"><flux:icon.bell-alert class="size-5" aria-hidden="true" /></span>
+                        <div>
+                            <h2 id="project-reminder-heading" class="text-lg font-semibold">{{ __('Projets de module à rappeler') }}</h2>
+                            <p class="mt-1 text-sm leading-6 text-[#587068] dark:text-[#a4b8b0]">{{ __('Ces apprenants ont terminé une évaluation sans remettre le projet obligatoire du module. Un rappel automatique leur est aussi envoyé après l’évaluation.') }}</p>
+                        </div>
+                    </div>
+                    <flux:badge color="amber" icon="clock">{{ count($moduleProjectReminderCandidates) }} {{ __('à suivre') }}</flux:badge>
+                </div>
+
+                <div class="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                    @foreach ($moduleProjectReminderCandidates as $candidate)
+                        <article wire:key="module-project-reminder-{{ $candidate['learner']->getKey() }}-{{ $candidate['project']->getKey() }}" class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#08120e]">
+                            <div class="flex min-w-0 items-center gap-2.5">
+                                <x-user-avatar :user="$candidate['learner']" size="size-9" shape="rounded-xs" />
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-sm font-semibold">{{ $candidate['learner']->name }}</p>
+                                    <p class="truncate text-[11px] text-[#71877f] dark:text-[#8aa39a]">{{ $candidate['formation']->localized('title') }}</p>
+                                </div>
+                            </div>
+                            <h3 class="mt-3 line-clamp-2 text-sm font-semibold">{{ $candidate['project']->localized('title') }}</h3>
+                            <p class="mt-1 truncate text-xs text-[#71877f] dark:text-[#8aa39a]">{{ $candidate['module']->localized('title') }}</p>
+                            <p class="mt-2 text-[11px] text-[#71877f] dark:text-[#8aa39a]">{{ __('Évaluation terminée le :date', ['date' => $candidate['evaluatedAt']]) }}</p>
+                            <button type="button" wire:click="openProjectReminder('{{ $candidate['project']->getKey() }}', '{{ $candidate['learner']->getKey() }}')" wire:loading.attr="disabled" class="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xs border border-amber-600/25 px-3 py-2 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 disabled:opacity-60 dark:border-amber-400/25 dark:text-amber-200">
+                                <flux:icon.paper-airplane class="size-3.5" aria-hidden="true" /> {{ __('Écrire à l’apprenant') }}
+                            </button>
                         </article>
                     @endforeach
                 </div>
@@ -729,4 +987,34 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
             </section>
         @endif
     </div>
+
+    <flux:modal wire:model="showProjectReminderModal" variant="floating" class="w-full max-w-xl">
+        <div class="space-y-5">
+            <div>
+                <flux:heading size="lg">{{ __('Rappeler la remise du projet') }}</flux:heading>
+                <p class="mt-1 text-sm leading-6 text-[#71877f] dark:text-[#a4b8b0]">{{ __('Un e-mail et une notification push seront envoyés selon les préférences de l’apprenant.') }}</p>
+            </div>
+
+            @if ($reminderProject && $reminderLearner)
+                <div class="rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-3 text-sm dark:border-white/[0.08] dark:bg-[#08120e]">
+                    <p><span class="font-semibold">{{ __('À') }} :</span> {{ $reminderLearner->name }}</p>
+                    <p class="mt-1"><span class="font-semibold">{{ __('Projet') }} :</span> {{ $reminderProject->localized('title') }}</p>
+                    <p class="mt-1 text-xs text-[#71877f] dark:text-[#a4b8b0]">{{ $reminderProject->module->localized('title') }} · {{ $reminderProject->module->formation->localized('title') }}</p>
+                </div>
+            @endif
+
+            <flux:textarea wire:model="projectReminderMessage" rows="4" maxlength="2000" label="{{ __('Votre message (facultatif)') }}" description="{{ __('Rappelez le projet à remettre ou indiquez la prochaine étape à suivre.') }}" placeholder="{{ __('Bonjour, pense à remettre le projet du module après ton évaluation. Ouvre la formation, puis le module concerné.') }}" />
+            <flux:error name="projectReminderMessage" />
+
+            <div class="flex flex-col-reverse gap-2 border-t border-emerald-950/[0.08] pt-4 dark:border-white/[0.08] sm:flex-row sm:justify-end">
+                <flux:modal.close>
+                    <flux:button type="button" variant="outline">{{ __('Annuler') }}</flux:button>
+                </flux:modal.close>
+                <flux:button type="button" variant="primary" icon="paper-airplane" wire:click="sendProjectReminder" wire:loading.attr="disabled" wire:target="sendProjectReminder">
+                    <span wire:loading.remove wire:target="sendProjectReminder">{{ __('Envoyer le rappel') }}</span>
+                    <span wire:loading wire:target="sendProjectReminder">{{ __('Envoi…') }}</span>
+                </flux:button>
+            </div>
+        </div>
+    </flux:modal>
 </flux:main>
