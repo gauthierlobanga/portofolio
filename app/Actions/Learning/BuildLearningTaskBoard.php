@@ -477,23 +477,23 @@ final class BuildLearningTaskBoard
         if ($date !== null && in_array($dateLabel, [__('Échéance'), __('Clôture')], true)) {
             if ($date->isPast()) {
                 $attentionState = 'overdue';
-                $attentionLabel = __('Échéance dépassée');
+                $attentionLabel = (string) __('Échéance dépassée');
             } elseif ($date->isToday()) {
                 $attentionState = 'today';
-                $attentionLabel = __('Aujourd’hui');
+                $attentionLabel = (string) __('Aujourd’hui');
             } elseif ($date->lte(now()->addDays(7))) {
                 $attentionState = 'soon';
-                $attentionLabel = __('Cette semaine');
+                $attentionLabel = (string) __('Cette semaine');
             } else {
                 $attentionState = 'scheduled';
-                $attentionLabel = __('À venir');
+                $attentionLabel = (string) __('À venir');
             }
         } elseif (in_array($status, [__('En correction'), __('À corriger'), __('À valider'), __('À vérifier')], true)) {
             $attentionState = 'waiting';
             $daysWaiting = $date === null ? 0 : max(0, (int) $date->diffInDays(now()));
             $attentionLabel = $daysWaiting > 0
-                ? __('En attente depuis :days j', ['days' => $daysWaiting])
-                : __('À examiner');
+                ? (string) __('En attente depuis :days j', ['days' => $daysWaiting])
+                : (string) __('À examiner');
         }
 
         return [
@@ -557,7 +557,7 @@ final class BuildLearningTaskBoard
                     && $taskDate !== null
                     && ($nextTaskDate === null || $taskDate < $nextTaskDate);
 
-                if ($isEarlierPriority || $isEarlierDateAtSamePriority || $nextTask === null) {
+                if ($isEarlierPriority || $isEarlierDateAtSamePriority) {
                     $nextTask = $task + ['section_title' => $section['title']];
                     $nextTaskOrder = $taskOrder;
                     $nextTaskDate = $taskDate;
