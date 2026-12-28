@@ -12,6 +12,22 @@ use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
 
+/**
+ * @phpstan-type SearchConsoleMetric array{clicks: int, impressions: int, ctr: float, position: float}
+ * @phpstan-type SearchConsoleDailyMetric array{date: string, label: string, clicks: int, impressions: int, ctr: float, position: float}
+ * @phpstan-type SearchConsoleDimensionMetric array{label: string, clicks: int, impressions: int, ctr: float, position: float}
+ * @phpstan-type SearchConsoleReport array{
+ *     status: 'unconfigured'|'connected'|'error',
+ *     siteUrl: string|null,
+ *     periodLabel: string,
+ *     rangeLabel: string,
+ *     metrics: SearchConsoleMetric,
+ *     daily: list<SearchConsoleDailyMetric>,
+ *     chart: array{labels: list<string>, series: list<array<string, mixed>>, axes: list<array<string, mixed>>},
+ *     dimensions: array<string, list<SearchConsoleDimensionMetric>>,
+ *     errorMessage: string|null
+ * }
+ */
 class BuildGoogleSearchConsoleReport
 {
     private const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -21,17 +37,7 @@ class BuildGoogleSearchConsoleReport
     private const API_URL = 'https://searchconsole.googleapis.com/webmasters/v3/sites/';
 
     /**
-     * @return array{
-     *     status: 'unconfigured'|'connected'|'error',
-     *     siteUrl: ?string,
-     *     periodLabel: string,
-     *     rangeLabel: string,
-     *     metrics: array{clicks: int, impressions: int, ctr: float, position: float},
-     *     daily: list<array{date: string, label: string, clicks: int, impressions: int, ctr: float, position: float}>,
-     *     chart: array{labels: list<string>, series: list<array<string, mixed>>, axes: list<array<string, mixed>>},
-     *     dimensions: array<string, list<array{label: string, clicks: int, impressions: int, ctr: float, position: float}>>,
-     *     errorMessage: ?string
-     * }
+     * @return SearchConsoleReport
      */
     public function __invoke(string $period = '30d'): array
     {
@@ -62,7 +68,7 @@ class BuildGoogleSearchConsoleReport
 
     /**
      * @param  array{start: string, end: string, label: string, days: int, period_label: string}  $dateRange
-     * @return array<string, mixed>
+     * @return SearchConsoleReport
      */
     private function fetchReport(string $siteUrl, string $clientEmail, string $privateKey, array $dateRange): array
     {
@@ -173,7 +179,7 @@ class BuildGoogleSearchConsoleReport
         $cacheKey = 'google-search-console:access-token:'.hash('sha256', $clientEmail);
 
         return Cache::remember($cacheKey, now()->addMinutes(50), function () use ($clientEmail, $privateKey): string {
-            $issuedAt = now()->timestamp;
+            $issuedAt = now()->getTimestamp();
             $header = $this->base64UrlEncode(json_encode(['alg' => 'RS256', 'typ' => 'JWT'], JSON_THROW_ON_ERROR));
             $claims = $this->base64UrlEncode(json_encode([
                 'iss' => $clientEmail,
@@ -273,7 +279,10 @@ class BuildGoogleSearchConsoleReport
         ];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param  'unconfigured'|'error'  $status
+     * @return SearchConsoleReport
+     */
     private function emptyReport(string $status, ?string $siteUrl, string $rangeLabel): array
     {
         return [

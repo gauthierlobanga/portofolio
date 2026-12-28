@@ -88,6 +88,13 @@ body.site-theme {
     min-height: 100dvh;
 }
 
+body.site-theme.app-shell,
+.site-theme .site-header,
+.site-theme [data-flux-main] {
+    min-width: 0;
+    max-width: 100%;
+}
+
 @supports not (height: 100dvh) {
     .h-dvh {
         height: 100vh;
@@ -322,8 +329,10 @@ html.dark ui-toast-group [data-flux-toast-dialog][data-variant="danger"] > div {
 }
 
 .gd-wrap {
+    box-sizing: border-box;
     container-type: inline-size;
     width: 100%;
+    min-width: 0;
     max-width: 1240px;
     margin-inline: auto;
     padding: 0 1rem;
@@ -338,6 +347,7 @@ html.dark ui-toast-group [data-flux-toast-dialog][data-variant="danger"] > div {
     --gd-ann-soft: var(--color-emerald-50);
 
     position: relative;
+    min-width: 0;
     overflow: hidden;
     border: 1px solid var(--gd-ann-line);
     border-radius: var(--radius-2xl);
@@ -357,6 +367,7 @@ html.dark ui-toast-group [data-flux-toast-dialog][data-variant="danger"] > div {
 
 .gd-main {
     display: grid;
+    min-width: 0;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
     gap: 1.5rem;
@@ -658,7 +669,7 @@ html.dark ui-toast-group [data-flux-toast-dialog][data-variant="danger"] > div {
     }
 }
 
-@container (max-width: 960px) {
+@container (max-width: 1120px) {
     .gd-main {
         grid-template-columns: auto minmax(0, 1fr);
     }
