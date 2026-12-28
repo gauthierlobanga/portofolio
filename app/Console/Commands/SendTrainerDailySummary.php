@@ -35,9 +35,11 @@ final class SendTrainerDailySummary extends Command
                 ->limit(20)
                 ->get()
                 ->map(fn ($notification): array => [
-                    'title' => (string) data_get($notification->data, 'title', 'Nouvelle notification'),
-                    'message' => (string) data_get($notification->data, 'message', 'Une mise à jour est disponible dans votre espace.'),
+                    'title' => (string) data_get($notification->data, 'title', ''),
+                    'message' => (string) data_get($notification->data, 'message', ''),
                 ])
+                ->filter(fn (array $item): bool => filled($item['title']) && filled($item['message']))
+                ->values()
                 ->all();
 
             if ($items !== []) {

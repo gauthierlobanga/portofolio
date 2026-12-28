@@ -36,11 +36,9 @@ class GenerateQuestionAssistantAnswer
         $questionBody = RichContentRenderer::make($question->body)->toText();
         $sources = $this->buildSources($question, $questionBody);
 
-        $provider = (string) config('ai.default', 'openai');
-        $apiKey = config("ai.providers.{$provider}.key");
         $answerText = null;
 
-        if (is_string($apiKey) && trim($apiKey) !== '' && $sources !== []) {
+        if ($sources !== []) {
             $contextualPrompt = trim(sprintf(
                 "Contexte formation : %s / Module : %s.\nQuestion de l’apprenant : %s\n%s",
                 $formation?->title ?? 'Formation GauDev',

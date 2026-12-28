@@ -46,6 +46,9 @@ final class ContactReceived extends Notification implements ShouldQueue
         return [
             'type' => 'contact_received',
             'title' => $this->ownerAlert ? 'Nouveau message de contact' : 'Votre message a bien été reçu',
+            'message' => $this->ownerAlert
+                ? 'Un nouveau message attend votre réponse dans l’administration.'
+                : 'Votre message a bien été transmis à GauDev.',
             'contact_id' => $this->contact->getKey(),
             'contact_subject' => $this->contact->sujet,
             'contact_category' => $this->contact->categorie,

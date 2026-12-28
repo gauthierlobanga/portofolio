@@ -201,12 +201,12 @@ new #[Title('Correction de projet')] #[Layout('layouts::app.sidebar')] class ext
             </div>
         @endunless
 
-        <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-            <div class="space-y-5">
+        <div class="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+            <div class="min-w-0 space-y-5">
                 <section
                     class="rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6"
                     aria-labelledby="submitted-work-heading">
-                    <div class="flex flex-wrap items-center gap-4">
+                    <div class="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
                         <x-user-avatar :user="$submission->user" size="size-14"
                             class="border-emerald-700/50 dark:border-emerald-500/50" />
                         <div class="min-w-0 flex-1">
@@ -216,7 +216,7 @@ new #[Title('Correction de projet')] #[Layout('layouts::app.sidebar')] class ext
                                 {{ $submission->project->module->formation->title }} · en ligne</p>
                         </div>
                         <span
-                            class="text-sm font-medium text-[#71877f] dark:text-[#8aa39c]">{{ $submission->project->title }}</span>
+                            class="min-w-0 max-w-full break-words text-sm font-medium text-[#71877f] dark:text-[#8aa39c] sm:ml-auto sm:max-w-[40%] sm:text-right">{{ $submission->project->title }}</span>
                     </div>
 
                     <div class="mt-5 grid gap-3 sm:grid-cols-3">
@@ -275,7 +275,7 @@ new #[Title('Correction de projet')] #[Layout('layouts::app.sidebar')] class ext
                         <div class="mt-5">
                             <p class="text-sm font-medium text-[#71877f] dark:text-[#8aa39c]">
                                 {{ __('Commentaire de l’apprenant') }}</p>
-                            <p class="mt-2 whitespace-pre-line text-base leading-7">{{ $submission->notes }}</p>
+                            <p class="mt-2 break-words whitespace-pre-line text-base leading-7">{{ $submission->notes }}</p>
                         </div>
                     @endif
                     @if (filled($submission->source_code))
@@ -372,21 +372,21 @@ new #[Title('Correction de projet')] #[Layout('layouts::app.sidebar')] class ext
                 @endif
             </div>
 
-            <aside class="space-y-4 xl:sticky xl:top-5">
+            <aside class="min-w-0 space-y-4 xl:sticky xl:top-5">
                 <section
                     class="rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815]">
                     <h2 class="text-lg font-semibold">{{ __('Progression de l’apprenant') }}</h2>
-                    <div class="mt-4 flex justify-between gap-3 text-sm"><span
+                    <div class="mt-4 flex min-w-0 flex-col gap-1 text-sm sm:flex-row sm:justify-between sm:gap-3"><span
                             class="text-[#71877f] dark:text-[#8aa39c]">{{ __('Cours en ligne') }}</span><strong>Module
                             {{ $currentModuleNumber }} sur {{ $totalModules }}</strong></div>
                     <x-progress-bar :value="$moduleProgressPercent" :label="__('Progression de l’apprenant dans la formation')" height="h-2" animated class="mt-2" />
                     @if ($latestQuizScore !== null)
-                        <div class="mt-4 flex justify-between gap-3 text-sm"><span
+                        <div class="mt-4 flex min-w-0 flex-col gap-1 text-sm sm:flex-row sm:justify-between sm:gap-3"><span
                                 class="text-[#71877f] dark:text-[#8aa39c]">{{ __('Dernier quiz du module') }}</span><strong
-                                class="text-emerald-700 dark:text-emerald-400">{{ number_format((float) $latestQuizScore, 0, ',', ' ') }}
+                                class="min-w-0 break-words text-emerald-700 dark:text-emerald-400">{{ number_format((float) $latestQuizScore, 0, ',', ' ') }}
                                 %</strong></div>
                     @endif
-                    <p class="mt-4 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                    <p class="mt-4 break-words text-sm font-semibold text-emerald-700 dark:text-emerald-400">
                         {{ $submission->project->module->formation->title }}</p>
                 </section>
 
@@ -427,14 +427,14 @@ new #[Title('Correction de projet')] #[Layout('layouts::app.sidebar')] class ext
                 </section>
 
                 <section
-                    class="flex items-center gap-4 rounded-2xl border border-amber-700/40 bg-amber-50 p-5 dark:border-amber-500/30 dark:bg-amber-950/25">
+                    class="flex min-w-0 items-start gap-3 rounded-2xl border border-amber-700/40 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-950/25 sm:items-center sm:gap-4 sm:p-5">
                     <span
                         class="grid size-12 shrink-0 place-items-center rounded-xl border border-amber-600/50 bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400">
                         <flux:icon.clock class="size-6" />
                     </span>
-                    <div>
+                    <div class="min-w-0">
                         <h2 class="font-semibold">{{ __('Délai de remise') }}</h2>
-                        <p class="mt-1 text-sm text-[#71877f] dark:text-[#a4b8b0]">
+                        <p class="mt-1 break-words text-sm text-[#71877f] dark:text-[#a4b8b0]">
                             {{ $correctionDeadline ? 'Échéance le ' . $correctionDeadline->translatedFormat('j M. à H:i') : 'Aucune échéance définie pour cette remise.' }}
                         </p>
                     </div>

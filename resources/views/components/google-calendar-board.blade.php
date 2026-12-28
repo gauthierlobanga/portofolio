@@ -172,10 +172,11 @@
                                     <flux:tooltip position="right" class="block min-w-0">
                                         <button type="button" @click.stop="openEvent(ev)"
                                             :class="ev.pillClass"
-                                            class="flex w-full items-center gap-1 truncate rounded-xs px-1.5 py-0.5 text-left text-[11px] font-medium transition hover:opacity-85">
-                                            <x-calendar-event-icon event="ev" size="size-3" />
-                                            <span class="shrink-0 tabular-nums opacity-80" x-text="ev.time"></span>
-                                            <span class="truncate" x-text="ev.title"></span>
+                                            :aria-label="ev.time + ' · ' + ev.title"
+                                            class="flex min-w-0 w-full items-center justify-center gap-1 truncate rounded-xs px-1 py-0.5 text-left text-[9px] font-medium transition hover:opacity-85 sm:justify-start sm:px-1.5 sm:text-[11px]">
+                                            <span class="hidden shrink-0 sm:inline-flex"><x-calendar-event-icon event="ev" size="size-3" /></span>
+                                            <span class="min-w-0 truncate tabular-nums opacity-80" x-text="ev.time"></span>
+                                            <span class="hidden min-w-0 truncate sm:inline" x-text="ev.title"></span>
                                         </button>
                                         <x-calendar-event-tooltip event="ev" />
                                     </flux:tooltip>

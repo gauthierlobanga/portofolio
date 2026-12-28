@@ -34,6 +34,12 @@ return [
         'measurement_id' => env('GOOGLE_ANALYTICS_MEASUREMENT_ID'),
     ],
 
+    'google_search_console' => [
+        'site_url' => env('GOOGLE_SEARCH_CONSOLE_SITE_URL'),
+        'client_email' => env('GOOGLE_SEARCH_CONSOLE_CLIENT_EMAIL'),
+        'private_key' => env('GOOGLE_SEARCH_CONSOLE_PRIVATE_KEY'),
+    ],
+
     'web_risk' => [
         'enabled' => false,
         'api_key' => env('GOOGLE_WEB_RISK_API_KEY'),

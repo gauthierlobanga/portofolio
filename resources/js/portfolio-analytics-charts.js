@@ -291,6 +291,8 @@ function syncChart(element) {
             fill: !isBarChart,
             tension: 0.36,
             spanGaps: true,
+            yAxisID: series.axisId ?? "y",
+            hidden: series.hidden ?? false,
         };
 
         dataset.visitors = series.visitors ?? [];
@@ -298,6 +300,8 @@ function syncChart(element) {
         dataset.valueLabels = series.valueLabels ?? [];
         dataset.totalValue = series.totalValue ?? 0;
         dataset.cutout = "68%";
+        dataset.unit = series.unit ?? data.unit ?? "";
+        dataset.fill = series.fill ?? !isBarChart;
 
         return dataset;
     });
@@ -377,6 +381,64 @@ async function initializeChart(element, retry = 0) {
         const isBarChart = data.type === "bar";
         const isVerticalBarChart = isBarChart && data.orientation === "vertical";
         const isDoughnutChart = data.type === "doughnut";
+        const scales = isDoughnutChart ? {} : {
+            x: {
+                beginAtZero: isBarChart && !isVerticalBarChart,
+                grid: { display: false },
+                border: { display: false },
+                ticks: {
+                    color: theme.text,
+                    font: { size: 12, weight: '500' },
+                    autoSkip: true,
+                    maxTicksLimit: isBarChart && !isVerticalBarChart ? 5 : (isVerticalBarChart ? 4 : 9),
+                    maxRotation: 0,
+                    padding: 8,
+                    callback(value) {
+                        return isBarChart && !isVerticalBarChart
+                            ? numberFormatter.format(Number(value))
+                            : this.getLabelForValue(value);
+                    },
+                },
+            },
+            y: {
+                beginAtZero: !isBarChart || isVerticalBarChart,
+                grid: { display: false },
+                border: { display: false },
+                ticks: {
+                    color: theme.text,
+                    font: { size: 12, weight: '500' },
+                    precision: isBarChart ? undefined : 0,
+                    maxTicksLimit: isBarChart && !isVerticalBarChart ? 10 : 5,
+                    padding: isBarChart && !isVerticalBarChart ? 6 : 10,
+                    callback(value) {
+                        if (isVerticalBarChart) {
+                            return numberFormatter.format(Number(value));
+                        }
+
+                        if (!isBarChart) {
+                            return this.getLabelForValue(value);
+                        }
+
+                        const label = this.getLabelForValue(value);
+
+                        return label.length > 24 ? `${label.slice(0, 23)}…` : label;
+                    },
+                },
+            },
+        };
+
+        for (const axis of data.axes ?? []) {
+            scales[axis.id] = {
+                type: "linear",
+                position: axis.position ?? "right",
+                display: axis.display ?? false,
+                beginAtZero: axis.beginAtZero ?? true,
+                grid: { display: false },
+                border: { display: false },
+                ticks: { display: false, color: theme.text },
+            };
+        }
+
         entry.chart = new Chart(canvas, {
             type: data.type ?? "line",
             data: {
@@ -426,7 +488,7 @@ async function initializeChart(element, retry = 0) {
                             label(context) {
                                 const value = numberFormatter.format(Number(context.raw ?? 0));
                                 const percentage = context.dataset.percentages?.[context.dataIndex];
-                                const unit = data.unit ? ` ${data.unit}` : "";
+                                const unit = context.dataset.unit ? ` ${context.dataset.unit}` : "";
 
                                 return isDoughnutChart
                                     ? `${context.label} : ${value} (${numberFormatter.format(Number(percentage ?? 0))} %)`
@@ -455,59 +517,7 @@ async function initializeChart(element, retry = 0) {
                         },
                     },
                 },
-                scales: isDoughnutChart ? {} : {
-                    x: {
-                        beginAtZero: isBarChart && !isVerticalBarChart,
-                        grid: {
-                            display: false,
-                        },
-                        border: {
-                            display: false,
-                        },
-                        ticks: {
-                            color: theme.text,
-                            font: { size: 12, weight: '500' },
-                            autoSkip: true,
-                            maxTicksLimit: isBarChart && !isVerticalBarChart ? 5 : (isVerticalBarChart ? 4 : 9),
-                            maxRotation: 0,
-                            padding: 8,
-                            callback(value) {
-                                return isBarChart && !isVerticalBarChart
-                                    ? numberFormatter.format(Number(value))
-                                    : this.getLabelForValue(value);
-                            },
-                        },
-                    },
-                    y: {
-                        beginAtZero: !isBarChart || isVerticalBarChart,
-                        grid: {
-                            display: false,
-                        },
-                        border: {
-                            display: false,
-                        },
-                        ticks: {
-                            color: theme.text,
-                            font: { size: 12, weight: '500' },
-                            precision: isBarChart ? undefined : 0,
-                            maxTicksLimit: isBarChart && !isVerticalBarChart ? 10 : 5,
-                            padding: isBarChart && !isVerticalBarChart ? 6 : 10,
-                            callback(value) {
-                                if (isVerticalBarChart) {
-                                    return numberFormatter.format(Number(value));
-                                }
-
-                                if (!isBarChart) {
-                                    return this.getLabelForValue(value);
-                                }
-
-                                const label = this.getLabelForValue(value);
-
-                                return label.length > 24 ? `${label.slice(0, 23)}…` : label;
-                            },
-                        },
-                    },
-                },
+                scales,
             },
             plugins: [barValueLabelsPlugin, doughnutCenterLabelPlugin],
         });

@@ -3635,22 +3635,6 @@ html:has(body.announcement-registration)::view-transition-new(*) {
     }
 }
 
-.trainer-corrections-heatmap .apexcharts-heatmap-rect:hover {
-    fill: #10b981 !important;
-    stroke: #059669 !important;
-    filter: none !important;
-}
-
-.trainer-corrections-heatmap .apexcharts-tooltip {
-    z-index: 50 !important;
-    overflow: visible !important;
-}
-
-.dark .trainer-corrections-heatmap .apexcharts-heatmap-rect:hover {
-    fill: #34d399 !important;
-    stroke: #10b981 !important;
-}
-
 .submission-code-viewer:fullscreen {
     display: flex;
     flex-direction: column;

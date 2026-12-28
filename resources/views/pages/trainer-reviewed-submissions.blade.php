@@ -124,8 +124,6 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
         $yearStart = CarbonImmutable::create($activityYear, 1, 1)->startOfDay();
         $yearEnd = CarbonImmutable::create($activityYear, 12, 31)->endOfDay();
         $dailyCounts = [];
-        $dailyGradedCounts = [];
-        $dailyReworkCounts = [];
         $monthlyGradedCounts = array_fill(0, 12, 0);
         $monthlyReworkCounts = array_fill(0, 12, 0);
 
@@ -134,7 +132,7 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
             ->selectRaw('DATE(graded_at) as activity_date, status, COUNT(*) as activity_count')
             ->groupByRaw('DATE(graded_at), status')
             ->get()
-            ->each(function (object $activity) use (&$dailyCounts, &$dailyGradedCounts, &$dailyReworkCounts, &$monthlyGradedCounts, &$monthlyReworkCounts): void {
+            ->each(function (object $activity) use (&$dailyCounts, &$monthlyGradedCounts, &$monthlyReworkCounts): void {
                 $activityDate = (string) $activity->activity_date;
                 $activityCount = (int) $activity->activity_count;
                 $monthIndex = (int) substr($activityDate, 5, 2) - 1;
@@ -142,15 +140,12 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                 $dailyCounts[$activityDate] = ($dailyCounts[$activityDate] ?? 0) + $activityCount;
 
                 if ($activity->status === UserProjectSubmission::STATUS_GRADED) {
-                    $dailyGradedCounts[$activityDate] = ($dailyGradedCounts[$activityDate] ?? 0) + $activityCount;
                     $monthlyGradedCounts[$monthIndex] += $activityCount;
                 } else {
-                    $dailyReworkCounts[$activityDate] = ($dailyReworkCounts[$activityDate] ?? 0) + $activityCount;
                     $monthlyReworkCounts[$monthIndex] += $activityCount;
                 }
             });
 
-        $heatmap = $this->buildActivityHeatmap($activityYear, $dailyCounts, $dailyGradedCounts, $dailyReworkCounts);
         $yearActivityCount = array_sum($dailyCounts);
         $yearDays = $yearStart->isLeapYear() ? 366 : 365;
         $elapsedDays = $activityYear === now()->year ? now()->dayOfYear : $yearDays;
@@ -158,32 +153,6 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
         $bestActivityDate = $bestActivityCount > 0
             ? CarbonImmutable::parse((string) array_search($bestActivityCount, $dailyCounts, true))->translatedFormat('j M')
             : null;
-        $heatmapWeekdays = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
-        $heatmapMonthLabels = collect($heatmap['months'])
-            ->mapWithKeys(fn (array $month): array => ['week-'.$month['week'] => $month['label']])
-            ->all();
-        $heatmapChartSeries = collect($heatmapWeekdays)
-            ->map(fn (string $weekdayLabel, int $weekdayIndex): array => [
-                'name' => $weekdayLabel,
-                'data' => collect($heatmap['weeks'])
-                    ->map(function (array $week, int $weekIndex) use ($weekdayIndex): array {
-                        $day = $week[$weekdayIndex];
-
-                        return [
-                            'x' => 'week-'.$weekIndex,
-                            'y' => $day['level'],
-                            'activity' => [
-                                'dateLabel' => $day['dateLabel'],
-                                'count' => $day['count'],
-                                'gradedCount' => $day['gradedCount'],
-                                'reworkCount' => $day['reworkCount'],
-                                'inYear' => $day['inYear'],
-                            ],
-                        ];
-                    })
-                    ->all(),
-            ])
-            ->all();
         $submissions = $this->submissionScopeQuery()
             ->whereIn('status', [UserProjectSubmission::STATUS_SUBMITTED, UserProjectSubmission::STATUS_GRADED, UserProjectSubmission::STATUS_REJECTED]);
 
@@ -230,11 +199,6 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                     'id' => (string) $module->getKey(),
                     'label' => $module->formation->localized('title').' · '.$module->localized('title'),
                 ]),
-            'heatmapChartData' => [
-                'series' => array_reverse($heatmapChartSeries),
-                'monthLabels' => $heatmapMonthLabels,
-                'weekdays' => $heatmapWeekdays,
-            ],
             'correctionChartData' => [
                 'labels' => collect(range(1, 12))
                     ->map(fn (int $month): string => CarbonImmutable::create($activityYear, $month, 1)->translatedFormat('M'))
@@ -302,69 +266,6 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
         return range(now()->year, now()->year - 4);
     }
 
-    /**
-     * @param  array<string, int>  $dailyCounts
-     * @param  array<string, int>  $dailyGradedCounts
-     * @param  array<string, int>  $dailyReworkCounts
-     * @return array{
-     *     weeks: list<list<array{date: string, dateLabel: string, count: int, gradedCount: int, reworkCount: int, level: int, weekday: int, inYear: bool}>>{{ __(',
-     *     months: list') }}<array{week: int, label: string}>
-     * }
-     */
-    private function buildActivityHeatmap(int $year, array $dailyCounts, array $dailyGradedCounts, array $dailyReworkCounts): array
-    {
-        $firstWeek = CarbonImmutable::create($year, 1, 1)->startOfWeek(CarbonImmutable::MONDAY);
-        $lastWeek = CarbonImmutable::create($year, 12, 31)->startOfWeek(CarbonImmutable::MONDAY);
-        $weeks = [];
-        $months = [];
-        $weekStart = $firstWeek;
-        $weekIndex = 0;
-
-        while ($weekStart->lte($lastWeek)) {
-            $days = [];
-
-            for ($dayOffset = 0; $dayOffset < 7; $dayOffset++) {
-                $date = $weekStart->addDays($dayOffset);
-                $isInYear = (int) $date->format('Y') === $year;
-                $dateKey = $date->format('Y-m-d');
-                $count = $isInYear ? (int) ($dailyCounts[$dateKey] ?? 0) : 0;
-                $level = match (true) {
-                    ! $isInYear || $count === 0 => 0,
-                    $count === 1 => 1,
-                    $count <= 3 => 2,
-                    $count <= 6 => 3,
-                    default => 4,
-                };
-
-                $days[] = [
-                    'date' => $dateKey,
-                    'dateLabel' => $date->translatedFormat('j F Y'),
-                    'count' => $count,
-                    'gradedCount' => $isInYear ? (int) ($dailyGradedCounts[$dateKey] ?? 0) : 0,
-                    'reworkCount' => $isInYear ? (int) ($dailyReworkCounts[$dateKey] ?? 0) : 0,
-                    'level' => $level,
-                    'weekday' => $dayOffset + 1,
-                    'inYear' => $isInYear,
-                ];
-
-                if ($isInYear && $date->day === 1) {
-                    $months[] = [
-                        'week' => $weekIndex,
-                        'label' => $date->translatedFormat('M'),
-                    ];
-                }
-            }
-
-            $weeks[] = $days;
-            $weekStart = $weekStart->addWeek();
-            $weekIndex++;
-        }
-
-        return [
-            'weeks' => $weeks,
-            'months' => $months,
-        ];
-    }
 }; ?>
 
 <flux:main data-tour="trainer-submissions-board" data-no-global-animations class="gaudev-shared-design min-h-dvh bg-[#f4faf8] px-3 py-6 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-7 sm:py-7 lg:px-10">
@@ -527,7 +428,7 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                 <div>
                     <flux:badge color="green" icon="squares-2x2">{{ __('Activité de contribution') }}</flux:badge>
                     <h2 id="correction-activity-heading" class="mt-3 text-xl font-semibold">{{ __('Historique des corrections') }}</h2>
-                    <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Chaque case représente une journée. La couleur s’intensifie avec le nombre de corrections.') }}</p>
+                    <p class="mt-1 text-sm text-[#71877f] dark:text-[#8aa39c]">{{ __('Volume des corrections et évolution mensuelle des notes publiées et des demandes de reprise.') }}</p>
                 </div>
 
                 <div class="flex flex-wrap gap-1.5" role="group" aria-label="{{ __('Choisir l’année de l’activité') }}">
@@ -567,30 +468,6 @@ new #[Title('Remises de projets')] #[Layout('layouts::app.sidebar')] class exten
                 </div>
             </div>
 
-            <div class="mt-6 w-full overflow-x-auto pb-2">
-                <div
-                    wire:key="correction-heatmap-{{ $activityYear }}-{{ $moduleFilter }}"
-                    x-data="trainerCorrectionsHeatmap(@js($heatmapChartData))"
-                    class="trainer-corrections-heatmap w-full min-w-[42rem]">
-                    <div x-ref="chart" role="img" aria-label="{{ __('Calendrier thermique des corrections, de janvier à décembre') }}" class="w-full"></div>
-                </div>
-            </div>
-
-            <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#e3eee9] pt-4 dark:border-[#1a332c]">
-                <p class="text-sm text-[#71877f] dark:text-[#8aa39c]">
-                    <strong class="text-[#36524a] dark:text-[#c5d4ce]">{{ number_format($yearActivityCount, 0, ',', ' ') }}</strong>
-                    correction{{ $yearActivityCount === 1 ? '' : 's' }} enregistrée{{ $yearActivityCount === 1 ? '' : 's' }} en {{ $activityYear }}
-                </p>
-                <div class="flex items-center gap-1.5 text-xs text-[#71877f] dark:text-[#8aa39c]" aria-label="{{ __('Légende du volume d’activité') }}">
-                    <span>{{ __('Moins') }}</span>
-                    <span class="size-3 rounded-[3px] border border-[#e4ece8] bg-[#edf3f0] dark:border-[#1a2923] dark:bg-[#15211d]"></span>
-                    <span class="size-3 rounded-[3px] border border-emerald-300 bg-emerald-200 dark:border-emerald-900 dark:bg-emerald-950"></span>
-                    <span class="size-3 rounded-[3px] border border-emerald-400 bg-emerald-400 dark:border-emerald-800 dark:bg-emerald-800"></span>
-                    <span class="size-3 rounded-[3px] border border-emerald-500 bg-emerald-500 dark:border-emerald-600 dark:bg-emerald-600"></span>
-                    <span class="size-3 rounded-[3px] border border-emerald-600 bg-emerald-700 dark:border-emerald-400 dark:bg-emerald-400"></span>
-                    <span>{{ __('Plus') }}</span>
-                </div>
-            </div>
         </section>
 
         <section id="reviewed-filter-panel" class="relative z-20 min-w-0 scroll-mt-24 rounded-sm border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-5" aria-label="{{ __('Recherche et filtres') }}">

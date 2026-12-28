@@ -1319,10 +1319,10 @@ new #[Title('Mon espace apprenant')] #[Layout('layouts::app.sidebar')] class ext
                             Bonjour {{ auth()->user()->name }}</h1>
                         <p class="mt-2 max-w-xl text-sm leading-6 text-[#587068] dark:text-[#91a89f]">{{ __('Retrouvez votre progression, vos prochaines étapes et les retours de vos formations au même endroit.') }}</p>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <flux:button :href="route('learning.guide')" wire:navigate variant="outline" icon="book-open">{{ __('Guide d’utilisation') }}</flux:button>
-                        <flux:button :href="route('formations.index')" wire:navigate variant="outline" icon="magnifying-glass">{{ __('Catalogue') }}</flux:button>
-                        <flux:button :href="route('formations.suivi')" wire:navigate variant="primary" color="emerald" icon="academic-cap">{{ __('Mes formations') }}</flux:button>
+                    <div class="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+                        <flux:button :href="route('learning.guide')" wire:navigate variant="outline" icon="book-open" class="w-full justify-center sm:w-auto">{{ __('Guide d’utilisation') }}</flux:button>
+                        <flux:button :href="route('formations.index')" wire:navigate variant="outline" icon="magnifying-glass" class="w-full justify-center sm:w-auto">{{ __('Catalogue') }}</flux:button>
+                        <flux:button :href="route('formations.suivi')" wire:navigate variant="primary" color="emerald" icon="academic-cap" class="w-full justify-center sm:w-auto">{{ __('Mes formations') }}</flux:button>
                     </div>
                 </div>
                 <nav aria-label="{{ __('Raccourcis apprenant') }}" class="grid w-full min-w-0 grid-cols-1 gap-2.5 border-t border-emerald-950/[0.08] pt-5 dark:border-white/[0.08] sm:grid-cols-2 2xl:grid-cols-4">

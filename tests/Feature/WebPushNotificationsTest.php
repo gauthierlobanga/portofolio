@@ -3,9 +3,16 @@
 use App\Models\Announcement;
 use App\Models\AnnouncementRegistration;
 use App\Models\Assessment;
+use App\Models\CommentReport;
+use App\Models\CommunityModerationAlert;
+use App\Models\CommunityPost;
+use App\Models\Contact;
 use App\Models\Formation;
 use App\Models\FormationCertificate;
 use App\Models\FormationModule;
+use App\Models\FormationModulePurchase;
+use App\Models\FormationQuestion;
+use App\Models\FormationQuestionReply;
 use App\Models\FormationRegistration;
 use App\Models\ModuleProject;
 use App\Models\User;
@@ -14,9 +21,16 @@ use App\Models\UserProjectSubmission;
 use App\Notifications\AssessmentAttemptReviewed;
 use App\Notifications\AssessmentAttemptSubmitted;
 use App\Notifications\CertificatePublished;
+use App\Notifications\CertificateReadyForPublication;
 use App\Notifications\Channels\PusherBeamsChannel;
+use App\Notifications\CommunityModerationAlertSubmitted;
 use App\Notifications\CompetitionResultsPublished;
 use App\Notifications\CompetitionSubmissionReceived;
+use App\Notifications\ContactReceived;
+use App\Notifications\ContentReportSubmitted;
+use App\Notifications\FormationModulePurchaseAdminAlert;
+use App\Notifications\FormationQuestionAnswered;
+use App\Notifications\FormationQuestionAsked;
 use App\Notifications\FormationRegistrationAdminAlert;
 use App\Notifications\FormationRegistrationStatusChanged;
 use App\Notifications\FormationRegistrationSubmitted;
@@ -162,6 +176,39 @@ it('builds explicit privacy-safe WebPush payloads for every push-enabled notific
         'full_name' => $learner->name,
         'email' => $learner->email,
     ]);
+    $question = FormationQuestion::factory()->create([
+        'formation_module_id' => $module->getKey(),
+        'user_id' => $learner->getKey(),
+        'title' => 'Comment structurer une validation ?',
+    ]);
+    $reply = FormationQuestionReply::factory()->create([
+        'formation_question_id' => $question->getKey(),
+        'user_id' => $trainer->getKey(),
+    ]);
+    $modulePurchase = FormationModulePurchase::factory()->create([
+        'formation_module_id' => $module->getKey(),
+        'user_id' => $learner->getKey(),
+        'amount' => '79.99',
+        'currency' => 'USD',
+        'payment_reference' => 'PAY-SECRET-5588',
+    ]);
+    $contact = Contact::factory()->create([
+        'email' => 'contact.secret@example.test',
+        'message' => 'CONTACT-BODY-PRIVATE',
+    ]);
+    $commentReport = CommentReport::query()->create([
+        'user_id' => $learner->getKey(),
+        'reason' => 'spam',
+        'details' => 'REPORT-DETAILS-PRIVATE',
+        'status' => CommentReport::STATUS_PENDING,
+    ]);
+    $communityPost = CommunityPost::factory()->create(['user_id' => $learner->getKey()]);
+    $moderationAlert = CommunityModerationAlert::query()->create([
+        'content_type' => CommunityPost::class,
+        'content_id' => $communityPost->getKey(),
+        'author_id' => $learner->getKey(),
+        'status' => CommunityModerationAlert::STATUS_PENDING,
+    ]);
 
     $cases = [
         [new FormationRegistrationSubmitted($pendingRegistration), $learner, ['149.99', '149,99', 'USD', 'REF-SECRET-7788']],
@@ -169,6 +216,8 @@ it('builds explicit privacy-safe WebPush payloads for every push-enabled notific
         [new FormationRegistrationStatusChanged($pendingRegistration), $learner, ['149.99', '149,99', 'USD', 'REF-SECRET-7788']],
         [new FormationRegistrationStatusChanged($approvedRegistration), $learner, ['149.99', 'USD']],
         [new FormationRegistrationAdminAlert($pendingRegistration), $trainer, ['149.99', '149,99', 'USD', 'aminata.secret@example.test', '+243990001122', 'REF-SECRET-7788', 'Message privé sensible']],
+        [new FormationQuestionAsked($question), $trainer, ['aminata.secret@example.test']],
+        [new FormationQuestionAnswered($reply), $learner, []],
         [new AssessmentAttemptReviewed($attempt), $learner, ['87.5', '87,5', '87 %', '88 %']],
         [new AssessmentAttemptSubmitted($attempt), $trainer, ['87.5', '87,5', 'aminata.secret@example.test']],
         [new ProjectSubmissionReviewed($submission), $learner, ['18', '20', '/ 20']],
@@ -179,6 +228,11 @@ it('builds explicit privacy-safe WebPush payloads for every push-enabled notific
         [new LearningAccessExpiring($approvedRegistration), $learner, []],
         [new InactiveLearnerReminder, $learner, []],
         [new CertificatePublished($certificate), $learner, ['GD-CERT-994422']],
+        [new CertificateReadyForPublication($certificate), $trainer, ['GD-CERT-994422']],
+        [new CommunityModerationAlertSubmitted($moderationAlert), $trainer, []],
+        [new ContactReceived($contact, true), $trainer, ['contact.secret@example.test', 'CONTACT-BODY-PRIVATE']],
+        [new ContentReportSubmitted($commentReport), $trainer, ['REPORT-DETAILS-PRIVATE']],
+        [new FormationModulePurchaseAdminAlert($modulePurchase), $trainer, ['79.99', '79,99', 'USD', 'PAY-SECRET-5588', 'aminata.secret@example.test']],
         [new CompetitionResultsPublished($announcement), $learner, []],
         [new CompetitionSubmissionReceived($announcement, $announcementRegistration), $trainer, ['aminata.secret@example.test']],
         [new TrainerDailySummary([['title' => 'Copie', 'message' => 'À examiner']]), $trainer, []],
@@ -187,9 +241,13 @@ it('builds explicit privacy-safe WebPush payloads for every push-enabled notific
 
     foreach ($cases as [$notification, $notifiable, $forbidden]) {
         $webPush = $notification->toWebPush($notifiable);
+        $inAppPayload = $notification->toArray($notifiable);
 
         expect($webPush)->toBeInstanceOf(WebPushMessage::class);
         assertExplicitWebPushPayload($webPush->toArray(), $forbidden);
+        expect($inAppPayload)->toHaveKeys(['title', 'message'])
+            ->and($inAppPayload['title'])->toBeString()->not->toBe('')->not->toContain('Nouvelle notification')
+            ->and($inAppPayload['message'])->toBeString()->not->toBe('');
     }
 });
 

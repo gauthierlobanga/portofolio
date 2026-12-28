@@ -459,11 +459,11 @@ new #[Title('Calendrier & événements formateur')] #[Layout('layouts::app.sideb
                 <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{{ __('Événements & Google Agenda') }}</h1>
                 <p class="mt-2 max-w-2xl text-sm leading-6 text-[#587068] dark:text-[#a6b9b1]">{{ __('Planifiez vos ateliers, mentorats et visioconférences, personnalisez votre grille horaire et suivez les présences.') }}</p>
             </div>
-            <div class="flex flex-wrap gap-2">
-                <flux:button type="button" variant="outline" icon="adjustments-horizontal" wire:click="$set('showPreferencesModal', true)">
+            <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
+                <flux:button type="button" variant="outline" icon="adjustments-horizontal" wire:click="$set('showPreferencesModal', true)" class="w-full justify-center sm:w-auto">
                     {{ __('Personnaliser l’agenda') }}
                 </flux:button>
-                <flux:button type="button" variant="primary" icon="plus" wire:click="openCreateEventModal">
+                <flux:button type="button" variant="primary" icon="plus" wire:click="openCreateEventModal" class="w-full justify-center sm:w-auto">
                     {{ __('Nouvel événement') }}
                 </flux:button>
             </div>

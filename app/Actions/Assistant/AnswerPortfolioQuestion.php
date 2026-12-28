@@ -9,7 +9,6 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Laravel\Ai\Enums\Lab;
-use Laravel\Ai\Exceptions\FailoverableException;
 use Laravel\Ai\Exceptions\InsufficientCreditsException;
 use Laravel\Ai\Exceptions\ProviderConnectionException;
 use Laravel\Ai\Exceptions\ProviderOverloadedException;
@@ -21,6 +20,23 @@ use Throwable;
 
 class AnswerPortfolioQuestion
 {
+    /** @var list<string> */
+    private const TEXT_PROVIDER_FALLBACK_ORDER = [
+        'openrouter',
+        'gemini',
+        'anthropic',
+        'openai',
+        'deepseek',
+        'groq',
+        'mistral',
+        'xai',
+        'cohere',
+        'ollama',
+        'openai-compatible',
+        'azure',
+        'bedrock',
+    ];
+
     /**
      * @param  list<array{type: string, title: string, excerpt: string, url: string}>  $sources
      */
@@ -54,10 +70,9 @@ class AnswerPortfolioQuestion
             );
         }
 
-        $provider = (string) config('ai.default', 'openai');
-        $apiKey = config("ai.providers.{$provider}.key");
+        $provider = $this->configuredPrimaryProvider();
 
-        if (! is_string($apiKey) || trim($apiKey) === '') {
+        if ($provider === null) {
             return [
                 'answer' => 'L’assistant conversationnel n’est pas encore configuré. '.$this->sourceFallback($sources),
                 'conversation_id' => $conversationId,
@@ -162,7 +177,7 @@ class AnswerPortfolioQuestion
     }
 
     /**
-     * Retry transient provider failures once, then use a configured text provider when available.
+     * Use configured providers in order until one returns a response.
      * Attachments stay with the primary provider to avoid sending them to another service.
      *
      * @param  list<File>  $attachments
@@ -173,56 +188,98 @@ class AnswerPortfolioQuestion
         array $attachments,
         string $primaryProvider,
     ): AgentResponse {
-        try {
-            return $agent->prompt($prompt, attachments: $attachments, provider: $primaryProvider, timeout: 25);
-        } catch (FailoverableException $exception) {
-            $lastException = $exception;
+        $providers = [$primaryProvider];
 
-            if ($exception instanceof ProviderOverloadedException || $exception instanceof ProviderConnectionException) {
-                usleep(500_000);
-
-                try {
-                    return $agent->prompt($prompt, attachments: $attachments, provider: $primaryProvider, timeout: 25);
-                } catch (FailoverableException $retryException) {
-                    $lastException = $retryException;
-                }
-            }
-
-            $fallbackProvider = $attachments === []
-                ? $this->configuredFallbackProvider($primaryProvider)
-                : null;
-
-            if (! $fallbackProvider instanceof Lab) {
-                throw $lastException;
-            }
-
-            Log::notice('Portfolio assistant is failing over to a configured provider.', [
-                'primary_provider' => $primaryProvider,
-                'fallback_provider' => $fallbackProvider->value,
-            ]);
-
-            return $agent->prompt($prompt, provider: $fallbackProvider, timeout: 25);
+        if ($attachments === []) {
+            $providers = [...$providers, ...$this->configuredFallbackProviders($primaryProvider)];
         }
+
+        $lastException = null;
+
+        foreach ($providers as $index => $provider) {
+            $providerName = $provider instanceof Lab ? $provider->value : $provider;
+
+            if ($index > 0) {
+                Log::notice('Portfolio assistant is failing over to a configured provider.', [
+                    'primary_provider' => $primaryProvider,
+                    'fallback_provider' => $providerName,
+                ]);
+            }
+
+            try {
+                $model = config('ai.providers.openrouter.models.text.default');
+                $usesFreeOpenRouterModel = $providerName === 'openrouter'
+                    && is_string($model)
+                    && ($model === 'openrouter/free' || str_ends_with($model, ':free'));
+
+                return $agent->prompt(
+                    $prompt,
+                    attachments: $attachments,
+                    provider: $provider,
+                    timeout: $usesFreeOpenRouterModel ? 60 : 25,
+                );
+            } catch (Throwable $exception) {
+                $lastException = $exception;
+
+                Log::warning('Portfolio assistant provider attempt failed.', [
+                    'provider' => $providerName,
+                    'exception' => $exception::class,
+                ]);
+
+                continue;
+            }
+        }
+
+        throw $lastException ?? new RuntimeException('No configured AI text provider is available.');
     }
 
-    private function configuredFallbackProvider(string $primaryProvider): ?Lab
+    private function configuredPrimaryProvider(): ?string
     {
-        $candidates = match ($primaryProvider) {
-            'gemini' => [Lab::OpenAI, Lab::Anthropic],
-            'openai' => [Lab::Gemini, Lab::Anthropic],
-            'anthropic' => [Lab::Gemini, Lab::OpenAI],
-            default => [Lab::Gemini, Lab::OpenAI, Lab::Anthropic],
-        };
+        $configuredProvider = (string) config('ai.default', 'openai');
 
-        foreach ($candidates as $candidate) {
-            $key = config("ai.providers.{$candidate->value}.key");
+        if (in_array($configuredProvider, self::TEXT_PROVIDER_FALLBACK_ORDER, true)
+            && $this->providerHasCredentials($configuredProvider, $configuredProvider)) {
+            return $configuredProvider;
+        }
 
-            if (is_string($key) && trim($key) !== '') {
+        foreach (self::TEXT_PROVIDER_FALLBACK_ORDER as $candidate) {
+            if ($this->providerHasCredentials($candidate, $configuredProvider)) {
                 return $candidate;
             }
         }
 
         return null;
+    }
+
+    /** @return list<Lab> */
+    private function configuredFallbackProviders(string $primaryProvider): array
+    {
+        return collect(self::TEXT_PROVIDER_FALLBACK_ORDER)
+            ->reject(fn (string $provider): bool => $provider === $primaryProvider)
+            ->filter(fn (string $provider): bool => $this->providerHasCredentials($provider))
+            ->map(fn (string $provider): ?Lab => Lab::tryFrom($provider))
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    private function providerHasCredentials(string $provider, ?string $selectedProvider = null): bool
+    {
+        $key = config("ai.providers.{$provider}.key");
+
+        if (is_string($key) && trim($key) !== '') {
+            return true;
+        }
+
+        if ($provider === 'ollama') {
+            $url = config('ai.providers.ollama.url');
+
+            if (is_string($url) && trim($url) !== '' && trim($url) !== 'http://localhost:11434') {
+                return true;
+            }
+        }
+
+        return $provider === $selectedProvider && in_array($provider, ['bedrock', 'ollama'], true);
     }
 
     /**

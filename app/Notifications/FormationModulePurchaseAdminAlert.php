@@ -61,6 +61,8 @@ final class FormationModulePurchaseAdminAlert extends Notification implements Sh
     {
         return [
             'type' => 'formation_module_purchase_admin_alert',
+            'title' => 'Nouvelle commande de module',
+            'message' => 'Un apprenant a acheté « '.$this->purchase->module->title.' ». Consultez la commande dans l’administration.',
             'purchase_id' => $this->purchase->getKey(),
             'module_id' => $this->purchase->formation_module_id,
             'module_title' => $this->purchase->module->title,

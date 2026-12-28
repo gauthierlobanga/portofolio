@@ -59,6 +59,8 @@ class ContentReportSubmitted extends Notification implements ShouldQueue
 
         return [
             'type' => 'content_report_submitted',
+            'title' => 'Nouveau signalement à examiner',
+            'message' => 'Un contenu a été signalé. Consultez le détail dans l’administration.',
             'report_id' => (string) $this->report->getKey(),
             'content_type' => $this->report->reported_content_type,
             'reason' => $this->report->reason,

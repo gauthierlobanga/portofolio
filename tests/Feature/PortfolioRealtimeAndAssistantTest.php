@@ -11,10 +11,14 @@ use App\Models\Post;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\FormationRegistrationSubmitted;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use Laravel\Ai\Contracts\Providers\TextProvider;
 use Laravel\Ai\Embeddings;
+use Laravel\Ai\Exceptions\ProviderOverloadedException;
+use Laravel\Ai\Prompts\AgentPrompt;
 use Laravel\Ai\Prompts\EmbeddingsPrompt;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
@@ -96,6 +100,77 @@ it('answers questions with Gemini when no public source matches without inventin
 
     PortfolioAssistantAgent::assertPrompted(fn ($prompt): bool => $prompt->contains('Aucune source publique pertinente')
         && $prompt->contains('Quelle formation choisir pour apprendre Laravel'));
+});
+
+it('uses a configured AI provider when the selected default has no API key', function (): void {
+    config([
+        'ai.default' => 'openai',
+        'ai.providers.openai.key' => null,
+        'ai.providers.gemini.key' => 'configured-gemini-key',
+        'ai.providers.openrouter.key' => 'configured-openrouter-key',
+        'ai.providers.openrouter.models.text.default' => 'openrouter/free',
+    ]);
+    PortfolioAssistantAgent::fake(['Réponse OpenRouter.']);
+
+    $response = app(AnswerPortfolioQuestion::class)->executeConversation('Question générale', []);
+
+    expect($response['answer'])->toBe('Réponse OpenRouter.')
+        ->and($response['available'])->toBeTrue();
+
+    PortfolioAssistantAgent::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->provider->name() === 'openrouter'
+        && $prompt->model === 'openrouter/free'
+        && $prompt->timeout === 60);
+});
+
+it('uses another configured provider after Gemini returns a temporary service error', function (): void {
+    config([
+        'ai.default' => 'gemini',
+        'ai.providers.gemini.key' => 'configured-gemini-key',
+        'ai.providers.openrouter.key' => 'configured-openrouter-key',
+    ]);
+    $attemptedProviders = [];
+    PortfolioAssistantAgent::fake(function (string $prompt, Collection $attachments, TextProvider $provider, string $model) use (&$attemptedProviders): string {
+        $attemptedProviders[] = $provider->name();
+
+        if ($provider->name() === 'gemini') {
+            throw ProviderOverloadedException::forProvider('gemini', 503);
+        }
+
+        return 'Réponse OpenRouter.';
+    });
+
+    $response = app(AnswerPortfolioQuestion::class)->executeConversation('Question générale', []);
+
+    expect($response['answer'])->toBe('Réponse OpenRouter.')
+        ->and($response['available'])->toBeTrue()
+        ->and($attemptedProviders)->toBe(['gemini', 'openrouter']);
+});
+
+it('uses another configured provider when the selected provider rejects its credentials', function (): void {
+    config([
+        'ai.default' => 'gemini',
+        'ai.providers.gemini.key' => 'invalid-gemini-key',
+        'ai.providers.openrouter.key' => 'valid-openrouter-key',
+    ]);
+
+    $attemptedProviders = [];
+    PortfolioAssistantAgent::fake(function (string $prompt, Collection $attachments, TextProvider $provider, string $model) use (&$attemptedProviders): string {
+        $attemptedProviders[] = $provider->name();
+
+        if ($provider->name() === 'gemini') {
+            throw new RuntimeException('Unauthorized.');
+        }
+
+        return 'Réponse de secours.';
+    });
+
+    $response = app(AnswerPortfolioQuestion::class)->executeConversation('Question générale', []);
+
+    expect($attemptedProviders)->toBe(['gemini', 'openrouter']);
+
+    expect($response['answer'])->toBe('Réponse de secours.')
+        ->and($response['available'])->toBeTrue()
+        ->and($attemptedProviders)->toBe(['gemini', 'openrouter']);
 });
 
 it('limits public assistant questions per session to protect paid AI services', function (): void {
