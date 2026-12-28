@@ -19,46 +19,53 @@
             <x-app-logo :animated="true" intro="none" />
         </a>
 
-        <flux:navbar class="-mb-px max-xl:hidden ml-8">
+        <flux:navbar class="-mb-px max-lg:hidden ml-8 max-xl:ml-1 max-xl:gap-0">
             <flux:navbar.item :href="route('services.index')" :current="request()->routeIs('services.*')"
+                aria-label="{{ __('Services') }}" title="{{ __('Services') }}"
                 icon="briefcase" wire:navigate
-                class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
-                {{ __('Services') }}
+                class="max-xl:!px-2 !text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
+                <span class="max-xl:hidden">{{ __('Services') }}</span>
             </flux:navbar.item>
             <flux:navbar.item :href="route('projects.index')" :current="request()->routeIs('projects.*')"
+                aria-label="{{ __('Projets') }}" title="{{ __('Projets') }}"
                 icon="rectangle-stack" wire:navigate
-                class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
-                {{ __('Projets') }}
+                class="max-xl:!px-2 !text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
+                <span class="max-xl:hidden">{{ __('Projets') }}</span>
             </flux:navbar.item>
             <flux:navbar.item :href="route('formations.index')" :current="request()->routeIs('formations.index')"
+                aria-label="{{ __('Formations') }}" title="{{ __('Formations') }}"
                 icon="academic-cap" wire:navigate
-                class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
-                {{ __('Formations') }}
+                class="max-xl:!px-2 !text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
+                <span class="max-xl:hidden">{{ __('Formations') }}</span>
             </flux:navbar.item>
-            <flux:navbar.item :href="route('concours.index')" :current="request()->routeIs('concours.*')" icon="trophy"
+            <flux:navbar.item :href="route('concours.index')" :current="request()->routeIs('concours.*')"
+                aria-label="{{ __('Concours') }}" title="{{ __('Concours') }}" icon="trophy"
                 wire:navigate
-                class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
-                {{ __('Concours') }}
+                class="max-xl:!px-2 !text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
+                <span class="max-xl:hidden">{{ __('Concours') }}</span>
             </flux:navbar.item>
             <a href="{{ route('premium.index') }}" wire:navigate
                 @if (request()->routeIs('premium.*')) aria-current="page" @endif
-                class="group relative mx-1 inline-flex h-8 shrink-0 items-center gap-1.5 overflow-hidden rounded-full border border-emerald-500/30 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 px-3.5 text-sm font-semibold leading-none whitespace-nowrap text-white shadow-sm shadow-emerald-600/25 transition-all duration-300 hover:-translate-y-px hover:shadow-md hover:shadow-emerald-500/35 hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-emerald-400/40 dark:from-emerald-500/25 dark:via-teal-500/20 dark:to-amber-500/20 dark:text-emerald-100 dark:shadow-[0_0_18px_-4px_rgba(16,185,129,0.45)] dark:hover:border-amber-300/60 dark:hover:from-emerald-500/35 dark:hover:via-teal-500/30 dark:hover:to-amber-500/25 dark:hover:text-white dark:hover:shadow-[0_0_22px_-3px_rgba(251,191,36,0.35)] dark:focus-visible:ring-offset-zinc-900 @if (request()->routeIs('premium.*')) ring-2 ring-amber-400/75 ring-offset-2 ring-offset-white dark:ring-amber-300/70 dark:ring-offset-[#0b1713] @endif">
+                aria-label="{{ __('Premium') }}" title="{{ __('Premium') }}"
+                class="group relative mx-1 inline-flex h-8 shrink-0 items-center gap-1.5 overflow-hidden rounded-full border border-emerald-500/30 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 px-3.5 max-xl:mx-0 max-xl:px-2 text-sm font-semibold leading-none whitespace-nowrap text-white shadow-sm shadow-emerald-600/25 transition-all duration-300 hover:-translate-y-px hover:shadow-md hover:shadow-emerald-500/35 hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-emerald-400/40 dark:from-emerald-500/25 dark:via-teal-500/20 dark:to-amber-500/20 dark:text-emerald-100 dark:shadow-[0_0_18px_-4px_rgba(16,185,129,0.45)] dark:hover:border-amber-300/60 dark:hover:from-emerald-500/35 dark:hover:via-teal-500/30 dark:hover:to-amber-500/25 dark:hover:text-white dark:hover:shadow-[0_0_22px_-3px_rgba(251,191,36,0.35)] dark:focus-visible:ring-offset-zinc-900 @if (request()->routeIs('premium.*')) ring-2 ring-amber-400/75 ring-offset-2 ring-offset-white dark:ring-amber-300/70 dark:ring-offset-[#0b1713] @endif">
                 <span aria-hidden="true"
                     class="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full motion-reduce:hidden"></span>
                 <flux:icon.sparkles variant="mini"
                     class="relative size-4 shrink-0 text-amber-300 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12 motion-reduce:transition-none" />
-                <span class="relative">{{ __('Premium') }}</span>
+                <span class="relative max-xl:hidden">{{ __('Premium') }}</span>
             </a>
-            <flux:navbar.item :href="route('posts.index')" :current="request()->routeIs('posts.index')" icon="newspaper"
+            <flux:navbar.item :href="route('posts.index')" :current="request()->routeIs('posts.index')"
+                aria-label="{{ __('Blog') }}" title="{{ __('Blog') }}" icon="newspaper"
                 wire:navigate
-                class="text-zinc-600! hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
-                {{ __('Blog') }}
+                class="max-xl:!px-2 text-zinc-600! hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
+                <span class="max-xl:hidden">{{ __('Blog') }}</span>
             </flux:navbar.item>
             <flux:navbar.item :href="route('help.center')"
                 :current="request()->routeIs('help.center', 'faq', 'support', 'community')" icon="question-mark-circle"
+                aria-label="{{ __('Aide') }}" title="{{ __('Aide') }}"
                 wire:navigate
-                class="!text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
-                {{ __('Aide') }}
+                class="max-xl:!px-2 !text-zinc-600 hover:!bg-emerald-50 hover:!text-emerald-600 dark:!text-zinc-400 dark:hover:!bg-emerald-900/20 dark:hover:!text-emerald-400 !transition !duration-200 !rounded-lg">
+                <span class="max-xl:hidden">{{ __('Aide') }}</span>
             </flux:navbar.item>
         </flux:navbar>
 
@@ -70,11 +77,11 @@
                     class="inline-flex size-10 items-center justify-center rounded-xl text-zinc-500 transition hover:bg-emerald-50 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-zinc-400 dark:hover:bg-emerald-950/50 dark:hover:text-emerald-300">
                     <flux:icon.magnifying-glass class="size-5" />
                 </a>
-                <div class="hidden lg:inline-flex">
+                <div class="hidden xl:inline-flex">
                     <x-language-switcher />
                 </div>
                 <x-theme-toggle size="compact" variant="subtle" />
-                <div class="relative hidden lg:block group/github" x-ref="header_introducing">
+                <div class="relative hidden xl:block group/github" x-ref="header_introducing">
                     <a href="https://github.com/gauthierlobanga" target="_blank" rel="noopener noreferrer"
                         class="transition duration-300 delay-75 peer text-gray-600 dark:text-gray-400 opacity-80 group-hover/github:opacity-100 group-hover/github:text-gray-900 dark:group-hover/github:text-white motion-reduce:transition-none">
                         <div class="gsap-fadein">
@@ -86,16 +93,16 @@
                     </a>
                 </div>
             </div>
-            <flux:separator vertical variant="subtle" class="my-4 hidden lg:block" />
+            <flux:separator vertical variant="subtle" class="my-4 hidden xl:block" />
             @auth
                 <x-desktop-user-menu />
             @else
                 <a href="{{ route('login') }}" wire:navigate aria-label="{{ __('Se connecter') }}"
-                    class="inline-flex lg:hidden size-10 items-center justify-center rounded-xl text-zinc-500 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-zinc-400 dark:hover:bg-emerald-950/50 dark:hover:text-emerald-300">
+                    class="inline-flex xl:hidden size-10 items-center justify-center rounded-xl text-zinc-500 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-zinc-400 dark:hover:bg-emerald-950/50 dark:hover:text-emerald-300">
                     <flux:icon.user-circle class="size-5" />
                 </a>
                 <a href="{{ route('login') }}" wire:navigate
-                    class="group hidden lg:inline-flex items-center gap-2 rounded border border-emerald-600 px-4 py-2 text-sm font-semibold text-emerald-600 transition-all duration-300
+                    class="group hidden xl:inline-flex items-center gap-2 rounded border border-emerald-600 px-4 py-2 text-sm font-semibold text-emerald-600 transition-all duration-300
           hover:bg-emerald-50 hover:shadow
           dark:border-emerald-400 dark:text-emerald-400 dark:hover:bg-emerald-900/20">
                     <svg class="h-4 w-4 transition-transform group-hover:-translate-x-0.5" fill="none"
@@ -108,8 +115,8 @@
             @endauth
         </flux:navbar>
     </flux:header>
-    <flux:sidebar sticky collapsible="mobile"
-        class="site-mobile-sidebar xl:hidden h-dvh max-h-dvh !overflow-hidden border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+    <flux:sidebar sticky collapsible="mobile" breakpoint="1024" persist="false"
+        class="site-mobile-sidebar lg:hidden h-dvh max-h-dvh !overflow-hidden border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
         <flux:sidebar.header>
             <a href="{{ route('home') }}" wire:navigate
                 class="group inline-flex items-center gap-3 rounded-lg py-1.5 transition duration-300 ease-out
