@@ -2,7 +2,6 @@
 
 namespace App\Notifications;
 
-use App\Models\FormationModule;
 use App\Models\FormationModulePurchase;
 use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
@@ -32,7 +31,7 @@ final class FormationModulePurchaseAdminAlert extends Notification implements Sh
     {
         $this->purchase->loadMissing(['user', 'module.formation']);
         $module = $this->purchase->module;
-        $moduleTitle = $module instanceof FormationModule ? $module->title : 'un module';
+        $moduleTitle = $module->title;
 
         return new WebPushMessage(
             title: 'Paiement de module à vérifier',
@@ -48,10 +47,14 @@ final class FormationModulePurchaseAdminAlert extends Notification implements Sh
 
     public function toMail(object $notifiable): MailMessage
     {
+        $this->purchase->loadMissing(['user', 'module']);
+        $moduleTitle = $this->purchase->module->title;
+        $learnerName = $this->purchase->user->name;
+
         return (new MailMessage)
             ->subject('Un paiement de module doit être vérifié')
             ->greeting('Nouvelle demande de module premium')
-            ->line($this->purchase->user->name.' a transmis une référence pour « '.$this->purchase->module->title.' ».')
+            ->line($learnerName.' a transmis une référence pour « '.$moduleTitle.' ».')
             ->line('Référence : '.$this->purchase->payment_reference)
             ->line(__('Montant : :amount', ['amount' => Number::currency((float) $this->purchase->amount, $this->purchase->currency, locale: app()->getLocale())]))
             ->action('Vérifier les paiements de modules', route('filament.admin.resources.formation-module-purchases.index'));
@@ -59,12 +62,17 @@ final class FormationModulePurchaseAdminAlert extends Notification implements Sh
 
     public function toArray(object $notifiable): array
     {
+        $this->purchase->loadMissing(['user', 'module.formation']);
+        $module = $this->purchase->module;
+
         return [
             'type' => 'formation_module_purchase_admin_alert',
+            'title' => 'Nouvelle commande de module',
+            'message' => 'Un apprenant a acheté « '.$module->title.' ». Consultez la commande dans l’administration.',
             'purchase_id' => $this->purchase->getKey(),
             'module_id' => $this->purchase->formation_module_id,
-            'module_title' => $this->purchase->module->title,
-            'formation_title' => $this->purchase->module->formation->title,
+            'module_title' => $module->title,
+            'formation_title' => $module->formation->title,
             'participant_name' => $this->purchase->user->name,
             'payment_reference' => $this->purchase->payment_reference,
             'status' => $this->purchase->status,

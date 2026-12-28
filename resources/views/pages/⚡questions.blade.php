@@ -202,7 +202,7 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
             $trainer->notify(new FormationQuestionAsked($question));
         }
 
-        GenerateQuestionAssistantAnswerJob::dispatch($question);
+        GenerateQuestionAssistantAnswerJob::dispatch($question)->afterResponse();
 
         Flux::toast(heading: __('Question publiée'), text: __('Votre question est visible. L’Assistant GauDev prépare une première piste en attendant le formateur.'), variant: 'success');
     }

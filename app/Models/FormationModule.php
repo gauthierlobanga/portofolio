@@ -189,6 +189,7 @@ class FormationModule extends Model implements HasMedia
         return $this->hasMany(self::class, 'prerequisite_module_id');
     }
 
+    /** @return HasMany<ModuleProject, $this> */
     public function projects(): HasMany
     {
         return $this->hasMany(ModuleProject::class);
@@ -199,6 +200,7 @@ class FormationModule extends Model implements HasMedia
         return $this->hasMany(UserModuleProgress::class);
     }
 
+    /** @return HasMany<Assessment, $this> */
     public function assessments(): HasMany
     {
         return $this->hasMany(Assessment::class, 'formation_module_id');
@@ -214,6 +216,7 @@ class FormationModule extends Model implements HasMedia
         return $this->belongsToMany(Skill::class, 'formation_module_skill')->withTimestamps();
     }
 
+    /** @return HasMany<FormationChapter, $this> */
     public function chapters(): HasMany
     {
         return $this->hasMany(FormationChapter::class)->orderBy('sort_order');

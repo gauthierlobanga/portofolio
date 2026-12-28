@@ -5,16 +5,25 @@ use App\Actions\Assistant\BuildPortfolioSemanticIndex;
 use App\Actions\Assistant\FindPublicPortfolioContent;
 use App\Actions\Assistant\SearchPortfolioSemantically;
 use App\Ai\Agents\PortfolioAssistantAgent;
+use App\Models\Formation;
+use App\Models\FormationModule;
 use App\Models\FormationRegistration;
 use App\Models\PortfolioAnalyticsEvent;
 use App\Models\Post;
 use App\Models\Role;
 use App\Models\User;
+use App\Models\UserModuleProgress;
 use App\Notifications\FormationRegistrationSubmitted;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use Laravel\Ai\Contracts\Providers\TextProvider;
 use Laravel\Ai\Embeddings;
+use Laravel\Ai\Exceptions\ProviderOverloadedException;
+use Laravel\Ai\Models\Conversation;
+use Laravel\Ai\Models\ConversationMessage;
+use Laravel\Ai\Prompts\AgentPrompt;
 use Laravel\Ai\Prompts\EmbeddingsPrompt;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
@@ -37,6 +46,90 @@ it('only retrieves public content for assistant answers', function (): void {
 
     expect($sources->pluck('title'))->toContain($publicPost->title)
         ->not->toContain($draftPost->title);
+});
+
+it('retrieves an enrolled learner’s module and progress for assistant answers', function (): void {
+    $learner = User::factory()->create(['email_verified_at' => now()]);
+    $formation = Formation::factory()->create([
+        'is_active' => true,
+        'published_at' => now(),
+        'price' => 0,
+        'requires_admission_test' => false,
+    ]);
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $learner->getKey(),
+    ]);
+    $module = FormationModule::factory()->for($formation)->create([
+        'title' => 'Laravel avancé',
+        'description' => 'Reprendre la leçon sur les services et les conteneurs Laravel.',
+    ]);
+    UserModuleProgress::query()->create([
+        'user_id' => $learner->getKey(),
+        'formation_module_id' => $module->getKey(),
+        'status' => 'in_progress',
+        'last_accessed_at' => now(),
+    ]);
+
+    config(['ai.providers.gemini.key' => 'test-key', 'ai.default' => 'gemini']);
+    PortfolioAssistantAgent::fake(['Ouvre le module Laravel avancé depuis Formations, puis continue sa leçon [1].']);
+
+    Livewire::actingAs($learner)
+        ->test('assistant.floating-coach')
+        ->call('askQuick', 'Comment reprendre ma formation ?')
+        ->assertSet('quickQuestion', '')
+        ->assertSee($module->title)
+        ->assertSee('Comment reprendre ma formation ?');
+
+    PortfolioAssistantAgent::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->contains($module->title)
+        && $prompt->contains('État personnel : module en cours.'));
+});
+
+it('does not expose a formation module to an unregistered assistant user', function (): void {
+    $learner = User::factory()->create(['email_verified_at' => now()]);
+    $formation = Formation::factory()->create([
+        'is_active' => true,
+        'published_at' => now(),
+        'price' => 0,
+        'requires_admission_test' => false,
+    ]);
+    $module = FormationModule::factory()->for($formation)->create([
+        'title' => 'Contenu réservé',
+        'description' => 'Module confidentiel réservé aux inscrits.',
+    ]);
+
+    expect(app(FindPublicPortfolioContent::class)->execute('Contenu réservé', $learner)
+        ->pluck('title')->all())->not->toContain($module->title);
+});
+
+it('moves an unavailable assistant question into the conversation and clears the composer', function (): void {
+    config([
+        'ai.default' => 'gemini',
+        'ai.providers.gemini.key' => null,
+    ]);
+    $learner = User::factory()->create();
+
+    $component = Livewire::actingAs($learner)
+        ->test('assistant.floating-coach')
+        ->call('askQuick', 'Comment reprendre ma formation ?')
+        ->assertSet('assistantUnavailable', true)
+        ->assertSet('quickQuestion', '')
+        ->assertSee('Comment reprendre ma formation ?')
+        ->assertDontSee('Posez une question sur vos formations, vos projets ou les ressources GauDev.');
+
+    expect($component->get('messages'))->toHaveCount(2);
+
+    $conversationId = $component->get('conversationId');
+
+    expect($conversationId)->toBeString()
+        ->and(Conversation::query()->whereKey($conversationId)->value('participant_id'))->toBe((string) $learner->getKey())
+        ->and(ConversationMessage::query()->where('conversation_id', $conversationId)->where('agent', PortfolioAssistantAgent::class)->count())->toBe(2);
+
+    Livewire::actingAs($learner)
+        ->test('assistant.floating-coach')
+        ->assertSet('conversationId', $conversationId)
+        ->assertSee('Comment reprendre ma formation ?')
+        ->assertSee('pas encore configuré');
 });
 
 it('falls back to public lexical sources when semantic retrieval is unavailable', function (): void {
@@ -96,6 +189,77 @@ it('answers questions with Gemini when no public source matches without inventin
 
     PortfolioAssistantAgent::assertPrompted(fn ($prompt): bool => $prompt->contains('Aucune source publique pertinente')
         && $prompt->contains('Quelle formation choisir pour apprendre Laravel'));
+});
+
+it('uses a configured AI provider when the selected default has no API key', function (): void {
+    config([
+        'ai.default' => 'openai',
+        'ai.providers.openai.key' => null,
+        'ai.providers.gemini.key' => 'configured-gemini-key',
+        'ai.providers.openrouter.key' => 'configured-openrouter-key',
+        'ai.providers.openrouter.models.text.default' => 'openrouter/free',
+    ]);
+    PortfolioAssistantAgent::fake(['Réponse OpenRouter.']);
+
+    $response = app(AnswerPortfolioQuestion::class)->executeConversation('Question générale', []);
+
+    expect($response['answer'])->toBe('Réponse OpenRouter.')
+        ->and($response['available'])->toBeTrue();
+
+    PortfolioAssistantAgent::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->provider->name() === 'openrouter'
+        && $prompt->model === 'openrouter/free'
+        && $prompt->timeout === 15);
+});
+
+it('uses another configured provider after Gemini returns a temporary service error', function (): void {
+    config([
+        'ai.default' => 'gemini',
+        'ai.providers.gemini.key' => 'configured-gemini-key',
+        'ai.providers.openrouter.key' => 'configured-openrouter-key',
+    ]);
+    $attemptedProviders = [];
+    PortfolioAssistantAgent::fake(function (string $prompt, Collection $attachments, TextProvider $provider, string $model) use (&$attemptedProviders): string {
+        $attemptedProviders[] = $provider->name();
+
+        if ($provider->name() === 'gemini') {
+            throw ProviderOverloadedException::forProvider('gemini', 503);
+        }
+
+        return 'Réponse OpenRouter.';
+    });
+
+    $response = app(AnswerPortfolioQuestion::class)->executeConversation('Question générale', []);
+
+    expect($response['answer'])->toBe('Réponse OpenRouter.')
+        ->and($response['available'])->toBeTrue()
+        ->and($attemptedProviders)->toBe(['gemini', 'openrouter']);
+});
+
+it('uses another configured provider when the selected provider rejects its credentials', function (): void {
+    config([
+        'ai.default' => 'gemini',
+        'ai.providers.gemini.key' => 'invalid-gemini-key',
+        'ai.providers.openrouter.key' => 'valid-openrouter-key',
+    ]);
+
+    $attemptedProviders = [];
+    PortfolioAssistantAgent::fake(function (string $prompt, Collection $attachments, TextProvider $provider, string $model) use (&$attemptedProviders): string {
+        $attemptedProviders[] = $provider->name();
+
+        if ($provider->name() === 'gemini') {
+            throw new RuntimeException('Unauthorized.');
+        }
+
+        return 'Réponse de secours.';
+    });
+
+    $response = app(AnswerPortfolioQuestion::class)->executeConversation('Question générale', []);
+
+    expect($attemptedProviders)->toBe(['gemini', 'openrouter']);
+
+    expect($response['answer'])->toBe('Réponse de secours.')
+        ->and($response['available'])->toBeTrue()
+        ->and($attemptedProviders)->toBe(['gemini', 'openrouter']);
 });
 
 it('limits public assistant questions per session to protect paid AI services', function (): void {

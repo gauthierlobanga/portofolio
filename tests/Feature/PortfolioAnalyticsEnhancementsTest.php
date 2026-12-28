@@ -295,6 +295,12 @@ it('blocks inactive or non-admin users from accessing analytics exports', functi
 });
 
 it('renders the analytics controls in the Filament page for an active panel administrator', function (): void {
+    config()->set('services.google_search_console', [
+        'site_url' => null,
+        'client_email' => null,
+        'private_key' => null,
+    ]);
+
     $admin = User::factory()->create();
     $admin->assignRole(Role::findOrCreate('super_admin', 'web'));
     PortfolioAnalyticsEvent::factory()->create([
@@ -317,6 +323,8 @@ it('renders the analytics controls in the Filament page for an active panel admi
         ->assertSee('Sources de trafic')
         ->assertSee('Navigateurs utilisés')
         ->assertSee('Performance réelle')
+        ->assertSee('Performances Google Search Console')
+        ->assertSee('Connectez votre propriété Search Console')
         ->assertSee('Signaux SEO des pages publiques')
         ->assertSee('Insights intelligents')
         ->assertSee('Événements HTTP en échec')

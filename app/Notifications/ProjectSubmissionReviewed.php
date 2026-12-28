@@ -77,6 +77,8 @@ class ProjectSubmissionReviewed extends Notification implements ShouldQueue
 
         return [
             'type' => 'project_submission_reviewed',
+            'title' => 'Votre projet a été corrigé',
+            'message' => 'Le retour du formateur pour « '.$project->title.' » est disponible.',
             'submission_id' => $this->submission->getKey(),
             'project_id' => $project->getKey(),
             'project_title' => $project->title,

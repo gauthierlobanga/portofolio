@@ -29,7 +29,6 @@ if (isDashboardRoute || document.querySelector("[data-learning-dashboard-charts]
     chartFeatureImports.push(
         import("./learner-dashboard-charts"),
         import("./trainer-reviewed-submissions-charts"),
-        import("./trainer-corrections-heatmap"),
     );
 }
 
@@ -691,14 +690,15 @@ document.addEventListener("alpine:init", () => {
 
             this.show({
                 id: notification.id,
-                title: String(notification.title ?? "Nouvelle notification"),
-                message: String(notification.message ?? "Une nouvelle activité nécessite votre attention."),
+                title: String(notification.title ?? config.genericTitle),
+                message: String(notification.message ?? config.genericMessage),
+                url: typeof notification.url === "string" ? notification.url : null,
             });
         },
         show(notification) {
             window.clearTimeout(this.dismissTimer);
-            const title = String(notification.title ?? "Nouvelle notification");
-            const message = String(notification.message ?? "Une nouvelle activité nécessite votre attention.");
+            const title = String(notification.title ?? config.genericTitle);
+            const message = String(notification.message ?? config.genericMessage);
             this.duration = Math.min(12000, Math.max(6000, (title.length + message.length) * 70));
             this.remaining = this.duration;
             this.pauses = [];
@@ -752,7 +752,18 @@ document.addEventListener("alpine:init", () => {
             window.clearTimeout(this.dismissTimer);
             this.dismissTimer = null;
             window.sessionStorage.removeItem("gaudev-pending-notification");
-            window.location.assign(config.urlTemplate.replace("NOTIFICATION_ID_PLACEHOLDER", encodeURIComponent(this.notification.id)));
+
+            const target = this.notification.url
+                ?? config.urlTemplate.replace("NOTIFICATION_ID_PLACEHOLDER", encodeURIComponent(this.notification.id));
+
+            try {
+                const destination = new URL(target, window.location.origin);
+                if (destination.origin !== window.location.origin) return;
+
+                window.location.assign(destination.href);
+            } catch {
+                return;
+            }
         },
         destroy() {
             window.clearTimeout(this.dismissTimer);

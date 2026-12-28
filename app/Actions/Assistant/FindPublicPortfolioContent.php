@@ -7,6 +7,7 @@ use App\Models\Post;
 use App\Models\Project;
 use App\Models\Service;
 use App\Models\Skill;
+use App\Models\User;
 use App\Support\SearchTerm;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -17,17 +18,12 @@ class FindPublicPortfolioContent
     /**
      * @return Collection<int, array{type: string, title: string, excerpt: string, url: string}>
      */
-    public function execute(string $question): Collection
+    public function execute(string $question, ?User $user = null): Collection
     {
-        try {
-            $semanticSources = app(SearchPortfolioSemantically::class)->execute($question, 10);
-
-            if ($semanticSources->isNotEmpty()) {
-                return $semanticSources;
-            }
-        } catch (Throwable $exception) {
-            report($exception);
-        }
+        $learningSources = $user instanceof User
+            ? collect(app(FindLearningPlatformContent::class)->execute($question, $user))
+            : collect();
+        $semanticSources = collect();
 
         $terms = collect(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($question), -1, PREG_SPLIT_NO_EMPTY) ?: [])
             ->map(fn (string $term): string => mb_substr(trim($term), 0, 40))
@@ -36,11 +32,7 @@ class FindPublicPortfolioContent
             ->take(8)
             ->values();
 
-        if ($terms->isEmpty()) {
-            return collect();
-        }
-
-        return collect([
+        $lexicalSources = $terms->isEmpty() ? collect() : collect([
             ...$this->contentFor(
                 Post::published(),
                 $terms,
@@ -101,7 +93,22 @@ class FindPublicPortfolioContent
                     'url' => route('skill', ['q' => $skill->name]),
                 ],
             ),
-        ])->take(10)->values();
+        ]);
+
+        if ($learningSources->isEmpty() && $lexicalSources->isEmpty()) {
+            try {
+                $semanticSources = app(SearchPortfolioSemantically::class)->execute($question, 10);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return $learningSources
+            ->concat($semanticSources)
+            ->concat($lexicalSources)
+            ->unique('url')
+            ->take(10)
+            ->values();
     }
 
     /**

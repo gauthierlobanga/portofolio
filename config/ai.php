@@ -117,6 +117,11 @@ return [
             'driver' => 'ollama',
             'key' => null,
             'url' => env('OLLAMA_URL', 'http://localhost:11434'),
+            'models' => [
+                'text' => [
+                    'default' => env('OLLAMA_MODEL', 'qwen3.5:4b'),
+                ],
+            ],
         ],
 
         'openai' => [
@@ -135,6 +140,11 @@ return [
         'openrouter' => [
             'driver' => 'openrouter',
             'key' => null,
+            'models' => [
+                'text' => [
+                    'default' => env('OPENROUTER_MODEL', 'openrouter/free'),
+                ],
+            ],
         ],
 
         'voyageai' => [

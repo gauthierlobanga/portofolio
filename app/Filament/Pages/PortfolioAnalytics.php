@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Actions\Analytics\BuildGoogleSearchConsoleReport;
 use App\Actions\Analytics\BuildPortfolioAnalyticsDashboard;
 use App\Enums\NavigationGroup;
 use App\Models\User;
@@ -31,6 +32,8 @@ class PortfolioAnalytics extends Page
     public string $eventSearch = '';
 
     public string $failedEventSearch = '';
+
+    public string $searchConsoleDimension = 'queries';
 
     public int $eventLimit = 24;
 
@@ -77,6 +80,13 @@ class PortfolioAnalytics extends Page
     public function updatedFailedEventSearch(): void
     {
         $this->failedEventSearch = mb_substr(trim($this->failedEventSearch), 0, 80);
+    }
+
+    public function selectSearchConsoleDimension(string $dimension): void
+    {
+        if (in_array($dimension, ['queries', 'pages', 'countries', 'devices', 'appearance', 'days'], true)) {
+            $this->searchConsoleDimension = $dimension;
+        }
     }
 
     public function loadMoreEvents(): void
@@ -139,7 +149,7 @@ class PortfolioAnalytics extends Page
 
         abort_unless($viewer instanceof User, 403);
 
-        return ($this->buildDashboard)(
+        $data = ($this->buildDashboard)(
             $viewer,
             $this->period,
             $this->eventFilter,
@@ -147,5 +157,9 @@ class PortfolioAnalytics extends Page
             $this->eventLimit,
             $this->failedEventSearch,
         );
+
+        $data['searchConsole'] = app(BuildGoogleSearchConsoleReport::class)($this->period);
+
+        return $data;
     }
 }

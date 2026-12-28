@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\Formation;
 use App\Models\FormationModulePurchase;
 use App\Models\FormationRegistration;
+use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -78,7 +79,7 @@ final class FormationPaymentReceipt extends Notification implements ShouldQueue
     }
 
     /**
-     * @return array{0: Formation, 1: string, 2: string|null, 3: string, 4: string|null, 5: \DateTimeInterface|null}
+     * @return array{0: Formation, 1: string, 2: float|string|null, 3: string, 4: string|null, 5: CarbonImmutable|null}
      */
     private function receiptDetails(): array
     {
@@ -91,7 +92,7 @@ final class FormationPaymentReceipt extends Notification implements ShouldQueue
                 $this->payment->amount,
                 $this->payment->currency,
                 $this->payment->payment_reference,
-                $this->payment->approved_at ?? $this->payment->updated_at,
+                $this->receiptDate($this->payment->approved_at ?? $this->payment->updated_at),
             ];
         }
 
@@ -104,7 +105,16 @@ final class FormationPaymentReceipt extends Notification implements ShouldQueue
             $this->payment->amount,
             $this->payment->currency,
             $this->payment->payment_reference,
-            $this->payment->approved_at ?? $this->payment->updated_at,
+            $this->receiptDate($this->payment->approved_at ?? $this->payment->updated_at),
         ];
+    }
+
+    private function receiptDate(CarbonImmutable|string|null $date): ?CarbonImmutable
+    {
+        if ($date instanceof CarbonImmutable) {
+            return $date;
+        }
+
+        return is_string($date) ? CarbonImmutable::parse($date) : null;
     }
 }

@@ -662,7 +662,7 @@ class LearningSearch extends Component
         $title = is_scalar($titleValue) ? Str::squish((string) $titleValue) : '';
         $summary = is_scalar($messageValue) ? Str::squish((string) $messageValue) : '';
         if ($title === '') {
-            $title = 'Nouvelle notification';
+            $title = $badge['label'];
         }
 
         if ($summary === '') {

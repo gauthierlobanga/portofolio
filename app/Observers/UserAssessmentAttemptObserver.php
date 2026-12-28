@@ -6,6 +6,7 @@ use App\Actions\Assessments\BuildAssessmentFeedback;
 use App\Actions\Formations\CompleteFormationModule;
 use App\Actions\Formations\IssueFormationCertificate;
 use App\Actions\Formations\NotifyFormationTeamOfAssessmentSubmission;
+use App\Actions\Formations\NotifyLearnerOfModuleProjectSubmission;
 use App\Models\FormationRegistration;
 use App\Models\RewardTransaction;
 use App\Models\UserAssessmentAttempt;
@@ -34,6 +35,7 @@ class UserAssessmentAttemptObserver
             && $attempt->wasChanged('status')
             && $attempt->getOriginal('status') === 'started') {
             DB::afterCommit(fn () => app(NotifyFormationTeamOfAssessmentSubmission::class)($attempt));
+            DB::afterCommit(fn () => app(NotifyLearnerOfModuleProjectSubmission::class)($attempt));
         }
 
         if ($attempt->status !== 'graded') {

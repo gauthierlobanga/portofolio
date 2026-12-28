@@ -42,7 +42,7 @@ final class FormationRegistrationObserver
 
         $payment->loadMissing($payment instanceof FormationRegistration ? ['user', 'formation'] : ['user', 'module.formation']);
         $formationExists = $payment instanceof FormationRegistration
-            ? $payment->formation !== null
+            ? true
             : $payment->module?->formation !== null;
 
         if ($payment->user && $formationExists) {

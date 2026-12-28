@@ -74,11 +74,13 @@ class FormationModulePurchase extends Model
         ];
     }
 
+    /** @return BelongsTo<FormationModule, $this> */
     public function module(): BelongsTo
     {
         return $this->belongsTo(FormationModule::class, 'formation_module_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
