@@ -171,6 +171,7 @@ new #[Title('Guide d’utilisation')] #[Layout('layouts::app.sidebar')] class ex
     };
     $guideCardsList = $this->allGuides;
     $nextGuide = collect($this->guideCards)->first(fn (array $g): bool => ! in_array($g['completion_key'], $completedGuideKeys, true));
+    $guidesById = collect($guideCardsList)->keyBy('id')->all();
     $guideIndex = collect($guideCardsList)->map(function (array $g) use ($completedGuideKeys): array {
         $blob = Str::lower(Str::ascii(implode(' ', [
             $g['category'],
@@ -191,80 +192,109 @@ new #[Title('Guide d’utilisation')] #[Layout('layouts::app.sidebar')] class ex
 @endphp
 
 <flux:main data-tour="learning-guide-library" data-no-global-animations
-    x-data="{
-        activeAudience: @js($audience),
-        statusFilter: 'all',
-        searchQuery: @js($search),
-        viewMode: 'grid',
-        activeGuide: null,
-        stepChecks: {},
-        guideIndex: @js($guideIndex),
-        init() {
-            try {
-                const savedView = localStorage.getItem('gaudev_guide_view');
-                if (savedView === 'grid' || savedView === 'list') { this.viewMode = savedView; }
-                const savedChecks = JSON.parse(localStorage.getItem('gaudev_guide_step_checks') || '{}');
-                if (savedChecks && typeof savedChecks === 'object') { this.stepChecks = savedChecks; }
-            } catch {}
-        },
-        normalize(text) {
-            return (text || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-        },
-        isGuideDone(completionKey) {
-            return Array.isArray($wire.completedGuideKeys) && $wire.completedGuideKeys.includes(completionKey);
-        },
-        matchesGuide(audience, completionKey, blob) {
-            const audienceOk = this.activeAudience === 'all' || audience === 'shared' || audience === this.activeAudience;
-            if (!audienceOk) return false;
-            const done = this.isGuideDone(completionKey);
-            if (this.statusFilter === 'done' && !done) return false;
-            if (this.statusFilter === 'todo' && done) return false;
-            const q = this.normalize(this.searchQuery);
-            if (q === '') return true;
-            return blob.includes(q);
-        },
-        get visibleCount() {
-            return this.guideIndex.filter((item) => this.matchesGuide(item.audience, item.key, item.blob)).length;
-        },
-        resetFilters() {
-            this.searchQuery = '';
-            this.statusFilter = 'all';
-            this.activeAudience = @js($audience);
-        },
-        setView(mode) {
-            this.viewMode = mode;
-            try { localStorage.setItem('gaudev_guide_view', mode); } catch {}
-        },
-        openGuide(guide) {
-            this.activeGuide = guide;
-        },
-        closeGuide() {
-            this.activeGuide = null;
-        },
-        toggleStepCheck(guideId, idx) {
-            const current = Array.isArray(this.stepChecks[guideId]) ? [...this.stepChecks[guideId]] : [];
-            const pos = current.indexOf(idx);
-            if (pos >= 0) { current.splice(pos, 1); } else { current.push(idx); }
-            this.stepChecks[guideId] = current;
-            try { localStorage.setItem('gaudev_guide_step_checks', JSON.stringify(this.stepChecks)); } catch {}
-        },
-        isStepChecked(guideId, idx) {
-            return Array.isArray(this.stepChecks[guideId]) && this.stepChecks[guideId].includes(idx);
-        },
-        checkedCount(guideId) {
-            return Array.isArray(this.stepChecks[guideId]) ? this.stepChecks[guideId].length : 0;
-        }
-    }"
-    x-on:keydown.window="
-        if ($event.key === 'Escape' && activeGuide) { closeGuide(); return; }
-        const tag = ($event.target.tagName || '').toLowerCase();
-        if ((($event.ctrlKey || $event.metaKey) && $event.key.toLowerCase() === 'k') || ($event.key === '/' && tag !== 'input' && tag !== 'textarea' && !$event.target.isContentEditable)) {
-            $event.preventDefault();
-            document.getElementById('guide-search-input')?.focus();
-        }
-    "
     class="min-h-dvh min-w-0 overflow-x-clip bg-[#f5faf8] px-4 py-6 text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1] sm:px-6 sm:py-8 lg:px-8">
-    <div class="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6 sm:gap-8">
+    <div id="usage-guide-root"
+        data-guide-view="grid"
+        x-data="{
+            activeAudience: @js($audience),
+            defaultAudience: @js($audience),
+            statusFilter: 'all',
+            searchQuery: @js($search),
+            viewMode: 'grid',
+            activeGuide: null,
+            stepChecks: {},
+            guideIndex: [],
+            guidesMap: {},
+            init() {
+                try {
+                    const indexEl = this.$refs.guideIndexJson;
+                    if (indexEl) { this.guideIndex = JSON.parse(indexEl.textContent || '[]'); }
+                    const mapEl = this.$refs.guidesMapJson;
+                    if (mapEl) { this.guidesMap = JSON.parse(mapEl.textContent || '{}'); }
+                } catch {}
+                try {
+                    const savedView = localStorage.getItem('gaudev_guide_view');
+                    if (savedView === 'grid' || savedView === 'list') {
+                        this.viewMode = savedView;
+                        this.$el.dataset.guideView = savedView;
+                    }
+                    const savedChecks = JSON.parse(localStorage.getItem('gaudev_guide_step_checks') || '{}');
+                    if (savedChecks && typeof savedChecks === 'object') { this.stepChecks = savedChecks; }
+                } catch {}
+            },
+            normalize(text) {
+                return (text || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+            },
+            isGuideDone(completionKey) {
+                return Array.isArray($wire.completedGuideKeys) && $wire.completedGuideKeys.includes(completionKey);
+            },
+            matchesGuideId(id) {
+                const item = this.guideIndex.find((entry) => entry.id === id);
+                if (!item) return true;
+                const audienceOk = this.activeAudience === 'all' || item.audience === 'shared' || item.audience === this.activeAudience;
+                if (!audienceOk) return false;
+                const done = this.isGuideDone(item.key);
+                if (this.statusFilter === 'done' && !done) return false;
+                if (this.statusFilter === 'todo' && done) return false;
+                const q = this.normalize(this.searchQuery);
+                if (q === '') return true;
+                return item.blob.includes(q);
+            },
+            get visibleCount() {
+                if (this.guideIndex.length === 0) return {{ count($guideCardsList) }};
+                return this.guideIndex.filter((item) => this.matchesGuideId(item.id)).length;
+            },
+            resetFilters() {
+                this.searchQuery = '';
+                this.statusFilter = 'all';
+                this.activeAudience = this.defaultAudience;
+            },
+            setView(mode) {
+                this.viewMode = mode;
+                this.$el.dataset.guideView = mode;
+                try { localStorage.setItem('gaudev_guide_view', mode); } catch {}
+            },
+            openGuideById(id) {
+                const guide = this.guidesMap[id];
+                if (guide) { this.activeGuide = guide; }
+            },
+            closeGuide() {
+                this.activeGuide = null;
+            },
+            toggleStepCheck(guideId, idx) {
+                const current = Array.isArray(this.stepChecks[guideId]) ? [...this.stepChecks[guideId]] : [];
+                const pos = current.indexOf(idx);
+                if (pos >= 0) { current.splice(pos, 1); } else { current.push(idx); }
+                this.stepChecks[guideId] = current;
+                try { localStorage.setItem('gaudev_guide_step_checks', JSON.stringify(this.stepChecks)); } catch {}
+            },
+            isStepChecked(guideId, idx) {
+                return Array.isArray(this.stepChecks[guideId]) && this.stepChecks[guideId].includes(idx);
+            },
+            checkedCount(guideId) {
+                return Array.isArray(this.stepChecks[guideId]) ? this.stepChecks[guideId].length : 0;
+            }
+        }"
+        x-on:keydown.window="
+            if ($event.key === 'Escape' && activeGuide) { closeGuide(); return; }
+            const tag = ($event.target.tagName || '').toLowerCase();
+            if ((($event.ctrlKey || $event.metaKey) && $event.key.toLowerCase() === 'k') || ($event.key === '/' && tag !== 'input' && tag !== 'textarea' && !$event.target.isContentEditable)) {
+                $event.preventDefault();
+                document.getElementById('guide-search-input')?.focus();
+            }
+        "
+        class="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6 sm:gap-8">
+        <script>
+            (() => {
+                try {
+                    const v = localStorage.getItem('gaudev_guide_view');
+                    const root = document.getElementById('usage-guide-root');
+                    if (root && (v === 'grid' || v === 'list')) { root.dataset.guideView = v; }
+                } catch {}
+            })();
+        </script>
+        <script type="application/json" x-ref="guideIndexJson">{!! json_encode($guideIndex, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) !!}</script>
+        <script type="application/json" x-ref="guidesMapJson">{!! json_encode($guidesById, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) !!}</script>
         <nav aria-label="{{ __('Fil d’Ariane') }}" class="flex min-w-0 flex-wrap items-center justify-between gap-3 text-xs font-medium text-[#587068] dark:text-[#91a89f] sm:text-sm">
             <div class="flex items-center gap-2">
                 <a href="{{ route('dashboard') }}" wire:navigate class="inline-flex min-h-9 items-center hover:text-emerald-800 dark:hover:text-emerald-300">{{ __('Mon espace') }}</a>
@@ -300,7 +330,7 @@ new #[Title('Guide d’utilisation')] #[Layout('layouts::app.sidebar')] class ex
 
                 <div class="mt-5 flex flex-wrap items-center gap-2.5">
                     @if ($nextGuide)
-                        <button type="button" x-on:click="openGuide(@js($nextGuide))"
+                        <button type="button" x-on:click="openGuideById('{{ $nextGuide['id'] }}')"
                             class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">
                             <flux:icon.play class="size-4" aria-hidden="true" />
                             <span>{{ __('Continuer : :title', ['title' => Str::limit($nextGuide['title'], 34)]) }}</span>
@@ -349,15 +379,15 @@ new #[Title('Guide d’utilisation')] #[Layout('layouts::app.sidebar')] class ex
         </header>
 
         <section id="guide-library" aria-labelledby="guide-library-title" class="min-w-0 scroll-mt-6">
-            <div class="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-                <div class="min-w-0">
+            <div class="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+                <div class="min-w-0 shrink-0">
                     <p class="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-400">{{ __('Bibliothèque pratique') }}</p>
-                    <h2 id="guide-library-title" class="mt-1.5 text-xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-2xl">{{ __('Choisissez votre prochaine étape') }}</h2>
+                    <h2 id="guide-library-title" class="mt-1.5 whitespace-nowrap text-xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-2xl">{{ __('Choisissez votre prochaine étape') }}</h2>
                 </div>
 
-                <div class="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+                <div class="flex min-w-0 flex-wrap items-center gap-2">
                     @if (count($this->availableAudiences) > 1)
-                        <div class="flex min-w-0 gap-1 overflow-x-auto rounded-xl border border-emerald-950/[0.09] bg-white p-1 dark:border-white/[0.1] dark:bg-[#0c1815]" role="group" aria-label="{{ __('Filtrer les guides par espace') }}">
+                        <div class="inline-flex h-10 w-fit shrink-0 items-center gap-1 overflow-x-auto rounded-xl border border-emerald-950/[0.09] bg-white p-1 dark:border-white/[0.1] dark:bg-[#0c1815]" role="group" aria-label="{{ __('Filtrer les guides par espace') }}">
                             @foreach ($this->availableAudiences as $audienceKey => $audienceLabel)
                                 <button type="button" wire:key="guide-audience-{{ $audienceKey }}"
                                     x-on:click="activeAudience = '{{ $audienceKey }}'"
@@ -365,7 +395,7 @@ new #[Title('Guide d’utilisation')] #[Layout('layouts::app.sidebar')] class ex
                                     x-bind:class="activeAudience === '{{ $audienceKey }}'
                                         ? 'bg-emerald-700 text-white dark:bg-emerald-500 dark:text-[#04120c]'
                                         : 'text-[#587068] hover:bg-emerald-950/[0.04] hover:text-[#173d31] dark:text-[#9cb2a9] dark:hover:bg-white/[0.06] dark:hover:text-white'"
-                                    class="inline-flex min-h-8 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+                                    class="inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
                                     {{ $audienceLabel }}
                                 </button>
                             @endforeach
@@ -373,34 +403,34 @@ new #[Title('Guide d’utilisation')] #[Layout('layouts::app.sidebar')] class ex
                     @endif
 
                     {{-- Instant Status Filter --}}
-                    <div class="inline-flex gap-1 rounded-xl border border-emerald-950/[0.09] bg-white p-1 dark:border-white/[0.1] dark:bg-[#0c1815]" role="group" aria-label="{{ __('Filtrer par statut') }}">
+                    <div class="inline-flex h-10 w-fit shrink-0 items-center gap-1 rounded-xl border border-emerald-950/[0.09] bg-white p-1 dark:border-white/[0.1] dark:bg-[#0c1815]" role="group" aria-label="{{ __('Filtrer par statut') }}">
                         @foreach ([['all', __('Tous')], ['todo', __('À faire')], ['done', __('Parcourus')]] as [$sKey, $sLabel])
                             <button type="button" x-on:click="statusFilter = '{{ $sKey }}'"
                                 x-bind:aria-pressed="statusFilter === '{{ $sKey }}'"
                                 x-bind:class="statusFilter === '{{ $sKey }}' ? 'bg-emerald-500/12 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' : 'text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
-                                class="min-h-8 rounded-lg px-2.5 text-xs font-semibold transition-colors">{{ $sLabel }}</button>
+                                class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors">{{ $sLabel }}</button>
                         @endforeach
                     </div>
 
-                    <label class="relative block min-w-0 sm:w-56">
+                    <label class="relative block w-full shrink-0 sm:w-52">
                         <span class="sr-only">{{ __('Rechercher un guide') }}</span>
                         <flux:icon.magnifying-glass class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#71877f] dark:text-[#91a89f]" aria-hidden="true" />
                         <input id="guide-search-input" type="search" x-model="searchQuery" maxlength="100" autocomplete="off" placeholder="{{ __('Rechercher… (/)') }}"
-                            class="min-h-10 w-full min-w-0 rounded-xl border border-emerald-950/[0.1] bg-white py-2 pl-9 pr-3 text-sm text-[#0b1f1a] outline-none transition-colors placeholder:text-[#71877f] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 dark:border-white/[0.12] dark:bg-[#0c1815] dark:text-white dark:placeholder:text-[#91a89f] dark:focus:border-emerald-400" />
+                            class="h-10 w-full min-w-0 rounded-xl border border-emerald-950/[0.1] bg-white py-2 pl-9 pr-3 text-sm text-[#0b1f1a] outline-none transition-colors placeholder:text-[#71877f] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 dark:border-white/[0.12] dark:bg-[#0c1815] dark:text-white dark:placeholder:text-[#91a89f] dark:focus:border-emerald-400" />
                     </label>
 
-                    <div class="inline-flex h-10 items-center rounded-xl border border-emerald-950/[0.09] bg-white p-1 dark:border-white/[0.1] dark:bg-[#0c1815]" role="group" aria-label="{{ __('Mode d’affichage') }}">
+                    <div class="inline-flex h-10 w-fit shrink-0 items-center gap-0.5 rounded-xl border border-emerald-950/[0.09] bg-white p-1 dark:border-white/[0.1] dark:bg-[#0c1815]" role="group" aria-label="{{ __('Mode d’affichage') }}">
                         <flux:tooltip content="{{ __('Vue grille') }}" position="top">
                             <button type="button" x-on:click="setView('grid')" x-bind:aria-pressed="viewMode === 'grid'" aria-label="{{ __('Vue grille') }}"
                                 x-bind:class="viewMode === 'grid' ? 'bg-emerald-500/12 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' : 'text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
-                                class="grid size-8 place-items-center rounded-lg transition-colors">
+                                class="grid size-8 shrink-0 place-items-center rounded-lg transition-colors">
                                 <flux:icon.squares-2x2 class="size-4" aria-hidden="true" />
                             </button>
                         </flux:tooltip>
                         <flux:tooltip content="{{ __('Vue liste') }}" position="top">
                             <button type="button" x-on:click="setView('list')" x-bind:aria-pressed="viewMode === 'list'" aria-label="{{ __('Vue liste') }}"
                                 x-bind:class="viewMode === 'list' ? 'bg-emerald-500/12 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' : 'text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
-                                class="grid size-8 place-items-center rounded-lg transition-colors">
+                                class="grid size-8 shrink-0 place-items-center rounded-lg transition-colors">
                                 <flux:icon.bars-3 class="size-4" aria-hidden="true" />
                             </button>
                         </flux:tooltip>
@@ -418,29 +448,19 @@ new #[Title('Guide d’utilisation')] #[Layout('layouts::app.sidebar')] class ex
             </div>
 
             <div x-show="visibleCount > 0"
-                x-bind:data-view="viewMode"
-                data-view="grid"
-                class="group/guides mt-5 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 data-[view=list]:gap-3 data-[view=list]:sm:grid-cols-2 data-[view=list]:xl:grid-cols-2">
+                class="mt-5 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 [[data-guide-view=list]_&]:gap-3 [[data-guide-view=list]_&]:sm:grid-cols-2 [[data-guide-view=list]_&]:xl:grid-cols-2">
                 @foreach ($guideCardsList as $guide)
                     @php
                         $isCompleted = in_array($guide['completion_key'], $completedGuideKeys, true);
                         $guideStepTotal = count($guide['steps']);
-                        $guideSearchBlob = Str::lower(Str::ascii(implode(' ', [
-                            $guide['category'],
-                            $guide['title'],
-                            $guide['summary'],
-                            $guide['outcome'],
-                            ...$guide['steps'],
-                        ])));
                     @endphp
                     <article
                         wire:key="guide-card-{{ $guide['id'] }}"
                         id="guide-{{ $guide['id'] }}"
-                        x-show="matchesGuide(@js($guide['audience']), @js($guide['completion_key']), @js($guideSearchBlob))"
-                        style="contain: layout style;"
-                        class="group flex h-full min-w-0 flex-col rounded-xl border border-emerald-950/[0.08] bg-white p-5 transition-[border-color] duration-150 hover:border-emerald-600/35 group-data-[view=list]/guides:p-4 dark:border-white/[0.08] dark:bg-[#0c1815] dark:hover:border-emerald-400/35">
+                        x-show="matchesGuideId('{{ $guide['id'] }}')"
+                        class="group flex h-full min-w-0 flex-col rounded-xl border border-emerald-950/[0.08] bg-white p-5 transition-[border-color] duration-150 hover:border-emerald-600/35 [[data-guide-view=list]_&]:p-4 dark:border-white/[0.08] dark:bg-[#0c1815] dark:hover:border-emerald-400/35">
                             <div class="flex min-w-0 flex-1 flex-col">
-                                <header class="flex min-w-0 items-center justify-between gap-3">
+                                <header class="flex min-w-0 items-center justify-between gap-2">
                                     <span @class([
                                         'grid size-8.5 shrink-0 place-items-center rounded-lg transition-colors',
                                         'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300' => $isCompleted,
@@ -448,14 +468,14 @@ new #[Title('Guide d’utilisation')] #[Layout('layouts::app.sidebar')] class ex
                                     ]) aria-hidden="true">
                                         <flux:icon :name="$isCompleted ? 'check-circle' : match ($guide['audience']) { 'learner' => 'academic-cap', 'trainer' => 'presentation-chart-bar', default => 'squares-2x2' }" class="size-4.5" />
                                     </span>
-                                    <div class="flex min-w-0 flex-wrap justify-end gap-1.5">
-                                        <span class="inline-flex min-h-5.5 items-center rounded-md border border-emerald-950/[0.07] px-2 text-[10px] font-medium text-[#587068] dark:border-white/[0.09] dark:text-[#a6b9b1]">{{ $guide['audience_label'] }}</span>
-                                        <span class="inline-flex min-h-5.5 items-center rounded-md bg-[#f1f6f3] px-2 text-[10px] font-medium text-[#587068] dark:bg-white/[0.06] dark:text-[#a6b9b1]">{{ $guide['duration'] }}</span>
+                                    <div class="flex min-w-0 shrink-0 flex-nowrap items-center justify-end gap-1.5">
+                                        <span class="inline-flex h-5.5 items-center whitespace-nowrap rounded-md border border-emerald-950/[0.07] px-2 text-[10px] font-medium text-[#587068] dark:border-white/[0.09] dark:text-[#a6b9b1]">{{ $guide['audience_label'] }}</span>
+                                        <span class="inline-flex h-5.5 items-center whitespace-nowrap rounded-md bg-[#f1f6f3] px-2 text-[10px] font-medium text-[#587068] dark:bg-white/[0.06] dark:text-[#a6b9b1]">{{ $guide['duration'] }}</span>
                                     </div>
                                 </header>
                                 <p class="mt-3 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-emerald-700/90 dark:text-emerald-400/90">{{ $guide['category'] }}</p>
                                 <h3 class="mt-1 break-words text-[15px] font-semibold leading-5 text-[#0b1f1a] group-hover:text-emerald-800 dark:text-white dark:group-hover:text-emerald-200">{{ $guide['title'] }}</h3>
-                                <p class="mt-1.5 min-w-0 text-sm leading-6 text-[#587068] group-data-[view=list]/guides:line-clamp-2 group-data-[view=list]/guides:text-[13px] group-data-[view=list]/guides:leading-5 dark:text-[#a6b9b1]">{{ $guide['summary'] }}</p>
+                                <p class="mt-1.5 min-w-0 text-sm leading-6 text-[#587068] [[data-guide-view=list]_&]:line-clamp-2 [[data-guide-view=list]_&]:text-[13px] [[data-guide-view=list]_&]:leading-5 dark:text-[#a6b9b1]">{{ $guide['summary'] }}</p>
 
                                 {{-- Local step progress indicator --}}
                                 <div class="mt-auto pt-3.5">
@@ -476,15 +496,15 @@ new #[Title('Guide d’utilisation')] #[Layout('layouts::app.sidebar')] class ex
                             </div>
 
                             <div class="mt-3.5 flex items-center gap-2 border-t border-emerald-950/[0.06] pt-3 dark:border-white/[0.07]">
-                                <button type="button" x-on:click="openGuide(@js($guide))"
-                                    class="inline-flex h-8.5 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">
+                                <button type="button" x-on:click="openGuideById('{{ $guide['id'] }}')"
+                                    class="inline-flex h-8.5 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/45 focus-visible:ring-offset-1 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">
                                     <flux:icon.list-bullet class="size-3.5 shrink-0" aria-hidden="true" />
-                                    <span class="truncate">{{ __('Ouvrir le guide') }}</span>
+                                    <span>{{ __('Ouvrir le guide') }}</span>
                                 </button>
-                                <flux:tooltip content="{{ $guide['action'] }}" position="top" class="shrink-0">
+                                <flux:tooltip content="{{ $guide['action'] }}" position="top" class="min-w-0 flex-1 justify-end">
                                     <a href="{{ $guide['url'] }}" wire:navigate aria-label="{{ $guide['action'] }}"
-                                        class="inline-flex h-8.5 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-emerald-950/[0.1] bg-white px-2.5 text-xs font-medium text-[#173d31] transition-colors hover:border-emerald-600/35 hover:bg-emerald-50/60 dark:border-white/[0.1] dark:bg-white/[0.03] dark:text-[#d5e7df] dark:hover:border-emerald-400/35 dark:hover:bg-white/[0.07]">
-                                        <span class="sr-only sm:not-sr-only sm:max-w-[7rem] sm:truncate">{{ $guide['action'] }}</span>
+                                        class="inline-flex h-8.5 max-w-full min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-emerald-950/[0.1] bg-white px-2.5 text-xs font-medium text-[#173d31] transition-colors hover:border-emerald-600/35 hover:bg-emerald-50/60 dark:border-white/[0.1] dark:bg-white/[0.03] dark:text-[#d5e7df] dark:hover:border-emerald-400/35 dark:hover:bg-white/[0.07]">
+                                        <span class="sr-only sm:not-sr-only sm:truncate">{{ $guide['action'] }}</span>
                                         <flux:icon.arrow-up-right class="size-3.5 shrink-0" aria-hidden="true" />
                                     </a>
                                 </flux:tooltip>
@@ -510,9 +530,8 @@ new #[Title('Guide d’utilisation')] #[Layout('layouts::app.sidebar')] class ex
                 <a href="{{ route('support') }}" wire:navigate class="inline-flex h-9.5 items-center justify-center rounded-xl border border-emerald-950/[0.1] px-3.5 text-xs font-semibold text-[#173d31] hover:bg-[#f4faf8] dark:border-white/[0.12] dark:text-[#d5e7df] dark:hover:bg-white/[0.06]">{{ __('Support') }}</a>
             </div>
         </aside>
-    </div>
 
-    {{-- Interactive Step-by-Step Guide Slide-Over Drawer --}}
+        {{-- Interactive Step-by-Step Guide Slide-Over Drawer --}}
     <div x-show="activeGuide" x-cloak
         x-transition:enter="transition ease-out duration-180"
         x-transition:enter-start="opacity-0"
@@ -591,5 +610,6 @@ new #[Title('Guide d’utilisation')] #[Layout('layouts::app.sidebar')] class ex
                 </footer>
             </div>
         </template>
+    </div>
     </div>
 </flux:main>

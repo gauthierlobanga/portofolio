@@ -1357,9 +1357,8 @@ new class extends Component {
                                         ['shield-check', __('Réviser efficacement'), __('Méthode et indices pour progresser'), __('Aide-moi à réviser mes bases sans me donner la réponse'), 'bg-violet-500/10 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300'],
                                     ] as [$icon, $label, $desc, $suggestion, $iconTone])
                                         <button wire:key="assistant-prompt-{{ $loop->index }}" type="button"
-                                            wire:click="$set('quickQuestion', @js($suggestion))"
-                                            x-on:click="$nextTick(() => document.getElementById('floating-coach-q')?.focus())"
-                                            class="group flex items-start gap-3 rounded-2xl border border-emerald-950/[0.08] bg-white/85 p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-emerald-600/30 hover:bg-white hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-emerald-400/30 dark:hover:bg-white/[0.06]">
+                                            x-on:click="const q = @js($suggestion); if ($refs.question) { $refs.question.value = q; } $wire.set('quickQuestion', q); $nextTick(() => submitQuestion());"
+                                            class="group flex items-start gap-3 rounded-2xl border border-emerald-950/[0.08] bg-white/90 p-3.5 text-left transition-[border-color,background-color,box-shadow] duration-150 hover:border-emerald-600/35 hover:bg-white hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-emerald-400/30 dark:hover:bg-white/[0.06]">
                                             <span class="grid size-8.5 shrink-0 place-items-center rounded-xl {{ $iconTone }}" aria-hidden="true">
                                                 <flux:icon :name="$icon" class="size-4" />
                                             </span>
@@ -1580,27 +1579,31 @@ new class extends Component {
                                 </template>
                             </div>
 
-                            <form x-on:submit.prevent="submitQuestion()" class="w-full rounded-2xl border border-emerald-950/[0.11] bg-[#f8fbf9] p-3 shadow-xs transition-all focus-within:border-emerald-600/50 focus-within:bg-white focus-within:ring-4 focus-within:ring-emerald-500/10 dark:border-white/[0.11] dark:bg-[#08120e] dark:focus-within:border-emerald-400/45 dark:focus-within:bg-[#0b1713]">
+                            <form x-on:submit.prevent="submitQuestion()" class="w-full rounded-[26px] border border-emerald-950/[0.12] bg-[#f4f7f6] px-4 pb-2.5 pt-3.5 shadow-[0_2px_12px_-6px_rgba(11,31,26,0.08)] transition-[border-color,background-color,box-shadow] focus-within:border-emerald-600/40 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/[0.1] dark:border-white/[0.1] dark:bg-[#17191c] dark:shadow-[0_4px_18px_-8px_rgba(0,0,0,0.55)] dark:focus-within:border-white/[0.18] dark:focus-within:bg-[#1b1e22]">
                                 <label for="floating-coach-q" class="sr-only">{{ __('Posez votre question à GauDev') }}</label>
-                                <textarea id="floating-coach-q" x-ref="question" rows="2" wire:model="quickQuestion"
-                                    placeholder="{{ __('Posez une question à GauDev… tapez / pour les actions') }}"
+                                <textarea id="floating-coach-q" x-ref="question" rows="1" wire:model="quickQuestion"
+                                    placeholder="{{ __('Posez n’importe quelle question, / pour les actions') }}"
                                     x-on:input="handleComposerInput($event.target)"
                                     x-on:keydown.escape="slashOpen = false"
                                     x-on:keydown.enter="if (! $event.shiftKey) { $event.preventDefault(); submitQuestion() }"
-                                    class="max-h-32 min-h-11 w-full resize-none border-0 bg-transparent p-0 text-sm leading-6 text-[#10231c] placeholder:text-[#82968e] focus:ring-0 dark:text-white dark:placeholder:text-zinc-500"></textarea>
+                                    class="max-h-36 min-h-[2.25rem] w-full resize-none !border-0 !bg-transparent p-0 text-[14.5px] leading-6 text-[#10231c] !shadow-none !outline-none !ring-0 placeholder:text-[#6f867d] focus:!border-0 focus:!outline-none focus:!ring-0 dark:text-[#eceff1] dark:placeholder:text-[#8a8f98]"></textarea>
                             <flux:error name="quickQuestion" />
                             <input x-ref="assistantUpload" type="file" wire:model="attachments" multiple accept=".pdf,.txt,.md,.png,.jpg,.jpeg,.webp" class="sr-only" />
-                            <div class="mt-2.5 flex items-center justify-between gap-2 border-t border-emerald-950/[0.06] pt-2.5 dark:border-white/[0.06]">
-                                <div class="flex items-center gap-1">
-                                    <flux:tooltip content="{{ __('Joindre des fichiers') }}"><button type="button" x-on:click="$refs.assistantUpload.click()" aria-label="{{ __('Joindre des fichiers') }}" class="grid size-8 place-items-center rounded-full text-[#566b62] transition-colors hover:bg-emerald-950/[0.05] hover:text-[#10231c] dark:text-[#91a89f] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.plus class="size-4" /></button></flux:tooltip>
+                            <div class="mt-2 flex items-center justify-between gap-2">
+                                <div class="flex min-w-0 items-center gap-0.5">
+                                    <flux:tooltip content="{{ __('Joindre des fichiers') }}" position="top">
+                                        <button type="button" x-on:click="$refs.assistantUpload.click()" aria-label="{{ __('Joindre des fichiers') }}" class="grid size-8 place-items-center rounded-full text-[#566b62] transition-colors hover:bg-emerald-950/[0.06] hover:text-[#10231c] dark:text-[#9ca3af] dark:hover:bg-white/[0.08] dark:hover:text-white">
+                                            <flux:icon.plus class="size-4.5" />
+                                        </button>
+                                    </flux:tooltip>
                                     <div class="relative" x-on:click.outside="modeMenuOpen = false">
-                                        <button type="button" x-on:click="modeMenuOpen = !modeMenuOpen" aria-haspopup="menu" x-bind:aria-expanded="modeMenuOpen" aria-label="{{ __('Choisir le style de réponse') }}" class="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-emerald-950/[0.09] bg-white px-3 text-xs font-medium text-[#345448] transition-colors hover:border-emerald-600/35 dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-[#b8cdc4]">
+                                        <button type="button" x-on:click="modeMenuOpen = !modeMenuOpen" aria-haspopup="menu" x-bind:aria-expanded="modeMenuOpen" aria-label="{{ __('Choisir le style de réponse') }}" class="inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium text-[#345448] transition-colors hover:bg-emerald-950/[0.05] hover:text-[#0b1f1a] dark:text-[#d1d5db] dark:hover:bg-white/[0.08] dark:hover:text-white">
                                             <flux:icon.sparkles class="size-3.5 text-emerald-600 dark:text-emerald-400" />
                                             <span>{{ match ($responseMode) { 'learning' => __('Pas à pas'), 'writing' => __('Rédaction'), 'coding' => __('Code'), default => __('Équilibré') } }}</span>
-                                            <flux:icon.chevron-down class="size-3 opacity-70 transition-transform" x-bind:class="modeMenuOpen ? 'rotate-180' : ''" />
+                                            <flux:icon.chevron-down class="size-3 opacity-65 transition-transform" x-bind:class="modeMenuOpen ? 'rotate-180' : ''" />
                                         </button>
                                         <div x-show="modeMenuOpen" x-cloak x-transition.opacity.duration.120ms role="menu"
-                                            class="absolute bottom-full left-0 z-30 mb-2 w-52 overflow-hidden rounded-xl border border-emerald-950/[0.12] bg-white p-1 shadow-lg dark:border-white/[0.12] dark:bg-[#0b1713]">
+                                            class="absolute bottom-full left-0 z-30 mb-2 w-52 overflow-hidden rounded-xl border border-emerald-950/[0.12] bg-white p-1 shadow-lg dark:border-white/[0.12] dark:bg-[#1b1e22]">
                                             @foreach ([
                                                 ['balanced', __('Équilibré'), __('Clair, concis et utile')],
                                                 ['learning', __('Pas à pas'), __('Pédagogique et progressif')],
@@ -1611,7 +1614,7 @@ new class extends Component {
                                                     @class([
                                                         'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors',
                                                         'bg-emerald-500/10 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' => $responseMode === $modeKey,
-                                                        'text-[#345448] hover:bg-emerald-950/[0.04] hover:text-[#0b1f1a] dark:text-[#b8cdc4] dark:hover:bg-white/[0.06] dark:hover:text-white' => $responseMode !== $modeKey,
+                                                        'text-[#345448] hover:bg-emerald-950/[0.04] hover:text-[#0b1f1a] dark:text-[#d1d5db] dark:hover:bg-white/[0.06] dark:hover:text-white' => $responseMode !== $modeKey,
                                                     ])>
                                                     <span class="min-w-0">
                                                         <span class="block text-xs font-semibold">{{ $modeLabel }}</span>
@@ -1624,9 +1627,25 @@ new class extends Component {
                                             @endforeach
                                         </div>
                                     </div>
-                                    <button type="button" x-on:click="dictate()" aria-label="{{ __('Dicter une question') }}" class="grid size-8 place-items-center rounded-full text-[#566b62] transition-colors hover:bg-emerald-950/[0.05] hover:text-[#10231c] dark:text-[#91a89f] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.microphone class="size-4" /></button>
                                 </div>
-                                <button type="submit" x-bind:disabled="submitting" aria-label="{{ __('Envoyer la question') }}" class="grid size-8.5 place-items-center rounded-full bg-emerald-700 text-white shadow-xs transition-all hover:bg-emerald-800 disabled:opacity-75 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400"><span x-show="!submitting"><flux:icon.arrow-up class="size-4" /></span><span x-cloak x-show="submitting" class="assistant-dot-grid" aria-hidden="true"><span></span><span></span><span></span><span></span></span></button>
+                                <div class="flex shrink-0 items-center gap-1">
+                                    <span class="hidden items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium text-[#64776f] sm:inline-flex dark:text-[#8a8f98]" title="{{ __('Sources GauDev vérifiées') }}">
+                                        <flux:icon.shield-check class="size-3.5 opacity-80" aria-hidden="true" />
+                                        <span>{{ __('Vérifié') }}</span>
+                                    </span>
+                                    <flux:tooltip content="{{ __('Dicter') }}" position="top">
+                                        <button type="button" x-on:click="dictate()" aria-label="{{ __('Dicter une question') }}" class="grid size-8 place-items-center rounded-full text-[#566b62] transition-colors hover:bg-emerald-950/[0.06] hover:text-[#10231c] dark:text-[#9ca3af] dark:hover:bg-white/[0.08] dark:hover:text-white">
+                                            <flux:icon.microphone class="size-4" />
+                                        </button>
+                                    </flux:tooltip>
+                                    <flux:tooltip content="{{ __('Envoyer') }}" kbd="↵" position="top">
+                                        <button type="submit" x-bind:disabled="submitting" aria-label="{{ __('Envoyer la question') }}"
+                                            class="grid size-9 place-items-center rounded-full bg-emerald-700 text-white shadow-xs transition-all hover:bg-emerald-800 disabled:opacity-80 dark:bg-white dark:text-[#0b0e0d] dark:hover:bg-zinc-200">
+                                            <span x-show="!submitting"><flux:icon.arrow-up class="size-4" /></span>
+                                            <span x-cloak x-show="submitting" class="assistant-dot-grid" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                                        </button>
+                                    </flux:tooltip>
+                                </div>
                             </div>
                             @if ($attachments !== [])
                                 <div class="mt-2 flex flex-wrap gap-1.5 border-t border-emerald-950/[0.06] pt-2 dark:border-white/[0.06]">
