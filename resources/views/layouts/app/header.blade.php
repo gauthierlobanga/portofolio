@@ -282,7 +282,7 @@
 
     <livewire:cookie-consent />
     @auth
-        @if (app(\App\Settings\SettingApp::class)->canShowFloatingAssistantTo(auth()->user()))
+        @if ($settings->canShowFloatingAssistantTo(auth()->user()))
             <livewire:assistant.floating-coach />
         @endif
     @endauth

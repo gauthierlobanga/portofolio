@@ -67,6 +67,18 @@ new #[Title('Guide d’utilisation')] #[Layout('layouts::app.sidebar')] class ex
      * @return list<array<string, mixed>>
      */
     #[Computed]
+    public function allGuides(): array
+    {
+        $user = auth()->user();
+        abort_unless($user instanceof User, 403);
+
+        return array_values(app(LearningGuideCatalog::class)->forUser($user));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    #[Computed]
     public function guideCards(): array
     {
         $user = auth()->user();
@@ -147,164 +159,429 @@ new #[Title('Guide d’utilisation')] #[Layout('layouts::app.sidebar')] class ex
     }
 }; ?>
 
-<flux:main data-tour="learning-guide-library" data-no-global-animations class="min-h-dvh min-w-0 bg-[#f4faf8] px-4 py-6 text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1] sm:px-6 sm:py-8 lg:px-8">
+@php
+    $summary = $this->progressSummary;
+    $ringCircumference = 238.76;
+    $ringOffset = round($ringCircumference * (1 - ($summary['percentage'] / 100)), 2);
+    $masteryLabel = match (true) {
+        $summary['percentage'] >= 100 => __('Parcours maîtrisé'),
+        $summary['percentage'] >= 65 => __('Maîtrise avancée'),
+        $summary['percentage'] >= 25 => __('En bonne voie'),
+        default => __('Prêt à démarrer'),
+    };
+    $guideCardsList = $this->allGuides;
+    $nextGuide = collect($this->guideCards)->first(fn (array $g): bool => ! in_array($g['completion_key'], $completedGuideKeys, true));
+    $guideIndex = collect($guideCardsList)->map(function (array $g) use ($completedGuideKeys): array {
+        $blob = Str::lower(Str::ascii(implode(' ', [
+            $g['category'],
+            $g['title'],
+            $g['summary'],
+            $g['outcome'],
+            ...$g['steps'],
+        ])));
+
+        return [
+            'id' => $g['id'],
+            'audience' => $g['audience'],
+            'done' => in_array($g['completion_key'], $completedGuideKeys, true),
+            'key' => $g['completion_key'],
+            'blob' => $blob,
+        ];
+    })->values()->all();
+@endphp
+
+<flux:main data-tour="learning-guide-library" data-no-global-animations
+    x-data="{
+        activeAudience: @js($audience),
+        statusFilter: 'all',
+        searchQuery: @js($search),
+        viewMode: 'grid',
+        activeGuide: null,
+        stepChecks: {},
+        guideIndex: @js($guideIndex),
+        init() {
+            try {
+                const savedView = localStorage.getItem('gaudev_guide_view');
+                if (savedView === 'grid' || savedView === 'list') { this.viewMode = savedView; }
+                const savedChecks = JSON.parse(localStorage.getItem('gaudev_guide_step_checks') || '{}');
+                if (savedChecks && typeof savedChecks === 'object') { this.stepChecks = savedChecks; }
+            } catch {}
+        },
+        normalize(text) {
+            return (text || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        },
+        isGuideDone(completionKey) {
+            return Array.isArray($wire.completedGuideKeys) && $wire.completedGuideKeys.includes(completionKey);
+        },
+        matchesGuide(audience, completionKey, blob) {
+            const audienceOk = this.activeAudience === 'all' || audience === 'shared' || audience === this.activeAudience;
+            if (!audienceOk) return false;
+            const done = this.isGuideDone(completionKey);
+            if (this.statusFilter === 'done' && !done) return false;
+            if (this.statusFilter === 'todo' && done) return false;
+            const q = this.normalize(this.searchQuery);
+            if (q === '') return true;
+            return blob.includes(q);
+        },
+        get visibleCount() {
+            return this.guideIndex.filter((item) => this.matchesGuide(item.audience, item.key, item.blob)).length;
+        },
+        resetFilters() {
+            this.searchQuery = '';
+            this.statusFilter = 'all';
+            this.activeAudience = @js($audience);
+        },
+        setView(mode) {
+            this.viewMode = mode;
+            try { localStorage.setItem('gaudev_guide_view', mode); } catch {}
+        },
+        openGuide(guide) {
+            this.activeGuide = guide;
+        },
+        closeGuide() {
+            this.activeGuide = null;
+        },
+        toggleStepCheck(guideId, idx) {
+            const current = Array.isArray(this.stepChecks[guideId]) ? [...this.stepChecks[guideId]] : [];
+            const pos = current.indexOf(idx);
+            if (pos >= 0) { current.splice(pos, 1); } else { current.push(idx); }
+            this.stepChecks[guideId] = current;
+            try { localStorage.setItem('gaudev_guide_step_checks', JSON.stringify(this.stepChecks)); } catch {}
+        },
+        isStepChecked(guideId, idx) {
+            return Array.isArray(this.stepChecks[guideId]) && this.stepChecks[guideId].includes(idx);
+        },
+        checkedCount(guideId) {
+            return Array.isArray(this.stepChecks[guideId]) ? this.stepChecks[guideId].length : 0;
+        }
+    }"
+    x-on:keydown.window="
+        if ($event.key === 'Escape' && activeGuide) { closeGuide(); return; }
+        const tag = ($event.target.tagName || '').toLowerCase();
+        if ((($event.ctrlKey || $event.metaKey) && $event.key.toLowerCase() === 'k') || ($event.key === '/' && tag !== 'input' && tag !== 'textarea' && !$event.target.isContentEditable)) {
+            $event.preventDefault();
+            document.getElementById('guide-search-input')?.focus();
+        }
+    "
+    class="min-h-dvh min-w-0 bg-[#f5faf8] px-4 py-6 text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1] sm:px-6 sm:py-8 lg:px-8">
     <div class="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6 sm:gap-8">
-        <nav aria-label="{{ __('Fil d’Ariane') }}" class="flex min-w-0 flex-wrap items-center gap-2 text-xs font-medium text-[#587068] dark:text-[#91a89f] sm:text-sm">
-            <a href="{{ route('dashboard') }}" wire:navigate class="min-h-10 inline-flex items-center hover:text-emerald-800 dark:hover:text-emerald-300">{{ __('Mon espace') }}</a>
-            <flux:icon.chevron-right class="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
-            <span aria-current="page" class="font-semibold text-[#0b1f1a] dark:text-white">{{ __('Guide d’utilisation') }}</span>
+        <nav aria-label="{{ __('Fil d’Ariane') }}" class="flex min-w-0 flex-wrap items-center justify-between gap-3 text-xs font-medium text-[#587068] dark:text-[#91a89f] sm:text-sm">
+            <div class="flex items-center gap-2">
+                <a href="{{ route('dashboard') }}" wire:navigate class="inline-flex min-h-9 items-center hover:text-emerald-800 dark:hover:text-emerald-300">{{ __('Mon espace') }}</a>
+                <flux:icon.chevron-right class="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
+                <span aria-current="page" class="font-semibold text-[#0b1f1a] dark:text-white">{{ __('Guide d’utilisation') }}</span>
+            </div>
+            <a href="{{ route('assistant') }}" wire:navigate class="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/20 bg-emerald-500/[0.06] px-3 py-1 text-[11px] font-semibold text-emerald-800 transition hover:bg-emerald-500/12 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300 dark:hover:bg-emerald-400/20">
+                <flux:icon.sparkles class="size-3.5" aria-hidden="true" />
+                {{ __('Assistant IA') }}
+            </a>
         </nav>
 
-        <header class="relative isolate grid min-w-0 gap-6 overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-end">
-            <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgba(16,185,129,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.035)_1px,transparent_1px)] bg-[size:28px_28px]"></div>
-            <div class="min-w-0">
-                <span class="inline-flex min-h-8 items-center gap-2 rounded-xs border border-emerald-700/15 bg-emerald-600/10 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
-                    <flux:icon.book-open class="size-4" aria-hidden="true" />
-                    {{ __('Guides GauDev') }}
-                </span>
-                <h1 class="mt-4 max-w-3xl text-balance text-2xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-4xl">
-                    {{ __('Avancez avec un guide clair, à chaque étape.') }}
-                </h1>
-                <p class="mt-3 max-w-2xl text-sm leading-6 text-[#587068] dark:text-[#a6b9b1] sm:text-base sm:leading-7">
-                    {{ __('Des parcours courts expliquent quoi faire, où le faire et comment vérifier le résultat. Les guides suivent les évolutions des fonctionnalités GauDev.') }}
-                </p>
-                <a href="#guide-library" class="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xs bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400 dark:focus-visible:ring-offset-[#0c1815]">
-                    {{ __('Parcourir les guides') }}
-                    <flux:icon.arrow-down class="size-4" aria-hidden="true" />
-                </a>
+        {{-- Hero Cockpit --}}
+        <header class="relative isolate grid min-w-0 gap-6 overflow-hidden rounded-3xl border border-emerald-950/[0.09] bg-white p-6 shadow-sm shadow-emerald-950/[0.04] dark:border-white/[0.09] dark:bg-[#091310] sm:p-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-center">
+            <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+                <div class="absolute -right-24 -top-24 size-80 rounded-full bg-emerald-400/[0.09] blur-3xl dark:bg-emerald-500/[0.08]"></div>
+                <div class="absolute -left-24 bottom-0 size-64 rounded-full bg-cyan-400/[0.06] blur-3xl dark:bg-teal-500/[0.06]"></div>
+                <div class="absolute inset-0 bg-[linear-gradient(to_right,rgba(16,185,129,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.04)_1px,transparent_1px)] bg-[size:36px_36px] [mask-image:linear-gradient(to_bottom,black,transparent_70%)] dark:opacity-35"></div>
             </div>
 
-            <section aria-labelledby="guide-progress-title" class="min-w-0 rounded-sm border border-[#dceae4] bg-[#f7fbf9] p-4 dark:border-[#203a32] dark:bg-[#101f1a] sm:p-5">
-                <div class="flex items-start justify-between gap-3">
-                    <div>
-                        <h2 id="guide-progress-title" class="text-sm font-semibold text-[#173d31] dark:text-[#eaf5f1]">{{ __('Votre progression') }}</h2>
-                        <p class="mt-1 text-xs leading-5 text-[#587068] dark:text-[#9cb2a9]">{{ __('Enregistrée sur votre compte.') }}</p>
-                    </div>
-                    <span class="grid size-9 shrink-0 place-items-center rounded-xs bg-emerald-600/10 text-emerald-800 dark:text-emerald-300" aria-hidden="true">
-                        <flux:icon.chart-bar class="size-4.5" />
-                    </span>
-                </div>
-                <p class="mt-5 flex items-baseline gap-1.5 text-[#0b1f1a] dark:text-white">
-                    <span class="text-3xl font-bold tabular-nums">{{ $this->progressSummary['completed'] }}</span>
-                    <span class="text-sm text-[#587068] dark:text-[#9cb2a9]">/ {{ $this->progressSummary['total'] }} {{ __('guides parcourus') }}</span>
+            <div class="min-w-0">
+                <span class="inline-flex min-h-7 items-center gap-2 rounded-full border border-emerald-600/20 bg-emerald-500/[0.07] px-3 font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
+                    <flux:icon.book-open class="size-3.5" aria-hidden="true" />
+                    {{ __('Centre d’accompagnement GauDev') }}
+                </span>
+                <h1 class="mt-4 max-w-3xl text-balance text-2xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-4xl">
+                    {{ __('Avancez avec un guide clair,') }}
+                    <span class="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 bg-clip-text text-transparent dark:from-emerald-300 dark:via-teal-300 dark:to-cyan-300">{{ __('à chaque étape.') }}</span>
+                </h1>
+                <p class="mt-3 max-w-2xl text-sm leading-6 text-[#4f6d63] dark:text-[#a6b9b1] sm:text-base sm:leading-7">
+                    {{ __('Des parcours interactifs avec checklists intégrées expliquent quoi faire, où le faire et comment vérifier le résultat.') }}
                 </p>
-                <div class="mt-3 h-2 overflow-hidden rounded-full bg-[#dceae4] dark:bg-[#203a32]" role="progressbar" aria-label="{{ __('Progression des guides') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $this->progressSummary['percentage'] }}">
-                    <div class="h-full rounded-full bg-emerald-600 transition-[width] duration-300 motion-reduce:transition-none dark:bg-emerald-400" style="width: {{ $this->progressSummary['percentage'] }}%"></div>
+
+                <div class="mt-5 flex flex-wrap items-center gap-2.5">
+                    @if ($nextGuide)
+                        <button type="button" x-on:click="openGuide(@js($nextGuide))"
+                            class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">
+                            <flux:icon.play class="size-4" aria-hidden="true" />
+                            <span>{{ __('Continuer : :title', ['title' => Str::limit($nextGuide['title'], 34)]) }}</span>
+                        </button>
+                    @endif
+                    <a href="#guide-library" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-emerald-950/[0.1] bg-white px-4 text-sm font-semibold text-[#173d31] transition hover:border-emerald-600/35 hover:bg-emerald-50/60 dark:border-white/[0.12] dark:bg-white/[0.04] dark:text-[#d5e7df] dark:hover:bg-white/[0.08]">
+                        {{ __('Parcourir les guides') }}
+                        <flux:icon.arrow-down class="size-4" aria-hidden="true" />
+                    </a>
                 </div>
-                <p class="mt-2 text-right text-xs font-semibold tabular-nums text-emerald-800 dark:text-emerald-300">{{ $this->progressSummary['percentage'] }}%</p>
+            </div>
+
+            {{-- Radial Mastery Gauge --}}
+            <section aria-labelledby="guide-progress-title" class="min-w-0 rounded-2xl border border-emerald-950/[0.08] bg-[#f8fbf9]/90 p-5 backdrop-blur-sm dark:border-white/[0.09] dark:bg-white/[0.03]">
+                <div class="flex items-center gap-4">
+                    <div class="relative size-[5.5rem] shrink-0" role="progressbar" aria-label="{{ __('Progression des guides') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $summary['percentage'] }}">
+                        <svg class="size-full -rotate-90" viewBox="0 0 92 92" aria-hidden="true">
+                            <defs>
+                                <linearGradient id="guide-mastery-grad" x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stop-color="#10b981" />
+                                    <stop offset="55%" stop-color="#14b8a6" />
+                                    <stop offset="100%" stop-color="#06b6d4" />
+                                </linearGradient>
+                            </defs>
+                            <circle cx="46" cy="46" r="38" fill="none" stroke="currentColor" class="text-emerald-950/[0.08] dark:text-white/[0.1]" stroke-width="7" />
+                            <circle cx="46" cy="46" r="38" fill="none" stroke="url(#guide-mastery-grad)" stroke-width="7" stroke-linecap="round"
+                                stroke-dasharray="{{ $ringCircumference }}" stroke-dashoffset="{{ $ringOffset }}"
+                                class="transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]" />
+                        </svg>
+                        <div class="absolute inset-0 grid place-items-center">
+                            <span class="font-mono text-lg font-bold tabular-nums text-[#0b1f1a] dark:text-white">{{ $summary['percentage'] }}%</span>
+                        </div>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 id="guide-progress-title" class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Votre progression') }}</h2>
+                        <p class="mt-1 text-base font-bold text-[#0b1f1a] dark:text-white">{{ $masteryLabel }}</p>
+                        <p class="mt-0.5 text-xs text-[#4f6d63] dark:text-[#9cb2a9]">
+                            <strong class="tabular-nums text-[#0b1f1a] dark:text-white">{{ $summary['completed'] }}</strong> / {{ $summary['total'] }} {{ __('guides parcourus') }}
+                        </p>
+                    </div>
+                </div>
+                <p class="mt-3.5 border-t border-emerald-950/[0.07] pt-3 text-[11px] text-[#5c7d71] dark:border-white/[0.08] dark:text-[#8ea99e]">
+                    {{ __('Progression synchronisée automatiquement avec votre compte GauDev.') }}
+                </p>
             </section>
         </header>
 
         <section id="guide-library" aria-labelledby="guide-library-title" class="min-w-0 scroll-mt-6">
             <div class="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                 <div class="min-w-0">
-                    <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-400">{{ __('Bibliothèque pratique') }}</p>
+                    <p class="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-400">{{ __('Bibliothèque pratique') }}</p>
                     <h2 id="guide-library-title" class="mt-1.5 text-xl font-bold tracking-tight text-[#0b1f1a] dark:text-white sm:text-2xl">{{ __('Choisissez votre prochaine étape') }}</h2>
-                    <p class="mt-1 text-sm leading-6 text-[#587068] dark:text-[#9cb2a9]">{{ __('Chaque guide est versionné : une évolution importante peut recevoir ses propres étapes sans effacer vos autres progrès.') }}</p>
                 </div>
 
-                <div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
+                <div class="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
                     @if (count($this->availableAudiences) > 1)
-                        <div class="flex min-w-0 gap-1 overflow-x-auto rounded-xs border border-[#dceae4] bg-white p-1 dark:border-[#203a32] dark:bg-[#0c1815]" role="group" aria-label="{{ __('Filtrer les guides par espace') }}">
+                        <div class="flex min-w-0 gap-1 overflow-x-auto rounded-xl border border-emerald-950/[0.09] bg-white p-1 dark:border-white/[0.1] dark:bg-[#0c1815]" role="group" aria-label="{{ __('Filtrer les guides par espace') }}">
                             @foreach ($this->availableAudiences as $audienceKey => $audienceLabel)
-                                <button type="button" wire:key="guide-audience-{{ $audienceKey }}" wire:click="selectAudience('{{ $audienceKey }}')" aria-pressed="{{ $audience === $audienceKey ? 'true' : 'false' }}"
-                                    @class([
-                                        'inline-flex min-h-10 shrink-0 items-center justify-center rounded-xs px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600',
-                                        'bg-emerald-700 text-white dark:bg-emerald-500 dark:text-[#04120c]' => $audience === $audienceKey,
-                                        'text-[#587068] hover:bg-[#f4faf8] hover:text-[#173d31] dark:text-[#9cb2a9] dark:hover:bg-[#12251f] dark:hover:text-white' => $audience !== $audienceKey,
-                                    ])>
+                                <button type="button" wire:key="guide-audience-{{ $audienceKey }}"
+                                    x-on:click="activeAudience = '{{ $audienceKey }}'"
+                                    x-bind:aria-pressed="activeAudience === '{{ $audienceKey }}'"
+                                    x-bind:class="activeAudience === '{{ $audienceKey }}'
+                                        ? 'bg-emerald-700 text-white dark:bg-emerald-500 dark:text-[#04120c]'
+                                        : 'text-[#587068] hover:bg-emerald-950/[0.04] hover:text-[#173d31] dark:text-[#9cb2a9] dark:hover:bg-white/[0.06] dark:hover:text-white'"
+                                    class="inline-flex min-h-8 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
                                     {{ $audienceLabel }}
                                 </button>
                             @endforeach
                         </div>
                     @endif
 
-                    <label class="relative block min-w-0 sm:w-64">
+                    {{-- Instant Status Filter --}}
+                    <div class="inline-flex gap-1 rounded-xl border border-emerald-950/[0.09] bg-white p-1 dark:border-white/[0.1] dark:bg-[#0c1815]" role="group" aria-label="{{ __('Filtrer par statut') }}">
+                        @foreach ([['all', __('Tous')], ['todo', __('À faire')], ['done', __('Parcourus')]] as [$sKey, $sLabel])
+                            <button type="button" x-on:click="statusFilter = '{{ $sKey }}'"
+                                x-bind:aria-pressed="statusFilter === '{{ $sKey }}'"
+                                x-bind:class="statusFilter === '{{ $sKey }}' ? 'bg-emerald-500/12 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' : 'text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
+                                class="min-h-8 rounded-lg px-2.5 text-xs font-semibold transition-colors">{{ $sLabel }}</button>
+                        @endforeach
+                    </div>
+
+                    <label class="relative block min-w-0 sm:w-56">
                         <span class="sr-only">{{ __('Rechercher un guide') }}</span>
                         <flux:icon.magnifying-glass class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#71877f] dark:text-[#91a89f]" aria-hidden="true" />
-                        <input type="search" wire:model.live.debounce.250ms="search" maxlength="100" autocomplete="off" placeholder="{{ __('Rechercher un sujet…') }}"
-                            class="min-h-11 w-full min-w-0 rounded-xs border border-[#cfe3dc] bg-white py-2 pl-9 pr-3 text-sm text-[#0b1f1a] outline-none transition placeholder:text-[#71877f] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 dark:border-[#29483d] dark:bg-[#0c1815] dark:text-white dark:placeholder:text-[#91a89f] dark:focus:border-emerald-400" />
+                        <input id="guide-search-input" type="search" x-model="searchQuery" maxlength="100" autocomplete="off" placeholder="{{ __('Rechercher… (/)') }}"
+                            class="min-h-10 w-full min-w-0 rounded-xl border border-emerald-950/[0.1] bg-white py-2 pl-9 pr-3 text-sm text-[#0b1f1a] outline-none transition-colors placeholder:text-[#71877f] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 dark:border-white/[0.12] dark:bg-[#0c1815] dark:text-white dark:placeholder:text-[#91a89f] dark:focus:border-emerald-400" />
                     </label>
+
+                    <div class="inline-flex h-10 items-center rounded-xl border border-emerald-950/[0.09] bg-white p-1 dark:border-white/[0.1] dark:bg-[#0c1815]" role="group" aria-label="{{ __('Mode d’affichage') }}">
+                        <button type="button" x-on:click="setView('grid')" x-bind:aria-pressed="viewMode === 'grid'" title="{{ __('Vue grille') }}"
+                            x-bind:class="viewMode === 'grid' ? 'bg-emerald-500/12 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' : 'text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
+                            class="grid size-8 place-items-center rounded-lg transition-colors">
+                            <flux:icon.squares-2x2 class="size-4" aria-hidden="true" />
+                        </button>
+                        <button type="button" x-on:click="setView('list')" x-bind:aria-pressed="viewMode === 'list'" title="{{ __('Vue liste') }}"
+                            x-bind:class="viewMode === 'list' ? 'bg-emerald-500/12 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' : 'text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
+                            class="grid size-8 place-items-center rounded-lg transition-colors">
+                            <flux:icon.bars-3 class="size-4" aria-hidden="true" />
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <p class="sr-only" aria-live="polite" aria-atomic="true">{{ trans_choice(':count guide trouvé|:count guides trouvés', count($this->guideCards), ['count' => count($this->guideCards)]) }}</p>
+            <p class="sr-only" aria-live="polite" aria-atomic="true" x-text="visibleCount + ' {{ __('guide(s) affiché(s)') }}'"></p>
 
-            <div wire:loading.delay wire:target="search,selectAudience" role="status" class="mt-4 text-xs font-medium text-[#587068] dark:text-[#9cb2a9]">
-                {{ __('Mise à jour des guides…') }}
+            <div x-show="visibleCount === 0" x-cloak class="mt-5 rounded-2xl border border-dashed border-[#bdd8cd] bg-white px-5 py-12 text-center dark:border-[#294b3f] dark:bg-[#0c1815]">
+                <span class="mx-auto grid size-12 place-items-center rounded-2xl bg-[#eaf5f1] text-emerald-800 dark:bg-[#12251f] dark:text-emerald-300"><flux:icon.magnifying-glass class="size-5" aria-hidden="true" /></span>
+                <h3 class="mt-3 text-base font-semibold text-[#0b1f1a] dark:text-white">{{ __('Aucun guide ne correspond à cette recherche') }}</h3>
+                <p class="mt-1 text-sm text-[#587068] dark:text-[#9cb2a9]">{{ __('Essayez un autre mot-clé ou réinitialisez vos filtres.') }}</p>
+                <button type="button" x-on:click="resetFilters()" class="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl border border-[#cfe3dc] px-4 text-sm font-semibold text-[#173d31] hover:bg-[#f4faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#29483d] dark:text-[#d5e7df] dark:hover:bg-[#12251f]">{{ __('Réinitialiser les filtres') }}</button>
             </div>
 
-            @if ($this->guideCards === [])
-                <div class="mt-5 rounded-sm border border-dashed border-[#bdd8cd] bg-white px-5 py-10 text-center dark:border-[#294b3f] dark:bg-[#0c1815]">
-                    <span class="mx-auto grid size-11 place-items-center rounded-xs bg-[#eaf5f1] text-emerald-800 dark:bg-[#12251f] dark:text-emerald-300"><flux:icon.magnifying-glass class="size-5" aria-hidden="true" /></span>
-                    <h3 class="mt-3 text-base font-semibold text-[#0b1f1a] dark:text-white">{{ __('Aucun guide ne correspond à cette recherche') }}</h3>
-                    <p class="mt-1 text-sm text-[#587068] dark:text-[#9cb2a9]">{{ __('Essayez un autre mot-clé ou effacez votre recherche.') }}</p>
-                    <button type="button" wire:click="$set('search', '')" class="mt-4 inline-flex min-h-10 items-center justify-center rounded-xs border border-[#cfe3dc] px-3.5 text-sm font-semibold text-[#173d31] hover:bg-[#f4faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#29483d] dark:text-[#d5e7df] dark:hover:bg-[#12251f]">{{ __('Effacer la recherche') }}</button>
-                </div>
-            @else
-                <div class="mt-5 grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                    @foreach ($this->guideCards as $guide)
-                        @php($isCompleted = in_array($guide['completion_key'], $completedGuideKeys, true))
-                        <article wire:key="guide-card-{{ $guide['id'] }}" id="guide-{{ $guide['id'] }}" class="flex min-w-0 flex-col rounded-sm border border-[#cfe3dc] bg-white p-4 shadow-sm shadow-emerald-950/[0.025] dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-5">
-                            <header class="flex min-w-0 items-start justify-between gap-3">
-                                <span class="grid size-10 shrink-0 place-items-center rounded-xs border border-emerald-700/15 bg-emerald-600/10 text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300" aria-hidden="true">
-                                    <flux:icon :name="match ($guide['audience']) { 'learner' => 'academic-cap', 'trainer' => 'presentation-chart-bar', default => 'squares-2x2' }" class="size-5" />
-                                </span>
-                                <div class="flex min-w-0 flex-wrap justify-end gap-1.5">
-                                    <span class="inline-flex min-h-7 items-center rounded-xs border border-[#dceae4] px-2 text-[11px] font-medium text-[#587068] dark:border-[#29483d] dark:text-[#a6b9b1]">{{ $guide['audience_label'] }}</span>
-                                    <span class="inline-flex min-h-7 items-center rounded-xs bg-[#f1f6f3] px-2 text-[11px] font-medium text-[#587068] dark:bg-[#12251f] dark:text-[#a6b9b1]">{{ $guide['duration'] }}</span>
-                                </div>
-                            </header>
-                            <p class="mt-4 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-400">{{ $guide['category'] }}</p>
-                            <h3 class="mt-1.5 break-words text-base font-bold leading-6 text-[#0b1f1a] dark:text-white">{{ $guide['title'] }}</h3>
-                            <p class="mt-2 min-w-0 text-sm leading-6 text-[#587068] dark:text-[#a6b9b1]">{{ $guide['summary'] }}</p>
+            <div x-show="visibleCount > 0"
+                x-bind:class="viewMode === 'list' ? 'grid-cols-1' : 'sm:grid-cols-2 xl:grid-cols-3'"
+                class="mt-5 grid min-w-0 gap-4">
+                @foreach ($guideCardsList as $guide)
+                    @php
+                        $isCompleted = in_array($guide['completion_key'], $completedGuideKeys, true);
+                        $guideStepTotal = count($guide['steps']);
+                        $guideSearchBlob = Str::lower(Str::ascii(implode(' ', [
+                            $guide['category'],
+                            $guide['title'],
+                            $guide['summary'],
+                            $guide['outcome'],
+                            ...$guide['steps'],
+                        ])));
+                    @endphp
+                    <article
+                        wire:key="guide-card-{{ $guide['id'] }}"
+                        id="guide-{{ $guide['id'] }}"
+                        x-show="matchesGuide(@js($guide['audience']), @js($guide['completion_key']), @js($guideSearchBlob))"
+                        x-bind:class="viewMode === 'list' ? 'sm:flex-row sm:items-center sm:gap-6' : 'flex-col'"
+                        class="group flex min-w-0 rounded-2xl border border-emerald-950/[0.08] bg-white p-5 shadow-xs transition-[border-color,box-shadow] duration-150 hover:border-emerald-600/35 hover:shadow-md hover:shadow-emerald-950/[0.05] dark:border-white/[0.09] dark:bg-[#0c1815] dark:hover:border-emerald-400/35">
+                            <div x-bind:class="viewMode === 'list' ? 'flex-1 min-w-0' : 'flex flex-1 flex-col min-w-0'">
+                                <header class="flex min-w-0 items-start justify-between gap-3">
+                                    <span @class([
+                                        'grid size-10 shrink-0 place-items-center rounded-xl transition-colors',
+                                        'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300' => $isCompleted,
+                                        'bg-emerald-950/[0.05] text-emerald-800 dark:bg-white/[0.06] dark:text-emerald-300' => ! $isCompleted,
+                                    ]) aria-hidden="true">
+                                        <flux:icon :name="$isCompleted ? 'check-circle' : match ($guide['audience']) { 'learner' => 'academic-cap', 'trainer' => 'presentation-chart-bar', default => 'squares-2x2' }" class="size-5" />
+                                    </span>
+                                    <div class="flex min-w-0 flex-wrap justify-end gap-1.5">
+                                        <span class="inline-flex min-h-6 items-center rounded-full border border-emerald-950/[0.08] px-2.5 text-[10.5px] font-medium text-[#587068] dark:border-white/[0.1] dark:text-[#a6b9b1]">{{ $guide['audience_label'] }}</span>
+                                        <span class="inline-flex min-h-6 items-center rounded-full bg-[#f1f6f3] px-2.5 text-[10.5px] font-medium text-[#587068] dark:bg-white/[0.06] dark:text-[#a6b9b1]">{{ $guide['duration'] }}</span>
+                                    </div>
+                                </header>
+                                <p class="mt-4 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-400">{{ $guide['category'] }}</p>
+                                <h3 class="mt-1.5 break-words text-base font-bold leading-6 text-[#0b1f1a] group-hover:text-emerald-800 dark:text-white dark:group-hover:text-emerald-200">{{ $guide['title'] }}</h3>
+                                <p class="mt-2 min-w-0 text-sm leading-6 text-[#587068] dark:text-[#a6b9b1]">{{ $guide['summary'] }}</p>
 
-                            <details class="group mt-4 min-w-0 border-t border-[#e2eee8] pt-3 dark:border-[#1a332c]">
-                                <summary class="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#173d31] outline-none marker:content-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-[#d5e7df] [&::-webkit-details-marker]:hidden">
-                                    <span>{{ __('Voir les étapes') }}</span>
-                                    <flux:icon.chevron-down class="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-                                </summary>
-                                <ol class="mt-2 space-y-2.5 pl-5 text-sm leading-6 text-[#4f6d63] marker:font-semibold marker:text-emerald-700 dark:text-[#a6b9b1] dark:marker:text-emerald-400">
-                                    @foreach ($guide['steps'] as $step)
-                                        <li>{{ $step }}</li>
-                                    @endforeach
-                                </ol>
-                                <div class="mt-3 rounded-xs border border-emerald-700/10 bg-[#f4faf7] p-3 dark:border-emerald-400/15 dark:bg-[#101f1a]">
-                                    <p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-emerald-800 dark:text-emerald-400">{{ __('Résultat attendu') }}</p>
-                                    <p class="mt-1 text-xs leading-5 text-[#4f6d63] dark:text-[#b8cdc4]">{{ $guide['outcome'] }}</p>
+                                {{-- Local step progress indicator --}}
+                                <div class="mt-4 flex items-center gap-2 text-[11px] text-[#5c7d71] dark:text-[#8ea99e]">
+                                    <div class="h-1 flex-1 overflow-hidden rounded-full bg-emerald-950/[0.07] dark:bg-white/[0.08]">
+                                        <div class="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                                            x-bind:style="{ width: ({{ $isCompleted ? '100' : 'Math.min(100, Math.round((checkedCount(\''.$guide['id'].'\') / '.max(1, $guideStepTotal).') * 100))' }}) + '%' }"></div>
+                                    </div>
+                                    <span class="shrink-0 font-mono tabular-nums">
+                                        @if ($isCompleted)
+                                            {{ $guideStepTotal }}/{{ $guideStepTotal }}
+                                        @else
+                                            <span x-text="checkedCount('{{ $guide['id'] }}')">0</span>/{{ $guideStepTotal }}
+                                        @endif
+                                    </span>
                                 </div>
-                            </details>
+                            </div>
 
-                            <div class="mt-auto flex min-w-0 flex-col gap-2.5 border-t border-[#e2eee8] pt-4 dark:border-[#1a332c] sm:flex-row sm:items-center sm:justify-between">
-                                <a href="{{ $guide['url'] }}" wire:navigate class="inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xs bg-emerald-700 px-3.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400 dark:focus-visible:ring-offset-[#0c1815]">
-                                    <span class="truncate">{{ $guide['action'] }}</span>
-                                    <flux:icon.arrow-up-right class="size-4 shrink-0" aria-hidden="true" />
-                                </a>
-                                <button type="button" wire:click="toggleGuideCompletion('{{ $guide['completion_key'] }}')" aria-pressed="{{ $isCompleted ? 'true' : 'false' }}" class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xs border border-[#cfe3dc] px-3 text-xs font-semibold text-[#345448] transition hover:border-emerald-600/40 hover:bg-[#f4faf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#29483d] dark:text-[#b8cdc4] dark:hover:border-emerald-400/40 dark:hover:bg-[#12251f]">
-                                    <flux:icon :name="$isCompleted ? 'check-circle' : 'check'" class="size-4" aria-hidden="true" />
-                                    {{ $isCompleted ? __('Parcouru') : __('Marquer parcouru') }}
+                            <div x-bind:class="viewMode === 'list' ? 'mt-4 sm:mt-0 sm:shrink-0' : 'mt-4 border-t border-emerald-950/[0.07] pt-4 dark:border-white/[0.08]'"
+                                class="flex flex-wrap items-center gap-2">
+                                <button type="button" x-on:click="openGuide(@js($guide))"
+                                    class="inline-flex h-9.5 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-700 px-3.5 text-xs font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">
+                                    <flux:icon.list-bullet class="size-4 shrink-0" aria-hidden="true" />
+                                    <span>{{ __('Ouvrir le guide') }}</span>
                                 </button>
+                                <a href="{{ $guide['url'] }}" wire:navigate title="{{ $guide['action'] }}"
+                                    class="inline-flex h-9.5 items-center justify-center gap-1 rounded-xl border border-emerald-950/[0.1] bg-white px-3 text-xs font-semibold text-[#173d31] transition hover:border-emerald-600/35 hover:bg-emerald-50/60 dark:border-white/[0.12] dark:bg-white/[0.04] dark:text-[#d5e7df] dark:hover:border-emerald-400/35 dark:hover:bg-white/[0.08]">
+                                    <span class="sr-only sm:not-sr-only sm:max-w-[7rem] sm:truncate">{{ $guide['action'] }}</span>
+                                    <flux:icon.arrow-up-right class="size-3.5 shrink-0" aria-hidden="true" />
+                                </a>
                             </div>
                         </article>
                     @endforeach
                 </div>
-            @endif
         </section>
 
         <p class="sr-only" aria-live="polite" aria-atomic="true">{{ $completionMessage }}</p>
 
-        <aside class="flex min-w-0 flex-col gap-4 rounded-sm border border-[#dceae4] bg-[#f7fbf9] p-4 dark:border-[#203a32] dark:bg-[#0c1815] sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <aside class="flex min-w-0 flex-col gap-4 rounded-2xl border border-emerald-950/[0.08] bg-white p-5 shadow-xs dark:border-white/[0.09] dark:bg-[#0c1815] sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div class="flex min-w-0 items-start gap-3">
-                <span class="grid size-9 shrink-0 place-items-center rounded-xs bg-sky-600/10 text-sky-800 dark:text-sky-300" aria-hidden="true"><flux:icon.information-circle class="size-5" /></span>
+                <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300" aria-hidden="true"><flux:icon.sparkles class="size-5" /></span>
                 <div class="min-w-0">
-                    <h2 class="text-sm font-semibold text-[#173d31] dark:text-white">{{ __('Une question qui dépasse le guide ?') }}</h2>
-                    <p class="mt-1 text-xs leading-5 text-[#587068] dark:text-[#9cb2a9]">{{ __('Consultez les réponses fréquentes ou contactez l’équipe avec le contexte de votre besoin.') }}</p>
+                    <h2 class="text-sm font-bold text-[#0b1f1a] dark:text-white">{{ __('Une question qui dépasse le guide ?') }}</h2>
+                    <p class="mt-1 text-xs leading-5 text-[#587068] dark:text-[#9cb2a9]">{{ __('Posez votre question à l’Assistant IA, consultez la FAQ ou contactez notre équipe.') }}</p>
                 </div>
             </div>
             <div class="flex shrink-0 flex-wrap gap-2 sm:justify-end">
-                <a href="{{ route('faq') }}" wire:navigate class="inline-flex min-h-10 items-center justify-center rounded-xs border border-[#cfe3dc] px-3 text-xs font-semibold text-[#173d31] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#29483d] dark:text-[#d5e7df] dark:hover:bg-[#12251f]">{{ __('FAQ') }}</a>
-                <a href="{{ route('support') }}" wire:navigate class="inline-flex min-h-10 items-center justify-center rounded-xs border border-transparent bg-[#173d31] px-3 text-xs font-semibold text-white hover:bg-[#0e2c22] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:bg-[#d5e7df] dark:text-[#0b1f1a] dark:hover:bg-white">{{ __('Contacter le support') }}</a>
+                <a href="{{ route('assistant') }}" wire:navigate class="inline-flex h-9.5 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">{{ __('Assistant IA') }}</a>
+                <a href="{{ route('faq') }}" wire:navigate class="inline-flex h-9.5 items-center justify-center rounded-xl border border-emerald-950/[0.1] px-3.5 text-xs font-semibold text-[#173d31] hover:bg-[#f4faf8] dark:border-white/[0.12] dark:text-[#d5e7df] dark:hover:bg-white/[0.06]">{{ __('FAQ') }}</a>
+                <a href="{{ route('support') }}" wire:navigate class="inline-flex h-9.5 items-center justify-center rounded-xl border border-emerald-950/[0.1] px-3.5 text-xs font-semibold text-[#173d31] hover:bg-[#f4faf8] dark:border-white/[0.12] dark:text-[#d5e7df] dark:hover:bg-white/[0.06]">{{ __('Support') }}</a>
             </div>
         </aside>
+    </div>
+
+    {{-- Interactive Step-by-Step Guide Slide-Over Drawer --}}
+    <div x-show="activeGuide" x-cloak
+        x-transition:enter="transition ease-out duration-180"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition ease-in duration-140"
+        x-transition:leave-start="opacity-100"
+        x-transition:leave-end="opacity-0"
+        x-on:click.self="closeGuide()"
+        role="dialog" aria-modal="true" aria-label="{{ __('Détails du guide') }}"
+        style="display: none;"
+        class="fixed inset-0 z-50 flex justify-end bg-[#040a08]/55 backdrop-blur-[2px]">
+        <template x-if="activeGuide">
+            <div x-transition:enter="transition ease-[cubic-bezier(0.22,1,0.36,1)] duration-240"
+                x-transition:enter-start="translate-x-full opacity-0"
+                x-transition:enter-end="translate-x-0 opacity-100"
+                class="flex h-full w-full max-w-lg flex-col border-l border-emerald-950/[0.1] bg-white shadow-2xl dark:border-white/[0.12] dark:bg-[#091310]">
+                <header class="flex items-start justify-between gap-4 border-b border-emerald-950/[0.07] px-6 py-5 dark:border-white/[0.08]">
+                    <div class="min-w-0">
+                        <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400" x-text="activeGuide.category + ' · ' + activeGuide.duration"></p>
+                        <h2 class="mt-1 text-lg font-bold leading-snug text-[#0b1f1a] dark:text-white" x-text="activeGuide.title"></h2>
+                    </div>
+                    <button type="button" x-on:click="closeGuide()" aria-label="{{ __('Fermer le guide') }}"
+                        class="grid size-8 shrink-0 place-items-center rounded-lg text-[#5c7d71] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">
+                        <flux:icon.x-mark class="size-4.5" />
+                    </button>
+                </header>
+
+                <div class="flex-1 overflow-y-auto px-6 py-5">
+                    <p class="text-sm leading-6 text-[#4f6d63] dark:text-[#a6b9b1]" x-text="activeGuide.summary"></p>
+
+                    <div class="mt-5">
+                        <div class="mb-2 flex items-center justify-between text-xs font-semibold text-[#173d31] dark:text-[#d5e7df]">
+                            <span>{{ __('Étapes interactives') }}</span>
+                            <span class="font-mono tabular-nums text-emerald-700 dark:text-emerald-300" x-text="checkedCount(activeGuide.id) + ' / ' + activeGuide.steps.length"></span>
+                        </div>
+                        <div class="mb-4 h-1.5 overflow-hidden rounded-full bg-emerald-950/[0.08] dark:bg-white/[0.1]">
+                            <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-300"
+                                x-bind:style="{ width: (activeGuide.steps.length ? Math.round((checkedCount(activeGuide.id) / activeGuide.steps.length) * 100) : 0) + '%' }"></div>
+                        </div>
+
+                        <ol class="space-y-2.5">
+                            <template x-for="(step, sIdx) in activeGuide.steps" :key="sIdx">
+                                <li>
+                                    <button type="button" x-on:click="toggleStepCheck(activeGuide.id, sIdx)"
+                                        x-bind:class="isStepChecked(activeGuide.id, sIdx) ? 'border-emerald-600/30 bg-emerald-500/[0.07] dark:border-emerald-400/25 dark:bg-emerald-400/10' : 'border-emerald-950/[0.08] bg-[#f8fbf9] hover:border-emerald-600/30 dark:border-white/[0.08] dark:bg-white/[0.03]'"
+                                        class="flex w-full items-start gap-3 rounded-xl border p-3.5 text-left text-sm leading-6 transition-colors">
+                                        <span x-bind:class="isStepChecked(activeGuide.id, sIdx) ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-[#04120c]' : 'border-emerald-950/25 bg-white dark:border-white/25 dark:bg-transparent'"
+                                            class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border font-mono text-[10px] font-bold transition-colors">
+                                            <span x-text="isStepChecked(activeGuide.id, sIdx) ? '✓' : (sIdx + 1)"></span>
+                                        </span>
+                                        <span x-bind:class="isStepChecked(activeGuide.id, sIdx) ? 'line-through opacity-70' : ''" class="text-[#173d31] dark:text-[#e2f1ea]" x-text="step"></span>
+                                    </button>
+                                </li>
+                            </template>
+                        </ol>
+                    </div>
+
+                    <div class="mt-5 rounded-2xl border border-emerald-600/20 bg-emerald-500/[0.06] p-4 dark:border-emerald-400/20 dark:bg-emerald-400/[0.07]">
+                        <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ __('Résultat attendu') }}</p>
+                        <p class="mt-1.5 text-xs leading-5 text-[#2d4c40] dark:text-[#cfe3db]" x-text="activeGuide.outcome"></p>
+                    </div>
+                </div>
+
+                <footer class="flex flex-wrap items-center justify-between gap-2.5 border-t border-emerald-950/[0.07] bg-[#f8fbf9]/80 px-6 py-4 dark:border-white/[0.08] dark:bg-[#08120e]/80">
+                    <button type="button"
+                        x-on:click="$wire.call('toggleGuideCompletion', activeGuide.completion_key)"
+                        class="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-emerald-950/[0.12] bg-white px-4 text-xs font-semibold text-[#173d31] transition hover:border-emerald-600/40 dark:border-white/[0.14] dark:bg-white/[0.05] dark:text-[#eaf5f1]">
+                        <flux:icon.check-circle class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        <span x-text="($wire.completedGuideKeys || []).includes(activeGuide.completion_key) ? '{{ __('Retirer des parcourus') }}' : '{{ __('Marquer parcouru') }}'"></span>
+                    </button>
+                    <a x-bind:href="activeGuide.url" wire:navigate
+                        class="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">
+                        <span x-text="activeGuide.action"></span>
+                        <flux:icon.arrow-up-right class="size-4 shrink-0" aria-hidden="true" />
+                    </a>
+                </footer>
+            </div>
+        </template>
     </div>
 </flux:main>

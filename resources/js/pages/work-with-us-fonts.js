@@ -2,6 +2,7 @@ import "@fontsource-variable/geist/wght.css";
 import "@fontsource-variable/geist-mono/wght.css";
 
 let workWithUsStepObserver;
+let workWithUsScrollHandler;
 const copyStatusTimeouts = new WeakMap();
 
 const activateWorkWithUsStep = (root, stepName) => {
@@ -16,12 +17,44 @@ const activateWorkWithUsStep = (root, stepName) => {
     });
 };
 
+const initializeWorkWithUsStickyNav = (root) => {
+    if (workWithUsScrollHandler) {
+        window.removeEventListener("scroll", workWithUsScrollHandler);
+    }
+
+    const stepNav = root.querySelector(".gd-work-with-us__step-nav");
+    const form = root.querySelector("#work-with-us-form");
+
+    if (!stepNav) return;
+
+    const updateStickyState = () => {
+        const rect = stepNav.getBoundingClientRect();
+        const isStuck = rect.top <= 2 && window.scrollY > 120;
+
+        stepNav.dataset.stuck = isStuck ? "true" : "false";
+
+        if (form) {
+            const formRect = form.getBoundingClientRect();
+            const totalScrollable = Math.max(1, formRect.height - window.innerHeight * 0.45);
+            const progressed = Math.min(1, Math.max(0, (80 - formRect.top) / totalScrollable));
+
+            stepNav.style.setProperty("--gd-step-progress", progressed.toFixed(3));
+        }
+    };
+
+    workWithUsScrollHandler = updateStickyState;
+    window.addEventListener("scroll", updateStickyState, { passive: true });
+    updateStickyState();
+};
+
 const initializeWorkWithUsSteps = () => {
     workWithUsStepObserver?.disconnect();
 
     const root = document.querySelector("[data-work-with-us-page]");
 
     if (!root) return;
+
+    initializeWorkWithUsStickyNav(root);
 
     const sections = Array.from(root.querySelectorAll("[data-work-step-section]"));
     const links = root.querySelectorAll("[data-work-step-link]");
