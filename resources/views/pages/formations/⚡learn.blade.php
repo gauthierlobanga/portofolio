@@ -266,6 +266,29 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
         $this->lessonPositionSeconds = (int) $progress->position_seconds;
     }
 
+    public function openPaidModule(string $moduleId): void
+    {
+        $module = $this->formation->modules->firstWhere('id', $moduleId);
+
+        abort_unless(
+            $module instanceof FormationModule
+            && $module->is_active
+            && $module->is_paid
+            && (float) ($this->formation->price ?? 0) <= 0
+            && ! $this->isModuleLocked($module),
+            404,
+        );
+
+        $this->redirectRoute(
+            'formations.show',
+            [
+                'formation' => $this->formation->slug,
+                'module' => $module->slug,
+            ],
+            navigate: true,
+        );
+    }
+
     public function updateLessonPosition(int $positionSeconds, ?int $durationSeconds = null): void
     {
         $user = Auth::user();
@@ -671,7 +694,11 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
                                 <div>
                                     <h3 class="text-sm font-bold text-amber-950 dark:text-amber-100">{{ $selectedModule->is_paid ? 'Module à accès payant' : 'Accès à la formation requis' }}</h3>
                                     <p class="mt-1 text-xs leading-6 text-amber-900 dark:text-amber-200">{{ __('Le contenu, les objectifs et les projets de cette étape s’afficheront lorsque votre accès sera activé.') }}</p>
-                                    <a href="{{ route('formations.show', $formation) }}" wire:navigate class="mt-3 inline-flex h-9 items-center gap-1.5 rounded-xs bg-amber-900 px-3.5 text-xs font-semibold text-white hover:bg-amber-800 dark:bg-amber-300 dark:text-amber-950">{{ __('Voir les options d’accès') }} <flux:icon.arrow-right class="size-3.5" /></a>
+                                    @if ($selectedModule->is_paid && (float) ($formation->price ?? 0) <= 0)
+                                        <button type="button" wire:click="openPaidModule('{{ $selectedModule->getKey() }}')" class="mt-3 inline-flex h-9 items-center gap-1.5 rounded-xs bg-amber-900 px-3.5 text-xs font-semibold text-white hover:bg-amber-800 dark:bg-amber-300 dark:text-amber-950">{{ __('Acheter ce module') }} <flux:icon.arrow-right class="size-3.5" /></button>
+                                    @else
+                                        <a href="{{ route('formations.show', $formation) }}" wire:navigate class="mt-3 inline-flex h-9 items-center gap-1.5 rounded-xs bg-amber-900 px-3.5 text-xs font-semibold text-white hover:bg-amber-800 dark:bg-amber-300 dark:text-amber-950">{{ __('Voir les options d’accès') }} <flux:icon.arrow-right class="size-3.5" /></a>
+                                    @endif
                                 </div>
                             </div>
                         </div>

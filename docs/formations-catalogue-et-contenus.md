@@ -68,6 +68,18 @@ Le composant Volt `resources/views/pages/formations/⚡learn.blade.php` vérifie
 
 Cette vérification est appliquée dans les actions Livewire et le chargement du cours ; masquer un bouton dans le programme ne constitue pas une autorisation. Les vidéos et médias pédagogiques utilisent leurs contrôles d’accès dédiés.
 
+### Modules payants dans une formation gratuite
+
+Une formation dont le prix global est nul peut contenir des modules individuellement payants. Dans ce cas :
+
+1. l’apprenant doit d’abord être inscrit et approuvé pour la formation gratuite ;
+2. il peut ouvrir la modale d’achat depuis la page publique ou avec le bouton **Acheter ce module** dans l’espace d’apprentissage ;
+3. il saisit la référence du paiement ainsi que l’acceptation des conditions ;
+4. l’achat reste à l’état `pending` jusqu’à validation manuelle par un administrateur ;
+5. seuls les achats au statut `paid` débloquent le contenu, les projets et les évaluations du module.
+
+Le prix du module et les instructions de paiement doivent être configurés dans Filament. Si l’utilisateur n’est pas encore inscrit, le parcours redirige vers la page d’inscription gratuite avant d’autoriser la demande d’achat. Les prérequis du module restent obligatoires même après le paiement.
+
 ## Évaluations en présentiel
 
 Les dates sont configurées dans Filament, dans `AssessmentForm`. `Assessment::availabilityState()` distingue une évaluation à programmer, à venir, ouverte ou clôturée. `Assessment::isAvailableFor()` exige une fenêtre ouverte et, pour une évaluation liée à une formation en présentiel, une inscription avec accès actif.
