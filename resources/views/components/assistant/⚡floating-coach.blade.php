@@ -904,6 +904,8 @@ new class extends Component {
                 },
                 handleComposerInput(el) {
                     const val = el.value;
+                    el.style.height = 'auto';
+                    el.style.height = Math.min(el.scrollHeight, 144) + 'px';
                     if (val.startsWith('/') && !val.includes(' ')) {
                         this.slashOpen = true;
                         this.slashQuery = val;
@@ -946,6 +948,7 @@ new class extends Component {
                     this.optimisticQuestion = question || @js(__('Analyse du fichier joint'));
                     this.submitting = true;
                     this.$refs.question.value = '';
+                    this.$refs.question.style.height = '';
                     this.$nextTick(() => { this.$refs.thread.scrollTop = this.$refs.thread.scrollHeight; });
                     this.$wire.call('askQuick', question).finally(() => {
                         this.submitting = false;
@@ -1328,15 +1331,15 @@ new class extends Component {
                         x-effect="$wire.isOpen; $wire.conversationId; $wire.messages.length; submitting; $nextTick(() => requestAnimationFrame(() => { $el.scrollTop = $el.scrollHeight; checkScroll(); }))"
                         class="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6" aria-live="polite">
                         @if ($messages === [])
-                            <div x-show="!submitting" x-cloak class="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center gap-8 px-1 py-8">
-                                <header class="space-y-2.5 text-left">
+                            <div x-show="!submitting" x-cloak class="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-start gap-5 px-0.5 py-4 sm:justify-center sm:gap-8 sm:px-1 sm:py-8">
+                                <header class="space-y-2 text-left sm:space-y-2.5">
                                     <span class="inline-flex items-center gap-2 text-xs font-medium text-[#5c7d71] dark:text-[#8ea99e]">
                                         <span class="grid size-6 place-items-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-xs dark:from-emerald-400 dark:to-cyan-400 dark:text-[#04120c]" aria-hidden="true">
                                             <flux:icon.sparkles class="size-3.5" />
                                         </span>
                                         <span>{{ __('Assistant GauDev') }}</span>
                                     </span>
-                                    <h1 class="text-balance text-2xl font-semibold tracking-tight sm:text-[2.15rem] sm:leading-[1.18]">
+                                    <h1 class="text-balance text-[1.45rem] font-semibold leading-[1.22] tracking-tight sm:text-[2.1rem] sm:leading-[1.18]">
                                         <span class="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 bg-clip-text text-transparent dark:from-emerald-300 dark:via-teal-300 dark:to-cyan-300">
                                             {{ __('Bonjour :name', ['name' => auth()->user()->first_name ?: auth()->user()->name]) }}
                                         </span>
@@ -1344,12 +1347,12 @@ new class extends Component {
                                             {{ __('Par quoi souhaitez-vous commencer ?') }}
                                         </span>
                                     </h1>
-                                    <p class="max-w-lg text-sm leading-6 text-[#5c7d71] dark:text-[#8ea99e]">
+                                    <p class="max-w-lg text-[13px] leading-5.5 text-[#5c7d71] sm:text-sm sm:leading-6 dark:text-[#8ea99e]">
                                         {{ __('Posez une question sur vos formations, vos projets ou les ressources GauDev.') }}
                                     </p>
                                 </header>
 
-                                <div class="grid gap-2.5 sm:grid-cols-2">
+                                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-2.5">
                                     @foreach ([
                                         ['academic-cap', __('Reprendre ma formation'), __('Retrouver votre dernier module en cours'), __('Comment reprendre ma formation ?'), 'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300'],
                                         ['light-bulb', __('Comprendre un concept'), __('Explication progressive et claire'), __('Aidez-moi à comprendre un concept Laravel'), 'bg-amber-500/12 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300'],
@@ -1358,7 +1361,7 @@ new class extends Component {
                                     ] as [$icon, $label, $desc, $suggestion, $iconTone])
                                         <button wire:key="assistant-prompt-{{ $loop->index }}" type="button"
                                             x-on:click="const q = @js($suggestion); if ($refs.question) { $refs.question.value = q; } $wire.set('quickQuestion', q); $nextTick(() => submitQuestion());"
-                                            class="group flex items-start gap-3 rounded-2xl border border-emerald-950/[0.08] bg-white/90 p-3.5 text-left transition-[border-color,background-color,box-shadow] duration-150 hover:border-emerald-600/35 hover:bg-white hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-emerald-400/30 dark:hover:bg-white/[0.06]">
+                                            class="group flex items-start gap-3 rounded-2xl border border-emerald-950/[0.08] bg-white/90 p-3 text-left transition-[border-color,background-color,box-shadow] duration-150 hover:border-emerald-600/35 hover:bg-white hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 sm:p-3.5 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-emerald-400/30 dark:hover:bg-white/[0.06]">
                                             <span class="grid size-8.5 shrink-0 place-items-center rounded-xl {{ $iconTone }}" aria-hidden="true">
                                                 <flux:icon :name="$icon" class="size-4" />
                                             </span>
@@ -1579,7 +1582,7 @@ new class extends Component {
                                 </template>
                             </div>
 
-                            <form x-on:submit.prevent="submitQuestion()" class="w-full rounded-[26px] border border-emerald-950/[0.12] bg-[#f4f7f6] px-4 pb-2.5 pt-3.5 shadow-[0_2px_12px_-6px_rgba(11,31,26,0.08)] transition-[border-color,background-color,box-shadow] focus-within:border-emerald-600/40 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/[0.1] dark:border-white/[0.1] dark:bg-[#17191c] dark:shadow-[0_4px_18px_-8px_rgba(0,0,0,0.55)] dark:focus-within:border-white/[0.18] dark:focus-within:bg-[#1b1e22]">
+                            <form x-on:submit.prevent="submitQuestion()" class="w-full rounded-[22px] border border-emerald-950/[0.12] bg-[#f4f7f6] px-3 pb-2 pt-3 shadow-[0_2px_12px_-6px_rgba(11,31,26,0.08)] transition-[border-color,background-color,box-shadow] focus-within:border-emerald-600/40 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/[0.1] sm:rounded-[26px] sm:px-4 sm:pb-2.5 sm:pt-3.5 dark:border-white/[0.1] dark:bg-[#17191c] dark:shadow-[0_4px_18px_-8px_rgba(0,0,0,0.55)] dark:focus-within:border-white/[0.18] dark:focus-within:bg-[#1b1e22]">
                                 <label for="floating-coach-q" class="sr-only">{{ __('Posez votre question à GauDev') }}</label>
                                 <textarea id="floating-coach-q" x-ref="question" rows="1" wire:model="quickQuestion"
                                     placeholder="{{ __('Posez n’importe quelle question, / pour les actions') }}"
