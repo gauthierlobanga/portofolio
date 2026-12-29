@@ -545,41 +545,63 @@
                 $wire.previousQuestion();
             }
         ">
-        <div x-cloak x-show="startToastVisible" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="-translate-y-4 scale-95 opacity-0" x-transition:enter-end="translate-y-0 scale-100 opacity-100" class="fixed inset-x-0 top-4 z-[101] mx-auto w-[min(94vw,34rem)]" role="status" aria-live="polite" aria-atomic="true">
-            <div class="flex items-center gap-3 rounded-2xl border border-emerald-500/25 bg-white/95 px-4 py-3 text-[#12382b] shadow-xl shadow-emerald-950/15 ring-1 ring-emerald-950/[0.04] backdrop-blur-xl dark:border-emerald-400/25 dark:bg-[#10221b]/95 dark:text-[#eaf5f1] sm:gap-4 sm:px-5">
-                <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white shadow-sm shadow-emerald-900/20 dark:bg-emerald-400 dark:text-[#052016]">
-                    <flux:icon.play class="size-5" aria-hidden="true" />
+        <div x-cloak x-show="startToastVisible"
+            x-transition:enter="transition ease-[cubic-bezier(0.22,1,0.36,1)] duration-280"
+            x-transition:enter-start="translate-y-4 scale-[0.98] opacity-0"
+            x-transition:enter-end="translate-y-0 scale-100 opacity-100"
+            x-transition:leave="transition ease-in duration-180"
+            x-transition:leave-start="translate-y-0 scale-100 opacity-100"
+            x-transition:leave-end="translate-y-3 scale-[0.98] opacity-0"
+            class="fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto w-[min(calc(100vw-1.5rem),36rem)]"
+            role="status" aria-live="polite" aria-atomic="true">
+            <div class="flex items-center gap-3 rounded-2xl border border-emerald-950/[0.12] bg-white/95 px-3.5 py-2.5 text-[#0b1f1a] shadow-[0_14px_38px_-14px_rgba(11,31,26,0.28)] backdrop-blur-xl sm:gap-3.5 sm:px-4 dark:border-emerald-400/20 dark:bg-[#0b1713]/95 dark:text-[#eaf5f1] dark:shadow-[0_18px_42px_-14px_rgba(0,0,0,0.68)]">
+                <span class="relative grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-600/10 text-emerald-700 ring-1 ring-emerald-600/15 dark:bg-emerald-400/12 dark:text-emerald-300 dark:ring-emerald-400/20" aria-hidden="true">
+                    <span class="size-2 rounded-full bg-emerald-500 animate-pulse"></span>
                 </span>
                 <div class="min-w-0 flex-1">
-                    <p class="text-sm font-bold leading-5">{{ filled($competitionId) ? __('Épreuve commencée') : __('Évaluation commencée') }}</p>
-                    <p class="mt-0.5 text-xs leading-5 text-[#587068] dark:text-[#a6b9b1]">{{ __('Le chronomètre reste visible jusqu’à la fin de l’évaluation.') }}</p>
+                    <p class="truncate text-[13px] font-semibold leading-snug">{{ filled($competitionId) ? __('Épreuve en cours') : __('Évaluation en cours') }}</p>
+                    <p class="truncate text-[11px] leading-4 text-[#5c7d71] dark:text-[#9cb2a9]">{{ __('Chronomètre actif jusqu’à l’envoi') }}</p>
                 </div>
-                <div class="shrink-0 rounded-xl border border-emerald-700/15 bg-emerald-50 px-3 py-2 text-right dark:border-emerald-300/15 dark:bg-emerald-400/10">
-                    <span class="block text-[9px] font-bold uppercase tracking-[0.12em] text-emerald-800/75 dark:text-emerald-200/75">{{ __('Temps restant') }}</span>
+                <div class="shrink-0 rounded-xl border border-emerald-600/20 bg-emerald-500/[0.08] px-3 py-1.5 text-right dark:border-emerald-400/20 dark:bg-emerald-400/10">
+                    <span class="block font-mono text-[8.5px] font-semibold uppercase tracking-[0.14em] text-emerald-800/75 dark:text-emerald-200/75">{{ __('Restant') }}</span>
                     @if ($remainingSeconds !== null)
-                        <time class="mt-0.5 block font-mono text-lg font-bold tabular-nums text-emerald-800 dark:text-emerald-200" role="timer" aria-live="off" x-text="formatRemainingTime()"></time>
+                        <time class="block font-mono text-[15px] font-bold leading-tight tabular-nums text-emerald-800 dark:text-emerald-200" role="timer" aria-live="off" x-text="formatRemainingTime()"></time>
                     @else
-                        <span class="mt-0.5 block text-sm font-bold text-emerald-800 dark:text-emerald-200">{{ __('Sans limite') }}</span>
+                        <span class="block text-xs font-bold leading-tight text-emerald-800 dark:text-emerald-200">{{ __('Sans limite') }}</span>
                     @endif
                 </div>
+                <button type="button" x-on:click="startToastVisible = false"
+                    class="grid size-7 shrink-0 place-items-center rounded-lg text-[#7c948b] transition-colors hover:bg-emerald-950/[0.05] hover:text-[#0b1f1a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"
+                    aria-label="{{ __('Masquer la barre du chronomètre') }}">
+                    <flux:icon.x-mark class="size-3.5" aria-hidden="true" />
+                </button>
             </div>
         </div>
 
         @if ($remainingSeconds !== null)
-            <div x-cloak x-show="timerToastVisible" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="-translate-y-2 opacity-0" x-transition:enter-end="translate-y-0 opacity-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="translate-y-0 opacity-100" x-transition:leave-end="-translate-y-2 opacity-0" class="fixed inset-x-0 z-[100] mx-auto w-[min(92vw,30rem)]" :class="startToastVisible ? 'top-24' : 'top-4'" role="status" aria-live="polite" aria-atomic="true">
-                <div class="flex items-start gap-3 rounded-xl border border-amber-300/70 bg-white/95 px-4 py-3 text-[#173d31] shadow-lg shadow-emerald-950/15 backdrop-blur dark:border-amber-400/25 dark:bg-[#12221c]/95 dark:text-[#eaf5f1]">
-                    <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
-                        <flux:icon.clock class="size-5" aria-hidden="true" />
+            <div x-cloak x-show="timerToastVisible"
+                x-transition:enter="transition ease-[cubic-bezier(0.22,1,0.36,1)] duration-220"
+                x-transition:enter-start="translate-y-2 opacity-0"
+                x-transition:enter-end="translate-y-0 opacity-100"
+                x-transition:leave="transition ease-in duration-150"
+                x-transition:leave-start="translate-y-0 opacity-100"
+                x-transition:leave-end="translate-y-2 opacity-0"
+                class="fixed inset-x-0 z-40 mx-auto w-[min(calc(100vw-1.5rem),32rem)] transition-[bottom] duration-200"
+                :class="startToastVisible ? 'bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.75rem)]' : 'bottom-[max(0.75rem,env(safe-area-inset-bottom))]'"
+                role="status" aria-live="polite" aria-atomic="true">
+                <div class="flex items-center gap-3 rounded-2xl border border-amber-400/50 bg-white/95 px-3.5 py-2.5 text-[#173d31] shadow-[0_14px_34px_-14px_rgba(11,31,26,0.24)] backdrop-blur-xl dark:border-amber-400/30 dark:bg-[#12221c]/95 dark:text-[#eaf5f1]">
+                    <span class="grid size-8 shrink-0 place-items-center rounded-xl bg-amber-500/12 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">
+                        <flux:icon.clock class="size-4" aria-hidden="true" />
                     </span>
-                    <p class="min-w-0 flex-1 pt-1 text-sm font-semibold leading-5" x-text="timerToastMessage"></p>
-                    <button type="button" x-on:click="timerToastVisible = false" class="grid size-8 shrink-0 place-items-center rounded-lg text-[#587068] transition hover:bg-emerald-50 hover:text-[#173d31] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-[#a6b9b1] dark:hover:bg-white/5 dark:hover:text-white" aria-label="{{ __('Fermer le rappel du temps') }}">
-                        <flux:icon.x-mark class="size-4" aria-hidden="true" />
+                    <p class="min-w-0 flex-1 text-xs font-semibold leading-5 sm:text-[13px]" x-text="timerToastMessage"></p>
+                    <button type="button" x-on:click="timerToastVisible = false" class="grid size-7 shrink-0 place-items-center rounded-lg text-[#587068] transition hover:bg-amber-500/10 hover:text-[#173d31] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 dark:text-[#a6b9b1] dark:hover:bg-white/5 dark:hover:text-white" aria-label="{{ __('Fermer le rappel du temps') }}">
+                        <flux:icon.x-mark class="size-3.5" aria-hidden="true" />
                     </button>
                 </div>
             </div>
         @endif
 
-        <div class="mx-auto w-full max-w-7xl space-y-5">
+        <div class="mx-auto w-full max-w-7xl space-y-5 pb-24 sm:pb-20">
             {{-- Top Navigation & Live Timer Strip --}}
             <nav class="flex flex-wrap items-center justify-between gap-3 text-xs font-medium" aria-label="{{ __('Fil d’Ariane') }}">
                 <div class="flex flex-wrap items-center gap-2 text-[#5c7d71] dark:text-[#8ea99e]">
