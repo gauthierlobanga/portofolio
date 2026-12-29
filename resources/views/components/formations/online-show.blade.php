@@ -342,7 +342,7 @@
     <section class="py-10 sm:py-12">
         <div class="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(18rem,0.7fr)] lg:gap-10 lg:px-8">
             <div class="min-w-0">
-                <nav class="sticky top-0 z-20 mb-8 flex gap-1.5 overflow-x-auto rounded-sm border border-emerald-950/[0.08] bg-white p-1.5 dark:border-white/[0.08] dark:bg-[#0c1815]"
+                <nav class="sticky top-0 z-10 mb-8 flex gap-1.5 overflow-x-auto rounded-sm border border-emerald-950/[0.08] bg-white p-1.5 dark:border-white/[0.08] dark:bg-[#0c1815]"
                     aria-label="{{ __('Sections de la formation') }}">
                     <a href="#apercu" @click="activeSection = 'apercu'"
                         :class="activeSection === 'apercu' ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-[#05120d]' : 'text-[#4f6d63] hover:text-[#0b1f1a] dark:text-[#9cb2a9] dark:hover:text-white'"

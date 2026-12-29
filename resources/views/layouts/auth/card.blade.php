@@ -31,7 +31,7 @@
     </header>
 
     <main
-        class="mx-auto grid w-full max-w-[90rem] gap-4 px-4 pb-8 sm:px-6 lg:min-h-[calc(100dvh-5rem)] lg:grid-cols-[minmax(0,0.92fr)_minmax(30rem,1.08fr)] lg:gap-6 lg:px-10 lg:pb-10">
+        class="mx-auto grid min-h-[calc(100dvh-5rem)] w-full max-w-[90rem] items-center gap-4 px-4 pb-8 sm:px-6 lg:items-stretch lg:grid-cols-[minmax(0,0.92fr)_minmax(30rem,1.08fr)] lg:gap-6 lg:px-10 lg:pb-10">
         <aside
             class="relative hidden min-h-[42rem] flex-col justify-between overflow-hidden rounded-sm border border-[#d7e5dc] bg-[#eaf5ef] p-8 sm:p-10 lg:flex xl:p-14 dark:border-white/[0.08] dark:bg-[#0c1913]">
             <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
@@ -101,7 +101,7 @@
         </aside>
 
         <section
-            class="flex min-w-0 flex-col justify-center rounded-sm border border-[#d7e5dc] bg-white px-5 py-8 shadow-sm shadow-emerald-950/[0.03] sm:px-8 lg:px-10 xl:px-14 dark:border-white/[0.08] dark:bg-[#0c1913]">
+            class="mx-auto flex w-full max-w-lg min-w-0 flex-col justify-center rounded-sm border border-[#d7e5dc] bg-white px-5 py-8 shadow-sm shadow-emerald-950/[0.03] sm:px-8 lg:max-w-none lg:px-10 xl:px-14 dark:border-white/[0.08] dark:bg-[#0c1913]">
             <div class="mx-auto my-auto w-full max-w-md py-2 sm:py-6">
                 {{ $slot }}
             </div>
