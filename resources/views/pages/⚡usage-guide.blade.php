@@ -390,16 +390,20 @@ new #[Title('Guide d’utilisation')] #[Layout('layouts::app.sidebar')] class ex
                     </label>
 
                     <div class="inline-flex h-10 items-center rounded-xl border border-emerald-950/[0.09] bg-white p-1 dark:border-white/[0.1] dark:bg-[#0c1815]" role="group" aria-label="{{ __('Mode d’affichage') }}">
-                        <button type="button" x-on:click="setView('grid')" x-bind:aria-pressed="viewMode === 'grid'" title="{{ __('Vue grille') }}"
-                            x-bind:class="viewMode === 'grid' ? 'bg-emerald-500/12 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' : 'text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
-                            class="grid size-8 place-items-center rounded-lg transition-colors">
-                            <flux:icon.squares-2x2 class="size-4" aria-hidden="true" />
-                        </button>
-                        <button type="button" x-on:click="setView('list')" x-bind:aria-pressed="viewMode === 'list'" title="{{ __('Vue liste') }}"
-                            x-bind:class="viewMode === 'list' ? 'bg-emerald-500/12 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' : 'text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
-                            class="grid size-8 place-items-center rounded-lg transition-colors">
-                            <flux:icon.bars-3 class="size-4" aria-hidden="true" />
-                        </button>
+                        <flux:tooltip content="{{ __('Vue grille') }}" position="top">
+                            <button type="button" x-on:click="setView('grid')" x-bind:aria-pressed="viewMode === 'grid'" aria-label="{{ __('Vue grille') }}"
+                                x-bind:class="viewMode === 'grid' ? 'bg-emerald-500/12 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' : 'text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
+                                class="grid size-8 place-items-center rounded-lg transition-colors">
+                                <flux:icon.squares-2x2 class="size-4" aria-hidden="true" />
+                            </button>
+                        </flux:tooltip>
+                        <flux:tooltip content="{{ __('Vue liste') }}" position="top">
+                            <button type="button" x-on:click="setView('list')" x-bind:aria-pressed="viewMode === 'list'" aria-label="{{ __('Vue liste') }}"
+                                x-bind:class="viewMode === 'list' ? 'bg-emerald-500/12 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' : 'text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
+                                class="grid size-8 place-items-center rounded-lg transition-colors">
+                                <flux:icon.bars-3 class="size-4" aria-hidden="true" />
+                            </button>
+                        </flux:tooltip>
                     </div>
                 </div>
             </div>
@@ -414,8 +418,8 @@ new #[Title('Guide d’utilisation')] #[Layout('layouts::app.sidebar')] class ex
             </div>
 
             <div x-show="visibleCount > 0"
-                x-bind:class="viewMode === 'list' ? 'grid-cols-1' : 'sm:grid-cols-2 xl:grid-cols-3'"
-                class="mt-5 grid min-w-0 gap-4">
+                x-bind:class="viewMode === 'list' ? 'grid-cols-1 md:grid-cols-2 gap-3' : 'sm:grid-cols-2 xl:grid-cols-3 gap-4'"
+                class="mt-5 grid min-w-0">
                 @foreach ($guideCardsList as $guide)
                     @php
                         $isCompleted = in_array($guide['completion_key'], $completedGuideKeys, true);
@@ -432,33 +436,33 @@ new #[Title('Guide d’utilisation')] #[Layout('layouts::app.sidebar')] class ex
                         wire:key="guide-card-{{ $guide['id'] }}"
                         id="guide-{{ $guide['id'] }}"
                         x-show="matchesGuide(@js($guide['audience']), @js($guide['completion_key']), @js($guideSearchBlob))"
-                        x-bind:class="viewMode === 'list' ? 'sm:flex-row sm:items-center sm:gap-6' : 'flex-col'"
-                        class="group flex min-w-0 rounded-2xl border border-emerald-950/[0.08] bg-white p-5 shadow-xs transition-[border-color,box-shadow] duration-150 hover:border-emerald-600/35 hover:shadow-md hover:shadow-emerald-950/[0.05] dark:border-white/[0.09] dark:bg-[#0c1815] dark:hover:border-emerald-400/35">
-                            <div x-bind:class="viewMode === 'list' ? 'flex-1 min-w-0' : 'flex flex-1 flex-col min-w-0'">
-                                <header class="flex min-w-0 items-start justify-between gap-3">
+                        x-bind:class="viewMode === 'list' ? 'p-4' : 'p-5'"
+                        class="group flex min-w-0 flex-col rounded-xl border border-emerald-950/[0.08] bg-white transition-colors duration-150 hover:border-emerald-600/35 dark:border-white/[0.08] dark:bg-[#0c1815] dark:hover:border-emerald-400/35">
+                            <div class="flex min-w-0 flex-1 flex-col">
+                                <header class="flex min-w-0 items-center justify-between gap-3">
                                     <span @class([
-                                        'grid size-10 shrink-0 place-items-center rounded-xl transition-colors',
-                                        'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300' => $isCompleted,
-                                        'bg-emerald-950/[0.05] text-emerald-800 dark:bg-white/[0.06] dark:text-emerald-300' => ! $isCompleted,
+                                        'grid size-8.5 shrink-0 place-items-center rounded-lg transition-colors',
+                                        'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300' => $isCompleted,
+                                        'bg-emerald-950/[0.04] text-emerald-800 dark:bg-white/[0.06] dark:text-emerald-300' => ! $isCompleted,
                                     ]) aria-hidden="true">
-                                        <flux:icon :name="$isCompleted ? 'check-circle' : match ($guide['audience']) { 'learner' => 'academic-cap', 'trainer' => 'presentation-chart-bar', default => 'squares-2x2' }" class="size-5" />
+                                        <flux:icon :name="$isCompleted ? 'check-circle' : match ($guide['audience']) { 'learner' => 'academic-cap', 'trainer' => 'presentation-chart-bar', default => 'squares-2x2' }" class="size-4.5" />
                                     </span>
                                     <div class="flex min-w-0 flex-wrap justify-end gap-1.5">
-                                        <span class="inline-flex min-h-6 items-center rounded-full border border-emerald-950/[0.08] px-2.5 text-[10.5px] font-medium text-[#587068] dark:border-white/[0.1] dark:text-[#a6b9b1]">{{ $guide['audience_label'] }}</span>
-                                        <span class="inline-flex min-h-6 items-center rounded-full bg-[#f1f6f3] px-2.5 text-[10.5px] font-medium text-[#587068] dark:bg-white/[0.06] dark:text-[#a6b9b1]">{{ $guide['duration'] }}</span>
+                                        <span class="inline-flex min-h-5.5 items-center rounded-md border border-emerald-950/[0.07] px-2 text-[10px] font-medium text-[#587068] dark:border-white/[0.09] dark:text-[#a6b9b1]">{{ $guide['audience_label'] }}</span>
+                                        <span class="inline-flex min-h-5.5 items-center rounded-md bg-[#f1f6f3] px-2 text-[10px] font-medium text-[#587068] dark:bg-white/[0.06] dark:text-[#a6b9b1]">{{ $guide['duration'] }}</span>
                                     </div>
                                 </header>
-                                <p class="mt-4 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-400">{{ $guide['category'] }}</p>
-                                <h3 class="mt-1.5 break-words text-base font-bold leading-6 text-[#0b1f1a] group-hover:text-emerald-800 dark:text-white dark:group-hover:text-emerald-200">{{ $guide['title'] }}</h3>
-                                <p class="mt-2 min-w-0 text-sm leading-6 text-[#587068] dark:text-[#a6b9b1]">{{ $guide['summary'] }}</p>
+                                <p class="mt-3 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-emerald-700/90 dark:text-emerald-400/90">{{ $guide['category'] }}</p>
+                                <h3 class="mt-1 break-words text-[15px] font-semibold leading-5 text-[#0b1f1a] group-hover:text-emerald-800 dark:text-white dark:group-hover:text-emerald-200">{{ $guide['title'] }}</h3>
+                                <p x-bind:class="viewMode === 'list' ? 'line-clamp-2 text-[13px] leading-5' : 'text-sm leading-6'" class="mt-1.5 min-w-0 text-[#587068] dark:text-[#a6b9b1]">{{ $guide['summary'] }}</p>
 
                                 {{-- Local step progress indicator --}}
-                                <div class="mt-4 flex items-center gap-2 text-[11px] text-[#5c7d71] dark:text-[#8ea99e]">
+                                <div class="mt-3.5 flex items-center gap-2 text-[11px] text-[#5c7d71] dark:text-[#8ea99e]">
                                     <div class="h-1 flex-1 overflow-hidden rounded-full bg-emerald-950/[0.07] dark:bg-white/[0.08]">
                                         <div class="h-full rounded-full bg-emerald-500 transition-all duration-300"
                                             x-bind:style="{ width: ({{ $isCompleted ? '100' : 'Math.min(100, Math.round((checkedCount(\''.$guide['id'].'\') / '.max(1, $guideStepTotal).') * 100))' }}) + '%' }"></div>
                                     </div>
-                                    <span class="shrink-0 font-mono tabular-nums">
+                                    <span class="shrink-0 font-mono text-[10.5px] tabular-nums">
                                         @if ($isCompleted)
                                             {{ $guideStepTotal }}/{{ $guideStepTotal }}
                                         @else
@@ -468,20 +472,21 @@ new #[Title('Guide d’utilisation')] #[Layout('layouts::app.sidebar')] class ex
                                 </div>
                             </div>
 
-                            <div x-bind:class="viewMode === 'list' ? 'mt-4 sm:mt-0 sm:shrink-0' : 'mt-4 border-t border-emerald-950/[0.07] pt-4 dark:border-white/[0.08]'"
-                                class="flex flex-wrap items-center gap-2">
+                            <div class="mt-3.5 flex items-center gap-2 border-t border-emerald-950/[0.06] pt-3 dark:border-white/[0.07]">
                                 <button type="button" x-on:click="openGuide(@js($guide))"
-                                    class="inline-flex h-9.5 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-700 px-3.5 text-xs font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">
-                                    <flux:icon.list-bullet class="size-4 shrink-0" aria-hidden="true" />
+                                    class="inline-flex h-8.5 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">
+                                    <flux:icon.list-bullet class="size-3.5 shrink-0" aria-hidden="true" />
                                     <span>{{ __('Ouvrir le guide') }}</span>
                                 </button>
-                                <a href="{{ $guide['url'] }}" wire:navigate title="{{ $guide['action'] }}"
-                                    class="inline-flex h-9.5 items-center justify-center gap-1 rounded-xl border border-emerald-950/[0.1] bg-white px-3 text-xs font-semibold text-[#173d31] transition hover:border-emerald-600/35 hover:bg-emerald-50/60 dark:border-white/[0.12] dark:bg-white/[0.04] dark:text-[#d5e7df] dark:hover:border-emerald-400/35 dark:hover:bg-white/[0.08]">
-                                    <span class="sr-only sm:not-sr-only sm:max-w-[7rem] sm:truncate">{{ $guide['action'] }}</span>
-                                    <flux:icon.arrow-up-right class="size-3.5 shrink-0" aria-hidden="true" />
-                                </a>
+                                <flux:tooltip content="{{ $guide['action'] }}" position="top">
+                                    <a href="{{ $guide['url'] }}" wire:navigate aria-label="{{ $guide['action'] }}"
+                                        class="inline-flex h-8.5 items-center justify-center gap-1 rounded-lg border border-emerald-950/[0.1] bg-white px-2.5 text-xs font-medium text-[#173d31] transition hover:border-emerald-600/35 hover:bg-emerald-50/60 dark:border-white/[0.1] dark:bg-white/[0.03] dark:text-[#d5e7df] dark:hover:border-emerald-400/35 dark:hover:bg-white/[0.07]">
+                                        <span class="sr-only sm:not-sr-only sm:max-w-[7rem] sm:truncate">{{ $guide['action'] }}</span>
+                                        <flux:icon.arrow-up-right class="size-3.5 shrink-0" aria-hidden="true" />
+                                    </a>
+                                </flux:tooltip>
                             </div>
-                        </article>
+                    </article>
                     @endforeach
                 </div>
         </section>

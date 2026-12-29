@@ -415,10 +415,12 @@ new #[Layout('layouts::main')] class extends Component {
                             <button type="button" x-on:click="$wire.set('query', term)" x-text="term"
                                 class="max-w-[10rem] truncate rounded-full border border-dashed border-emerald-950/[0.14] bg-transparent px-2.5 py-1 text-[11px] font-medium text-[#4f6d63] transition hover:border-emerald-600/40 hover:bg-white hover:text-emerald-800 dark:border-white/[0.16] dark:text-[#9cb2a9] dark:hover:bg-white/[0.06] dark:hover:text-white"></button>
                         </template>
-                        <button type="button" x-on:click="clearRecent()" title="{{ __('Effacer l’historique') }}" aria-label="{{ __('Effacer l’historique') }}"
-                            class="grid size-6 place-items-center rounded-full text-[#7c948b] transition hover:bg-rose-500/10 hover:text-rose-600 dark:text-[#6f867d] dark:hover:text-rose-400">
-                            <flux:icon.x-mark class="size-3.5" aria-hidden="true" />
-                        </button>
+                        <flux:tooltip content="{{ __('Effacer l’historique') }}" position="top">
+                            <button type="button" x-on:click="clearRecent()" aria-label="{{ __('Effacer l’historique') }}"
+                                class="grid size-6 place-items-center rounded-full text-[#7c948b] transition hover:bg-rose-500/10 hover:text-rose-600 dark:text-[#6f867d] dark:hover:text-rose-400">
+                                <flux:icon.x-mark class="size-3.5" aria-hidden="true" />
+                            </button>
+                        </flux:tooltip>
                     </div>
                 </div>
             </div>

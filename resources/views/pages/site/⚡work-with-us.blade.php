@@ -712,19 +712,41 @@ new #[Layout('layouts::main')] class extends Component {
                                     </div>
 
                                     <div class="flex flex-wrap items-center gap-0.5 pb-1.5" role="toolbar" aria-label="{{ __('Outils de mise en forme') }}">
-                                        <button type="button" x-on:click="insertBlock('### ')" title="{{ __('Titre') }}" class="grid size-7 place-items-center rounded-md font-mono text-[10.5px] font-semibold text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">H</button>
-                                        <button type="button" x-on:click="wrapSelection('**', '**', 'texte important')" title="{{ __('Gras (Ctrl+B)') }}" class="grid size-7 place-items-center rounded-md text-xs font-bold text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">B</button>
-                                        <button type="button" x-on:click="wrapSelection('*', '*', 'emphase')" title="{{ __('Italique (Ctrl+I)') }}" class="grid size-7 place-items-center rounded-md text-xs italic font-semibold text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">I</button>
-                                        <button type="button" x-on:click="wrapSelection('~~', '~~', 'barré')" title="{{ __('Barré') }}" class="grid size-7 place-items-center rounded-md text-xs line-through text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">S</button>
+                                        <flux:tooltip content="{{ __('Titre') }}" position="top">
+                                            <button type="button" x-on:click="insertBlock('### ')" aria-label="{{ __('Titre') }}" class="grid size-7 place-items-center rounded-md font-mono text-[10.5px] font-semibold text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">H</button>
+                                        </flux:tooltip>
+                                        <flux:tooltip content="{{ __('Gras') }}" kbd="Ctrl+B" position="top">
+                                            <button type="button" x-on:click="wrapSelection('**', '**', 'texte important')" aria-label="{{ __('Gras (Ctrl+B)') }}" class="grid size-7 place-items-center rounded-md text-xs font-bold text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">B</button>
+                                        </flux:tooltip>
+                                        <flux:tooltip content="{{ __('Italique') }}" kbd="Ctrl+I" position="top">
+                                            <button type="button" x-on:click="wrapSelection('*', '*', 'emphase')" aria-label="{{ __('Italique (Ctrl+I)') }}" class="grid size-7 place-items-center rounded-md text-xs italic font-semibold text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">I</button>
+                                        </flux:tooltip>
+                                        <flux:tooltip content="{{ __('Barré') }}" position="top">
+                                            <button type="button" x-on:click="wrapSelection('~~', '~~', 'barré')" aria-label="{{ __('Barré') }}" class="grid size-7 place-items-center rounded-md text-xs line-through text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">S</button>
+                                        </flux:tooltip>
                                         <span class="mx-0.5 h-3.5 w-px bg-emerald-950/[0.1] dark:bg-white/[0.1]" aria-hidden="true"></span>
-                                        <button type="button" x-on:click="insertBlock('- ')" title="{{ __('Liste à puces') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.list-bullet class="size-3.5" aria-hidden="true" /></button>
-                                        <button type="button" x-on:click="insertBlock('1. ')" title="{{ __('Liste numérotée') }}" class="grid size-7 place-items-center rounded-md font-mono text-[10px] font-semibold text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">1.</button>
-                                        <button type="button" x-on:click="insertBlock('- [ ] ')" title="{{ __('Checklist') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.check-circle class="size-3.5" aria-hidden="true" /></button>
+                                        <flux:tooltip content="{{ __('Liste à puces') }}" position="top">
+                                            <button type="button" x-on:click="insertBlock('- ')" aria-label="{{ __('Liste à puces') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.list-bullet class="size-3.5" aria-hidden="true" /></button>
+                                        </flux:tooltip>
+                                        <flux:tooltip content="{{ __('Liste numérotée') }}" position="top">
+                                            <button type="button" x-on:click="insertBlock('1. ')" aria-label="{{ __('Liste numérotée') }}" class="grid size-7 place-items-center rounded-md font-mono text-[10px] font-semibold text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">1.</button>
+                                        </flux:tooltip>
+                                        <flux:tooltip content="{{ __('Checklist') }}" position="top">
+                                            <button type="button" x-on:click="insertBlock('- [ ] ')" aria-label="{{ __('Checklist') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.check-circle class="size-3.5" aria-hidden="true" /></button>
+                                        </flux:tooltip>
                                         <span class="mx-0.5 hidden h-3.5 w-px bg-emerald-950/[0.1] sm:inline-block dark:bg-white/[0.1]" aria-hidden="true"></span>
-                                        <button type="button" x-on:click="insertBlock('> [!NOTE]\n> ')" title="{{ __('Encart / Note') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.information-circle class="size-3.5" aria-hidden="true" /></button>
-                                        <button type="button" x-on:click="wrapSelection('`', '`', 'code')" title="{{ __('Code inline') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.code-bracket class="size-3.5" aria-hidden="true" /></button>
-                                        <button type="button" x-on:click="insertBlock('\n| Module | Priorité |\n| --- | --- |\n| Auth | Haute |\n')" title="{{ __('Tableau Markdown') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.table-cells class="size-3.5" aria-hidden="true" /></button>
-                                        <button type="button" x-on:click="wrapSelection('[', '](https://)', 'lien')" title="{{ __('Lien (Ctrl+K)') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.link class="size-3.5" aria-hidden="true" /></button>
+                                        <flux:tooltip content="{{ __('Encart / Note') }}" position="top">
+                                            <button type="button" x-on:click="insertBlock('> [!NOTE]\n> ')" aria-label="{{ __('Encart / Note') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.information-circle class="size-3.5" aria-hidden="true" /></button>
+                                        </flux:tooltip>
+                                        <flux:tooltip content="{{ __('Code inline') }}" position="top">
+                                            <button type="button" x-on:click="wrapSelection('`', '`', 'code')" aria-label="{{ __('Code inline') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.code-bracket class="size-3.5" aria-hidden="true" /></button>
+                                        </flux:tooltip>
+                                        <flux:tooltip content="{{ __('Tableau Markdown') }}" position="top">
+                                            <button type="button" x-on:click="insertBlock('\n| Module | Priorité |\n| --- | --- |\n| Auth | Haute |\n')" aria-label="{{ __('Tableau Markdown') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.table-cells class="size-3.5" aria-hidden="true" /></button>
+                                        </flux:tooltip>
+                                        <flux:tooltip content="{{ __('Lien') }}" kbd="Ctrl+K" position="top">
+                                            <button type="button" x-on:click="wrapSelection('[', '](https://)', 'lien')" aria-label="{{ __('Lien (Ctrl+K)') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.link class="size-3.5" aria-hidden="true" /></button>
+                                        </flux:tooltip>
                                         <span class="mx-0.5 h-3.5 w-px bg-emerald-950/[0.1] dark:bg-white/[0.1]" aria-hidden="true"></span>
 
                                         {{-- Quiet Templates Dropdown --}}
@@ -741,14 +763,18 @@ new #[Layout('layouts::main')] class extends Component {
                                                 @endforeach
                                             </div>
                                         </div>
-                                        <button type="button" x-on:click="copyBrief()" title="{{ __('Copier le Markdown') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">
-                                            <span x-show="!copiedBrief"><flux:icon.clipboard-document class="size-3.5" aria-hidden="true" /></span>
-                                            <span x-cloak x-show="copiedBrief"><flux:icon.check class="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" /></span>
-                                        </button>
-                                        <button type="button" x-on:click="editorExpanded = !editorExpanded" x-bind:title="editorExpanded ? '{{ __('Réduire') }}' : '{{ __('Agrandir') }}'" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">
-                                            <span x-show="!editorExpanded"><flux:icon.arrows-pointing-out class="size-3.5" aria-hidden="true" /></span>
-                                            <span x-cloak x-show="editorExpanded"><flux:icon.arrows-pointing-in class="size-3.5" aria-hidden="true" /></span>
-                                        </button>
+                                        <flux:tooltip content="{{ __('Copier le Markdown') }}" position="top">
+                                            <button type="button" x-on:click="copyBrief()" aria-label="{{ __('Copier le Markdown') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">
+                                                <span x-show="!copiedBrief"><flux:icon.clipboard-document class="size-3.5" aria-hidden="true" /></span>
+                                                <span x-cloak x-show="copiedBrief"><flux:icon.check class="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" /></span>
+                                            </button>
+                                        </flux:tooltip>
+                                        <flux:tooltip content="{{ __('Agrandir / Réduire') }}" position="top">
+                                            <button type="button" x-on:click="editorExpanded = !editorExpanded" x-bind:aria-label="editorExpanded ? '{{ __('Réduire') }}' : '{{ __('Agrandir') }}'" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">
+                                                <span x-show="!editorExpanded"><flux:icon.arrows-pointing-out class="size-3.5" aria-hidden="true" /></span>
+                                                <span x-cloak x-show="editorExpanded"><flux:icon.arrows-pointing-in class="size-3.5" aria-hidden="true" /></span>
+                                            </button>
+                                        </flux:tooltip>
                                     </div>
                                 </div>
 

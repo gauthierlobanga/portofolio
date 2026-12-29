@@ -4,64 +4,75 @@
     class="pointer-events-none fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[80] flex flex-col items-end gap-2 sm:inset-x-auto sm:right-4 sm:w-[min(23rem,calc(100vw-2rem))]"
 >
     <div x-show="offline" x-transition.opacity.duration.200ms
-        class="pointer-events-auto flex w-full items-center gap-3 rounded-sm border border-amber-600/20 bg-white/95 px-3 py-3 text-[#173d31] shadow-xl backdrop-blur-xl dark:border-amber-300/20 dark:bg-[#10221b]/95 dark:text-[#eaf5f1]"
+        class="pointer-events-auto flex w-full items-center gap-3 rounded-2xl border border-amber-600/20 bg-white/95 p-3.5 text-[#173d31] shadow-[0_14px_36px_-14px_rgba(11,31,26,0.22)] backdrop-blur-xl dark:border-amber-300/20 dark:bg-[#0d1c17]/95 dark:text-[#eaf5f1]"
         role="status" aria-live="polite">
-        <span class="grid size-9 shrink-0 place-items-center rounded-sm bg-amber-500/15 text-amber-800 dark:text-amber-300">
+        <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-500/12 text-amber-700 ring-1 ring-amber-500/15 dark:text-amber-300">
             <flux:icon.wifi class="size-4" aria-hidden="true" />
         </span>
         <div class="min-w-0 flex-1">
-            <p class="text-sm font-bold">{{ __('Connexion interrompue') }}</p>
-            <p class="mt-0.5 text-xs leading-5 text-[#64776f] dark:text-[#a7bcb1]">{{ __('Vos échanges reprendront dès que la connexion sera rétablie.') }}</p>
+            <p class="text-[13px] font-semibold leading-snug">{{ __('Connexion interrompue') }}</p>
+            <p class="mt-0.5 text-[11.5px] leading-4.5 text-[#5c7d71] dark:text-[#9cb2a9]">{{ __('Vos échanges reprendront dès que la connexion sera rétablie.') }}</p>
         </div>
     </div>
 
     <div x-show="updateAvailable" x-transition.opacity.duration.200ms
-        class="pointer-events-auto flex w-full items-center gap-3 rounded-sm border border-emerald-600/20 bg-white/95 px-3 py-3 text-[#173d31] shadow-xl backdrop-blur-xl dark:border-emerald-300/20 dark:bg-[#10221b]/95 dark:text-[#eaf5f1]"
+        class="pointer-events-auto flex w-full items-center gap-3 rounded-2xl border border-emerald-600/20 bg-white/95 p-3.5 text-[#173d31] shadow-[0_14px_36px_-14px_rgba(11,31,26,0.22)] backdrop-blur-xl dark:border-emerald-400/20 dark:bg-[#0d1c17]/95 dark:text-[#eaf5f1]"
         role="status" aria-live="polite">
-        <span class="grid size-9 shrink-0 place-items-center rounded-sm bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
+        <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-500/12 text-emerald-700 ring-1 ring-emerald-500/15 dark:text-emerald-300">
             <flux:icon.arrow-path class="size-4" aria-hidden="true" />
         </span>
         <div class="min-w-0 flex-1">
-            <p class="text-sm font-bold">{{ __('Nouvelle version disponible') }}</p>
-            <p class="mt-0.5 text-xs leading-5 text-[#64776f] dark:text-[#a7bcb1]">{{ __('Actualiser pour appliquer les dernières améliorations.') }}</p>
+            <p class="text-[13px] font-semibold leading-snug">{{ __('Nouvelle version disponible') }}</p>
+            <p class="mt-0.5 text-[11.5px] leading-4.5 text-[#5c7d71] dark:text-[#9cb2a9]">{{ __('Actualiser pour appliquer les dernières améliorations.') }}</p>
         </div>
         <button type="button" x-on:click="applyUpdate"
-            class="inline-flex min-h-9 shrink-0 items-center justify-center rounded-sm bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#062118]">
+            class="inline-flex h-8 shrink-0 items-center justify-center rounded-lg bg-emerald-700 px-3 text-[11.5px] font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">
             {{ __('Mettre à jour') }}
         </button>
     </div>
 
     <div x-show="installCardVisible && (installAvailable || iosInstallAvailable)"
-        x-transition:enter="transition-[opacity,transform] duration-[380ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:duration-0"
-        x-transition:enter-start="translate-y-3 scale-95 opacity-0"
+        x-transition:enter="transition-[opacity,transform] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:duration-0"
+        x-transition:enter-start="translate-y-3 scale-[0.97] opacity-0"
         x-transition:enter-end="translate-y-0 scale-100 opacity-100"
         x-transition:leave="transition-[opacity,transform] duration-[180ms] ease-in motion-reduce:duration-0"
         x-transition:leave-start="translate-y-0 scale-100 opacity-100"
-        x-transition:leave-end="translate-y-2 scale-95 opacity-0"
-        class="pointer-events-auto relative flex w-full items-start gap-2.5 overflow-hidden border border-emerald-950/10 bg-white/95 px-3 py-2.5 text-[#173d31] shadow-[0_8px_24px_-14px_rgba(2,44,34,0.25)] backdrop-blur-xl transition-colors duration-200 hover:border-emerald-700/25 motion-reduce:transition-none dark:border-white/10 dark:bg-[#0b1713]/95 dark:text-[#eaf5f1]"
+        x-transition:leave-end="translate-y-2 scale-[0.97] opacity-0"
+        class="pointer-events-auto relative w-full overflow-hidden rounded-2xl border border-emerald-950/[0.1] bg-white/95 p-4 text-[#0b1f1a] shadow-[0_16px_42px_-16px_rgba(11,31,26,0.24)] backdrop-blur-xl transition-colors duration-200 hover:border-emerald-700/25 motion-reduce:transition-none dark:border-white/[0.1] dark:bg-[#0b1713]/95 dark:text-[#eaf5f1] dark:shadow-[0_18px_46px_-16px_rgba(0,0,0,0.65)]"
         role="status" aria-live="polite">
-        <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-0 w-0.5 bg-emerald-600/70 dark:bg-emerald-400/70"></span>
-        <img src="{{ asset('pwa-192.png') }}" alt=""
-            class="relative mt-0.5 size-9 shrink-0 border border-emerald-950/10 bg-white p-1 dark:border-white/10">
-        <div class="relative min-w-0 flex-1">
-            <p class="text-[0.8rem] font-semibold leading-5 tracking-tight">{{ __('Gardez GauDev à portée de main') }}</p>
-            <p x-show="installAvailable" class="mt-0.5 text-[0.6875rem] leading-4 text-[#64776f] dark:text-[#a7bcb1]">
-                {{ __('Retrouvez rapidement vos formations, le Campus et vos ressources depuis l’écran d’accueil.') }}
-            </p>
-            <p x-show="iosInstallAvailable" class="mt-0.5 text-[0.6875rem] leading-4 text-[#64776f] dark:text-[#a7bcb1]">
-                {{ __('Ajoutez GauDev à votre écran d’accueil pour y revenir en un geste.') }}
-            </p>
+        <div class="flex items-start gap-3">
+            <img src="{{ asset('pwa-192.png') }}" alt=""
+                class="size-10 shrink-0 rounded-xl bg-white object-contain p-1 shadow-xs ring-1 ring-emerald-950/[0.08] dark:ring-white/[0.1]">
+            <div class="min-w-0 flex-1 pr-6">
+                <p class="text-[13.5px] font-semibold leading-5 tracking-tight text-[#0b1f1a] dark:text-white">{{ __('Gardez GauDev à portée de main') }}</p>
+                <p x-show="installAvailable" class="mt-0.5 text-[12px] leading-4.5 text-[#5c7d71] dark:text-[#9cb2a9]">
+                    {{ __('Retrouvez vos formations, le Campus et vos ressources depuis l’écran d’accueil.') }}
+                </p>
+                <p x-show="iosInstallAvailable" class="mt-0.5 text-[12px] leading-4.5 text-[#5c7d71] dark:text-[#9cb2a9]">
+                    {{ __('Ajoutez GauDev à votre écran d’accueil pour y revenir en un geste.') }}
+                </p>
+            </div>
+            <flux:tooltip content="{{ __('Fermer') }}" position="top">
+                <button type="button" x-on:click="dismissInstall"
+                    class="absolute right-2.5 top-2.5 grid size-7 place-items-center rounded-lg text-[#7c948b] transition-colors hover:bg-emerald-950/[0.05] hover:text-[#0b1f1a] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 motion-reduce:transition-none dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"
+                    aria-label="{{ __('Fermer') }}">
+                    <flux:icon.x-mark class="size-3.5" aria-hidden="true" />
+                </button>
+            </flux:tooltip>
         </div>
-        <button type="button" x-on:click="openInstallDialog" aria-haspopup="dialog" aria-controls="pwa-install-dialog"
-            class="relative inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 border border-emerald-700/15 bg-emerald-600/[0.08] px-2.5 text-[0.6875rem] font-semibold text-emerald-800 transition-colors hover:bg-emerald-600/[0.13] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 motion-reduce:transition-none dark:border-emerald-300/15 dark:bg-emerald-400/[0.08] dark:text-emerald-300 dark:hover:bg-emerald-400/[0.14]">
-            <span x-show="installAvailable">{{ __('Installer') }}</span>
-            <span x-show="iosInstallAvailable && !installAvailable">{{ __('Voir les étapes') }}</span>
-        </button>
-        <button type="button" x-on:click="dismissInstall"
-            class="relative grid size-8 shrink-0 place-items-center border border-transparent text-[#64776f] transition-colors hover:border-emerald-950/10 hover:bg-emerald-950/[0.035] hover:text-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 motion-reduce:transition-none dark:text-[#a7bcb1] dark:hover:border-white/10 dark:hover:bg-white/[0.05] dark:hover:text-white"
-            aria-label="{{ __('Fermer') }}">
-            <flux:icon.x-mark class="size-4" aria-hidden="true" />
-        </button>
+
+        <div class="mt-3.5 flex items-center justify-end gap-2 border-t border-emerald-950/[0.06] pt-3 dark:border-white/[0.07]">
+            <button type="button" x-on:click="dismissInstall"
+                class="inline-flex h-8 items-center justify-center rounded-lg px-2.5 text-[11.5px] font-medium text-[#5c7d71] transition-colors hover:bg-emerald-950/[0.04] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.06] dark:hover:text-white">
+                {{ __('Plus tard') }}
+            </button>
+            <button type="button" x-on:click="openInstallDialog" aria-haspopup="dialog" aria-controls="pwa-install-dialog"
+                class="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-[11.5px] font-semibold text-white transition-colors hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 motion-reduce:transition-none dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">
+                <flux:icon.arrow-down-tray class="size-3.5" aria-hidden="true" />
+                <span x-show="installAvailable">{{ __('Installer') }}</span>
+                <span x-show="iosInstallAvailable && !installAvailable">{{ __('Voir les étapes') }}</span>
+            </button>
+        </div>
     </div>
 
     <dialog id="pwa-install-dialog" x-ref="installDialog" x-show="installDialogOpen"

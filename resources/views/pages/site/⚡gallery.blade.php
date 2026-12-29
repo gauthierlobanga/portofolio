@@ -358,16 +358,20 @@ new #[Layout('layouts::main')] class extends Component
                     <option value="title">{{ __('A à Z') }}</option>
                 </select>
                 <div class="inline-flex h-10 items-center rounded-xl border border-emerald-950/[0.1] bg-white p-1 dark:border-white/[0.1] dark:bg-[#0b1713]" role="group" aria-label="{{ __('Mode d’affichage') }}">
-                    <button type="button" x-on:click="setView('grid')" x-bind:aria-pressed="viewMode === 'grid'" title="{{ __('Vue grille') }}"
-                        x-bind:class="viewMode === 'grid' ? 'bg-emerald-500/12 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' : 'text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
-                        class="grid size-8 place-items-center rounded-lg transition-colors">
-                        <flux:icon.squares-2x2 class="size-4" aria-hidden="true" />
-                    </button>
-                    <button type="button" x-on:click="setView('list')" x-bind:aria-pressed="viewMode === 'list'" title="{{ __('Vue liste') }}"
-                        x-bind:class="viewMode === 'list' ? 'bg-emerald-500/12 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' : 'text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
-                        class="grid size-8 place-items-center rounded-lg transition-colors">
-                        <flux:icon.bars-3 class="size-4" aria-hidden="true" />
-                    </button>
+                    <flux:tooltip content="{{ __('Vue grille') }}" position="top">
+                        <button type="button" x-on:click="setView('grid')" x-bind:aria-pressed="viewMode === 'grid'" aria-label="{{ __('Vue grille') }}"
+                            x-bind:class="viewMode === 'grid' ? 'bg-emerald-500/12 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' : 'text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
+                            class="grid size-8 place-items-center rounded-lg transition-colors">
+                            <flux:icon.squares-2x2 class="size-4" aria-hidden="true" />
+                        </button>
+                    </flux:tooltip>
+                    <flux:tooltip content="{{ __('Vue liste') }}" position="top">
+                        <button type="button" x-on:click="setView('list')" x-bind:aria-pressed="viewMode === 'list'" aria-label="{{ __('Vue liste') }}"
+                            x-bind:class="viewMode === 'list' ? 'bg-emerald-500/12 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' : 'text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
+                            class="grid size-8 place-items-center rounded-lg transition-colors">
+                            <flux:icon.bars-3 class="size-4" aria-hidden="true" />
+                        </button>
+                    </flux:tooltip>
                 </div>
             </div>
 

@@ -1009,22 +1009,24 @@ new class extends Component {
                             <span class="truncate">{{ __('GauDev') }}</span>
                         </span>
                         <div class="flex shrink-0 items-center gap-0.5">
-                            <button type="button" x-on:click="sidebarSearchOpen = !sidebarSearchOpen; if (sidebarSearchOpen) $nextTick(() => $refs.sidebarSearch?.focus())"
-                                aria-label="{{ __('Rechercher une discussion') }}"
-                                title="{{ __('Rechercher') }}"
-                                x-bind:class="sidebarSearchOpen ? 'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300' : 'text-[#5c7d71] hover:bg-emerald-950/[0.05] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.07] dark:hover:text-white'"
-                                class="grid size-7.5 place-items-center rounded-lg transition-colors">
-                                <flux:icon.magnifying-glass class="size-4" />
-                            </button>
-                            <button type="button" x-on:click="closeSidebarInstant()"
-                                aria-label="{{ __('Masquer le panneau latéral') }}"
-                                title="{{ __('Masquer le panneau') }}"
-                                class="grid size-7.5 place-items-center rounded-lg text-[#5c7d71] transition-colors hover:bg-emerald-950/[0.05] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.07] dark:hover:text-white">
-                                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
-                                    <path d="M9 4v16"></path>
-                                </svg>
-                            </button>
+                            <flux:tooltip content="{{ __('Rechercher') }}" position="bottom">
+                                <button type="button" x-on:click="sidebarSearchOpen = !sidebarSearchOpen; if (sidebarSearchOpen) $nextTick(() => $refs.sidebarSearch?.focus())"
+                                    aria-label="{{ __('Rechercher une discussion') }}"
+                                    x-bind:class="sidebarSearchOpen ? 'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300' : 'text-[#5c7d71] hover:bg-emerald-950/[0.05] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.07] dark:hover:text-white'"
+                                    class="grid size-7.5 place-items-center rounded-lg transition-colors">
+                                    <flux:icon.magnifying-glass class="size-4" />
+                                </button>
+                            </flux:tooltip>
+                            <flux:tooltip content="{{ __('Masquer le panneau') }}" kbd="Ctrl+B" position="bottom">
+                                <button type="button" x-on:click="closeSidebarInstant()"
+                                    aria-label="{{ __('Masquer le panneau latéral') }}"
+                                    class="grid size-7.5 place-items-center rounded-lg text-[#5c7d71] transition-colors hover:bg-emerald-950/[0.05] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.07] dark:hover:text-white">
+                                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+                                        <path d="M9 4v16"></path>
+                                    </svg>
+                                </button>
+                            </flux:tooltip>
                         </div>
                     </div>
 
@@ -1280,17 +1282,18 @@ new class extends Component {
                     </div>
                     <header class="flex h-13 shrink-0 items-center justify-between gap-2 border-b border-emerald-950/[0.08] bg-white px-3 dark:border-white/[0.08] dark:bg-[#0c1815] sm:px-4">
                         <div class="flex min-w-0 items-center gap-2.5">
-                            <button type="button"
-                                x-show="!sidebarOpen" x-cloak
-                                x-on:click="openSidebarInstant()"
-                                aria-label="{{ __('Afficher les discussions') }}"
-                                title="{{ __('Afficher le panneau') }}"
-                                class="grid size-8 shrink-0 place-items-center rounded-lg text-[#566b62] transition-colors hover:bg-emerald-950/[0.05] hover:text-[#10231c] dark:text-[#91a89f] dark:hover:bg-white/[0.06] dark:hover:text-white">
-                                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
-                                    <path d="M9 4v16"></path>
-                                </svg>
-                            </button>
+                            <flux:tooltip content="{{ __('Afficher le panneau') }}" kbd="Ctrl+B" position="bottom">
+                                <button type="button"
+                                    x-show="!sidebarOpen" x-cloak
+                                    x-on:click="openSidebarInstant()"
+                                    aria-label="{{ __('Afficher les discussions') }}"
+                                    class="grid size-8 shrink-0 place-items-center rounded-lg text-[#566b62] transition-colors hover:bg-emerald-950/[0.05] hover:text-[#10231c] dark:text-[#91a89f] dark:hover:bg-white/[0.06] dark:hover:text-white">
+                                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+                                        <path d="M9 4v16"></path>
+                                    </svg>
+                                </button>
+                            </flux:tooltip>
                             <span class="grid size-8 shrink-0 place-items-center rounded-xs bg-emerald-600 text-white dark:bg-emerald-500 dark:text-[#04120c]"><x-assistant.robot-mark class="size-5.5 overflow-visible" /></span>
                             <span class="min-w-0">
                                 <span class="block truncate text-sm font-semibold tracking-tight">
@@ -1303,13 +1306,14 @@ new class extends Component {
                             @if ($lastAssistantMessage)
                                 <flux:tooltip content="{{ __('Lire la dernière réponse') }}"><button type="button" x-on:click="speak(@js($lastAssistantMessage['content']))" aria-label="{{ __('Lire la dernière réponse') }}" class="grid size-8 place-items-center rounded-lg text-[#566b62] transition-colors hover:bg-emerald-950/[0.05] hover:text-[#10231c] dark:text-[#91a89f] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.speaker-wave class="size-4" /></button></flux:tooltip>
                             @endif
-                            <button type="button" x-on:click="toggleExpandedInstant()"
-                                x-bind:aria-label="expanded ? '{{ __('Réduire la fenêtre') }}' : '{{ __('Agrandir la fenêtre') }}'"
-                                x-bind:title="expanded ? '{{ __('Réduire la fenêtre') }}' : '{{ __('Agrandir la fenêtre') }}'"
-                                class="hidden size-8 place-items-center rounded-lg text-[#566b62] transition-colors hover:bg-emerald-950/[0.05] hover:text-[#10231c] sm:grid dark:text-[#91a89f] dark:hover:bg-white/[0.08] dark:hover:text-white">
-                                <span x-show="expanded" x-cloak><flux:icon.arrows-pointing-in class="size-4" /></span>
-                                <span x-show="!expanded"><flux:icon.arrows-pointing-out class="size-4" /></span>
-                            </button>
+                            <flux:tooltip content="{{ __('Agrandir / Réduire') }}" position="bottom">
+                                <button type="button" x-on:click="toggleExpandedInstant()"
+                                    x-bind:aria-label="expanded ? '{{ __('Réduire la fenêtre') }}' : '{{ __('Agrandir la fenêtre') }}'"
+                                    class="hidden size-8 place-items-center rounded-lg text-[#566b62] transition-colors hover:bg-emerald-950/[0.05] hover:text-[#10231c] sm:grid dark:text-[#91a89f] dark:hover:bg-white/[0.08] dark:hover:text-white">
+                                    <span x-show="expanded" x-cloak><flux:icon.arrows-pointing-in class="size-4" /></span>
+                                    <span x-show="!expanded"><flux:icon.arrows-pointing-out class="size-4" /></span>
+                                </button>
+                            </flux:tooltip>
                             <button type="button"
                                 x-on:click="$dispatch('modal-close', { name: 'floating-assistant-gaudev' })"
                                 aria-label="{{ __('Fermer Assistant GauDev') }}"
@@ -1476,34 +1480,44 @@ new class extends Component {
                                                 @endif
 
                                                 <div class="mt-2.5 flex flex-wrap items-center gap-0.5 text-[#64776f] dark:text-[#8ea99e]">
-                                                    <button type="button" x-on:click="copyMsg()" title="{{ __('Copier') }}" aria-label="{{ __('Copier') }}" class="grid size-7 place-items-center rounded-lg transition-colors hover:bg-emerald-950/[0.05] hover:text-[#0b1f1a] dark:hover:bg-white/[0.08] dark:hover:text-white">
-                                                        <span x-show="!copied"><flux:icon.clipboard-document class="size-3.5" aria-hidden="true" /></span>
-                                                        <span x-cloak x-show="copied"><flux:icon.check class="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" /></span>
-                                                    </button>
-                                                    <button type="button"
-                                                        x-on:click="const snippet = ($refs.msgBody ? $refs.msgBody.innerText : '').trim().slice(0, 220); const val = `Approfondis ce point : « ${snippet} »`; $refs.question.value = val; $wire.set('quickQuestion', val); $nextTick(() => $refs.question?.focus());"
-                                                        title="{{ __('Approfondir / bifurcation') }}" aria-label="{{ __('Approfondir cette réponse') }}"
-                                                        class="grid size-7 place-items-center rounded-lg transition-colors hover:bg-emerald-950/[0.05] hover:text-[#0b1f1a] dark:hover:bg-white/[0.08] dark:hover:text-white">
-                                                        <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                            <path d="M6 3v12"></path>
-                                                            <path d="M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path>
-                                                            <path d="M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path>
-                                                            <path d="M15 6a9 9 0 0 0-9 9"></path>
-                                                        </svg>
-                                                    </button>
-                                                    <button type="button" x-on:click="toggleFeedback({{ $loop->index }}, 'up')" title="{{ __('Utile') }}" aria-label="{{ __('Réponse utile') }}"
-                                                        x-bind:class="feedback[{{ $loop->index }}] === 'up' ? 'text-emerald-600 bg-emerald-500/10 dark:text-emerald-300 dark:bg-emerald-400/15' : 'hover:bg-emerald-950/[0.05] hover:text-[#0b1f1a] dark:hover:bg-white/[0.08] dark:hover:text-white'"
-                                                        class="grid size-7 place-items-center rounded-lg transition-colors">
-                                                        <flux:icon.hand-thumb-up class="size-3.5" aria-hidden="true" />
-                                                    </button>
-                                                    <button type="button" x-on:click="toggleFeedback({{ $loop->index }}, 'down')" title="{{ __('À améliorer') }}" aria-label="{{ __('Réponse à améliorer') }}"
-                                                        x-bind:class="feedback[{{ $loop->index }}] === 'down' ? 'text-rose-600 bg-rose-500/10 dark:text-rose-300 dark:bg-rose-400/15' : 'hover:bg-emerald-950/[0.05] hover:text-[#0b1f1a] dark:hover:bg-white/[0.08] dark:hover:text-white'"
-                                                        class="grid size-7 place-items-center rounded-lg transition-colors">
-                                                        <flux:icon.hand-thumb-down class="size-3.5" aria-hidden="true" />
-                                                    </button>
-                                                    <button type="button" x-on:click="speak($refs.msgBody ? $refs.msgBody.innerText : @js($message['content']))" title="{{ __('Écouter') }}" aria-label="{{ __('Écouter') }}" class="grid size-7 place-items-center rounded-lg transition-colors hover:bg-emerald-950/[0.05] hover:text-[#0b1f1a] dark:hover:bg-white/[0.08] dark:hover:text-white">
-                                                        <flux:icon.speaker-wave class="size-3.5" aria-hidden="true" />
-                                                    </button>
+                                                    <flux:tooltip content="{{ __('Copier') }}" position="top">
+                                                        <button type="button" x-on:click="copyMsg()" aria-label="{{ __('Copier') }}" class="grid size-7 place-items-center rounded-lg transition-colors hover:bg-emerald-950/[0.05] hover:text-[#0b1f1a] dark:hover:bg-white/[0.08] dark:hover:text-white">
+                                                            <span x-show="!copied"><flux:icon.clipboard-document class="size-3.5" aria-hidden="true" /></span>
+                                                            <span x-cloak x-show="copied"><flux:icon.check class="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" /></span>
+                                                        </button>
+                                                    </flux:tooltip>
+                                                    <flux:tooltip content="{{ __('Approfondir') }}" position="top">
+                                                        <button type="button"
+                                                            x-on:click="const snippet = ($refs.msgBody ? $refs.msgBody.innerText : '').trim().slice(0, 220); const val = `Approfondis ce point : « ${snippet} »`; $refs.question.value = val; $wire.set('quickQuestion', val); $nextTick(() => $refs.question?.focus());"
+                                                            aria-label="{{ __('Approfondir cette réponse') }}"
+                                                            class="grid size-7 place-items-center rounded-lg transition-colors hover:bg-emerald-950/[0.05] hover:text-[#0b1f1a] dark:hover:bg-white/[0.08] dark:hover:text-white">
+                                                            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                                <path d="M6 3v12"></path>
+                                                                <path d="M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path>
+                                                                <path d="M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path>
+                                                                <path d="M15 6a9 9 0 0 0-9 9"></path>
+                                                            </svg>
+                                                        </button>
+                                                    </flux:tooltip>
+                                                    <flux:tooltip content="{{ __('Utile') }}" position="top">
+                                                        <button type="button" x-on:click="toggleFeedback({{ $loop->index }}, 'up')" aria-label="{{ __('Réponse utile') }}"
+                                                            x-bind:class="feedback[{{ $loop->index }}] === 'up' ? 'text-emerald-600 bg-emerald-500/10 dark:text-emerald-300 dark:bg-emerald-400/15' : 'hover:bg-emerald-950/[0.05] hover:text-[#0b1f1a] dark:hover:bg-white/[0.08] dark:hover:text-white'"
+                                                            class="grid size-7 place-items-center rounded-lg transition-colors">
+                                                            <flux:icon.hand-thumb-up class="size-3.5" aria-hidden="true" />
+                                                        </button>
+                                                    </flux:tooltip>
+                                                    <flux:tooltip content="{{ __('À améliorer') }}" position="top">
+                                                        <button type="button" x-on:click="toggleFeedback({{ $loop->index }}, 'down')" aria-label="{{ __('Réponse à améliorer') }}"
+                                                            x-bind:class="feedback[{{ $loop->index }}] === 'down' ? 'text-rose-600 bg-rose-500/10 dark:text-rose-300 dark:bg-rose-400/15' : 'hover:bg-emerald-950/[0.05] hover:text-[#0b1f1a] dark:hover:bg-white/[0.08] dark:hover:text-white'"
+                                                            class="grid size-7 place-items-center rounded-lg transition-colors">
+                                                            <flux:icon.hand-thumb-down class="size-3.5" aria-hidden="true" />
+                                                        </button>
+                                                    </flux:tooltip>
+                                                    <flux:tooltip content="{{ __('Écouter') }}" position="top">
+                                                        <button type="button" x-on:click="speak($refs.msgBody ? $refs.msgBody.innerText : @js($message['content']))" aria-label="{{ __('Écouter') }}" class="grid size-7 place-items-center rounded-lg transition-colors hover:bg-emerald-950/[0.05] hover:text-[#0b1f1a] dark:hover:bg-white/[0.08] dark:hover:text-white">
+                                                            <flux:icon.speaker-wave class="size-3.5" aria-hidden="true" />
+                                                        </button>
+                                                    </flux:tooltip>
                                                     @if (! empty($message['time_ago']))
                                                         <span class="ml-1.5 font-mono text-[10.5px] tabular-nums opacity-65">{{ $message['time_ago'] }}</span>
                                                     @endif
