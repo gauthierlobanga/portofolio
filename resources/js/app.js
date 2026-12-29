@@ -1215,8 +1215,8 @@ document.addEventListener("alpine:init", () => {
         updateVisibility: null,
         lastScrollTarget: null,
         init() {
+            let scrollRaf = null;
             this.updateVisibility = (event) => {
-                const main = document.querySelector("[data-flux-main]");
                 const eventTarget = event?.target;
 
                 if (
@@ -1228,17 +1228,25 @@ document.addEventListener("alpine:init", () => {
                     this.lastScrollTarget = eventTarget;
                 }
 
-                const scrollTop = Math.max(
-                    window.scrollY || 0,
-                    document.documentElement.scrollTop || 0,
-                    document.body.scrollTop || 0,
-                    main?.scrollTop || 0,
-                    this.lastScrollTarget?.isConnected
-                        ? this.lastScrollTarget.scrollTop || 0
-                        : 0,
-                );
+                if (scrollRaf !== null) return;
+                scrollRaf = window.requestAnimationFrame(() => {
+                    scrollRaf = null;
+                    const main = document.querySelector("[data-flux-main]");
+                    const scrollTop = Math.max(
+                        window.scrollY || 0,
+                        document.documentElement.scrollTop || 0,
+                        document.body.scrollTop || 0,
+                        main?.scrollTop || 0,
+                        this.lastScrollTarget?.isConnected
+                            ? this.lastScrollTarget.scrollTop || 0
+                            : 0,
+                    );
 
-                this.show = scrollTop > 240;
+                    const nextShow = scrollTop > 240;
+                    if (this.show !== nextShow) {
+                        this.show = nextShow;
+                    }
+                });
             };
 
             window.addEventListener("scroll", this.updateVisibility, {
