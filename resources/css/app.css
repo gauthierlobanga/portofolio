@@ -1037,23 +1037,21 @@ html.dark ui-toast-group [data-flux-toast-dialog][data-variant="danger"] > div {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.5rem;
     padding-top: 0.65rem;
-    background: color-mix(in srgb, var(--gd-work-page) 88%, transparent);
-    backdrop-filter: blur(14px) saturate(1.4);
-    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    padding-inline: 0.5rem;
+    margin-inline: -0.5rem;
     border-bottom: 1px solid transparent;
-    transition: padding 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+    background: var(--gd-work-page);
+    transition: border-color 160ms ease, background-color 160ms ease;
 }
 
 .gd-work-with-us__step-nav[data-stuck="true"] {
-    padding-top: 0.5rem;
     border-bottom-color: var(--gd-work-line-soft);
-    background: color-mix(in srgb, var(--gd-work-surface) 92%, transparent);
-    box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--gd-work-surface) 92%, transparent), 0 10px 26px -18px rgba(11, 31, 26, 0.24);
-    clip-path: inset(0 -100vmax -28px -100vmax);
+    background: var(--gd-work-surface);
+    box-shadow: 0 8px 20px -18px rgba(11, 31, 26, 0.28);
 }
 
 .dark .gd-work-with-us__step-nav[data-stuck="true"] {
-    box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--gd-work-surface) 92%, transparent), 0 12px 28px -18px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 10px 24px -18px rgba(0, 0, 0, 0.7);
 }
 
 .gd-work-with-us__step-nav::after {
@@ -1065,9 +1063,10 @@ html.dark ui-toast-group [data-flux-toast-dialog][data-variant="danger"] > div {
     height: 2px;
     background: linear-gradient(90deg, var(--gd-work-accent-bright), #22c55e, #06b6d4);
     transform-origin: left center;
-    transform: scaleX(var(--gd-step-progress, 0));
+    transform: translateZ(0) scaleX(var(--gd-step-progress, 0));
+    will-change: transform;
     opacity: 0;
-    transition: opacity 200ms ease, transform 120ms linear;
+    transition: opacity 180ms ease;
     pointer-events: none;
 }
 
@@ -5562,31 +5561,25 @@ body.learner-v2-shell [data-flux-main] {
 
 /* Smooth scrolling for formation learning workspace */
 html:has(#formation-learning-workspace) {
-    scroll-behavior: smooth;
     scroll-padding-block-start: calc(4.75rem + env(safe-area-inset-top));
 }
 
 #formation-learning-workspace {
     overflow-x: clip;
-    scroll-behavior: smooth;
 }
 
 .formation-learn-sidebar {
     -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: contain;
-    scroll-behavior: smooth;
+}
+
+@media (min-width: 1024px) {
+    .formation-learn-sidebar {
+        overscroll-behavior-y: contain;
+    }
 }
 
 #formation-learning-workspace .prose :is(h1, h2, h3, h4, h5, h6) {
     scroll-margin-top: 5.5rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    html:has(#formation-learning-workspace),
-    #formation-learning-workspace,
-    .formation-learn-sidebar {
-        scroll-behavior: auto;
-    }
 }
 
 @media (max-width: 63.999rem) {

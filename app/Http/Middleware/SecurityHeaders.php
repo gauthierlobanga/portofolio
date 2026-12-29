@@ -35,7 +35,8 @@ class SecurityHeaders
             'https://api.stripe.com',
             'https://*.pushnotifications.pusher.com',
             'https://www.google-analytics.com',
-            'https://region1.google-analytics.com',
+            'https://*.google-analytics.com',
+            'https://www.google.com',
         ];
         $pusherCluster = config('broadcasting.connections.pusher.options.cluster');
 

@@ -233,16 +233,14 @@ new #[Layout('layouts::main')] class extends Component {
                     {{-- Liens sociaux horizontaux – label + flèche vers le bas (animation conservée) --}}
                     <div wire:cloak x-data="{}" class="block">
                         <div x-data="{}" x-init="$nextTick(() => {
-                            if (!$refs.socialHeader) return;
-                            const tl = gsap.timeline({
-                                scrollTrigger: { trigger: $refs.socialHeader, start: 'top bottom-=150px', once: true },
-                            });
-                            if ($refs.social_1) tl.fromTo($refs.social_1, { autoAlpha: 0, y: -20 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'circ.out' });
-                            if ($refs.social_2) tl.fromTo($refs.social_2, { autoAlpha: 0, x: -20, y: 20 }, { autoAlpha: 1, x: 0, y: 0, duration: 0.6, ease: 'circ.out' }, '>-0.5');
-                            if ($refs.social_3) tl.fromTo($refs.social_3, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'circ.out' }, '>-0.5');
-                            if ($refs.social_4) tl.fromTo($refs.social_4, { autoAlpha: 0, x: 20, y: 20 }, { autoAlpha: 1, x: 0, y: 0, duration: 0.6, ease: 'circ.out' }, '>-0.5');
-                            if ($refs.social_5) tl.fromTo($refs.social_5, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'circ.out' }, '>-0.5');
-                            if ($refs.social_6) tl.fromTo($refs.social_6, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'circ.out' }, '>-0.5');
+                            if (!$refs.socialHeader || typeof gsap === 'undefined') return;
+                            const tl = gsap.timeline();
+                            if ($refs.social_1) tl.fromTo($refs.social_1, { autoAlpha: 0, y: -14 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'circ.out' });
+                            if ($refs.social_2) tl.fromTo($refs.social_2, { autoAlpha: 0, x: -12, y: 12 }, { autoAlpha: 1, x: 0, y: 0, duration: 0.45, ease: 'circ.out' }, '>-0.35');
+                            if ($refs.social_3) tl.fromTo($refs.social_3, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'circ.out' }, '>-0.35');
+                            if ($refs.social_4) tl.fromTo($refs.social_4, { autoAlpha: 0, x: 12, y: 12 }, { autoAlpha: 1, x: 0, y: 0, duration: 0.45, ease: 'circ.out' }, '>-0.35');
+                            if ($refs.social_5) tl.fromTo($refs.social_5, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'circ.out' }, '>-0.35');
+                            if ($refs.social_6) tl.fromTo($refs.social_6, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'circ.out' }, '>-0.35');
                         })">
                             <ul x-ref="socialHeader"
                                 class="my-8 flex items-center justify-center space-x-1 sm:space-x-1 md:justify-start">

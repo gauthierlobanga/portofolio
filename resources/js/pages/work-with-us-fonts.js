@@ -27,23 +27,38 @@ const initializeWorkWithUsStickyNav = (root) => {
 
     if (!stepNav) return;
 
-    const updateStickyState = () => {
-        const rect = stepNav.getBoundingClientRect();
-        const isStuck = rect.top <= 2 && window.scrollY > 120;
+    let rafId = null;
+    let lastStuck = null;
+    let lastProgress = null;
 
-        stepNav.dataset.stuck = isStuck ? "true" : "false";
+    const updateStickyState = () => {
+        rafId = null;
+        const rect = stepNav.getBoundingClientRect();
+        const isStuck = rect.top <= 1 && window.scrollY > 120;
+
+        if (isStuck !== lastStuck) {
+            lastStuck = isStuck;
+            stepNav.dataset.stuck = isStuck ? "true" : "false";
+        }
 
         if (form) {
             const formRect = form.getBoundingClientRect();
             const totalScrollable = Math.max(1, formRect.height - window.innerHeight * 0.45);
-            const progressed = Math.min(1, Math.max(0, (80 - formRect.top) / totalScrollable));
+            const progressed = Math.min(1, Math.max(0, (80 - formRect.top) / totalScrollable)).toFixed(3);
 
-            stepNav.style.setProperty("--gd-step-progress", progressed.toFixed(3));
+            if (progressed !== lastProgress) {
+                lastProgress = progressed;
+                stepNav.style.setProperty("--gd-step-progress", progressed);
+            }
         }
     };
 
-    workWithUsScrollHandler = updateStickyState;
-    window.addEventListener("scroll", updateStickyState, { passive: true });
+    workWithUsScrollHandler = () => {
+        if (rafId !== null) return;
+        rafId = window.requestAnimationFrame(updateStickyState);
+    };
+
+    window.addEventListener("scroll", workWithUsScrollHandler, { passive: true });
     updateStickyState();
 };
 

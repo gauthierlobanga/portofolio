@@ -559,7 +559,7 @@ new #[Title('Espace d’apprentissage')] #[Layout('layouts::main')] class extend
 
     <main class="grid w-full lg:grid-cols-[minmax(0,1fr)_22rem]" :style="sidebarHidden ? 'grid-template-columns:minmax(0,1fr)' : ''">
         <aside x-show="!sidebarHidden"
-            class="formation-learn-sidebar order-2 overflow-y-auto border-t border-emerald-950/[0.08] bg-white lg:col-start-2 lg:row-start-1 lg:order-2 lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)] lg:max-h-none lg:border-l lg:border-t-0 dark:border-white/[0.08] dark:bg-[#0c1815]"
+            class="formation-learn-sidebar order-2 border-t border-emerald-950/[0.08] bg-white lg:col-start-2 lg:row-start-1 lg:order-2 lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)] lg:max-h-none lg:overflow-y-auto lg:border-l lg:border-t-0 dark:border-white/[0.08] dark:bg-[#0c1815]"
             aria-label="{{ __('Contenu du cours') }}">
             <div class="border-b border-emerald-950/[0.08] p-5 dark:border-white/[0.08]">
                 <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Sommaire du cours') }}</p>

@@ -248,7 +248,7 @@
                     </div>
                 @endif
                 @auth
-                    <x-desktop-user-menu />
+                    <x-desktop-user-menu :show-name="true" />
                 @else
                     <div class="flex flex-col gap-3">
                         {{-- Sélecteur de thème --}}

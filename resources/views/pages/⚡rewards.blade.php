@@ -206,8 +206,8 @@ new #[Layout('layouts::app.sidebar')] #[Title('Points & Récompenses — GauDev 
             @endif
         </header>
 
-        <section class="space-y-5" aria-labelledby="rewards-catalog-title">
-            <div class="rounded-sm border border-emerald-950/[0.08] bg-white p-4 sm:p-5 dark:border-white/[0.08] dark:bg-[#0c1815]">
+        <section class="min-w-0 space-y-5" aria-labelledby="rewards-catalog-title">
+            <div class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-4 sm:p-5 dark:border-white/[0.08] dark:bg-[#0c1815]">
                 <div class="flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <p class="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">
@@ -227,12 +227,12 @@ new #[Layout('layouts::app.sidebar')] #[Title('Points & Récompenses — GauDev 
                     </label>
                 </div>
 
-                <div class="mt-4 flex flex-wrap items-center gap-1.5 border-t border-emerald-950/[0.06] pt-3.5 dark:border-white/[0.06]"
+                <div class="mt-4 flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-emerald-950/[0.06] pb-1 pt-3.5 sm:flex-wrap sm:overflow-visible sm:pb-0 dark:border-white/[0.06]"
                     role="tablist" aria-label="{{ __('Catégories de récompenses') }}">
                     @foreach ($rewardFilterTabs as $key => $tab)
                         <button type="button" role="tab" aria-selected="{{ $typeFilter === $key ? 'true' : 'false' }}"
                             wire:click="setTypeFilter('{{ $key }}')"
-                            class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-xs border px-3 text-xs font-semibold transition-colors {{ $typeFilter === $key ? 'border-emerald-600/35 bg-emerald-600 text-white dark:border-emerald-400/35 dark:bg-emerald-500 dark:text-[#05120d]' : 'border-emerald-950/[0.08] bg-[#f8fbf9] text-[#3d5c50] hover:border-emerald-600/30 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]' }}">
+                            class="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xs border px-3 text-xs font-semibold transition-colors {{ $typeFilter === $key ? 'border-emerald-600/35 bg-emerald-600 text-white dark:border-emerald-400/35 dark:bg-emerald-500 dark:text-[#05120d]' : 'border-emerald-950/[0.08] bg-[#f8fbf9] text-[#3d5c50] hover:border-emerald-600/30 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#9cb2a9]' }}">
                             <flux:icon :name="$tab['icon']" class="size-3.5" aria-hidden="true" />
                             <span>{{ $tab['label'] }}</span>
                         </button>
@@ -240,7 +240,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Points & Récompenses — GauDev 
                 </div>
             </div>
 
-            <div class="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            <div class="grid min-w-0 gap-4 md:grid-cols-2 2xl:grid-cols-3">
                 @forelse ($this->catalogItems as $item)
                     @php
                         $canAfford = $balance >= $item->points_cost;
@@ -256,7 +256,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Points & Récompenses — GauDev 
                         };
                     @endphp
                     <article wire:key="reward-item-{{ $item->getKey() }}"
-                        class="flex flex-col justify-between rounded-sm border bg-white p-5 transition-colors dark:bg-[#0c1815] {{ $canAfford ? 'border-emerald-600/25 hover:border-emerald-600/45 dark:border-emerald-400/25 dark:hover:border-emerald-400/45' : 'border-emerald-950/[0.08] dark:border-white/[0.08]' }}">
+                        class="flex min-w-0 flex-col justify-between rounded-sm border bg-white p-4 transition-colors sm:p-5 dark:bg-[#0c1815] {{ $canAfford ? 'border-emerald-600/25 hover:border-emerald-600/45 dark:border-emerald-400/25 dark:hover:border-emerald-400/45' : 'border-emerald-950/[0.08] dark:border-white/[0.08]' }}">
                         <div>
                             <div class="flex items-start justify-between gap-2">
                                 <div class="flex items-center gap-2">
@@ -301,7 +301,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Points & Récompenses — GauDev 
                                 <x-progress-bar :value="$pct" :label="__('Progression vers le déblocage de :reward', ['reward' => $item->localized('title')])" height="h-1.5" radius="rounded-xs" animated />
                             </div>
 
-                            <div class="flex items-center justify-between gap-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2.5">
                                 <span class="shrink-0 whitespace-nowrap text-sm font-bold tabular-nums text-[#0b1f1a] dark:text-white">
                                     {{ number_format($item->points_cost, 0, ',', ' ') }} pts
                                 </span>
@@ -424,9 +424,9 @@ new #[Layout('layouts::app.sidebar')] #[Title('Points & Récompenses — GauDev 
                 </ul>
             </section>
 
-            <section class="rounded-sm border border-emerald-950/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
+            <section class="min-w-0 overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white p-4 sm:p-6 dark:border-white/[0.08] dark:bg-[#0c1815]">
                 <div class="flex items-center justify-between gap-2">
-                    <h2 class="text-base font-semibold text-[#0b1f1a] dark:text-white">{{ __('Historique des points') }}</h2>
+                    <h2 class="min-w-0 truncate text-base font-semibold text-[#0b1f1a] dark:text-white">{{ __('Historique des points') }}</h2>
                     <span class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] px-2 py-0.5 text-xs font-semibold tabular-nums text-[#345448] dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#b8cdc4]">
                         {{ $this->transactions->count() }}
                     </span>

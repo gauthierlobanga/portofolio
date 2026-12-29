@@ -63,19 +63,19 @@
                     <p class="font-semibold">
                         {{ __('Votre projet a été envoyé le :date. Il est en attente de correction.', ['date' => $submission->submitted_at?->translatedFormat('j F Y à H:i') ?? '—']) }}
                     </p>
-                    <div class="mt-2.5 flex flex-wrap gap-2">
+                    <div class="mt-2.5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                         @if (filled($submission->submission_url))
                             <a href="{{ $submission->submission_url }}" target="_blank" rel="noopener noreferrer"
-                                class="inline-flex items-center gap-1.5 rounded-xs border border-sky-600/25 bg-white px-2.5 py-1 text-xs font-semibold text-sky-900 hover:border-sky-600 dark:bg-[#0c1815] dark:text-sky-200">
-                                <flux:icon.arrow-top-right-on-square class="size-3.5" />
-                                {{ __('Ouvrir votre lien') }}
+                                class="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-xs border border-sky-600/25 bg-white px-2.5 py-1.5 text-xs font-semibold text-sky-900 hover:border-sky-600 dark:bg-[#0c1815] dark:text-sky-200">
+                                <flux:icon.arrow-top-right-on-square class="size-3.5 shrink-0" />
+                                <span class="truncate">{{ __('Ouvrir votre lien') }}</span>
                             </a>
                         @endif
                         @foreach ($submission->getMedia('evidence')->filter(fn ($media) => (int) $media->getCustomProperty('submission_attempt', 1) === (int) $submission->attempt_number) as $evidence)
                             <a href="{{ route('formations.project-evidence', [$submission, $evidence]) }}"
-                                class="inline-flex items-center gap-1.5 rounded-xs border border-sky-600/25 bg-white px-2.5 py-1 text-xs font-semibold text-sky-900 hover:border-sky-600 dark:bg-[#0c1815] dark:text-sky-200">
-                                <flux:icon.arrow-down-tray class="size-3.5" />
-                                {{ __('Télécharger :file', ['file' => $evidence->file_name]) }}
+                                class="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-xs border border-sky-600/25 bg-white px-2.5 py-1.5 text-xs font-semibold text-sky-900 hover:border-sky-600 dark:bg-[#0c1815] dark:text-sky-200">
+                                <flux:icon.arrow-down-tray class="size-3.5 shrink-0" />
+                                <span class="min-w-0 truncate">{{ __('Télécharger :file', ['file' => $evidence->file_name]) }}</span>
                             </a>
                         @endforeach
                     </div>
@@ -98,19 +98,19 @@
                     {{ $submission->feedback }}
                 </p>
             @endif
-            <div class="mt-3 flex flex-wrap gap-2">
+            <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                 @if (filled($submission->submission_url))
                     <a href="{{ $submission->submission_url }}" target="_blank" rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-600/25 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:border-emerald-600 dark:bg-[#0c1815] dark:text-emerald-300">
-                        <flux:icon.arrow-top-right-on-square class="size-3.5" />
-                        {{ __('Revoir votre lien') }}
+                        class="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-xs border border-emerald-600/25 bg-white px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:border-emerald-600 dark:bg-[#0c1815] dark:text-emerald-300">
+                        <flux:icon.arrow-top-right-on-square class="size-3.5 shrink-0" />
+                        <span class="truncate">{{ __('Revoir votre lien') }}</span>
                     </a>
                 @endif
                 @foreach ($submission->getMedia('evidence')->filter(fn ($media) => (int) $media->getCustomProperty('submission_attempt', 1) === (int) $submission->attempt_number) as $evidence)
                     <a href="{{ route('formations.project-evidence', [$submission, $evidence]) }}"
-                        class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-600/25 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:border-emerald-600 dark:bg-[#0c1815] dark:text-emerald-300">
-                        <flux:icon.arrow-down-tray class="size-3.5" />
-                        {{ __('Télécharger :file', ['file' => $evidence->file_name]) }}
+                        class="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-xs border border-emerald-600/25 bg-white px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:border-emerald-600 dark:bg-[#0c1815] dark:text-emerald-300">
+                        <flux:icon.arrow-down-tray class="size-3.5 shrink-0" />
+                        <span class="min-w-0 truncate">{{ __('Télécharger :file', ['file' => $evidence->file_name]) }}</span>
                     </a>
                 @endforeach
             </div>
