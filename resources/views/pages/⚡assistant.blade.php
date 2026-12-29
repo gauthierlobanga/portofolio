@@ -663,7 +663,7 @@ new #[Layout('layouts::main')] class extends Component
             </div>
 
             {{-- Header with Radial Readiness Gauge --}}
-            <div class="relative flex flex-col gap-6 border-b border-emerald-950/[0.07] px-6 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-7 dark:border-white/[0.08]">
+            <div class="relative flex flex-col gap-5 border-b border-emerald-950/[0.07] px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-8 sm:py-7 dark:border-white/[0.08]">
                 <div class="max-w-2xl">
                     <span class="inline-flex items-center gap-2 rounded-full border border-emerald-600/20 bg-emerald-500/[0.07] px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
                         <flux:icon.sparkles class="size-3" aria-hidden="true" />
@@ -705,9 +705,9 @@ new #[Layout('layouts::main')] class extends Component
                 </div>
             </div>
 
-            <div class="relative p-6 sm:p-8">
+            <div class="relative p-4 sm:p-8">
                 {{-- Profile Calibrator Bar --}}
-                <form wire:submit="updateCareerProfile" class="grid gap-3.5 rounded-2xl border border-emerald-950/[0.08] bg-[#f6faf8]/80 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end dark:border-white/[0.08] dark:bg-white/[0.025]">
+                <form wire:submit="updateCareerProfile" class="grid grid-cols-1 gap-3.5 rounded-2xl border border-emerald-950/[0.08] bg-[#f6faf8]/80 p-3.5 sm:p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end dark:border-white/[0.08] dark:bg-white/[0.025]">
                     <x-listbox-select
                         wire:model="careerGoal"
                         :label="__('Objectif de carrière')"

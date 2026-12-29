@@ -6314,6 +6314,14 @@ html:has(#formation-learning-workspace) {
     }
 }
 
+@media (min-width: 640px) and (max-width: 1023.98px) {
+    .assistant-flyout-dialog {
+        max-width: min(44rem, 96vw) !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+    }
+}
+
 @media (max-width: 639.98px) {
     .assistant-flyout-dialog {
         width: 100vw !important;
@@ -6322,5 +6330,11 @@ html:has(#formation-learning-workspace) {
         max-height: 100dvh !important;
         border-radius: 0 !important;
         border-width: 0 !important;
+    }
+}
+
+@media (min-width: 1440px) {
+    .assistant-flyout-dialog {
+        max-height: 100dvh;
     }
 }
