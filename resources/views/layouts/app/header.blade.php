@@ -14,12 +14,12 @@
         <flux:sidebar.toggle variant="ghost" class="lg:hidden mr-4 hover:bg-emerald-50! dark:hover:bg-emerald-900/20!"
             icon="bars-3" inset="left" />
         <a href="{{ route('home') }}" wire:navigate @if (request()->routeIs('home')) aria-current="page" @endif
-            class="hidden xl:inline-flex group items-center gap-3  py-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50
+            class="hidden lg:inline-flex shrink-0 group items-center gap-3 py-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50
           focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900">
-            <x-app-logo :animated="true" intro="none" />
+            <x-app-logo :animated="true" intro="none" class="max-lg:max-w-28" />
         </a>
 
-        <flux:navbar class="-mb-px max-lg:hidden ml-8 max-xl:ml-1 max-xl:gap-0">
+        <flux:navbar class="-mb-px max-lg:hidden lg:ml-4 xl:ml-8 max-xl:gap-0">
             <flux:navbar.item :href="route('services.index')" :current="request()->routeIs('services.*')"
                 aria-label="{{ __('Services') }}" title="{{ __('Services') }}"
                 icon="briefcase" wire:navigate
@@ -116,7 +116,7 @@
         </flux:navbar>
     </flux:header>
     <flux:sidebar sticky collapsible="mobile" breakpoint="1024" persist="false"
-        class="site-mobile-sidebar lg:hidden h-dvh max-h-dvh !overflow-hidden border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+        class="site-mobile-sidebar z-50! lg:hidden h-dvh max-h-dvh !overflow-hidden border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
         <flux:sidebar.header>
             <a href="{{ route('home') }}" wire:navigate
                 class="group inline-flex items-center gap-3 rounded-lg py-1.5 transition duration-300 ease-out

@@ -250,7 +250,7 @@ new #[Layout('layouts::main')] class extends Component {
 
 <section class="gd-work-with-us relative isolate overflow-x-clip pb-20 pt-10 sm:pb-24 sm:pt-16"
     data-no-global-animations data-work-with-us-page
-    x-on:work-with-us-submitted.window="dismissDraft(); const el = document.getElementById('work-brief-editor'); if (el) { el.value = ''; }"
+    x-on:work-with-us-submitted.window="clearDraft(); const el = document.getElementById('work-brief-editor'); if (el) { el.value = ''; }"
     x-data="{
         currency: 'USD',
         rates: { USD: 1, EUR: 0.92, CDF: 2850 },
