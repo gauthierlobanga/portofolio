@@ -2,7 +2,6 @@
 
 use App\Models\Faq;
 use App\Support\SearchTerm;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Transition;

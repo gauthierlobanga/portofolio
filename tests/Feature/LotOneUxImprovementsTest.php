@@ -4,12 +4,15 @@ use App\Actions\Assistant\AnswerPortfolioQuestion;
 use App\Ai\Agents\PortfolioAssistantAgent;
 use App\Models\Contact;
 use App\Models\Formation;
+use App\Models\FormationModule;
 use App\Models\FormationRegistration;
+use App\Models\ModuleProject;
 use App\Models\PortfolioAnalyticsEvent;
 use App\Models\Role;
 use App\Models\Service;
 use App\Models\Skill;
 use App\Models\User;
+use App\Models\UserProjectSubmission;
 use Illuminate\Http\Client\ConnectionException;
 use Livewire\Livewire;
 
@@ -106,7 +109,10 @@ it('renders visitor-friendly notices when assistant connection fails', function 
     );
 
     expect($answer)
-        ->toContain('Consulte les ressources publiques pertinentes affichées ci-dessous.')
+        ->toContain('J’ai repéré 1 ressource(s) GauDev pertinentes :')
+        ->toContain('- **Développement Laravel GauDev** (service)')
+        ->toContain('espace **Formations**')
+        ->not->toContain('Ouvrez les liens affichés ci-dessous')
         ->not->toContain('openai')
         ->not->toContain('127.0.0.1');
 
@@ -150,6 +156,49 @@ it('renders trainer dashboard charts and portfolio analytics table cleanly', fun
         ->assertSee('data-flux-table', false)
         ->assertSee('Événement')
         ->assertSee('Contexte');
+});
+
+it('renders the correction charts with yearly outcome and quarterly activity breakdowns', function (): void {
+    $trainer = User::factory()->create(['is_active' => true]);
+    $trainer->assignRole([
+        Role::findOrCreate('super_admin', 'web'),
+        Role::findOrCreate('formateur', 'web'),
+    ]);
+    $formation = Formation::factory()->create([
+        'user_id' => $trainer->getKey(),
+        'is_active' => true,
+    ]);
+    $module = FormationModule::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Analyse de données',
+        'sort_order' => 1,
+        'is_active' => true,
+    ]);
+    $project = ModuleProject::query()->create([
+        'formation_module_id' => $module->getKey(),
+        'title' => 'Rapport de synthèse',
+        'points' => 100,
+    ]);
+    UserProjectSubmission::query()->create([
+        'user_id' => User::factory()->create()->getKey(),
+        'module_project_id' => $project->getKey(),
+        'submission_url' => 'https://github.com/example/rapport',
+        'status' => UserProjectSubmission::STATUS_GRADED,
+        'grade' => '82',
+        'feedback' => 'Analyse claire et structurée.',
+        'submitted_at' => now()->subDay(),
+        'graded_at' => now(),
+    ]);
+
+    $this->actingAs($trainer)
+        ->get('/trainer/submissions')
+        ->assertOk()
+        ->assertSee('data-correction-chart-page', false)
+        ->assertSee('data-portfolio-bar-chart', false)
+        ->assertSee('Répartition annuelle')
+        ->assertSee('Notes publiées')
+        ->assertSee('Part de l’activité par trimestre')
+        ->assertSee('T1 · janvier à mars');
 });
 
 it('updates settings navigation links cleanly for enrolled learners', function (): void {

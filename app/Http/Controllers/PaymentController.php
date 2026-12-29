@@ -135,11 +135,13 @@ class PaymentController extends Controller
             'module' => (function () use ($id, $user): array {
                 $purchase = FormationModulePurchase::query()->with(['module.formation', 'user', 'coupon'])->findOrFail($id);
                 abort_unless((string) $purchase->user_id === (string) $user->getKey() || $user->canAccessTrainerDashboard(), 403);
+                $module = $purchase->module;
+                $formation = $module?->formation;
 
                 return [
                     __('Module — :module (:formation)', [
-                        'module' => $purchase->module?->title ?? __('Module'),
-                        'formation' => $purchase->module?->formation?->title ?? '',
+                        'module' => $module?->title ?? __('Module'),
+                        'formation' => $formation?->title ?? '',
                     ]),
                     __('Module individuel · Accès numérique'),
                     $purchase->payment_reference ?: '—',

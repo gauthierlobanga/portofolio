@@ -83,6 +83,31 @@ it('preserves environment mail credentials when the integration vault has no rep
         ->and(config('mail.mailers.smtp.password'))->toBe('environment-password');
 });
 
+it('applies the configured Ollama endpoint and text model from the integration vault', function (): void {
+    $settings = app(IntegrationSecrets::class);
+    $settings->credentials = [
+        'runtime' => [
+            'ai' => [
+                'providers' => [
+                    'ollama' => [
+                        'url' => 'https://ollama.example.test',
+                        'models' => ['text' => ['default' => 'llama3.2:latest']],
+                    ],
+                    'openrouter' => [
+                        'models' => ['text' => ['default' => 'openrouter/free']],
+                    ],
+                ],
+            ],
+        ],
+    ];
+
+    app(RuntimeIntegrationSettings::class)->apply($settings);
+
+    expect(config('ai.providers.ollama.url'))->toBe('https://ollama.example.test')
+        ->and(config('ai.providers.ollama.models.text.default'))->toBe('llama3.2:latest')
+        ->and(config('ai.providers.openrouter.models.text.default'))->toBe('openrouter/free');
+});
+
 it('does not hydrate an existing secret into the Filament form', function (): void {
     $secret = 'never-return-this-stored-api-key';
     $settings = app(IntegrationSecrets::class);
@@ -217,6 +242,9 @@ it('allows an active super administrator to rotate a secret without reading the 
         ->test(ManageIntegrationSecrets::class)
         ->assertSet('data.secrets.ai.providers.openai.key', '')
         ->set('data.configuration.web_risk.enabled', true)
+        ->set('data.configuration.ai.providers.ollama.url', 'https://ollama.example.test')
+        ->set('data.configuration.ai.providers.ollama.models.text.default', 'llama3.2:latest')
+        ->set('data.configuration.ai.providers.openrouter.models.text.default', 'openrouter/free')
         ->set('data.secrets.ai.providers.openai.key', 'rotated-api-key')
         ->set('data.secrets.security.web_risk_api_key', 'rotated-web-risk-key')
         ->set('data.secrets.maps.google_maps_embed_api_key', 'rotated-google-maps-key')
@@ -231,6 +259,14 @@ it('allows an active super administrator to rotate a secret without reading the 
         ->toBe('rotated-google-maps-key')
         ->and(app(IntegrationSecrets::class)->refresh()->credentials['runtime']['web_risk']['enabled'])
         ->toBeTrue()
+        ->and(app(IntegrationSecrets::class)->refresh()->credentials['runtime']['ai']['providers']['ollama']['url'])
+        ->toBe('https://ollama.example.test')
+        ->and(config('ai.providers.ollama.models.text.default'))
+        ->toBe('llama3.2:latest')
+        ->and(app(IntegrationSecrets::class)->refresh()->credentials['runtime']['ai']['providers']['openrouter']['models']['text']['default'])
+        ->toBe('openrouter/free')
+        ->and(config('ai.providers.openrouter.models.text.default'))
+        ->toBe('openrouter/free')
         ->and(config('services.web_risk.enabled'))
         ->toBeTrue()
         ->and(config('services.web_risk.runtime_api_key'))->toBe('rotated-web-risk-key')

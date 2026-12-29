@@ -2,6 +2,7 @@
 
 use App\Actions\Community\ModerateReportedContent;
 use App\Actions\Questions\GenerateQuestionAssistantAnswer;
+use App\Jobs\GenerateQuestionAssistantAnswerJob;
 use App\Models\CommentReport;
 use App\Models\Formation;
 use App\Models\FormationModule;
@@ -119,11 +120,6 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
             ->statePath('replyData');
     }
 
-    public function updatedModuleId(): void
-    {
-        $this->selectedQuestionId = '';
-    }
-
     public function cancelQuestion(): void
     {
         $this->reset('questionTitle', 'questionModuleId');
@@ -201,9 +197,9 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
             $trainer->notify(new FormationQuestionAsked($question));
         }
 
-        app(GenerateQuestionAssistantAnswer::class)->execute($question);
+        GenerateQuestionAssistantAnswerJob::dispatch($question)->afterResponse();
 
-        Flux::toast(heading: __('Question publiée'), text: __('Votre question est visible et l’Assistant GauDev a préparé une première piste en attendant le formateur.'), variant: 'success');
+        Flux::toast(heading: __('Question publiée'), text: __('Votre question est visible. L’Assistant GauDev prépare une première piste en attendant le formateur.'), variant: 'success');
     }
 
     public function openAssistantSheet(): void
@@ -540,7 +536,9 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
             ->latest()
             ->limit(100)
             ->get();
-        $selectedQuestion = $this->selectedQuestionId !== '' ? $questions->firstWhere('id', $this->selectedQuestionId) : $questions->first();
+        $selectedQuestion = $this->selectedQuestionId !== ''
+            ? $questions->firstWhere('id', $this->selectedQuestionId) ?? $questions->first()
+            : $questions->first();
 
         if ($selectedQuestion) {
             $selectedQuestion->load([
@@ -1233,21 +1231,42 @@ new #[Title('Questions-réponses')] #[Layout('layouts::app.sidebar')] class exte
                 </div>
 
                 <div class="flex-1 space-y-4 overflow-y-auto pr-1">
-                    <div class="rounded-2xl border border-teal-500/25 bg-gradient-to-br from-teal-50/80 via-emerald-50/45 to-white p-4 dark:border-teal-400/20 dark:from-teal-950/35 dark:via-[#0b1713] dark:to-[#0c1815]">
-                        <div class="mb-2 flex items-center justify-between gap-2">
-                            <flux:badge size="sm" :color="$sheetHasTrainerReply ? 'zinc' : 'emerald'">
-                                {{ $sheetHasTrainerReply ? __('Complété par un formateur') : __('Réponse provisoire IA') }}
-                            </flux:badge>
-                            @if ($selectedQuestion->ai_answered_at)
-                                <span class="text-[11px] text-zinc-500 dark:text-zinc-400">
-                                    {{ $selectedQuestion->ai_answered_at->diffForHumans() }}
-                                </span>
+                        <div x-data="{ copied: false, async copyAi() { const text = this.$refs.aiBody ? this.$refs.aiBody.innerText : ''; if (!text) return; await navigator.clipboard.writeText(text); this.copied = true; setTimeout(() => this.copied = false, 1800); } }"
+                            class="rounded-2xl border border-teal-500/25 bg-gradient-to-br from-teal-50/80 via-emerald-50/45 to-white p-4 sm:p-5 dark:border-teal-400/20 dark:from-teal-950/35 dark:via-[#0b1713] dark:to-[#0c1815]">
+                            <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-emerald-950/[0.07] pb-2.5 dark:border-white/[0.07]">
+                                <flux:badge size="sm" :color="$sheetHasTrainerReply ? 'zinc' : 'emerald'">
+                                    {{ $sheetHasTrainerReply ? __('Complété par un formateur') : __('Réponse provisoire IA') }}
+                                </flux:badge>
+                                <div class="flex items-center gap-2">
+                                    @if ($selectedQuestion->ai_answered_at)
+                                        <span class="text-[11px] text-zinc-500 dark:text-zinc-400">
+                                            {{ $selectedQuestion->ai_answered_at->diffForHumans() }}
+                                        </span>
+                                    @endif
+                                    @if (filled($selectedQuestion->ai_answer))
+                                        <button type="button" x-on:click="copyAi()" class="inline-flex h-7 items-center gap-1 rounded-lg border border-emerald-950/[0.1] bg-white/80 px-2 text-[11px] font-medium text-[#345448] transition-colors hover:border-emerald-600/35 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#b8cdc4]">
+                                            <flux:icon.clipboard-document class="size-3.5" aria-hidden="true" />
+                                            <span x-text="copied ? '{{ __('Copié') }}' : '{{ __('Copier') }}'">{{ __('Copier') }}</span>
+                                        </button>
+                                    @endif
+                                </div>
+                            </div>
+                            @if (filled($selectedQuestion->ai_answer))
+                                <div x-ref="aiBody">
+                                    <x-assistant.response-body :content="$selectedQuestion->ai_answer" compact />
+                                </div>
+                            @else
+                                <div class="space-y-2.5">
+                                    <div class="flex items-center gap-2 text-sm font-medium text-emerald-800 dark:text-emerald-300">
+                                        <flux:icon.sparkles class="size-4 animate-pulse" aria-hidden="true" />
+                                        <span>{{ __('Analyse en cours de génération…') }}</span>
+                                    </div>
+                                    <div class="assistant-shimmer h-3 w-4/5 rounded-full"></div>
+                                    <div class="assistant-shimmer h-3 w-full rounded-full"></div>
+                                    <div class="assistant-shimmer h-3 w-2/3 rounded-full"></div>
+                                </div>
                             @endif
                         </div>
-                        <p class="whitespace-pre-line text-sm leading-6 text-[#233730] dark:text-[#c5d5ce]">
-                            {{ $selectedQuestion->ai_answer ?: __('Analyse en cours de génération…') }}
-                        </p>
-                    </div>
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/80 pt-4 dark:border-zinc-800">

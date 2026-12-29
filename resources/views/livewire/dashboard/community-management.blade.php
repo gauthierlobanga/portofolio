@@ -486,7 +486,7 @@
                     </div>
                     <div class="mt-5 divide-y divide-[#e4eee9] dark:divide-white/10">
                         @forelse ($moderationRules as $rule)
-                            <article wire:key="moderation-rule-{{ $rule->id }}" class="flex min-w-0 flex-wrap items-start justify-between gap-4 py-4 first:pt-0 last:pb-0">
+                            <article wire:key="moderation-rule-{{ $rule->id }}" class="flex min-w-0 flex-col items-start gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:justify-between sm:gap-4">
                                 <div class="min-w-0 flex-1">
                                     <div class="flex flex-wrap items-center gap-2">
                                         <h3 class="font-semibold">{{ $rule->name }}</h3>
@@ -504,9 +504,9 @@
                                         @endif
                                     </p>
                                 </div>
-                                <div class="flex shrink-0 flex-wrap gap-1">
-                                    <flux:button type="button" wire:click="editModerationRule('{{ $rule->id }}')" variant="ghost" size="sm" icon="pencil-square">{{ __('Modifier') }}</flux:button>
-                                    <flux:button type="button" wire:click="toggleModerationRule('{{ $rule->id }}')" variant="outline" size="sm" :icon="$rule->is_active ? 'pause' : 'play'">{{ $rule->is_active ? __('Suspendre') : __('Activer') }}</flux:button>
+                                <div class="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:flex-wrap sm:gap-1">
+                                    <flux:button type="button" wire:click="editModerationRule('{{ $rule->id }}')" variant="ghost" size="sm" icon="pencil-square" class="w-full justify-center sm:w-auto">{{ __('Modifier') }}</flux:button>
+                                    <flux:button type="button" wire:click="toggleModerationRule('{{ $rule->id }}')" variant="outline" size="sm" :icon="$rule->is_active ? 'pause' : 'play'" class="w-full justify-center sm:w-auto">{{ $rule->is_active ? __('Suspendre') : __('Activer') }}</flux:button>
                                 </div>
                             </article>
                         @empty
@@ -525,7 +525,7 @@
                     <div class="mt-5 space-y-3">
                         @forelse ($alerts as $alert)
                             <article wire:key="community-moderation-alert-{{ $alert->id }}" class="min-w-0 border border-rose-600/15 bg-rose-50/40 p-4 dark:border-rose-400/15 dark:bg-rose-950/10 sm:p-5">
-                                <div class="flex min-w-0 flex-wrap items-start justify-between gap-3">
+                                <div class="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:justify-between">
                                     <div class="min-w-0 flex-1">
                                         <div class="flex flex-wrap items-center gap-2"><flux:badge size="sm" color="rose">{{ $alert->rule?->name ?? __('Règle supprimée') }}</flux:badge><span class="text-xs text-[#64776f] dark:text-[#91a89f]">{{ __('Détecté :date', ['date' => $alert->created_at?->diffForHumans() ?? __('à l’instant')]) }} · {{ __('Auteur :name', ['name' => $alert->author?->name ?? __('Membre inconnu')]) }}</span></div>
                                         @if ($alert->content instanceof \App\Models\CommunityPost)
@@ -539,8 +539,8 @@
                                         @endif
                                         @if ($alert->matched_term)<p class="mt-2 text-xs font-medium text-rose-800 dark:text-rose-200">{{ __('Déclencheur : :term', ['term' => $alert->matched_term]) }}</p>@endif
                                     </div>
-                                    <div class="flex shrink-0 flex-wrap gap-2">
-                                        <flux:button type="button" wire:click="resolveModerationAlert('{{ $alert->id }}')" variant="outline" size="sm" icon="check">{{ __('Garder') }}</flux:button>
+                                    <div class="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:flex-wrap">
+                                        <flux:button type="button" wire:click="resolveModerationAlert('{{ $alert->id }}')" variant="outline" size="sm" icon="check" class="w-full justify-center sm:w-auto">{{ __('Garder') }}</flux:button>
                                         @if ($alert->content)
                                             <flux:button
                                                 type="button"
@@ -558,9 +558,10 @@
                                                 variant="danger"
                                                 size="sm"
                                                 icon="eye-slash"
+                                                class="w-full justify-center sm:w-auto"
                                             >{{ __('Masquer') }}</flux:button>
                                         @endif
-                                        <flux:button type="button" wire:click="dismissModerationAlert('{{ $alert->id }}')" variant="ghost" size="sm">{{ __('Faux positif') }}</flux:button>
+                                        <flux:button type="button" wire:click="dismissModerationAlert('{{ $alert->id }}')" variant="ghost" size="sm" class="w-full justify-center sm:w-auto">{{ __('Faux positif') }}</flux:button>
                                     </div>
                                 </div>
                             </article>

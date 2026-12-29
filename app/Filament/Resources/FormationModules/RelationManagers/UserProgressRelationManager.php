@@ -23,7 +23,7 @@ class UserProgressRelationManager extends RelationManager
         return UserModuleProgressTable::configure($table)
             ->recordTitleAttribute('status')
             ->headerActions([
-               CreateAction::make(),
+                CreateAction::make(),
             ]);
     }
 }

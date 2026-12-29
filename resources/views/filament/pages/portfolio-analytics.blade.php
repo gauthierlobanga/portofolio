@@ -224,6 +224,17 @@
                 ],
             ],
         ];
+        $searchConsoleTabs = [
+            'queries' => __('Requêtes'),
+            'pages' => __('Pages'),
+            'countries' => __('Pays'),
+            'devices' => __('Appareils'),
+            'appearance' => __('Apparence dans la recherche'),
+            'days' => __('Jours'),
+        ];
+        $searchConsoleRows = $searchConsoleDimension === 'days'
+            ? $searchConsole['daily']
+            : ($searchConsole['dimensions'][$searchConsoleDimension] ?? []);
     @endphp
 
     <div class="min-w-0 w-full max-w-full overflow-x-clip space-y-6 transition-opacity duration-200"
@@ -276,6 +287,158 @@
                     </a>
                 @endif
             </div>
+        </section>
+
+        <section
+            class="min-w-0 overflow-hidden rounded-xl border border-gray-200/70 bg-white dark:border-gray-800/70 dark:bg-gray-900"
+            aria-labelledby="search-console-heading">
+            <header class="flex min-w-0 flex-wrap items-start justify-between gap-4 border-b border-gray-100/80 px-5 py-4 dark:border-gray-800/70 sm:px-6">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 id="search-console-heading" class="text-base font-semibold text-gray-950 dark:text-white">
+                            {{ __('Performances Google Search Console') }}
+                        </h2>
+                        @if ($searchConsole['status'] === 'connected')
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300">
+                                <span class="size-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+                                {{ __('Connecté') }}
+                            </span>
+                        @elseif ($searchConsole['status'] === 'error')
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 dark:bg-amber-400/10 dark:text-amber-300">
+                                <x-filament::icon icon="heroicon-o-exclamation-triangle" class="size-3.5" aria-hidden="true" />
+                                {{ __('Connexion à vérifier') }}
+                            </span>
+                        @else
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-semibold text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+                                <x-filament::icon icon="heroicon-o-link" class="size-3.5" aria-hidden="true" />
+                                {{ __('À connecter') }}
+                            </span>
+                        @endif
+                    </div>
+                    <p class="mt-1 max-w-3xl text-xs leading-5 text-gray-500 dark:text-gray-400">
+                        {{ __('Clics, impressions, CTR et position moyenne observés dans la recherche Google.') }}
+                        @if ($searchConsole['siteUrl'])
+                            <span class="mt-1 block break-all font-mono text-[11px]">{{ $searchConsole['siteUrl'] }}</span>
+                        @endif
+                    </p>
+                </div>
+                <p class="shrink-0 text-xs tabular-nums text-gray-500 dark:text-gray-400">
+                    {{ $searchConsole['rangeLabel'] }}
+                </p>
+            </header>
+
+            @if ($searchConsole['status'] !== 'connected')
+                <div role="status" class="flex min-w-0 items-start gap-3 p-5 sm:p-6">
+                    <span class="grid size-9 shrink-0 place-items-center rounded-lg {{ $searchConsole['status'] === 'error' ? 'bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300' : 'bg-blue-50 text-blue-700 dark:bg-blue-400/10 dark:text-blue-300' }}">
+                        <x-filament::icon :icon="$searchConsole['status'] === 'error' ? 'heroicon-o-exclamation-triangle' : 'heroicon-o-information-circle'" class="size-5" aria-hidden="true" />
+                    </span>
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-semibold text-gray-950 dark:text-white">
+                            {{ $searchConsole['status'] === 'error' ? __('Les données Search Console ne sont pas disponibles') : __('Connectez votre propriété Search Console') }}
+                        </h3>
+                        <p class="mt-1 max-w-3xl text-xs leading-5 text-gray-600 dark:text-gray-300">
+                            {{ $searchConsole['errorMessage'] ?? __('Ajoutez GOOGLE_SEARCH_CONSOLE_SITE_URL, GOOGLE_SEARCH_CONSOLE_CLIENT_EMAIL et GOOGLE_SEARCH_CONSOLE_PRIVATE_KEY à l’environnement du serveur. Activez Search Console API et donnez au compte de service un accès à la propriété.') }}
+                        </p>
+                    </div>
+                </div>
+            @else
+                <div class="grid min-w-0 grid-cols-1 gap-px bg-gray-100 dark:bg-gray-800 sm:grid-cols-2 2xl:grid-cols-4">
+                    @php
+                        $searchConsoleMetrics = [
+                            ['key' => 'clicks', 'label' => __('Clics totaux'), 'value' => number_format($searchConsole['metrics']['clicks'], 0, ',', ' '), 'color' => 'bg-blue-500 text-white'],
+                            ['key' => 'impressions', 'label' => __('Impressions totales'), 'value' => number_format($searchConsole['metrics']['impressions'], 0, ',', ' '), 'color' => 'bg-violet-600 text-white'],
+                            ['key' => 'ctr', 'label' => __('CTR moyen'), 'value' => number_format($searchConsole['metrics']['ctr'], 1, ',', ' ') . ' %', 'color' => 'bg-teal-600 text-white'],
+                            ['key' => 'position', 'label' => __('Position moyenne'), 'value' => number_format($searchConsole['metrics']['position'], 1, ',', ' '), 'color' => 'bg-orange-500 text-gray-950'],
+                        ];
+                    @endphp
+                    @foreach ($searchConsoleMetrics as $metric)
+                        <article wire:key="search-console-metric-{{ $metric['key'] }}" class="min-w-0 {{ $metric['color'] }} px-4 py-3.5 sm:px-5">
+                            <p class="truncate text-xs font-medium opacity-90">{{ $metric['label'] }}</p>
+                            <p class="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight">{{ $metric['value'] }}</p>
+                        </article>
+                    @endforeach
+                </div>
+
+                @if ($searchConsole['daily'] !== [])
+                    <div class="min-w-0 p-4 sm:p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Évolution quotidienne') }}</h3>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">{{ $searchConsole['periodLabel'] }}</p>
+                        </div>
+                        <div class="relative mt-3 h-64 min-w-0 sm:h-72"
+                            data-portfolio-activity-chart="{{ json_encode($searchConsole['chart'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
+                            <canvas wire:ignore data-portfolio-activity-canvas class="block h-full w-full" role="img" tabindex="0"
+                                aria-label="{{ __('Évolution par jour des clics, impressions, du taux de clics et de la position moyenne dans Google.') }}"></canvas>
+                        </div>
+                        <div class="mt-3 flex flex-wrap gap-x-4 gap-y-2" aria-label="{{ __('Légende du graphique Search Console') }}">
+                            @foreach ($searchConsole['chart']['series'] as $series)
+                                <span wire:key="search-console-legend-{{ $loop->index }}" class="inline-flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+                                    <span class="size-2.5 rounded-full" style="background-color: {{ $series['color'] }}" aria-hidden="true"></span>
+                                    {{ $series['label'] }}
+                                </span>
+                            @endforeach
+                        </div>
+                        <div class="portfolio-analytics-visually-hidden">
+                            <table>
+                                <caption>{{ __('Données accessibles du graphique Google Search Console par jour') }}</caption>
+                                <thead><tr><th>{{ __('Jour') }}</th><th>{{ __('Clics') }}</th><th>{{ __('Impressions') }}</th><th>{{ __('CTR') }}</th><th>{{ __('Position moyenne') }}</th></tr></thead>
+                                <tbody>
+                                    @foreach ($searchConsole['daily'] as $day)
+                                        <tr><th>{{ $day['date'] }}</th><td>{{ $day['clicks'] }}</td><td>{{ $day['impressions'] }}</td><td>{{ number_format($day['ctr'], 1, ',', ' ') }} %</td><td>{{ number_format($day['position'], 1, ',', ' ') }}</td></tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @else
+                    <p role="status" class="px-5 py-7 text-center text-sm text-gray-500 dark:text-gray-400">
+                        {{ __('Aucune performance Google n’a été remontée pour cette période.') }}
+                    </p>
+                @endif
+
+                <div class="border-t border-gray-100 dark:border-gray-800">
+                    <div role="tablist" aria-label="{{ __('Détails des performances de recherche') }}" class="flex min-w-0 gap-1 overflow-x-auto px-3 pt-2 sm:px-5">
+                        @foreach ($searchConsoleTabs as $key => $label)
+                            <button type="button" role="tab" wire:key="search-console-tab-{{ $key }}"
+                                wire:click="selectSearchConsoleDimension('{{ $key }}')"
+                                aria-selected="{{ $searchConsoleDimension === $key ? 'true' : 'false' }}"
+                                class="min-h-10 shrink-0 border-b-2 px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 {{ $searchConsoleDimension === $key ? 'border-emerald-600 text-emerald-700 dark:border-emerald-400 dark:text-emerald-300' : 'border-transparent text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white' }}">
+                                {{ $label }}
+                            </button>
+                        @endforeach
+                    </div>
+                    <div role="tabpanel" class="min-w-0 overflow-x-auto">
+                        @if ($searchConsoleRows !== [])
+                            <table class="w-full min-w-[42rem] text-left text-xs">
+                                <thead class="border-y border-gray-100 bg-gray-50/70 text-gray-500 dark:border-gray-800 dark:bg-gray-950/40 dark:text-gray-400">
+                                    <tr>
+                                        <th scope="col" class="px-4 py-3 font-medium sm:px-6">{{ $searchConsoleDimension === 'days' ? __('Jour') : ($searchConsoleDimension === 'queries' ? __('Requête') : ($searchConsoleDimension === 'pages' ? __('Page') : ($searchConsoleDimension === 'countries' ? __('Pays') : ($searchConsoleDimension === 'devices' ? __('Appareil') : __('Apparence'))))) }}</th>
+                                        <th scope="col" class="px-4 py-3 text-right font-medium">{{ __('Clics') }}</th>
+                                        <th scope="col" class="px-4 py-3 text-right font-medium">{{ __('Impressions') }}</th>
+                                        <th scope="col" class="px-4 py-3 text-right font-medium">{{ __('CTR') }}</th>
+                                        <th scope="col" class="px-4 py-3 text-right font-medium sm:px-6">{{ __('Position') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                                    @foreach ($searchConsoleRows as $row)
+                                        <tr wire:key="search-console-row-{{ $searchConsoleDimension }}-{{ $loop->index }}" class="text-gray-700 dark:text-gray-200">
+                                            <th scope="row" class="max-w-[22rem] break-words px-4 py-3 font-medium sm:px-6">{{ $row['label'] }}</th>
+                                            <td class="px-4 py-3 text-right tabular-nums">{{ number_format($row['clicks'], 0, ',', ' ') }}</td>
+                                            <td class="px-4 py-3 text-right tabular-nums">{{ number_format($row['impressions'], 0, ',', ' ') }}</td>
+                                            <td class="px-4 py-3 text-right tabular-nums">{{ number_format($row['ctr'], 1, ',', ' ') }} %</td>
+                                            <td class="px-4 py-3 text-right tabular-nums sm:px-6">{{ number_format($row['position'], 1, ',', ' ') }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        @else
+                            <p role="status" class="px-5 py-6 text-center text-xs text-gray-500 dark:text-gray-400">
+                                {{ __('Aucune donnée disponible dans cette catégorie pour la période choisie.') }}
+                            </p>
+                        @endif
+                    </div>
+                </div>
+            @endif
         </section>
 
         <section

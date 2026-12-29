@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
 
 final class BuildLearningTaskBoard
 {
-    /** @return array{role: string, sections: list<array{key: string, title: string, description: string, icon: string, tasks: list<array<string, string|null>>}>, total: int} */
+    /** @return array<string, mixed> */
     public function for(User $user): array
     {
         return $user->canAccessTrainerDashboard()
@@ -29,7 +29,7 @@ final class BuildLearningTaskBoard
             : $this->forLearner($user);
     }
 
-    /** @return array{role: string, sections: list<array{key: string, title: string, description: string, icon: string, tasks: list<array<string, string|null>>}>, total: int} */
+    /** @return array<string, mixed> */
     private function forLearner(User $user): array
     {
         $user->loadMissing('subscriptions');
@@ -361,7 +361,7 @@ final class BuildLearningTaskBoard
         ]);
     }
 
-    /** @return array{role: string, sections: list<array{key: string, title: string, description: string, icon: string, tasks: list<array<string, string|null>>}>, total: int} */
+    /** @return array<string, mixed> */
     private function forTrainer(User $user): array
     {
         $isManager = $user->hasAnyRole(['super_admin', 'admin', 'Manager']);
@@ -471,6 +471,30 @@ final class BuildLearningTaskBoard
     private function task(string $title, string $context, string $status, string $url, string $icon, CarbonInterface|string|null $date, string $dateLabel): array
     {
         $date = is_string($date) ? Carbon::parse($date) : $date;
+        $attentionState = 'open';
+        $attentionLabel = null;
+
+        if ($date !== null && in_array($dateLabel, [__('Échéance'), __('Clôture')], true)) {
+            if ($date->isPast()) {
+                $attentionState = 'overdue';
+                $attentionLabel = (string) __('Échéance dépassée');
+            } elseif ($date->isToday()) {
+                $attentionState = 'today';
+                $attentionLabel = (string) __('Aujourd’hui');
+            } elseif ($date->lte(now()->addDays(7))) {
+                $attentionState = 'soon';
+                $attentionLabel = (string) __('Cette semaine');
+            } else {
+                $attentionState = 'scheduled';
+                $attentionLabel = (string) __('À venir');
+            }
+        } elseif (in_array($status, [__('En correction'), __('À corriger'), __('À valider'), __('À vérifier')], true)) {
+            $attentionState = 'waiting';
+            $daysWaiting = $date === null ? 0 : max(0, (int) $date->diffInDays(now()));
+            $attentionLabel = $daysWaiting > 0
+                ? (string) __('En attente depuis :days j', ['days' => $daysWaiting])
+                : (string) __('À examiner');
+        }
 
         return [
             'title' => $title,
@@ -480,18 +504,73 @@ final class BuildLearningTaskBoard
             'icon' => $icon,
             'date' => $date?->translatedFormat('j M Y · H:i'),
             'date_label' => $dateLabel,
+            'date_iso' => $date?->toIso8601String(),
+            'attention_state' => $attentionState,
+            'attention_label' => $attentionLabel,
         ];
     }
 
     /** @param list<array{key: string, title: string, description: string, icon: string, tasks: list<array<string, string|null>>}> $sections
-     * @return array{role: string, sections: list<array{key: string, title: string, description: string, icon: string, tasks: list<array<string, string|null>>}>, total: int}
+     * @return array{role: string, sections: list<array{key: string, title: string, description: string, icon: string, tasks: list<array<string, string|null>>}>, total: int, stats: array{open: int, priority: int, soon: int, waiting: int}, next_task: (array<string, string|null>&array{section_title: string})|null}
      */
     private function board(string $role, array $sections): array
     {
+        $stats = [
+            'open' => 0,
+            'priority' => 0,
+            'soon' => 0,
+            'waiting' => 0,
+        ];
+        $priorityOrder = [
+            'overdue' => 0,
+            'today' => 1,
+            'soon' => 2,
+            'waiting' => 3,
+            'open' => 4,
+            'scheduled' => 5,
+        ];
+        $nextTask = null;
+        $nextTaskOrder = PHP_INT_MAX;
+        $nextTaskDate = null;
+
+        foreach ($sections as $section) {
+            foreach ($section['tasks'] as $task) {
+                $stats['open']++;
+                $attentionState = $task['attention_state'] ?? 'open';
+                $taskOrder = $priorityOrder[$attentionState] ?? 4;
+
+                if (in_array($attentionState, ['overdue', 'today'], true)) {
+                    $stats['priority']++;
+                }
+
+                if ($attentionState === 'soon') {
+                    $stats['soon']++;
+                }
+
+                if ($attentionState === 'waiting') {
+                    $stats['waiting']++;
+                }
+
+                $taskDate = $task['date_iso'] ?? null;
+                $isEarlierPriority = $taskOrder < $nextTaskOrder;
+                $isEarlierDateAtSamePriority = $taskOrder === $nextTaskOrder
+                    && $taskDate !== null
+                    && ($nextTaskDate === null || $taskDate < $nextTaskDate);
+
+                if ($isEarlierPriority || $isEarlierDateAtSamePriority) {
+                    $nextTask = $task + ['section_title' => $section['title']];
+                    $nextTaskOrder = $taskOrder;
+                    $nextTaskDate = $taskDate;
+                }
+            }
+        }
+
         return [
             'role' => $role,
             'sections' => $sections,
-            'total' => array_sum(array_map(fn (array $section): int => count($section['tasks']), $sections)),
+            'total' => $stats['open'],
+            'stats' => $stats,
+            'next_task' => $nextTask,
         ];
     }
 }

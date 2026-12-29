@@ -59,6 +59,18 @@ final class RuntimeIntegrationSettings
             ),
         ]);
 
+        foreach ([
+            'ai.providers.ollama.url' => 'runtime.ai.providers.ollama.url',
+            'ai.providers.ollama.models.text.default' => 'runtime.ai.providers.ollama.models.text.default',
+            'ai.providers.openrouter.models.text.default' => 'runtime.ai.providers.openrouter.models.text.default',
+        ] as $configPath => $credentialPath) {
+            $value = data_get($credentials, $credentialPath);
+
+            if (is_string($value) && trim($value) !== '') {
+                config([$configPath => trim($value)]);
+            }
+        }
+
         $this->applyBroadcastCredentials($credentials);
         $this->applyServiceCredentials($credentials);
         $this->applyMailCredentials($credentials);

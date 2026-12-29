@@ -144,7 +144,7 @@ class ContactForm
                                         'undo',
                                     ])
                                     ->columnSpanFull()
-                                    ->helperText('Rédigez votre réponse ici. Elle sera envoyée par email au client.'),
+                                    ->helperText('Réponse enregistrée sur cette fiche. Utilisez « Répondre par e-mail » pour envoyer une nouvelle réponse au contact.'),
 
                                 Grid::make(2)
                                     ->schema([

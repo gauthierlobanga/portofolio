@@ -5,6 +5,28 @@ const authenticationBlocked = new Set();
 const disabledMessage = "Les rappels sont désactivés pour votre compte.";
 let beamsSdk = null;
 
+if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("message", (event) => {
+        if (event.data?.type !== "gaudev-push-notification") return;
+
+        const notification = event.data.notification;
+        if (!notification || typeof notification.title !== "string" || typeof notification.body !== "string") return;
+
+        const connectionState = window.Echo?.connector?.pusher?.connection?.state;
+        if (connectionState === "connected") return;
+
+        window.dispatchEvent(new CustomEvent("portfolio-notification-received", {
+            detail: {
+                id: `push:${notification.tag || Date.now()}`,
+                title: notification.title,
+                message: notification.body,
+                url: notification.data?.url || "/notifications",
+                type: notification.data?.type || null,
+            },
+        }));
+    });
+}
+
 const messageFor = (error, fallback) => {
     if (error instanceof TypeError && error.message === "Failed to fetch") {
         return "Impossible de joindre le service push. Vérifiez votre connexion, puis rechargez la page et réessayez.";

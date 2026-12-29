@@ -141,7 +141,8 @@
         {{-- Surface du calendrier --}}
         <div class="min-w-0 p-3 sm:p-5">
             {{-- VUE MOIS --}}
-            <div x-show="view === 'month'" class="space-y-2">
+            <template x-if="view === 'month'">
+            <div class="space-y-2">
                 <div class="grid grid-cols-7 gap-1 text-center text-xs font-semibold uppercase tracking-wider text-[#71877f] dark:text-[#8aa39c]">
                     <template x-for="dayName in weekdayHeaders" :key="dayName">
                         <div class="py-1.5" x-text="dayName"></div>
@@ -172,10 +173,11 @@
                                     <flux:tooltip position="right" class="block min-w-0">
                                         <button type="button" @click.stop="openEvent(ev)"
                                             :class="ev.pillClass"
-                                            class="flex w-full items-center gap-1 truncate rounded-xs px-1.5 py-0.5 text-left text-[11px] font-medium transition hover:opacity-85">
-                                            <x-calendar-event-icon event="ev" size="size-3" />
-                                            <span class="shrink-0 tabular-nums opacity-80" x-text="ev.time"></span>
-                                            <span class="truncate" x-text="ev.title"></span>
+                                            :aria-label="ev.time + ' · ' + ev.title"
+                                            class="flex min-w-0 w-full items-center justify-center gap-1 truncate rounded-xs px-1 py-0.5 text-left text-[9px] font-medium transition hover:opacity-85 sm:justify-start sm:px-1.5 sm:text-[11px]">
+                                            <span class="hidden shrink-0 sm:inline-flex"><x-calendar-event-icon event="ev" size="size-3" /></span>
+                                            <span class="min-w-0 truncate tabular-nums opacity-80" x-text="ev.time"></span>
+                                            <span class="hidden min-w-0 truncate sm:inline" x-text="ev.title"></span>
                                         </button>
                                         <x-calendar-event-tooltip event="ev" />
                                     </flux:tooltip>
@@ -185,9 +187,11 @@
                     </template>
                 </div>
             </div>
+            </template>
 
             {{-- VUES JOUR, 4 JOURS ET SEMAINE --}}
-            <div x-show="['day', 'fourDay', 'week'].includes(view)" x-cloak class="overflow-x-auto">
+            <template x-if="['day', 'fourDay', 'week'].includes(view)">
+            <div class="overflow-x-auto">
                 <div :class="view === 'day' ? 'min-w-[20rem]' : (view === 'fourDay' ? 'min-w-[40rem]' : 'min-w-[58rem]')">
                     <div class="grid border-b border-emerald-950/[0.06] pb-2 text-center dark:border-white/[0.06]" :style="'grid-template-columns: 3.5rem repeat(' + visibleWeekDays.length + ', minmax(0, 1fr))'">
                         <div class="self-end pb-2 text-[10px] font-semibold uppercase tracking-wide text-[#82968e]">{{ __('Heure') }}</div>
@@ -221,9 +225,11 @@
                     </div>
                 </div>
             </div>
+            </template>
 
             {{-- VUE ANNÉE --}}
-            <div x-show="view === 'year'" x-cloak class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <template x-if="view === 'year'">
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 <template x-for="month in yearMonths" :key="month.iso">
                     <button type="button" @click="selectMonth(month.iso)" class="min-h-28 rounded-xs border border-emerald-950/[0.07] bg-white p-4 text-left hover:border-emerald-600/40 hover:bg-emerald-50/40 dark:border-white/[0.07] dark:bg-[#09120f] dark:hover:bg-[#10231c]">
                         <span class="block text-sm font-semibold capitalize text-[#0b1a16] dark:text-[#e8f2ef]" x-text="month.label"></span>
@@ -231,9 +237,11 @@
                     </button>
                 </template>
             </div>
+            </template>
 
             {{-- VUE PLANNING --}}
-            <div x-show="view === 'planning' || view === 'agenda'" x-cloak class="space-y-3">
+            <template x-if="view === 'planning' || view === 'agenda'">
+            <div class="space-y-3">
                 <template x-if="filteredEvents.length === 0">
                     <div class="rounded-xs border border-dashed border-emerald-950/[0.08] px-5 py-12 text-center text-sm text-[#587068] dark:border-white/[0.08] dark:text-[#8aa39c]">
                         <flux:icon.calendar-days class="mx-auto size-8 text-emerald-700/60 dark:text-emerald-300/60" />
@@ -261,6 +269,7 @@
                     </flux:tooltip>
                 </template>
             </div>
+            </template>
         </div>
 
         {{-- Panneau latéral de détail d'événement (style Google Agenda) --}}

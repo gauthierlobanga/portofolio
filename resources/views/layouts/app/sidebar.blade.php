@@ -302,7 +302,7 @@
             @endif
         @endauth
         @auth
-            @if (app(\App\Settings\SettingApp::class)->canShowFloatingAssistantTo(auth()->user()))
+            @if ($settings->canShowFloatingAssistantTo(auth()->user()))
                 <livewire:assistant.floating-coach />
             @endif
         @endauth
@@ -318,13 +318,17 @@
                 $notificationData = $latestUnreadNotification->data;
                 $notificationTitle = $notificationData['title'] ?? null;
                 $notificationMessage = $notificationData['message'] ?? null;
+                $notificationBadge = \App\Support\Notifications\NotificationBadge::forData($notificationData);
+                $initialTitle = is_string($notificationTitle) && trim($notificationTitle) !== ''
+                    ? $notificationTitle
+                    : $notificationBadge['label'];
 
                 $initialDashboardNotification = [
                     'id' => (string) $latestUnreadNotification->getKey(),
-                    'title' => is_string($notificationTitle) ? $notificationTitle : __('Notification à consulter'),
+                    'title' => $initialTitle,
                     'message' => is_string($notificationMessage)
                         ? $notificationMessage
-                        : __('Une notification reste à lire.'),
+                        : __('Ouvrez GauDev pour consulter les détails.'),
                 ];
             }
         @endphp

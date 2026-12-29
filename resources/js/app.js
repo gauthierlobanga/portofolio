@@ -29,8 +29,11 @@ if (isDashboardRoute || document.querySelector("[data-learning-dashboard-charts]
     chartFeatureImports.push(
         import("./learner-dashboard-charts"),
         import("./trainer-reviewed-submissions-charts"),
-        import("./trainer-corrections-heatmap"),
     );
+}
+
+if (document.querySelector("[data-correction-chart-page]")) {
+    chartFeatureImports.push(import("./portfolio-analytics-charts"));
 }
 
 if (currentRouteName.includes("portfolio-analytics") || document.querySelector("[data-portfolio-analytics-page]")) {
@@ -38,6 +41,145 @@ if (currentRouteName.includes("portfolio-analytics") || document.querySelector("
 }
 
 const chartFeaturesReady = Promise.all(chartFeatureImports);
+
+document.addEventListener("livewire:navigated", () => {
+    if (document.querySelector("[data-learning-dashboard-charts]")) {
+        import("./learner-dashboard-charts").catch((error) => {
+            console.error("GauDev: impossible de charger les graphiques des formations suivies.", error);
+        });
+    }
+
+    if (document.querySelector("[data-trainer-dashboard-charts]")) {
+        import("./trainer-reviewed-submissions-charts").catch((error) => {
+            console.error("GauDev: impossible de charger les graphiques formateur.", error);
+        });
+    }
+
+    if (document.querySelector("[data-correction-chart-page]")) {
+        import("./portfolio-analytics-charts").catch((error) => {
+            console.error("GauDev: impossible de charger les graphiques des corrections.", error);
+        });
+    }
+});
+
+const profileMenuScrollSnapshots = new WeakMap();
+
+const captureProfileMenuScroll = (trigger) => {
+    const dropdown = trigger.closest("[data-flux-dropdown]");
+
+    if (!dropdown) return null;
+
+    const scrollContainers = [...document.querySelectorAll("body *")]
+        .filter((element) => {
+            const style = window.getComputedStyle(element);
+            const canScrollY = ["auto", "scroll", "overlay"].includes(style.overflowY);
+            const canScrollX = ["auto", "scroll", "overlay"].includes(style.overflowX);
+
+            return (canScrollY && element.scrollHeight > element.clientHeight + 1)
+                || (canScrollX && element.scrollWidth > element.clientWidth + 1);
+        })
+        .map((element) => ({ element, top: element.scrollTop, left: element.scrollLeft }));
+
+    const snapshot = {
+        dropdown,
+        windowX: window.scrollX,
+        windowY: window.scrollY,
+        documentElement: document.documentElement,
+        documentTop: document.documentElement.scrollTop,
+        documentLeft: document.documentElement.scrollLeft,
+        bodyTop: document.body.scrollTop,
+        bodyLeft: document.body.scrollLeft,
+        scrollContainers,
+    };
+
+    profileMenuScrollSnapshots.set(dropdown, snapshot);
+
+    window.setTimeout(() => {
+        if (profileMenuScrollSnapshots.get(dropdown) === snapshot) {
+            profileMenuScrollSnapshots.delete(dropdown);
+        }
+    }, 500);
+
+    return snapshot;
+};
+
+const restoreProfileMenuScroll = (snapshot) => {
+    if (!snapshot.dropdown.isConnected) return;
+
+    if (window.scrollX !== snapshot.windowX || window.scrollY !== snapshot.windowY) {
+        window.scrollTo({ left: snapshot.windowX, top: snapshot.windowY, behavior: "instant" });
+    }
+
+    if (snapshot.documentElement.scrollTop !== snapshot.documentTop) {
+        snapshot.documentElement.scrollTop = snapshot.documentTop;
+    }
+
+    if (snapshot.documentElement.scrollLeft !== snapshot.documentLeft) {
+        snapshot.documentElement.scrollLeft = snapshot.documentLeft;
+    }
+
+    if (document.body.scrollTop !== snapshot.bodyTop) document.body.scrollTop = snapshot.bodyTop;
+    if (document.body.scrollLeft !== snapshot.bodyLeft) document.body.scrollLeft = snapshot.bodyLeft;
+
+    snapshot.scrollContainers.forEach(({ element, top, left }) => {
+        if (!element.isConnected) return;
+        if (element.scrollTop !== top) element.scrollTop = top;
+        if (element.scrollLeft !== left) element.scrollLeft = left;
+    });
+};
+
+const settleProfileMenuScroll = (snapshot) => {
+    if (!snapshot) return;
+
+    const restore = () => restoreProfileMenuScroll(snapshot);
+
+    window.requestAnimationFrame(() => {
+        restore();
+        window.requestAnimationFrame(restore);
+    });
+};
+
+document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+
+    const trigger = event.target.closest("[data-profile-menu-trigger]");
+
+    if (trigger) settleProfileMenuScroll(captureProfileMenuScroll(trigger));
+}, true);
+
+document.addEventListener("keydown", (event) => {
+    if (!(event.target instanceof Element)) return;
+
+    const trigger = event.target.closest("[data-profile-menu-trigger]");
+    const menu = event.target.closest("[data-flux-menu]");
+    const dropdown = menu?.closest("[data-flux-dropdown]");
+    const activeTrigger = trigger ?? dropdown?.querySelector("[data-profile-menu-trigger]");
+    const opensOrClosesMenu = trigger && ["Enter", " ", "ArrowDown"].includes(event.key);
+    const closesMenu = menu && ["Escape", "Esc"].includes(event.key);
+
+    if (activeTrigger && (opensOrClosesMenu || closesMenu)) {
+        settleProfileMenuScroll(captureProfileMenuScroll(activeTrigger));
+    }
+}, true);
+
+document.addEventListener("focusin", (event) => {
+    if (!(event.target instanceof Element)) return;
+
+    const menu = event.target.closest("[data-flux-menu]");
+    const dropdown = menu?.closest("[data-flux-dropdown]");
+    const snapshot = dropdown ? profileMenuScrollSnapshots.get(dropdown) : null;
+
+    if (snapshot) settleProfileMenuScroll(snapshot);
+}, true);
+
+document.addEventListener("toggle", (event) => {
+    if (!(event.target instanceof Element)) return;
+
+    const dropdown = event.target.closest("[data-flux-dropdown]");
+    const snapshot = dropdown ? profileMenuScrollSnapshots.get(dropdown) : null;
+
+    if (snapshot) settleProfileMenuScroll(snapshot);
+}, true);
 
 const loadWorkWithUsFonts = () => {
     if (!document.querySelector("[data-work-with-us-page]")) return;
@@ -691,14 +833,15 @@ document.addEventListener("alpine:init", () => {
 
             this.show({
                 id: notification.id,
-                title: String(notification.title ?? "Nouvelle notification"),
-                message: String(notification.message ?? "Une nouvelle activité nécessite votre attention."),
+                title: String(notification.title ?? config.genericTitle),
+                message: String(notification.message ?? config.genericMessage),
+                url: typeof notification.url === "string" ? notification.url : null,
             });
         },
         show(notification) {
             window.clearTimeout(this.dismissTimer);
-            const title = String(notification.title ?? "Nouvelle notification");
-            const message = String(notification.message ?? "Une nouvelle activité nécessite votre attention.");
+            const title = String(notification.title ?? config.genericTitle);
+            const message = String(notification.message ?? config.genericMessage);
             this.duration = Math.min(12000, Math.max(6000, (title.length + message.length) * 70));
             this.remaining = this.duration;
             this.pauses = [];
@@ -752,7 +895,18 @@ document.addEventListener("alpine:init", () => {
             window.clearTimeout(this.dismissTimer);
             this.dismissTimer = null;
             window.sessionStorage.removeItem("gaudev-pending-notification");
-            window.location.assign(config.urlTemplate.replace("NOTIFICATION_ID_PLACEHOLDER", encodeURIComponent(this.notification.id)));
+
+            const target = this.notification.url
+                ?? config.urlTemplate.replace("NOTIFICATION_ID_PLACEHOLDER", encodeURIComponent(this.notification.id));
+
+            try {
+                const destination = new URL(target, window.location.origin);
+                if (destination.origin !== window.location.origin) return;
+
+                window.location.assign(destination.href);
+            } catch {
+                return;
+            }
         },
         destroy() {
             window.clearTimeout(this.dismissTimer);
@@ -2873,6 +3027,25 @@ document.addEventListener("alpine:init", () => {
         },
     }));
 
+    const calendarEventCaches = new WeakMap();
+    const calendarEventCacheFor = (component) => {
+        let cache = calendarEventCaches.get(component);
+
+        if (!cache) {
+            cache = {
+                eventsSource: null,
+                activeType: null,
+                searchQuery: null,
+                filteredEvents: [],
+                dateEventsSource: null,
+                dateEvents: new Map(),
+            };
+            calendarEventCaches.set(component, cache);
+        }
+
+        return cache;
+    };
+
     Alpine.data("googleAgendaBoard", () => ({
         events: [],
         view: "month",
@@ -2956,10 +3129,29 @@ document.addEventListener("alpine:init", () => {
             this.selectedEvent = null;
         },
 
+        syncVisibleDate(iso) {
+            const selectedDate = this.fromIso(iso);
+            const cursorDate = this.fromIso(this.cursorIso);
+            const changesVisiblePeriod = this.view === "day"
+                || this.view === "fourDay"
+                || this.view === "week";
+            const changesVisibleMonth = selectedDate.getFullYear() !== cursorDate.getFullYear()
+                || selectedDate.getMonth() !== cursorDate.getMonth();
+
+            if (changesVisiblePeriod || (this.view === "month" && changesVisibleMonth)) {
+                this.cursorIso = iso;
+            }
+
+            const miniDate = this.fromIso(this.miniCursorIso || this.cursorIso);
+            if (selectedDate.getFullYear() !== miniDate.getFullYear()
+                || selectedDate.getMonth() !== miniDate.getMonth()) {
+                this.miniCursorIso = iso;
+            }
+        },
+
         selectDate(iso) {
             this.selectedIso = iso;
-            this.cursorIso = iso;
-            this.miniCursorIso = iso;
+            this.syncVisibleDate(iso);
             this.selectedEvent = null;
         },
 
@@ -2967,8 +3159,7 @@ document.addEventListener("alpine:init", () => {
             this.selectedEvent = ev;
             if (ev?.dateIso) {
                 this.selectedIso = ev.dateIso;
-                this.cursorIso = ev.dateIso;
-                this.miniCursorIso = ev.dateIso;
+                this.syncVisibleDate(ev.dateIso);
             }
         },
 
@@ -2995,7 +3186,18 @@ document.addEventListener("alpine:init", () => {
 
         get filteredEvents() {
             const query = this.searchQuery.trim().toLocaleLowerCase("fr-FR");
-            return this.events
+            const cache = calendarEventCacheFor(this);
+
+            if (cache.eventsSource === this.events
+                && cache.activeType === this.activeType
+                && cache.searchQuery === query) {
+                return cache.filteredEvents;
+            }
+
+            cache.eventsSource = this.events;
+            cache.activeType = this.activeType;
+            cache.searchQuery = query;
+            cache.filteredEvents = this.events
                 .filter((event) => this.activeType === "all" || event.type === this.activeType)
                 .filter((event) => {
                     if (!query) return true;
@@ -3004,6 +3206,10 @@ document.addEventListener("alpine:init", () => {
                         .some((value) => String(value).toLocaleLowerCase("fr-FR").includes(query));
                 })
                 .sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso)) || String(a.time).localeCompare(String(b.time)));
+
+            cache.dateEventsSource = null;
+
+            return cache.filteredEvents;
         },
 
         get categories() {
@@ -3025,12 +3231,27 @@ document.addEventListener("alpine:init", () => {
         },
 
         eventsForDate(iso) {
-            return this.filteredEvents.filter((e) => e.dateIso === iso);
+            const filteredEvents = this.filteredEvents;
+            const cache = calendarEventCacheFor(this);
+
+            if (cache.dateEventsSource !== filteredEvents) {
+                cache.dateEvents = new Map();
+
+                for (const event of filteredEvents) {
+                    const dateEvents = cache.dateEvents.get(event.dateIso) || [];
+                    dateEvents.push(event);
+                    cache.dateEvents.set(event.dateIso, dateEvents);
+                }
+
+                cache.dateEventsSource = filteredEvents;
+            }
+
+            return cache.dateEvents.get(iso) || [];
         },
 
         eventsForDateAndHour(iso, hour) {
-            return this.filteredEvents.filter(
-                (e) => e.dateIso === iso && Number(e.hour) === Number(hour),
+            return this.eventsForDate(iso).filter(
+                (event) => Number(event.hour) === Number(hour),
             );
         },
 

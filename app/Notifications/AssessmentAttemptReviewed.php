@@ -77,6 +77,8 @@ final class AssessmentAttemptReviewed extends Notification implements ShouldQueu
 
         return [
             'type' => 'assessment_attempt_reviewed',
+            'title' => 'Votre évaluation a été corrigée',
+            'message' => '« '.$assessment->title.' » est disponible avec le retour du formateur.',
             'attempt_id' => $this->attempt->getKey(),
             'assessment_id' => $assessment->getKey(),
             'assessment_title' => $assessment->title,

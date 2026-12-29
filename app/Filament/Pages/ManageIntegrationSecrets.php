@@ -248,6 +248,22 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
                     ->collapsible()
                     ->schema([
                         Grid::make(2)->schema([
+                            TextInput::make('configuration.ai.providers.ollama.url')
+                                ->label(__('URL du serveur Ollama'))
+                                ->url()
+                                ->maxLength(255)
+                                ->placeholder('https://ollama.exemple.com')
+                                ->helperText(__('URL accessible depuis le serveur GauDev. En production, localhost désigne le serveur web et non votre ordinateur.')),
+                            TextInput::make('configuration.ai.providers.ollama.models.text.default')
+                                ->label(__('Modèle texte Ollama'))
+                                ->maxLength(120)
+                                ->placeholder('qwen3.5:4b')
+                                ->helperText(__('Nom exact du modèle installé ou disponible sur votre serveur Ollama.')),
+                            TextInput::make('configuration.ai.providers.openrouter.models.text.default')
+                                ->label(__('Modèle texte OpenRouter'))
+                                ->maxLength(160)
+                                ->placeholder('openrouter/free')
+                                ->helperText(__('openrouter/free utilise le routeur gratuit. Un modèle OpenRouter dédié peut nécessiter un solde de crédits.')),
                             $this->secretField('ai.providers.openai.key', __('Clé API OpenAI'), $storedCredentials, __('OPENAI_API_KEY · ex. sk-...'), __('Nécessaire pour ChatGPT, GPT-4, embeddings, DALL·E et Whisper.')),
                             $this->secretField('ai.providers.anthropic.key', __('Clé API Anthropic'), $storedCredentials, __('ANTHROPIC_API_KEY · ex. sk-ant-...'), __('Nécessaire pour les modèles Claude (Opus, Sonnet, Haiku).')),
                             $this->secretField('ai.providers.gemini.key', __('Clé API Gemini'), $storedCredentials, __('GEMINI_API_KEY · ex. AIza...'), __('Nécessaire pour les modèles Google Gemini.')),
@@ -448,6 +464,23 @@ class ManageIntegrationSecrets extends Page implements HasSchemas
             ],
             'ai' => [
                 'default' => data_get($runtime, 'ai.default', config('ai.default', 'openai')),
+                'providers' => [
+                    'ollama' => [
+                        'url' => data_get($runtime, 'ai.providers.ollama.url', config('ai.providers.ollama.url')),
+                        'models' => [
+                            'text' => [
+                                'default' => data_get($runtime, 'ai.providers.ollama.models.text.default', config('ai.providers.ollama.models.text.default', 'qwen3.5:4b')),
+                            ],
+                        ],
+                    ],
+                    'openrouter' => [
+                        'models' => [
+                            'text' => [
+                                'default' => data_get($runtime, 'ai.providers.openrouter.models.text.default', config('ai.providers.openrouter.models.text.default', 'openrouter/free')),
+                            ],
+                        ],
+                    ],
+                ],
             ],
             'broadcasting' => [
                 'connections' => [

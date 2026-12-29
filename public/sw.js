@@ -31,6 +31,18 @@ const safeSameOriginUrl = (candidate) => {
     }
 };
 
+const focusedApplicationClient = async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+
+    return windows.find((client) => {
+        try {
+            return client.focused && new URL(client.url).origin === self.location.origin;
+        } catch {
+            return false;
+        }
+    }) || null;
+};
+
 const showExplicitPushNotification = (raw = {}) => {
     const title = typeof raw.title === 'string' && raw.title.trim() !== '' ? raw.title.trim() : '';
     const body = typeof raw.body === 'string' && raw.body.trim() !== '' ? raw.body.trim() : '';
@@ -66,12 +78,26 @@ if (self.PusherPushNotifications) {
         const data = payload?.data || {};
 
         const work = (async () => {
-            if (
-                notification.hide_notification_if_site_has_focus === true
-                && typeof self.PusherPushNotifications._hasFocusedClient === 'function'
-                && await self.PusherPushNotifications._hasFocusedClient()
-            ) {
-                return;
+            if (notification.hide_notification_if_site_has_focus === true) {
+                const focusedClient = await focusedApplicationClient();
+
+                if (focusedClient) {
+                    focusedClient.postMessage({
+                        type: 'gaudev-push-notification',
+                        notification: {
+                            title: notification.title,
+                            body: notification.body,
+                            tag: data.tag,
+                            actions: data.actions,
+                            data: {
+                                url: data.url || notification.deep_link || '/',
+                                type: data.type || null,
+                            },
+                        },
+                    });
+
+                    return;
+                }
             }
 
             await showExplicitPushNotification({

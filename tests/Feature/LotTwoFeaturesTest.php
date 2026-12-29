@@ -258,6 +258,45 @@ it('displays team member filters, trainer professional details, profile settings
         ->assertSee('GD-2026-0001');
 });
 
+it('keeps the selected question while filtering its current module and switches to a question in another module', function (): void {
+    $trainer = User::factory()->create();
+    $trainer->assignRole(Role::findOrCreate('formateur', 'web'));
+
+    $formation = Formation::factory()->create([
+        'user_id' => $trainer->getKey(),
+        'is_active' => true,
+    ]);
+    $firstModule = FormationModule::factory()->create([
+        'formation_id' => $formation->getKey(),
+        'is_active' => true,
+    ]);
+    $secondModule = FormationModule::factory()->create([
+        'formation_id' => $formation->getKey(),
+        'is_active' => true,
+    ]);
+    $firstQuestion = FormationQuestion::factory()->create([
+        'formation_module_id' => $firstModule->getKey(),
+        'user_id' => $trainer->getKey(),
+    ]);
+    $selectedQuestion = FormationQuestion::factory()->create([
+        'formation_module_id' => $firstModule->getKey(),
+        'user_id' => $trainer->getKey(),
+    ]);
+    $questionInSecondModule = FormationQuestion::factory()->create([
+        'formation_module_id' => $secondModule->getKey(),
+        'user_id' => $trainer->getKey(),
+    ]);
+
+    Livewire::actingAs($trainer)
+        ->test('pages::questions')
+        ->call('selectQuestion', (string) $selectedQuestion->getKey())
+        ->set('moduleId', (string) $firstModule->getKey())
+        ->assertSet('selectedQuestionId', (string) $selectedQuestion->getKey())
+        ->set('moduleId', (string) $secondModule->getKey())
+        ->assertSet('selectedQuestionId', (string) $questionInSecondModule->getKey())
+        ->assertDontSee($firstQuestion->title);
+});
+
 it('allows trainers to auto-grade and finalize learner final exams', function (): void {
     $trainer = User::factory()->create();
     $trainer->assignRole(Role::findOrCreate('trainer', 'web'));

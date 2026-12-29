@@ -38,6 +38,21 @@
         </span>
     </div>
 
+    <aside class="mt-4 rounded-sm border border-sky-600/15 bg-sky-500/[0.04] p-3.5 dark:border-sky-400/15 dark:bg-sky-400/[0.04]" aria-labelledby="module-project-guide-{{ $project->getKey() }}">
+        <div class="flex items-start gap-2.5">
+            <flux:icon.information-circle class="mt-0.5 size-4 shrink-0 text-sky-700 dark:text-sky-300" aria-hidden="true" />
+            <div class="min-w-0">
+                <h4 id="module-project-guide-{{ $project->getKey() }}" class="text-xs font-semibold text-[#0b1f1a] dark:text-white">{{ __('Après l’évaluation du module : comment remettre votre projet') }}</h4>
+                <ol class="mt-2 grid gap-x-5 gap-y-1.5 text-xs leading-5 text-[#4f6d63] sm:grid-cols-2 dark:text-[#a4b8b0]">
+                    <li><span class="font-semibold text-sky-800 dark:text-sky-200">1.</span> {{ __('Terminez et envoyez l’évaluation du module.') }}</li>
+                    <li><span class="font-semibold text-sky-800 dark:text-sky-200">2.</span> {{ __('Revenez au module, puis ouvrez ce projet obligatoire.') }}</li>
+                    <li><span class="font-semibold text-sky-800 dark:text-sky-200">3.</span> {{ __('Ajoutez le lien du dépôt, votre code ou les fichiers demandés.') }}</li>
+                    <li><span class="font-semibold text-sky-800 dark:text-sky-200">4.</span> {{ __('Envoyez la remise et consultez ici son statut et le retour du formateur.') }}</li>
+                </ol>
+            </div>
+        </div>
+    </aside>
+
     {{-- Submission Status Banner --}}
     @if ($submission?->status === \App\Models\UserProjectSubmission::STATUS_SUBMITTED)
         <div class="mt-4 rounded-sm border border-sky-600/25 bg-sky-500/10 p-4 text-xs leading-relaxed text-sky-950 dark:border-sky-400/25 dark:text-sky-100"
