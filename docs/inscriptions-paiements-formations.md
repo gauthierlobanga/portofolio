@@ -8,6 +8,12 @@ Le formulaire de paiement est géré par le composant Volt `resources/views/page
 
 La règle d’unicité porte sur les inscriptions aux formations (`FormationRegistration`). Les achats individuels de modules utilisent un autre modèle et ne sont pas inclus dans cette contrainte.
 
+## Achat d’un module dans une formation gratuite
+
+Lorsqu’une formation reste gratuite au niveau global mais qu’un module possède `is_paid=true` et un prix positif, l’accès à ce module passe par `FormationModulePurchase`. L’utilisateur doit d’abord avoir une inscription approuvée et un paiement global gratuit valide pour la formation.
+
+Depuis la page publique ou l’espace d’apprentissage, le bouton d’achat ouvre `showModulePurchaseModal`. La demande vérifie les prérequis, conserve le montant et la devise du module, puis crée un achat `pending` avec la référence saisie. Après validation administrative avec le statut `paid`, `Formation::canAccessModuleContent()` autorise l’accès au contenu du module.
+
 ## Normalisation de la référence
 
 Avant comparaison et enregistrement, `FormationRegistration::normalizePaymentReference()` retire les espaces en début et fin, transforme une valeur vide en `null` et convertit les caractères en majuscules. Ainsi, `mp261205.9981`, ` MP261205.9981 ` et `MP261205.9981` représentent la même référence.

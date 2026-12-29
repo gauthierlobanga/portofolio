@@ -8,6 +8,7 @@ use App\Models\CodeSubmission;
 use App\Models\Formation;
 use App\Models\FormationCertificate;
 use App\Models\FormationModule;
+use App\Models\FormationModulePurchase;
 use App\Models\FormationRegistration;
 use App\Models\ModuleProject;
 use App\Models\Skill;
@@ -16,8 +17,80 @@ use App\Models\UserAssessmentAnswer;
 use App\Models\UserAssessmentAttempt;
 use App\Models\UserModuleProgress;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+
+it('allows an enrolled learner to request access to a paid module in a free formation', function () {
+    Notification::fake();
+
+    $formation = Formation::factory()->create([
+        'price' => null,
+        'currency' => 'USD',
+        'delivery_mode' => 'online',
+        'is_active' => true,
+        'published_at' => now()->subDay(),
+        'payment_instructions' => 'Payez via Mobile Money et gardez la référence.',
+    ]);
+    $module = FormationModule::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Module premium',
+        'sort_order' => 1,
+        'is_active' => true,
+        'is_paid' => true,
+        'price' => 25,
+    ]);
+    $user = User::factory()->create();
+
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $user->getKey(),
+        'payment_status' => FormationRegistration::PAYMENT_FREE,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test('pages::formations.show', ['formation' => $formation])
+        ->call('openModulePurchase', $module->getKey())
+        ->assertSet('showModulePurchaseModal', true)
+        ->assertSet('purchaseModuleId', $module->getKey())
+        ->set('modulePaymentReference', 'MM-TEST-123')
+        ->set('modulePurchaseTermsAccepted', true)
+        ->call('requestModulePurchase')
+        ->assertSet('showModulePurchaseModal', false);
+
+    $this->assertDatabaseHas('formation_module_purchases', [
+        'formation_module_id' => $module->getKey(),
+        'user_id' => $user->getKey(),
+        'status' => FormationModulePurchase::STATUS_PENDING,
+        'amount' => '25.00',
+    ]);
+});
+
+it('starts free formation registration before allowing a paid module purchase', function () {
+    $formation = Formation::factory()->create([
+        'price' => null,
+        'delivery_mode' => 'online',
+        'is_active' => true,
+        'published_at' => now()->subDay(),
+        'payment_instructions' => 'Payez via Mobile Money.',
+    ]);
+    $module = FormationModule::query()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Module premium',
+        'sort_order' => 1,
+        'is_active' => true,
+        'is_paid' => true,
+        'price' => 25,
+    ]);
+    $user = User::factory()->create();
+
+    $this->actingAs($user);
+
+    Livewire::test('pages::formations.show', ['formation' => $formation])
+        ->call('openModulePurchase', $module->getKey())
+        ->assertRedirect(route('formations.registration', ['formation' => $formation->slug]));
+});
 
 it('locks modules behind prerequisites and presents objectives and linked skills', function () {
     $formation = Formation::factory()->create([

@@ -113,7 +113,15 @@ new #[Layout('layouts::main')] class extends Component {
         $requestedModuleSlug = request()->query('module');
         $requestedModule = is_string($requestedModuleSlug) ? $this->formation->modules->firstWhere('slug', $requestedModuleSlug) : null;
 
-        if ($requestedModule && $this->canAccessLearningContent && $this->canAccessModuleContent($requestedModule) && !$this->moduleIsLocked($requestedModule)) {
+        if (
+            $requestedModule
+            && (float) ($this->formation->price ?? 0) <= 0
+            && $requestedModule->is_paid
+            && !$this->moduleIsLocked($requestedModule)
+            && !$this->canAccessModuleContent($requestedModule)
+        ) {
+            $this->openModulePurchase($requestedModule->getKey());
+        } elseif ($requestedModule && $this->canAccessLearningContent && $this->canAccessModuleContent($requestedModule) && !$this->moduleIsLocked($requestedModule)) {
             $this->activeModule = (string) $requestedModule->getKey();
         } elseif ($user instanceof User && $this->canAccessLearningContent) {
             $lastProgress = UserModuleProgress::query()
