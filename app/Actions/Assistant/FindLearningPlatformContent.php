@@ -54,7 +54,7 @@ final class FindLearningPlatformContent
                     });
                 }
             }))
-            ->with(['formation', 'chapters.lessons', 'projects', 'assessments'])
+            ->with(['formation', 'chapters.lessons', 'projects', 'assessments.formation', 'assessments.module.formation'])
             ->orderBy('sort_order')
             ->limit(80)
             ->get()
@@ -106,6 +106,20 @@ final class FindLearningPlatformContent
 
         foreach ($modules as $module) {
             $formation = $module->formation;
+            $hasLearningAccess = $formation->canAccessLearningContent($user);
+            $hasModuleAccess = $hasLearningAccess
+                && $formation->canAccessModuleContent($module, $user)
+                && $module->prerequisitesSatisfiedFor((string) $user->getKey());
+            $formationPublicUrl = route('formations.show', $formation->slug);
+            $moduleLearningUrl = $hasModuleAccess
+                ? route('formations.learn', ['formation' => $formation->slug, 'module' => $module->slug])
+                : $formationPublicUrl;
+            $enrollmentNotice = ! $hasLearningAccess
+                ? ($isAdministrator || $isTrainer
+                    ? ' Accès apprenant non inscrit (aperçu gestion/formateur) : ouvrir la fiche formation.'
+                    : ' État personnel : inscription requise à cette formation pour accéder au contenu.')
+                : (! $hasModuleAccess ? ' État personnel : prérequis du module non encore validés.' : '');
+
             $progressState = $progress->get($module->getKey())?->status;
             $moduleDetails = trim($module->localized('description'));
 
@@ -113,12 +127,14 @@ final class FindLearningPlatformContent
                 $moduleDetails = trim($moduleDetails.' État personnel : '.($progressState === 'completed' ? 'module terminé.' : 'module en cours.'));
             }
 
+            $moduleDetails = trim($moduleDetails.$enrollmentNotice);
+
             $this->pushDocument(
                 $documents,
-                'Module',
+                $hasModuleAccess ? 'Module' : 'Formation (inscription requise)',
                 $module->localized('title'),
                 $moduleDetails !== '' ? $moduleDetails : $formation->localized('title'),
-                route('formations.learn', ['formation' => $formation->slug, 'module' => $module->slug]),
+                $moduleLearningUrl,
                 $question,
                 $terms,
                 $isLearningIntent && $progressState !== null ? 5 : 0,
@@ -127,10 +143,10 @@ final class FindLearningPlatformContent
             foreach ($module->chapters as $chapter) {
                 $this->pushDocument(
                     $documents,
-                    'Chapitre',
+                    $hasModuleAccess ? 'Chapitre' : 'Formation (aperçu)',
                     $chapter->title,
-                    trim((string) $chapter->description.' · '.$module->localized('title').' · '.$formation->localized('title')),
-                    route('formations.learn', ['formation' => $formation->slug, 'module' => $module->slug]),
+                    trim((string) $chapter->description.' · '.$module->localized('title').' · '.$formation->localized('title').$enrollmentNotice),
+                    $moduleLearningUrl,
                     $question,
                     $terms,
                     0,
@@ -139,10 +155,10 @@ final class FindLearningPlatformContent
                 foreach ($chapter->lessons->where('is_published', true) as $lesson) {
                     $this->pushDocument(
                         $documents,
-                        'Leçon',
+                        $hasModuleAccess ? 'Leçon' : 'Formation (aperçu)',
                         $lesson->title,
-                        trim(strip_tags($lesson->summary.' '.$lesson->content)),
-                        route('formations.learn', ['formation' => $formation->slug, 'module' => $module->slug]),
+                        trim(strip_tags($lesson->summary.' '.$lesson->content).$enrollmentNotice),
+                        $moduleLearningUrl,
                         $question,
                         $terms,
                         0,
@@ -163,20 +179,55 @@ final class FindLearningPlatformContent
                             default => 'en cours de préparation.',
                         });
 
+                $projectUrl = $hasModuleAccess
+                    ? route('formations.projects.show', ['formation' => $formation->slug, 'project' => $project->slug])
+                    : $formationPublicUrl;
+
                 $this->pushDocument(
                     $documents,
-                    'Projet de module',
+                    $hasModuleAccess ? 'Projet de module' : 'Projet (inscription requise)',
                     $project->localized('title'),
-                    trim($project->localized('description').' '.$statusText),
-                    route('formations.projects.show', ['formation' => $formation->slug, 'project' => $project->slug]),
+                    trim($project->localized('description').' '.$statusText.$enrollmentNotice),
+                    $projectUrl,
                     $question,
                     $terms,
-                    $isLearningIntent && $submissionStatus === null ? 4 : 0,
+                    $isLearningIntent && $hasModuleAccess && $submissionStatus === null ? 4 : 0,
                 );
             }
 
             foreach ($module->assessments->where('is_active', true) as $assessment) {
                 $attemptStatus = $attempts->get($assessment->getKey())?->status;
+                $availability = $assessment->availabilityState();
+                $canTakeAssessment = $hasModuleAccess
+                    && $user->hasVerifiedEmail()
+                    && $availability === 'available'
+                    && (! $assessment->requiresRegisteredParticipants() || $assessment->hasActiveParticipant($user))
+                    && $assessment->questions()->exists();
+
+                if ($canTakeAssessment) {
+                    $usedAttempts = UserAssessmentAttempt::query()
+                        ->where('user_id', $user->getKey())
+                        ->where('assessment_id', $assessment->getKey())
+                        ->whereNull('competition_announcement_id')
+                        ->count();
+                    $maxAttempts = min(2, max(1, (int) $assessment->attempts_limit));
+
+                    if ($usedAttempts >= $maxAttempts && $attemptStatus !== 'started') {
+                        $canTakeAssessment = false;
+                    }
+                }
+
+                $assessmentNote = match (true) {
+                    ! $hasLearningAccess => $enrollmentNotice,
+                    ! $hasModuleAccess => ' Prérequis du module à valider avant d’ouvrir l’évaluation.',
+                    $availability === 'upcoming' => ' Évaluation pas encore ouverte.',
+                    $availability === 'closed' => ' Évaluation clôturée.',
+                    $availability === 'unscheduled' => ' Évaluation en attente de planification.',
+                    $assessment->requiresRegisteredParticipants() && ! $assessment->hasActiveParticipant($user) => ' Réservée aux apprenants inscrits à la formation.',
+                    ! $canTakeAssessment => ' Tentatives épuisées ou évaluation non disponible directement.',
+                    default => '',
+                };
+
                 $statusText = $isTrainer || $attemptStatus === null
                     ? ''
                     : 'État personnel : évaluation '.match ($attemptStatus) {
@@ -185,15 +236,19 @@ final class FindLearningPlatformContent
                         default => 'disponible.',
                     };
 
+                $assessmentUrl = $canTakeAssessment
+                    ? route('assessments.take', $assessment)
+                    : $moduleLearningUrl;
+
                 $this->pushDocument(
                     $documents,
-                    'Évaluation de module',
+                    $canTakeAssessment ? 'Évaluation de module' : 'Évaluation (fiche formation)',
                     $assessment->localized('title'),
-                    trim($assessment->localized('description').' '.$statusText),
-                    route('assessments.take', $assessment),
+                    trim($assessment->localized('description').' '.$statusText.$assessmentNote),
+                    $assessmentUrl,
                     $question,
                     $terms,
-                    $isLearningIntent && $attemptStatus === 'started' ? 4 : 0,
+                    $isLearningIntent && $canTakeAssessment && $attemptStatus === 'started' ? 4 : 0,
                 );
             }
         }

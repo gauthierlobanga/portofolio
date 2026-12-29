@@ -10,7 +10,6 @@ use App\Settings\AboutSettings;
 use App\Settings\SettingApp;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -68,15 +67,26 @@ new #[Layout('layouts::main')] class extends Component {
     }
 
     #[Computed]
-    public function publicCampusGroups(): EloquentCollection
+    public function publicCampusGroups(): array
     {
-        return CampusGroup::query()
+        return Cache::remember('home_public_campus_groups', 300, fn (): array => CampusGroup::query()
             ->where('visibility', CampusGroup::VISIBILITY_PUBLIC)
             ->where('is_active', true)
             ->withCount(['activeMembers', 'posts'])
             ->latest('created_at')
             ->limit(3)
-            ->get();
+            ->get(['id', 'cover_path', 'avatar_path', 'name', 'description'])
+            ->toBase()
+            ->map(fn (CampusGroup $group): array => [
+                'id' => (string) $group->getKey(),
+                'cover_path' => $group->cover_path,
+                'avatar_path' => $group->avatar_path,
+                'name' => $group->name,
+                'description' => $group->description,
+                'active_members_count' => (int) $group->active_members_count,
+                'posts_count' => (int) $group->posts_count,
+            ])
+            ->all());
     }
 
     #[Computed]
@@ -436,17 +446,17 @@ new #[Layout('layouts::main')] class extends Component {
                 </a>
             </div>
 
-            @if ($this->publicCampusGroups->isNotEmpty())
+            @if ($this->publicCampusGroups !== [])
                 <div class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     @foreach ($this->publicCampusGroups as $group)
-                        <article wire:key="home-campus-group-{{ $group->getKey() }}"
+                        <article wire:key="home-campus-group-{{ $group['id'] }}"
                             class="home-campus-card overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white transition-colors hover:border-emerald-500/30 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                            <a href="{{ route('dashboard.community.groups.show', ['group' => $group]) }}"
+                            <a href="{{ route('dashboard.community.groups.show', ['group' => $group['id']]) }}"
                                 wire:navigate
                                 class="group block focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-emerald-600">
                                 <div class="relative h-36 overflow-hidden bg-[#eaf4ef] dark:bg-[#08120e] sm:h-40">
-                                    @if (filled($group->cover_path))
-                                        <img src="{{ $group->coverUrl() }}" alt="" loading="lazy"
+                                    @if (filled($group['cover_path']))
+                                        <img src="{{ route('campus.groups.assets', ['group' => $group['id'], 'asset' => 'cover']) }}" alt="" loading="lazy"
                                             class="size-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02]">
                                     @else
                                         <div aria-hidden="true"
@@ -466,8 +476,8 @@ new #[Layout('layouts::main')] class extends Component {
                                     <div class="flex items-center justify-between gap-3">
                                         <span
                                             class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border border-emerald-600/20 bg-white p-1 text-emerald-700 dark:border-emerald-400/20 dark:bg-[#08120e] dark:text-emerald-300">
-                                            @if (filled($group->avatar_path))
-                                                <img src="{{ $group->avatarUrl() }}" alt="" loading="lazy"
+                                            @if (filled($group['avatar_path']))
+                                                <img src="{{ route('campus.groups.assets', ['group' => $group['id'], 'asset' => 'avatar']) }}" alt="" loading="lazy"
                                                     class="size-full object-contain">
                                             @else
                                                 <flux:icon.user-group class="size-5" aria-hidden="true" />
@@ -476,24 +486,24 @@ new #[Layout('layouts::main')] class extends Component {
                                         <span
                                             class="inline-flex items-center gap-1.5 text-xs font-medium text-[#64776f] dark:text-[#91a89f]">
                                             <flux:icon.users class="size-4" aria-hidden="true" />
-                                            {{ number_format($group->active_members_count) }}
-                                            {{ $group->active_members_count === 1 ? __('membre') : __('membres') }}
+                                            {{ number_format($group['active_members_count']) }}
+                                            {{ $group['active_members_count'] === 1 ? __('membre') : __('membres') }}
                                         </span>
                                     </div>
                                     <h3
                                         class="mt-4 line-clamp-2 text-lg font-semibold leading-6 text-[#10231c] group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">
-                                        {{ $group->name }}</h3>
+                                        {{ $group['name'] }}</h3>
                                     <p
                                         class="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-[#566b62] dark:text-[#a4b9b1]">
-                                        {{ filled($group->description) ? $group->description : __('Un espace public pour échanger, s’entraider et avancer ensemble.') }}
+                                        {{ filled($group['description']) ? $group['description'] : __('Un espace public pour échanger, s’entraider et avancer ensemble.') }}
                                     </p>
                                     <div
                                         class="mt-4 flex items-center justify-between gap-3 border-t border-emerald-950/[0.08] pt-3 text-xs text-[#64776f] dark:border-white/[0.08] dark:text-[#91a89f]">
                                         <span
                                             class="inline-flex items-center gap-1.5"><flux:icon.chat-bubble-left-right
                                                 class="size-4"
-                                                aria-hidden="true" />{{ number_format($group->posts_count) }}
-                                            {{ $group->posts_count === 1 ? __('discussion') : __('discussions') }}</span>
+                                                aria-hidden="true" />{{ number_format($group['posts_count']) }}
+                                            {{ $group['posts_count'] === 1 ? __('discussion') : __('discussions') }}</span>
                                         <span
                                             class="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-300">{{ __('Découvrir') }}<flux:icon.arrow-right
                                                 class="size-3.5" aria-hidden="true" /></span>

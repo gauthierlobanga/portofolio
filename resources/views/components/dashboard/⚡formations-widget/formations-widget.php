@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\FormationRegistration;
+use Flux\Flux;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
@@ -45,7 +46,7 @@ new class extends Component
 
     public function notifyNotApproved()
     {
-        \Flux\Flux::toast(
+        Flux::toast(
             text: 'Votre inscription nécessite l\'approbation de l\'administrateur et le paiement.',
             variant: 'danger'
         );

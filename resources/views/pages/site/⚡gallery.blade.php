@@ -208,7 +208,82 @@ new #[Layout('layouts::main')] class extends Component
 };
 ?>
 
-<main class="bg-[#f4f9f6] text-[#0b1713] dark:bg-[#040907] dark:text-[#edf5f0]">
+<main
+    x-data="{
+        viewMode: 'grid',
+        preview: null,
+        init() {
+            try {
+                const saved = localStorage.getItem('gaudev_gallery_view');
+                if (saved === 'grid' || saved === 'list') { this.viewMode = saved; }
+            } catch {}
+        },
+        setView(mode) {
+            this.viewMode = mode;
+            try { localStorage.setItem('gaudev_gallery_view', mode); } catch {}
+        },
+        openPreview(item) {
+            this.preview = item;
+        },
+        closePreview() {
+            this.preview = null;
+        }
+    }"
+    x-on:keydown.window="
+        if ($event.key === 'Escape' && preview) { closePreview(); return; }
+        const tag = ($event.target.tagName || '').toLowerCase();
+        if ($event.key === '/' && tag !== 'input' && tag !== 'textarea' && !$event.target.isContentEditable) {
+            $event.preventDefault();
+            document.getElementById('gallery-search')?.focus();
+        }
+    "
+    class="bg-[#f5faf8] text-[#0b1f1a] dark:bg-[#040a08] dark:text-[#edf5f0]">
+    {{-- Modale d’aperçu rapide --}}
+    <div x-show="preview" x-cloak
+        x-transition:enter="transition ease-out duration-180"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition ease-in duration-140"
+        x-transition:leave-start="opacity-100"
+        x-transition:leave-end="opacity-0"
+        x-on:click.self="closePreview()"
+        role="dialog" aria-modal="true" aria-label="{{ __('Aperçu rapide') }}"
+        style="display: none;"
+        class="fixed inset-0 z-50 grid place-items-center bg-[#040a08]/60 p-4 backdrop-blur-sm">
+        <template x-if="preview">
+            <div x-transition:enter="transition ease-[cubic-bezier(0.22,1,0.36,1)] duration-220"
+                x-transition:enter-start="scale-95 translate-y-2 opacity-0"
+                x-transition:enter-end="scale-100 translate-y-0 opacity-100"
+                class="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-emerald-950/[0.1] bg-white shadow-2xl dark:border-white/[0.12] dark:bg-[#0b1713]">
+                <button type="button" x-on:click="closePreview()" aria-label="{{ __('Fermer l’aperçu') }}"
+                    class="absolute right-3 top-3 z-10 grid size-8 place-items-center rounded-full border border-emerald-950/[0.1] bg-white/90 text-[#345448] backdrop-blur transition hover:bg-white hover:text-rose-600 dark:border-white/[0.14] dark:bg-[#08120e]/85 dark:text-[#cfe3db] dark:hover:text-white">
+                    <flux:icon.x-mark class="size-4" aria-hidden="true" />
+                </button>
+                <div x-show="preview.image" class="flex max-h-72 items-center justify-center overflow-hidden bg-[#edf5f0] dark:bg-[#0d2018]">
+                    <img x-bind:src="preview.image" alt="" class="max-h-72 w-full object-contain" />
+                </div>
+                <div class="p-6">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="rounded-full border border-emerald-600/25 bg-emerald-500/[0.08] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:border-emerald-400/25 dark:text-emerald-300" x-text="preview.label"></span>
+                        <span class="font-mono text-xs text-[#64796e] dark:text-[#8ea99e]" x-text="preview.dateLabel"></span>
+                    </div>
+                    <h3 class="mt-3 text-xl font-bold text-[#0b1f1a] dark:text-white" x-text="preview.title"></h3>
+                    <p x-show="preview.excerpt" class="mt-3 text-sm leading-6 text-[#4f6d63] dark:text-[#9cb2a9]" x-text="preview.excerpt"></p>
+                    <p x-show="preview.reason" class="mt-3 flex items-start gap-2 rounded-xl border border-emerald-600/20 bg-emerald-500/[0.06] px-3 py-2 text-xs text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-200">
+                        <flux:icon.sparkles class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                        <span x-text="preview.reason"></span>
+                    </p>
+                    <div class="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-emerald-950/[0.07] pt-4 dark:border-white/[0.08]">
+                        <button type="button" x-on:click="closePreview()" class="inline-flex h-9 items-center rounded-xl border border-emerald-950/[0.1] px-3.5 text-xs font-semibold text-[#345448] transition hover:bg-[#f4faf8] dark:border-white/[0.12] dark:text-[#cfe3db] dark:hover:bg-white/[0.06]">{{ __('Fermer') }}</button>
+                        <a x-bind:href="preview.url" wire:navigate class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">
+                            {{ __('Ouvrir la ressource') }}
+                            <flux:icon.arrow-right class="size-3.5" aria-hidden="true" />
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
     <section class="relative isolate overflow-hidden border-b border-[#dce9e2] bg-[#f4f9f6] px-4 py-12 dark:border-emerald-950 dark:bg-[#040907] sm:px-6 sm:py-16 lg:py-20">
         <div class="pointer-events-none absolute inset-0 -z-10 opacity-60 dark:opacity-35" aria-hidden="true" style="background-image: linear-gradient(rgba(16, 120, 83, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(16, 120, 83, .05) 1px, transparent 1px); background-size: 52px 52px;"></div>
         <div class="pointer-events-none absolute -right-40 -top-48 -z-10 size-[34rem] rounded-full border border-emerald-700/[0.08] bg-emerald-400/[0.035] dark:border-emerald-400/[0.1] dark:bg-emerald-500/[0.03]" aria-hidden="true"></div>
@@ -272,16 +347,32 @@ new #[Layout('layouts::main')] class extends Component
                     </button>
                 @endforeach
             </div>
-            <div class="grid gap-3 sm:grid-cols-[minmax(15rem,1fr)_auto]" role="search" aria-label="{{ __('Rechercher dans la galerie') }}">
+            <div class="grid gap-3 sm:grid-cols-[minmax(15rem,1fr)_auto_auto]" role="search" aria-label="{{ __('Rechercher dans la galerie') }}">
                 <x-public-search-field id="gallery-search" :label="__('Rechercher dans la galerie')"
-                    :placeholder="__('Rechercher dans la galerie…')" target="search,activeType,sort" />
+                    :placeholder="__('Rechercher… (touche /)')" target="search,activeType,sort" />
                 <label class="sr-only" for="gallery-sort">{{ __('Trier la galerie') }}</label>
-                <select id="gallery-sort" wire:model.live="sort" class="min-h-10 rounded-sm border border-[#d2e1d8] bg-white px-3.5 text-sm text-[#14251d] outline-none transition-colors focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 dark:border-[#183027] dark:bg-[#09120e] dark:text-white">
+                <select id="gallery-sort" wire:model.live="sort" class="min-h-10 rounded-xl border border-emerald-950/[0.12] bg-white px-3.5 text-sm text-[#14251d] outline-none transition-colors focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 dark:border-white/[0.12] dark:bg-[#0b1713] dark:text-white">
                     <option value="recommended">{{ __('Recommandé pour vous') }}</option>
                     <option value="recent">{{ __('Plus récents') }}</option>
                     <option value="oldest">{{ __('Plus anciens') }}</option>
                     <option value="title">{{ __('A à Z') }}</option>
                 </select>
+                <div class="inline-flex h-10 items-center rounded-xl border border-emerald-950/[0.1] bg-white p-1 dark:border-white/[0.1] dark:bg-[#0b1713]" role="group" aria-label="{{ __('Mode d’affichage') }}">
+                    <flux:tooltip content="{{ __('Vue grille') }}" position="top">
+                        <button type="button" x-on:click="setView('grid')" x-bind:aria-pressed="viewMode === 'grid'" aria-label="{{ __('Vue grille') }}"
+                            x-bind:class="viewMode === 'grid' ? 'bg-emerald-500/12 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' : 'text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
+                            class="grid size-8 place-items-center rounded-lg transition-colors">
+                            <flux:icon.squares-2x2 class="size-4" aria-hidden="true" />
+                        </button>
+                    </flux:tooltip>
+                    <flux:tooltip content="{{ __('Vue liste') }}" position="top">
+                        <button type="button" x-on:click="setView('list')" x-bind:aria-pressed="viewMode === 'list'" aria-label="{{ __('Vue liste') }}"
+                            x-bind:class="viewMode === 'list' ? 'bg-emerald-500/12 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' : 'text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
+                            class="grid size-8 place-items-center rounded-lg transition-colors">
+                            <flux:icon.bars-3 class="size-4" aria-hidden="true" />
+                        </button>
+                    </flux:tooltip>
+                </div>
             </div>
 
             @if ($activeType !== 'all' || filled($search) || $sort !== 'recommended')
@@ -339,8 +430,12 @@ new #[Layout('layouts::main')] class extends Component
         @if ($items->isNotEmpty())
             @php($featuredItem = $items->firstWhere('type', 'project') ?? $items->first())
             @php($remainingItems = $items->reject(fn (array $item): bool => $item['key'] === $featuredItem['key']))
-            <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                <article wire:key="gallery-featured-{{ $featuredItem['key'] }}" class="gallery-card-reveal group overflow-hidden rounded-sm border border-[#cfe3dc] bg-white transition duration-200 ease-out hover:-translate-y-0.5 hover:border-emerald-500/50 hover:shadow-lg hover:shadow-emerald-950/[0.08] motion-reduce:transition-none motion-reduce:hover:transform-none dark:border-[#1a332c] dark:bg-[#0b1711] dark:hover:shadow-black/25 sm:col-span-2 sm:grid sm:grid-cols-2">
+            <div
+                x-bind:class="viewMode === 'list' ? 'grid-cols-1' : 'sm:grid-cols-2 lg:grid-cols-3'"
+                class="mt-8 grid gap-5">
+                <article wire:key="gallery-featured-{{ $featuredItem['key'] }}"
+                    x-bind:class="viewMode === 'list' ? 'sm:col-span-1 sm:grid-cols-[16rem_minmax(0,1fr)]' : 'sm:col-span-2 sm:grid-cols-2'"
+                    class="gallery-card-reveal group overflow-hidden rounded-2xl border border-[#cfe3dc] bg-white transition duration-200 ease-out hover:-translate-y-0.5 hover:border-emerald-500/50 hover:shadow-lg hover:shadow-emerald-950/[0.08] motion-reduce:transition-none motion-reduce:hover:transform-none dark:border-[#1a332c] dark:bg-[#0b1711] dark:hover:shadow-black/25 sm:grid">
                     <a href="{{ $featuredItem['url'] }}" wire:navigate aria-label="Découvrir {{ $featuredItem['title'] }}" class="relative flex min-h-64 items-center justify-center overflow-hidden bg-[#edf5f0] dark:bg-[#0d2018] sm:min-h-[24rem]">
                         @if ($featuredItem['image'])
                             <img src="{{ $featuredItem['image'] }}" alt="" loading="lazy" decoding="async" class="absolute inset-0 size-full object-contain">
@@ -372,7 +467,9 @@ new #[Layout('layouts::main')] class extends Component
                         'formation' => ['icon' => 'border-rose-600 text-rose-700 dark:border-rose-500 dark:text-rose-400', 'badge' => 'border-rose-600 text-rose-700 dark:border-rose-500 dark:text-rose-400', 'link' => 'text-rose-700 dark:text-rose-400'],
                         default => ['icon' => 'border-emerald-600 text-emerald-700 dark:border-emerald-500 dark:text-emerald-400', 'badge' => 'border-emerald-600 text-emerald-700 dark:border-emerald-500 dark:text-emerald-400', 'link' => 'text-emerald-700 dark:text-emerald-400'],
                     })
-                    <article wire:key="gallery-{{ $item['key'] }}" class="gallery-card-reveal group flex min-h-[25rem] flex-col overflow-hidden rounded-sm border border-[#cfe3dc] bg-white transition duration-200 ease-out hover:-translate-y-0.5 hover:border-emerald-500/50 hover:shadow-md hover:shadow-emerald-950/[0.07] motion-reduce:transition-none motion-reduce:hover:transform-none dark:border-[#1a332c] dark:bg-[#0b1711] dark:hover:shadow-black/25">
+                    <article wire:key="gallery-{{ $item['key'] }}"
+                        x-bind:class="viewMode === 'list' ? 'min-h-0 sm:grid sm:grid-cols-[14rem_minmax(0,1fr)]' : 'min-h-[25rem] flex-col'"
+                        class="gallery-card-reveal group flex overflow-hidden rounded-2xl border border-[#cfe3dc] bg-white transition duration-200 ease-out hover:-translate-y-0.5 hover:border-emerald-500/50 hover:shadow-md hover:shadow-emerald-950/[0.07] motion-reduce:transition-none motion-reduce:hover:transform-none dark:border-[#1a332c] dark:bg-[#0b1711] dark:hover:shadow-black/25">
                         <a href="{{ $item['url'] }}" wire:navigate aria-label="Voir {{ $item['title'] }}" class="relative flex aspect-[3/2] w-full items-center justify-center overflow-hidden bg-[#edf5f0] dark:bg-[#0d2018]">
                             @if ($item['image'])
                                 <img src="{{ $item['image'] }}" alt="" loading="lazy" decoding="async" class="absolute inset-0 size-full object-contain">
@@ -400,7 +497,23 @@ new #[Layout('layouts::main')] class extends Component
                             @endif
                             <div class="mt-auto flex items-center justify-between gap-3 border-t border-[#e0ebe5] pt-4 dark:border-[#183027]">
                                 <span class="font-mono text-xs text-[#64796e] dark:text-[#8ca296]">{{ $item['date']?->translatedFormat('d/m/Y') ?? 'À découvrir' }}</span>
-                                <a href="{{ $item['url'] }}" wire:navigate class="inline-flex items-center gap-2 font-semibold hover:underline {{ $typeStyles['link'] }}">{{ $item['type'] === 'article' ? 'Lire' : 'Découvrir' }} <span aria-hidden="true">→</span></a>
+                                <div class="flex items-center gap-2">
+                                    <button type="button"
+                                        x-on:click="openPreview(@js([
+                                            'title' => $item['title'],
+                                            'label' => $item['label'],
+                                            'excerpt' => $item['excerpt'],
+                                            'image' => $item['image'],
+                                            'url' => $item['url'],
+                                            'reason' => $item['recommendation_reason'],
+                                            'dateLabel' => $item['date']?->translatedFormat('d/m/Y') ?? 'À découvrir',
+                                        ]))"
+                                        class="inline-flex h-7 items-center gap-1 rounded-lg border border-emerald-950/[0.09] px-2 text-[11px] font-medium text-[#4f6d63] transition hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.1] dark:text-[#9cb2a9] dark:hover:border-emerald-400/35 dark:hover:text-white">
+                                        <flux:icon.eye class="size-3.5" aria-hidden="true" />
+                                        <span class="hidden sm:inline">{{ __('Aperçu') }}</span>
+                                    </button>
+                                    <a href="{{ $item['url'] }}" wire:navigate class="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline {{ $typeStyles['link'] }}">{{ $item['type'] === 'article' ? 'Lire' : 'Découvrir' }} <span aria-hidden="true">→</span></a>
+                                </div>
                             </div>
                         </div>
                     </article>

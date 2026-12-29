@@ -263,107 +263,165 @@ new #[Layout('layouts::main')] class extends Component {
 };
 ?>
 
-<main class="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+<main
+    x-data="{
+        activeGroup: 'all',
+        recentSearches: [],
+        init() {
+            try {
+                const stored = JSON.parse(localStorage.getItem('gaudev_recent_searches') || '[]');
+                this.recentSearches = Array.isArray(stored) ? stored.slice(0, 5) : [];
+            } catch {
+                this.recentSearches = [];
+            }
+            const current = @js($query);
+            if (current && current.length >= 2) {
+                this.saveSearch(current);
+            }
+            this.$watch('$wire.query', (value) => {
+                this.activeGroup = 'all';
+                if (typeof value === 'string' && value.trim().length >= 2) {
+                    this.saveSearch(value.trim());
+                }
+            });
+        },
+        saveSearch(term) {
+            const cleaned = term.trim().slice(0, 60);
+            if (!cleaned) return;
+            this.recentSearches = [cleaned, ...this.recentSearches.filter(t => t.toLowerCase() !== cleaned.toLowerCase())].slice(0, 5);
+            try { localStorage.setItem('gaudev_recent_searches', JSON.stringify(this.recentSearches)); } catch {}
+        },
+        clearRecent() {
+            this.recentSearches = [];
+            try { localStorage.removeItem('gaudev_recent_searches'); } catch {}
+        },
+        focusSearch() {
+            const el = document.getElementById('portfolio-search');
+            if (el) { el.focus(); el.select?.(); }
+        }
+    }"
+    x-on:keydown.window="
+        const tag = ($event.target.tagName || '').toLowerCase();
+        if ((($event.ctrlKey || $event.metaKey) && $event.key.toLowerCase() === 'k') || ($event.key === '/' && tag !== 'input' && tag !== 'textarea' && !$event.target.isContentEditable)) {
+            $event.preventDefault();
+            focusSearch();
+        }
+    "
+    class="min-h-screen bg-[#f5faf8] text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1]">
     <section
-        class="relative isolate overflow-hidden border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/40">
+        class="relative isolate overflow-hidden border-b border-emerald-950/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#08120e]">
         <div class="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
             <div
-                class="absolute inset-0 bg-[linear-gradient(to_right,#71717a0a_1px,transparent_1px),linear-gradient(to_bottom,#71717a0a_1px,transparent_1px)] bg-size-[36px_36px] [mask-image:linear-gradient(to_bottom,black,transparent_90%)]">
+                class="absolute inset-0 bg-[linear-gradient(to_right,rgba(16,185,129,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.05)_1px,transparent_1px)] bg-size-[40px_40px] [mask-image:linear-gradient(to_bottom,black,transparent_90%)] dark:opacity-50">
             </div>
             <div
-                class="absolute -right-40 -top-52 size-[34rem] rounded-full border border-emerald-900/10 dark:border-emerald-100/10">
+                class="absolute -right-40 -top-52 size-[34rem] rounded-full border border-emerald-700/[0.07] dark:border-emerald-300/[0.08]">
             </div>
             <div
-                class="absolute -right-16 -top-28 size-[22rem] rounded-full border border-emerald-700/15 dark:border-emerald-400/20">
-            </div>
-            <div
-                class="absolute -left-40 -top-40 size-[28rem] rounded-full bg-emerald-300/20 blur-3xl dark:bg-emerald-500/10">
+                class="absolute -left-40 -top-40 size-[28rem] rounded-full bg-emerald-400/[0.09] blur-3xl dark:bg-emerald-500/[0.07]">
             </div>
         </div>
 
-        <div class="mx-auto max-w-7xl px-5 pb-12 pt-4 sm:px-8 sm:pb-16 sm:pt-6 lg:px-12 lg:pb-20">
-            <nav class="relative flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400"
+        <div class="mx-auto max-w-7xl px-5 pb-12 pt-5 sm:px-8 sm:pb-16 sm:pt-7 lg:px-12 lg:pb-18">
+            <nav class="relative flex items-center justify-between gap-4 text-xs font-medium text-[#5c7d71] dark:text-[#8ea99e]"
                 aria-label="{{ __('Fil d’Ariane') }}">
-                <a href="{{ route('home') }}" wire:navigate
-                    class="transition hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Accueil') }}</a>
-                <svg class="size-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
-                        stroke-linejoin="round" />
-                </svg>
-                <span class="font-medium text-zinc-800 dark:text-zinc-200" aria-current="page">{{ __('Recherche') }}</span>
+                <div class="flex items-center gap-2">
+                    <a href="{{ route('home') }}" wire:navigate
+                        class="transition hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Accueil') }}</a>
+                    <flux:icon.chevron-right class="size-3.5 opacity-60" aria-hidden="true" />
+                    <span class="font-semibold text-[#0b1f1a] dark:text-white" aria-current="page">{{ __('Recherche') }}</span>
+                </div>
+                <div class="hidden items-center gap-2 sm:flex">
+                    <a href="{{ route('assistant') }}" wire:navigate class="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/20 bg-emerald-500/[0.06] px-3 py-1 text-[11px] font-semibold text-emerald-800 transition hover:border-emerald-600/40 hover:bg-emerald-500/12 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300 dark:hover:bg-emerald-400/15">
+                        <flux:icon.sparkles class="size-3.5" aria-hidden="true" />
+                        {{ __('Assistant IA') }}
+                    </a>
+                    <a href="{{ route('gallery') }}" wire:navigate class="inline-flex items-center gap-1.5 rounded-full border border-emerald-950/[0.09] bg-white px-3 py-1 text-[11px] font-medium text-[#345448] transition hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.09] dark:bg-white/[0.04] dark:text-[#b8cdc4] dark:hover:text-white">
+                        <flux:icon.rectangle-stack class="size-3.5" aria-hidden="true" />
+                        {{ __('Galerie') }}
+                    </a>
+                </div>
             </nav>
 
             <div
-                class="relative mt-8 grid items-center gap-10 lg:mt-16 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)]">
+                class="relative mt-8 grid items-center gap-10 lg:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)]">
                 <div class="gsap-hero-reveal max-w-3xl">
                     <p
-                        class="inline-flex items-center gap-3 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">
-                        <span class="h-px w-8 bg-emerald-600 dark:bg-emerald-400"></span>
-                        {{ __('Recherche GauDev') }}
+                        class="inline-flex items-center gap-2 rounded-full border border-emerald-600/20 bg-emerald-500/[0.07] px-3 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
+                        <span class="size-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+                        {{ __('Recherche intelligente') }}
                     </p>
                     <h1
-                        class="site-public-hero-title mt-5 text-pretty font-bold tracking-tight text-zinc-950 dark:text-white">
-                        {{ __('Trouvez le bon contenu') }} <span class="block text-emerald-700 dark:text-emerald-400">{{ __('sur GauDev.') }}</span>
+                        class="site-public-hero-title mt-5 text-pretty font-bold tracking-tight text-[#0b1f1a] dark:text-white">
+                        {{ __('Trouvez le bon contenu') }}
+                        <span class="block bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 bg-clip-text text-transparent dark:from-emerald-300 dark:via-teal-300 dark:to-cyan-300">{{ __('en un instant.') }}</span>
                     </h1>
                     <p
-                        class="site-public-hero-subtitle mt-5 max-w-2xl text-zinc-600 dark:text-zinc-300">
-                        {{ __('Articles, projets, formations et expertises : explorez tous les contenus de GauDev depuis une seule recherche.') }}
+                        class="site-public-hero-subtitle mt-4 max-w-2xl text-[#4f6d63] dark:text-[#9cb2a9]">
+                        {{ __('Articles, projets, formations, services et compétences : une recherche rapide, tolérante aux fautes et reliée à l’Assistant IA.') }}
                     </p>
                 </div>
 
-                <div class="relative hidden aspect-square w-full max-w-sm justify-self-center lg:flex"
+                <div class="relative hidden aspect-square w-full max-w-[20rem] justify-self-center lg:flex"
                     aria-hidden="true">
-                    <div class="absolute inset-12 rounded-full bg-emerald-300/35 blur-3xl dark:bg-emerald-500/20"></div>
-                    <div
-                        class="absolute inset-24 rounded-full bg-linear-to-br from-emerald-100/70 via-white/20 to-teal-200/70 blur-2xl dark:from-emerald-400/15 dark:via-emerald-900/10 dark:to-teal-400/15">
-                    </div>
-                    <div class="absolute inset-4 rounded-full border border-zinc-200/80 dark:border-zinc-700/70"></div>
-                    <div class="absolute inset-14 rounded-full border border-emerald-700/20 dark:border-emerald-400/20">
-                    </div>
-                    <div class="absolute inset-24 rounded-full border border-zinc-200/80 dark:border-zinc-700/70"></div>
+                    <div class="absolute inset-12 rounded-full bg-emerald-300/25 blur-3xl dark:bg-emerald-500/15"></div>
+                    <div class="absolute inset-4 rounded-full border border-emerald-950/[0.07] dark:border-white/[0.08]"></div>
+                    <div class="absolute inset-14 rounded-full border border-emerald-600/15 dark:border-emerald-400/15"></div>
+                    <div class="absolute inset-24 rounded-full border border-emerald-950/[0.07] dark:border-white/[0.08]"></div>
                     <div class="absolute inset-0 grid place-items-center">
                         <div
-                            class="grid size-28 place-items-center rounded-[2rem] border border-emerald-900/10 bg-white/80 text-emerald-700 shadow-xl shadow-emerald-950/5 backdrop-blur dark:border-emerald-300/15 dark:bg-zinc-900/80 dark:text-emerald-300">
-                            <svg class="size-12" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                <circle cx="10.8" cy="10.8" r="6.8" stroke-width="1.7" />
-                                <path d="m16 16 4.4 4.4M8.3 10.8h5M10.8 8.3v5" stroke-width="1.7"
-                                    stroke-linecap="round" />
-                            </svg>
+                            class="grid size-24 place-items-center rounded-[1.75rem] border border-emerald-600/15 bg-white/90 text-emerald-700 shadow-lg shadow-emerald-950/[0.06] backdrop-blur dark:border-emerald-400/20 dark:bg-[#0c1815]/90 dark:text-emerald-300">
+                            <flux:icon.magnifying-glass class="size-10" />
                         </div>
                     </div>
-                    <span
-                        class="absolute left-0 top-1/4 rounded-full border border-zinc-200 bg-white/90 px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-sm dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-300">{{ __('Articles') }}</span>
-                    <span
-                        class="absolute right-0 top-1/3 rounded-full border border-emerald-900/10 bg-emerald-50/90 px-3 py-1.5 text-xs font-medium text-emerald-800 shadow-sm dark:border-emerald-300/15 dark:bg-emerald-950/70 dark:text-emerald-200">{{ __('Projets') }}</span>
-                    <span
-                        class="absolute bottom-1/4 left-1/4 rounded-full border border-zinc-200 bg-white/90 px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-sm dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-300">{{ __('Formations') }}</span>
+                    <span class="absolute left-0 top-1/4 rounded-full border border-emerald-950/[0.09] bg-white/95 px-3 py-1.5 text-xs font-medium text-[#345448] shadow-xs dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-[#cfe3db]">{{ __('Articles') }}</span>
+                    <span class="absolute right-0 top-1/3 rounded-full border border-emerald-600/20 bg-emerald-50/95 px-3 py-1.5 text-xs font-semibold text-emerald-800 shadow-xs dark:border-emerald-400/20 dark:bg-emerald-950/70 dark:text-emerald-200">{{ __('Projets') }}</span>
+                    <span class="absolute bottom-1/4 left-1/4 rounded-full border border-emerald-950/[0.09] bg-white/95 px-3 py-1.5 text-xs font-medium text-[#345448] shadow-xs dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-[#cfe3db]">{{ __('Formations') }}</span>
                 </div>
             </div>
 
             <div
-                class="relative mt-10 rounded-[2rem] border border-zinc-200/90 bg-white/95 p-3 backdrop-blur sm:mt-12 sm:p-4 dark:border-zinc-700 dark:bg-zinc-900/90">
+                class="relative mt-9 rounded-3xl border border-emerald-950/[0.1] bg-[#f8fbf9]/90 p-3 shadow-sm shadow-emerald-950/[0.04] backdrop-blur-md sm:mt-11 sm:p-4 dark:border-white/[0.1] dark:bg-[#0c1815]/90">
                 <form role="search" wire:submit.prevent="$refresh" class="flex flex-col gap-3 sm:flex-row">
-                    <div class="min-w-0 flex-1">
+                    <div class="relative min-w-0 flex-1">
                         <x-public-search-field id="portfolio-search" model="query" :label="__('Rechercher sur GauDev')"
-                            :placeholder="__('Que souhaitez-vous trouver ?')" target="query" />
+                            :placeholder="__('Que souhaitez-vous trouver ? (Ctrl+K ou /)')" target="query" />
                     </div>
                     <button type="submit" wire:loading.attr="disabled" wire:target="query"
-                        class="inline-flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-wait disabled:opacity-70 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">
-                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-                            <circle cx="11" cy="11" r="7" stroke-width="2" />
-                            <path d="m16 16 4 4" stroke-width="2" stroke-linecap="round" />
-                        </svg>
-                        <span wire:loading.remove wire:target="query">{{ __('Rechercher') }}</span>
-                        <span wire:loading wire:target="query">{{ __('Recherche…') }}</span>
+                        class="inline-flex min-h-14 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-emerald-700 px-6 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-wait disabled:opacity-75 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">
+                        <span wire:loading.class="hidden" wire:target="query" class="inline-flex items-center gap-2 whitespace-nowrap">
+                            <flux:icon.magnifying-glass class="size-4 shrink-0" aria-hidden="true" />
+                            <span>{{ __('Rechercher') }}</span>
+                        </span>
+                        <span wire:loading.class="inline-flex" wire:loading.class.remove="hidden" wire:target="query" class="hidden items-center gap-2 whitespace-nowrap">
+                            <span class="assistant-dot-grid" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                            <span>{{ __('Recherche…') }}</span>
+                        </span>
                     </button>
                 </form>
 
-                <div class="mt-3 flex flex-wrap items-center gap-2 px-1" aria-label="{{ __('Recherches suggérées') }}">
-                    <span class="mr-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('À explorer') }}</span>
-                    @foreach (['Laravel', 'formation', 'sécurité', 'projet'] as $suggestion)
-                        <button type="button" wire:click="$set('query', '{{ $suggestion }}')"
-                            class="rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-200">{{ $suggestion }}</button>
-                    @endforeach
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-2 px-1">
+                    <div class="flex flex-wrap items-center gap-1.5" aria-label="{{ __('Recherches suggérées') }}">
+                        <span class="mr-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5c7d71] dark:text-[#8ea99e]">{{ __('À explorer') }}</span>
+                        @foreach (['Laravel', 'formation', 'sécurité', 'projet'] as $suggestion)
+                            <button type="button" wire:click="$set('query', '{{ $suggestion }}')"
+                                class="rounded-full border border-emerald-950/[0.09] bg-white px-3 py-1 text-xs font-medium text-[#345448] transition hover:border-emerald-600/35 hover:bg-emerald-50/70 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-[#cfe3db] dark:hover:border-emerald-400/35 dark:hover:bg-emerald-400/10 dark:hover:text-emerald-200">{{ $suggestion }}</button>
+                        @endforeach
+                    </div>
+
+                    <div x-show="recentSearches.length > 0" x-cloak class="flex flex-wrap items-center gap-1.5" aria-label="{{ __('Recherches récentes') }}">
+                        <span class="mr-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7c948b] dark:text-[#6f867d]">{{ __('Récent') }}</span>
+                        <template x-for="term in recentSearches" :key="term">
+                            <button type="button" x-on:click="$wire.set('query', term)" x-text="term"
+                                class="max-w-[10rem] truncate rounded-full border border-dashed border-emerald-950/[0.14] bg-transparent px-2.5 py-1 text-[11px] font-medium text-[#4f6d63] transition hover:border-emerald-600/40 hover:bg-white hover:text-emerald-800 dark:border-white/[0.16] dark:text-[#9cb2a9] dark:hover:bg-white/[0.06] dark:hover:text-white"></button>
+                        </template>
+                        <flux:tooltip content="{{ __('Effacer l’historique') }}" position="top">
+                            <button type="button" x-on:click="clearRecent()" aria-label="{{ __('Effacer l’historique') }}"
+                                class="grid size-6 place-items-center rounded-full text-[#7c948b] transition hover:bg-rose-500/10 hover:text-rose-600 dark:text-[#6f867d] dark:hover:text-rose-400">
+                                <flux:icon.x-mark class="size-3.5" aria-hidden="true" />
+                            </button>
+                        </flux:tooltip>
+                    </div>
                 </div>
             </div>
         </div>
@@ -384,27 +442,58 @@ new #[Layout('layouts::main')] class extends Component {
             @endphp
 
             <div
-                class="mb-7 flex flex-col gap-4 border-b border-zinc-200 pb-6 sm:flex-row sm:items-end sm:justify-between dark:border-zinc-800">
+                class="mb-6 flex flex-col gap-4 border-b border-emerald-950/[0.08] pb-5 sm:flex-row sm:items-end sm:justify-between dark:border-white/[0.08]">
                 <div>
                     <p
-                        class="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">
+                        class="inline-flex items-center gap-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">
                         <span class="h-px w-6 bg-emerald-600 dark:bg-emerald-400"></span>{{ __('Résultats de recherche') }}</p>
-                    <h2 class="mt-3 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+                    <h2 class="mt-2.5 text-2xl font-semibold tracking-tight text-[#0b1f1a] dark:text-white sm:text-3xl">
                         Pour « {{ $query }} »</h2>
                 </div>
-                <p
-                    class="inline-flex w-fit items-center gap-2 rounded-full border border-zinc-200 bg-white px-4 py-2 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-                    <flux:icon.magnifying-glass class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                    {{ $totalResults }} {{ $totalResults > 1 ? 'résultats' : 'résultat' }}
-                </p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <p
+                        class="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-950/[0.09] bg-white px-3.5 py-1.5 text-xs font-semibold tabular-nums text-[#345448] dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-[#cfe3db]">
+                        <flux:icon.magnifying-glass class="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        {{ $totalResults }} {{ $totalResults > 1 ? 'résultats' : 'résultat' }}
+                    </p>
+                    <a href="{{ route('assistant') }}" wire:navigate
+                        class="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/25 bg-emerald-500/[0.08] px-3.5 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-500/15 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300 dark:hover:bg-emerald-400/20">
+                        <flux:icon.sparkles class="size-3.5" aria-hidden="true" />
+                        {{ __('Demander à l’Assistant') }}
+                    </a>
+                </div>
             </div>
 
             @if ($hasResults)
+                {{-- Onglets de filtre instantanés par catégorie --}}
+                <div class="mb-6 flex flex-wrap gap-1.5" role="tablist" aria-label="{{ __('Filtrer les résultats par type') }}">
+                    <button type="button" role="tab" x-on:click="activeGroup = 'all'"
+                        x-bind:aria-selected="activeGroup === 'all'"
+                        x-bind:class="activeGroup === 'all' ? 'border-emerald-600 bg-emerald-700 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-[#04120c]' : 'border-emerald-950/[0.09] bg-white text-[#345448] hover:border-emerald-600/35 dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-[#cfe3db] dark:hover:border-emerald-400/35'"
+                        class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors">
+                        {{ __('Tout') }}
+                        <span class="font-mono text-[10px] opacity-80">{{ $totalResults }}</span>
+                    </button>
+                    @foreach ($resultGroups as $group => $details)
+                        @if ($results[$group]->isNotEmpty())
+                            <button type="button" role="tab" x-on:click="activeGroup = '{{ $group }}'"
+                                x-bind:aria-selected="activeGroup === '{{ $group }}'"
+                                x-bind:class="activeGroup === '{{ $group }}' ? 'border-emerald-600 bg-emerald-700 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-[#04120c]' : 'border-emerald-950/[0.09] bg-white text-[#345448] hover:border-emerald-600/35 dark:border-white/[0.1] dark:bg-[#0c1815] dark:text-[#cfe3db] dark:hover:border-emerald-400/35'"
+                                class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors">
+                                {{ $details['label'] }}
+                                <span class="font-mono text-[10px] opacity-80">{{ $results[$group]->count() }}</span>
+                            </button>
+                        @endif
+                    @endforeach
+                </div>
+
                 <div class="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
                     @foreach ($resultGroups as $group => $details)
                         @if ($results[$group]->isNotEmpty())
                             <section
-                                class="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm shadow-zinc-900/5 dark:border-zinc-800 dark:bg-zinc-900/60 sm:p-6"
+                                x-show="activeGroup === 'all' || activeGroup === '{{ $group }}'"
+                                x-transition.opacity.duration.150ms
+                                class="rounded-2xl border border-emerald-950/[0.08] bg-white p-5 shadow-xs dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6"
                                 aria-labelledby="search-{{ $group }}">
                                 <div class="mb-5 flex items-center justify-between gap-3">
                                     <div class="flex min-w-0 items-center gap-3">
@@ -527,9 +616,15 @@ new #[Layout('layouts::main')] class extends Component {
                     </div>
                     <button type="button" wire:click="runSemanticSearch" wire:loading.attr="disabled"
                         wire:target="runSemanticSearch"
-                        class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-wait disabled:opacity-70 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400">
-                        <span wire:loading.remove wire:target="runSemanticSearch">{{ __('Rechercher par le sens') }}</span>
-                        <span wire:loading wire:target="runSemanticSearch">{{ __('Recherche…') }}</span>
+                        class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-wait disabled:opacity-75 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">
+                        <span wire:loading.class="hidden" wire:target="runSemanticSearch" class="inline-flex items-center gap-2 whitespace-nowrap">
+                            <flux:icon.sparkles class="size-4 shrink-0" aria-hidden="true" />
+                            <span>{{ __('Rechercher par le sens') }}</span>
+                        </span>
+                        <span wire:loading.class="inline-flex" wire:loading.class.remove="hidden" wire:target="runSemanticSearch" class="hidden items-center gap-2 whitespace-nowrap">
+                            <span class="assistant-dot-grid" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                            <span>{{ __('Analyse…') }}</span>
+                        </span>
                     </button>
                 </div>
 

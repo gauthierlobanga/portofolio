@@ -1,3 +1,5 @@
+@blaze(fold: true, safe: ['event', 'size'])
+
 @props([
     'event' => 'event',
     'size' => 'size-4',

@@ -262,20 +262,51 @@ new #[Layout('layouts::main')] class extends Component
 
     {{-- ==================== WORKBENCH ==================== --}}
     <section class="mx-auto grid w-full max-w-7xl grid-cols-1 gap-6 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-8 lg:px-8">
-        <div class="min-w-0 space-y-6">
+        <div class="min-w-0 space-y-6" x-data="{
+            pending: false,
+            async submitQuestion() {
+                if (this.pending) return;
+                this.pending = true;
+                try {
+                    await $wire.ask();
+                } finally {
+                    this.pending = false;
+                }
+            }
+        }">
             {{-- Composer --}}
-            <form wire:submit="ask" x-data="{ questionLength: {{ mb_strlen($question) }} }" class="min-w-0 overflow-hidden rounded-sm border border-emerald-950/[0.1] bg-white dark:border-white/[0.1] dark:bg-[#0c1815]">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-950/[0.07] bg-[#f8fbf9] px-5 py-3.5 dark:border-white/[0.07] dark:bg-[#08120e]">
+            <form x-on:submit.prevent="if (questionLength >= 3) submitQuestion()"
+                x-data="{
+                    questionLength: {{ mb_strlen($question) }},
+                    selectedType: @js($contentType),
+                    typeLabels: {
+                        all: @js(__('Rechercher une réponse')),
+                        formations: @js(__('Chercher · Formations')),
+                        projets: @js(__('Chercher · Projets')),
+                        articles: @js(__('Chercher · Articles')),
+                        services: @js(__('Chercher · Services')),
+                        competences: @js(__('Chercher · Compétences')),
+                    },
+                    get buttonLabel() {
+                        return this.typeLabels[this.selectedType] || this.typeLabels.all;
+                    }
+                }"
+                x-init="
+                    $watch('$wire.contentType', val => selectedType = val);
+                    $watch('$wire.question', val => questionLength = typeof val === 'string' ? val.length : 0);
+                "
+                class="min-w-0 overflow-hidden rounded-2xl border border-emerald-950/[0.09] bg-white shadow-xs dark:border-white/[0.09] dark:bg-[#0c1815]">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-950/[0.07] bg-[#f8fbf9]/80 px-5 py-3.5 dark:border-white/[0.07] dark:bg-[#08120e]/80">
                     <label for="assistant-question" class="inline-flex items-center gap-2 text-sm font-bold text-[#0b1f1a] dark:text-white">
                         <flux:icon.sparkles class="size-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
                         {{ __('Ta question') }}
                     </label>
-                    <span class="rounded-xs border border-emerald-950/[0.08] bg-white px-2 py-0.5 font-mono text-[11px] tabular-nums text-[#5c7d71] dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#8ea99e]" aria-live="polite"><span x-text="questionLength">{{ mb_strlen($question) }}</span> / 1000</span>
+                    <span class="rounded-full border border-emerald-950/[0.08] bg-white px-2.5 py-0.5 font-mono text-[11px] tabular-nums text-[#5c7d71] dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#8ea99e]" aria-live="polite"><span x-text="questionLength">{{ mb_strlen($question) }}</span> / 1000</span>
                 </div>
 
                 <div class="p-5 sm:p-6">
-                    <textarea id="assistant-question" wire:model="question" x-on:input="questionLength = $event.target.value.length" x-on:keydown.enter="if (!$event.shiftKey) { $event.preventDefault(); $wire.ask() }" rows="4" maxlength="1000" required minlength="3" placeholder="{{ __('Ex. Quel projet montre mon expérience Laravel ?') }}"
-                        class="w-full resize-y rounded-xs border border-emerald-950/[0.12] bg-[#f8fbf9] px-4 py-3.5 text-sm leading-7 text-[#0b1f1a] outline-none transition placeholder:text-[#7c948b] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 sm:min-h-36 sm:text-[0.95rem] dark:border-white/[0.12] dark:bg-[#08120e] dark:text-white dark:placeholder:text-[#789288] dark:focus:border-emerald-400"></textarea>
+                    <textarea id="assistant-question" wire:model="question" x-on:input="questionLength = $event.target.value.length" x-on:keydown.enter="if (!$event.shiftKey && !$event.isComposing) { $event.preventDefault(); $el.form.requestSubmit() }" rows="4" maxlength="1000" required minlength="3" placeholder="{{ __('Ex. Quel projet montre mon expérience Laravel ?') }}"
+                        class="w-full resize-y rounded-xl border border-emerald-950/[0.11] bg-[#f8fbf9] px-4 py-3.5 text-sm leading-7 text-[#0b1f1a] outline-none transition placeholder:text-[#7c948b] focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 sm:min-h-36 sm:text-[0.95rem] dark:border-white/[0.12] dark:bg-[#08120e] dark:text-white dark:placeholder:text-[#789288] dark:focus:border-emerald-400 dark:focus:bg-[#0b1713]"></textarea>
                     @error('question')
                         <p class="mt-2 flex items-center gap-1.5 text-xs font-medium text-rose-700 dark:text-rose-300">
                             <flux:icon.exclamation-circle class="size-4 shrink-0" aria-hidden="true" />
@@ -283,7 +314,7 @@ new #[Layout('layouts::main')] class extends Component
                         </p>
                     @enderror
 
-                    {{-- Périmètre de recherche --}}
+                    {{-- Périmètre de recherche (instantané côté client) --}}
                     <div class="mt-4 flex flex-wrap items-center gap-1.5" role="group" aria-label="{{ __('Choisir les sources à rechercher') }}">
                         <span class="mr-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Sources') }}</span>
                         @foreach ([
@@ -294,11 +325,13 @@ new #[Layout('layouts::main')] class extends Component
                             ['services', __('Services'), 'wrench-screwdriver'],
                             ['competences', __('Compétences'), 'cpu-chip'],
                         ] as [$value, $label, $iconName])
-                            <button type="button" wire:click="$set('contentType', '{{ $value }}')" @class([
-                                'inline-flex h-8 items-center gap-1.5 rounded-xs border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500',
-                                'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-[#04120c]' => $contentType === $value,
-                                'border-emerald-950/[0.09] bg-[#f8fbf9] text-[#345448] hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.09] dark:bg-[#08120e] dark:text-[#b8cdc4] dark:hover:border-emerald-400/35 dark:hover:text-emerald-300' => $contentType !== $value,
-                            ])>
+                            <button type="button"
+                                x-on:click="selectedType = '{{ $value }}'; $wire.set('contentType', '{{ $value }}', false)"
+                                x-bind:aria-pressed="selectedType === '{{ $value }}'"
+                                x-bind:class="selectedType === '{{ $value }}'
+                                    ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-[#04120c]'
+                                    : 'border-emerald-950/[0.09] bg-[#f8fbf9] text-[#345448] hover:border-emerald-600/35 hover:bg-emerald-50/60 hover:text-emerald-800 dark:border-white/[0.09] dark:bg-[#08120e] dark:text-[#b8cdc4] dark:hover:border-emerald-400/35 dark:hover:bg-emerald-400/10 dark:hover:text-emerald-300'"
+                                class="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
                                 <flux:icon :name="$iconName" class="size-3.5 shrink-0" aria-hidden="true" />
                                 <span>{{ $label }}</span>
                             </button>
@@ -312,10 +345,17 @@ new #[Layout('layouts::main')] class extends Component
                             <kbd class="rounded-xs border border-emerald-950/[0.1] bg-[#f8fbf9] px-1.5 py-0.5 font-mono text-[10px] dark:border-white/[0.1] dark:bg-[#08120e]">Maj + Entrée</kbd>
                             {{ __('nouvelle ligne') }}
                         </p>
-                        <button type="submit" wire:loading.attr="disabled" class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xs bg-emerald-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60 sm:w-auto dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">
-                            <span wire:loading.remove wire:target="ask">{{ __('Rechercher une réponse') }}</span>
-                            <span wire:loading wire:target="ask">{{ __('Recherche…') }}</span>
-                            <flux:icon.arrow-right class="size-4 shrink-0" aria-hidden="true" />
+                        <button type="submit"
+                            x-bind:disabled="pending || questionLength < 3"
+                            class="group inline-flex h-10 w-full shrink-0 flex-row flex-nowrap items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-600 to-teal-600 px-5 text-sm font-semibold text-white shadow-xs transition-all duration-150 hover:from-emerald-700 hover:to-teal-700 hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto dark:from-emerald-500 dark:to-teal-500 dark:text-[#04120c] dark:hover:from-emerald-400 dark:hover:to-teal-400">
+                            <span x-show="!pending" class="inline-flex flex-row flex-nowrap items-center gap-2 whitespace-nowrap">
+                                <span x-text="buttonLabel">{{ __('Rechercher une réponse') }}</span>
+                                <flux:icon.arrow-right class="size-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
+                            </span>
+                            <span x-show="pending" x-cloak class="inline-flex flex-row flex-nowrap items-center gap-2 whitespace-nowrap">
+                                <span class="assistant-dot-grid shrink-0" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                                <span>{{ __('Analyse…') }}</span>
+                            </span>
                         </button>
                     </div>
 
@@ -328,8 +368,9 @@ new #[Layout('layouts::main')] class extends Component
                                 ['Quels projets utilisent Livewire ?', 'rectangle-stack'],
                                 ['Quelles compétences sont liées à la sécurité ?', 'shield-check'],
                             ] as [$suggestion, $suggestionIcon])
-                                <button type="button" wire:click="$set('question', '{{ $suggestion }}')"
-                                    class="group flex items-start gap-2.5 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] p-3 text-left text-xs font-medium leading-5 text-[#173d31] transition-colors hover:border-emerald-600/35 hover:bg-emerald-50/70 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#d5e7df] dark:hover:border-emerald-400/35 dark:hover:bg-[#10221c]">
+                                <button type="button"
+                                    x-on:click="questionLength = {{ mb_strlen($suggestion) }}; $wire.set('question', @js($suggestion), false); document.getElementById('assistant-question')?.focus()"
+                                    class="group flex items-start gap-2.5 rounded-xl border border-emerald-950/[0.08] bg-[#f8fbf9] p-3 text-left text-xs font-medium leading-5 text-[#173d31] transition-colors hover:border-emerald-600/35 hover:bg-emerald-50/70 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#d5e7df] dark:hover:border-emerald-400/35 dark:hover:bg-emerald-400/[0.08]">
                                     <flux:icon :name="$suggestionIcon" class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
                                     <span>{{ $suggestion }}</span>
                                 </button>
@@ -350,54 +391,158 @@ new #[Layout('layouts::main')] class extends Component
                 </div>
             </form>
 
+            <x-assistant.processing-status active="pending" />
+
             @if ($answeredQuestion !== '')
                 @php
-                    $isUnavailableNotice = str_contains($answer, 'momentanément indisponible')
-                        || str_contains($answer, 'pas encore configuré')
-                        || str_contains($answer, 'pas pu générer une réponse');
+                    $isUnavailableNotice = \App\Support\AssistantMarkdown::isUnavailableNotice($answer);
                 @endphp
-                <article x-data="{ copied: false, async copyAnswer() { await navigator.clipboard.writeText($refs.answer.innerText); this.copied = true; setTimeout(() => this.copied = false, 1800) } }" class="min-w-0 overflow-hidden rounded-sm border border-emerald-950/[0.1] bg-white p-5 sm:p-7 dark:border-white/[0.1] dark:bg-[#0c1815]" aria-live="polite">
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-950/[0.07] pb-4 dark:border-white/[0.07]">
+                <article wire:loading.remove wire:target="ask"
+                    x-data="{
+                        copied: false,
+                        feedbackDown: false,
+                        selectionToolbar: { visible: false, text: '', top: 0, left: 0 },
+                        async copyAnswer() {
+                            const text = this.$refs.answer ? this.$refs.answer.innerText : '';
+                            if (!text) return;
+                            await navigator.clipboard.writeText(text);
+                            this.copied = true;
+                            setTimeout(() => this.copied = false, 2000);
+                        },
+                        handleSelection() {
+                            const sel = window.getSelection();
+                            const text = sel ? sel.toString().trim() : '';
+                            if (!text || text.length < 4 || !this.$refs.answer?.contains(sel.anchorNode)) {
+                                this.selectionToolbar.visible = false;
+                                return;
+                            }
+                            const rect = sel.getRangeAt(0).getBoundingClientRect();
+                            const hostRect = this.$root.getBoundingClientRect();
+                            this.selectionToolbar = {
+                                visible: true,
+                                text: text.slice(0, 320),
+                                top: Math.max(12, rect.bottom - hostRect.top + 8),
+                                left: Math.min(Math.max(12, rect.left - hostRect.left), Math.max(12, hostRect.width - 250)),
+                            };
+                        },
+                        quoteSelection() {
+                            const snippet = this.selectionToolbar.text;
+                            this.selectionToolbar.visible = false;
+                            window.getSelection()?.removeAllRanges();
+                            const val = `> « ${snippet} »\n\n`;
+                            $wire.set('question', val);
+                            const el = document.getElementById('assistant-question');
+                            if (el) { el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+                        },
+                        followUpSelection() {
+                            const snippet = this.selectionToolbar.text;
+                            this.selectionToolbar.visible = false;
+                            window.getSelection()?.removeAllRanges();
+                            const val = `Explique plus en détail : « ${snippet} »`;
+                            $wire.set('question', val);
+                            const el = document.getElementById('assistant-question');
+                            if (el) { el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+                        }
+                    }"
+                    x-on:dblclick="handleSelection()"
+                    class="relative min-w-0 overflow-hidden rounded-xl border border-emerald-950/[0.09] bg-white shadow-xs dark:border-white/[0.09] dark:bg-[#0c1815]" aria-live="polite">
+                    {{-- Popover flottant uniquement au double-clic sur le texte (Citer / Question annexe) --}}
+                    <div x-ref="selectionPopover"
+                        x-show="selectionToolbar.visible" x-cloak
+                        x-transition.opacity.duration.120ms
+                        x-on:mousedown.window="if (selectionToolbar.visible && !$refs.selectionPopover?.contains($event.target)) { selectionToolbar.visible = false; }"
+                        x-on:keydown.escape.window="selectionToolbar.visible = false"
+                        x-bind:style="{ top: selectionToolbar.top + 'px', left: selectionToolbar.left + 'px' }"
+                        class="absolute z-30 flex items-center gap-1 rounded-xl border border-emerald-950/[0.14] bg-[#0b1713] p-1 text-white shadow-xl dark:border-white/[0.18] dark:bg-[#10221c]">
+                        <button type="button" x-on:click="quoteSelection()" class="inline-flex h-7 items-center rounded-lg px-2.5 text-xs font-medium text-emerald-100 transition-colors hover:bg-white/[0.1]">{{ __('Citer') }}</button>
+                        <span class="h-4 w-px bg-white/15" aria-hidden="true"></span>
+                        <button type="button" x-on:click="followUpSelection()" class="inline-flex h-7 items-center rounded-lg px-2.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500/25">{{ __('Question annexe') }}</button>
+                    </div>
+                    {{-- Header --}}
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-950/[0.07] bg-[#f8fbf9]/70 px-5 py-3.5 sm:px-7 dark:border-white/[0.07] dark:bg-[#08120e]/70">
                         <div class="flex min-w-0 items-center gap-3">
-                            <span class="grid size-10 shrink-0 place-items-center rounded-xs border border-emerald-600/25 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/25 dark:text-emerald-300" aria-hidden="true">
-                                <flux:icon.sparkles class="size-5" />
+                            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-emerald-600 to-teal-600 text-white shadow-xs dark:from-emerald-500 dark:to-teal-500 dark:text-[#04120c]" aria-hidden="true">
+                                <flux:icon.sparkles class="size-4.5" />
                             </span>
                             <div class="min-w-0">
                                 <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Assistant GauDev') }}</p>
-                                <h2 class="text-base font-bold text-[#0b1f1a] dark:text-white">{{ __('Réponse') }}</h2>
+                                <h2 class="text-sm font-bold text-[#0b1f1a] sm:text-base dark:text-white">{{ __('Réponse structurée') }}</h2>
                             </div>
                         </div>
-                        <span class="rounded-xs border border-emerald-600/20 bg-emerald-500/[0.07] px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">{{ count($sources) }} {{ count($sources) === 1 ? 'source' : 'sources' }}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/20 bg-emerald-500/[0.07] px-3 py-1 font-mono text-[11px] font-semibold tabular-nums text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
+                                <flux:icon.book-open class="size-3.5 opacity-80" aria-hidden="true" />
+                                {{ count($sources) }} {{ count($sources) === 1 ? 'source' : 'sources' }}
+                            </span>
+                        </div>
                     </div>
-                    <p class="mt-4 break-words rounded-xs border border-emerald-950/[0.07] bg-[#f8fbf9] px-4 py-3 text-sm font-medium text-[#345448] dark:border-white/[0.07] dark:bg-[#08120e] dark:text-[#b8cdc4]">{{ $answeredQuestion }}</p>
-                    @if ($isUnavailableNotice)
-                        <div x-ref="answer" class="mt-4">
-                            <flux:callout variant="warning" icon="sparkles" heading="{{ __('Synthèse IA momentanément indisponible') }}">
-                                <flux:callout.text>{{ $answer }}</flux:callout.text>
-                            </flux:callout>
+
+                    <div class="px-5 py-5 sm:px-7 sm:py-6">
+                        {{-- Question posée --}}
+                        <div class="mb-6 flex items-start gap-3 rounded-xl border border-emerald-950/[0.07] bg-[#f4faf8] px-4 py-3 text-sm text-[#173d31] dark:border-white/[0.07] dark:bg-[#08120e] dark:text-[#cfe3db]">
+                            <span class="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-emerald-600/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300" aria-hidden="true">
+                                <flux:icon.chat-bubble-left class="size-3.5" />
+                            </span>
+                            <p class="min-w-0 flex-1 break-words font-medium leading-6">{{ $answeredQuestion }}</p>
                         </div>
-                    @else
-                        <div x-ref="answer" class="mt-5 whitespace-pre-line break-words text-sm leading-7 text-[#173d31] sm:text-[0.95rem] dark:text-[#d5e7df]">{{ $answer }}</div>
-                    @endif
-                    <div class="mt-6 flex flex-wrap items-center justify-between gap-2.5 border-t border-emerald-950/[0.07] pt-4 dark:border-white/[0.07]">
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" x-on:click="copyAnswer()" class="inline-flex h-9 items-center gap-1.5 rounded-xs border border-emerald-950/[0.1] bg-[#f8fbf9] px-3 text-xs font-semibold text-[#345448] transition-colors hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#b8cdc4] dark:hover:text-emerald-300">
-                                <flux:icon.clipboard-document class="size-3.5" aria-hidden="true" />
-                                <span x-text="copied ? 'Copié' : 'Copier'">{{ __('Copier') }}</span>
-                            </button>
-                            <button type="button" wire:click="ask" wire:loading.attr="disabled" class="inline-flex h-9 items-center gap-1.5 rounded-xs border border-emerald-950/[0.1] bg-[#f8fbf9] px-3 text-xs font-semibold text-[#345448] transition-colors hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#b8cdc4] dark:hover:text-emerald-300">
-                                <flux:icon.arrow-path class="size-3.5" aria-hidden="true" />
-                                {{ __('Reformuler') }}
-                            </button>
+
+                        @if (! $isUnavailableNotice)
+                            <x-assistant.response-details :source-count="count($sources)" />
+                        @endif
+
+                        {{-- Corps Markdown ou alerte indisponible --}}
+                        @if ($isUnavailableNotice)
+                            <div x-ref="answer" class="rounded-xl border border-amber-500/25 bg-amber-50/75 p-4 sm:p-5 dark:border-amber-400/25 dark:bg-amber-950/25">
+                                <div class="flex items-start gap-3">
+                                    <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-amber-500/15 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300" aria-hidden="true">
+                                        <flux:icon.exclamation-triangle class="size-4.5" />
+                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-sm font-semibold text-amber-950 dark:text-amber-100">{{ __('Synthèse IA momentanément indisponible') }}</p>
+                                        <x-assistant.response-body :content="$answer" :sources="$sources" :link-citations="true" compact class="mt-1.5 text-amber-950/90 dark:text-amber-100/90" />
+                                        <button type="button" x-on:click="submitQuestion()" x-bind:disabled="pending" class="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg bg-amber-500 px-3 text-xs font-semibold text-amber-950 transition hover:bg-amber-400">
+                                            <flux:icon.arrow-path class="size-3.5" aria-hidden="true" />
+                                            {{ __('Réessayer maintenant') }}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        @else
+                            <div x-ref="answer">
+                                <x-assistant.response-body :content="$answer" :sources="$sources" :link-citations="true" />
+                            </div>
+                        @endif
+
+                        {{-- Actions --}}
+                        <div class="mt-6 flex flex-wrap items-center justify-between gap-2.5 border-t border-emerald-950/[0.07] pt-4 dark:border-white/[0.07]">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" x-on:click="copyAnswer()" class="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-emerald-950/[0.1] bg-[#f8fbf9] px-3 text-xs font-semibold text-[#345448] transition-colors hover:border-emerald-600/35 hover:bg-emerald-50/60 hover:text-emerald-800 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#b8cdc4] dark:hover:border-emerald-400/35 dark:hover:bg-emerald-400/[0.08] dark:hover:text-emerald-300">
+                                    <span x-show="!copied"><flux:icon.clipboard-document class="size-3.5" aria-hidden="true" /></span>
+                                    <span x-cloak x-show="copied"><flux:icon.check class="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" /></span>
+                                    <span x-text="copied ? '{{ __('Copié') }}' : '{{ __('Copier') }}'">{{ __('Copier') }}</span>
+                                </button>
+                                <button type="button" x-on:click="submitQuestion()" x-bind:disabled="pending" class="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-emerald-950/[0.1] bg-[#f8fbf9] px-3 text-xs font-semibold text-[#345448] transition-colors hover:border-emerald-600/35 hover:bg-emerald-50/60 hover:text-emerald-800 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#b8cdc4] dark:hover:border-emerald-400/35 dark:hover:bg-emerald-400/[0.08] dark:hover:text-emerald-300">
+                                    <flux:icon.arrow-path class="size-3.5" aria-hidden="true" />
+                                    {{ __('Reformuler') }}
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <button type="button" wire:click="$toggle('useful'); feedbackDown = false" @class([
+                                    'inline-flex h-8.5 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors',
+                                    'border-emerald-600/35 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/35 dark:text-emerald-300' => $useful,
+                                    'border-emerald-950/[0.1] bg-[#f8fbf9] text-[#345448] hover:border-emerald-600/35 hover:bg-emerald-50/60 hover:text-emerald-800 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#b8cdc4] dark:hover:border-emerald-400/35 dark:hover:bg-emerald-400/[0.08] dark:hover:text-emerald-300' => ! $useful,
+                                ]) aria-pressed="{{ $useful ? 'true' : 'false' }}">
+                                    <flux:icon.hand-thumb-up class="size-3.5" aria-hidden="true" />
+                                    {{ $useful ? __('Merci pour votre retour') : __('Utile ?') }}
+                                </button>
+                                <button type="button" x-on:click="feedbackDown = !feedbackDown"
+                                    x-bind:class="feedbackDown ? 'border-rose-500/35 bg-rose-500/10 text-rose-700 dark:border-rose-400/35 dark:text-rose-300' : 'border-emerald-950/[0.1] bg-[#f8fbf9] text-[#345448] hover:border-rose-500/35 hover:bg-rose-500/[0.06] hover:text-rose-700 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#b8cdc4] dark:hover:border-rose-400/35 dark:hover:bg-rose-500/10 dark:hover:text-rose-300'"
+                                    aria-label="{{ __('Réponse à améliorer') }}"
+                                    class="grid size-8.5 place-items-center rounded-lg border transition-colors">
+                                    <flux:icon.hand-thumb-down class="size-3.5" aria-hidden="true" />
+                                </button>
+                            </div>
                         </div>
-                        <button type="button" wire:click="$toggle('useful')" @class([
-                            'inline-flex h-9 items-center gap-1.5 rounded-xs border px-3 text-xs font-semibold transition-colors',
-                            'border-emerald-600/35 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/35 dark:text-emerald-300' => $useful,
-                            'border-emerald-950/[0.1] bg-[#f8fbf9] text-[#345448] hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.1] dark:bg-[#08120e] dark:text-[#b8cdc4] dark:hover:text-emerald-300' => ! $useful,
-                        ]) aria-pressed="{{ $useful ? 'true' : 'false' }}">
-                            <flux:icon.hand-thumb-up class="size-3.5" aria-hidden="true" />
-                            {{ $useful ? 'Merci pour votre retour' : 'Utile ?' }}
-                        </button>
                     </div>
                 </article>
 
@@ -451,14 +596,16 @@ new #[Layout('layouts::main')] class extends Component
                 @else
                     <ol class="space-y-2.5">
                         @foreach ($sources as $index => $source)
-                            @php($sourceStyles = match ($source['type']) {
-                                'Formation' => ['label' => 'text-rose-700 dark:text-rose-400', 'border' => 'border-rose-600/20 bg-rose-500/[0.06]'],
-                                'Article' => ['label' => 'text-sky-700 dark:text-sky-400', 'border' => 'border-sky-600/20 bg-sky-500/[0.06]'],
-                                'Service' => ['label' => 'text-amber-700 dark:text-amber-400', 'border' => 'border-amber-600/20 bg-amber-500/[0.06]'],
-                                'Compétence' => ['label' => 'text-violet-700 dark:text-violet-400', 'border' => 'border-violet-600/20 bg-violet-500/[0.06]'],
-                                default => ['label' => 'text-emerald-700 dark:text-emerald-400', 'border' => 'border-emerald-600/20 bg-emerald-500/[0.06]'],
-                            })
-                            <li wire:key="assistant-source-{{ $index }}" class="rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] p-3.5 transition-colors hover:border-emerald-600/35 dark:border-white/[0.08] dark:bg-[#08120e] dark:hover:border-emerald-400/35">
+                            @php
+                                $sourceStyles = match ($source['type']) {
+                                    'Formation' => ['label' => 'text-rose-700 dark:text-rose-400', 'border' => 'border-rose-600/20 bg-rose-500/[0.06]'],
+                                    'Article' => ['label' => 'text-sky-700 dark:text-sky-400', 'border' => 'border-sky-600/20 bg-sky-500/[0.06]'],
+                                    'Service' => ['label' => 'text-amber-700 dark:text-amber-400', 'border' => 'border-amber-600/20 bg-amber-500/[0.06]'],
+                                    'Compétence' => ['label' => 'text-violet-700 dark:text-violet-400', 'border' => 'border-violet-600/20 bg-violet-500/[0.06]'],
+                                    default => ['label' => 'text-emerald-700 dark:text-emerald-400', 'border' => 'border-emerald-600/20 bg-emerald-500/[0.06]'],
+                                };
+                            @endphp
+                            <li id="assistant-source-{{ $index + 1 }}" wire:key="assistant-source-{{ $index }}" class="scroll-mt-24 rounded-lg border border-emerald-950/[0.08] bg-[#f8fbf9] p-3.5 transition-colors hover:border-emerald-600/35 dark:border-white/[0.08] dark:bg-[#08120e] dark:hover:border-emerald-400/35">
                                 <div class="flex items-center gap-2">
                                     <span class="grid size-6 shrink-0 place-items-center rounded-xs border font-mono text-[11px] font-bold tabular-nums {{ $sourceStyles['border'] }} {{ $sourceStyles['label'] }}">{{ $index + 1 }}</span>
                                     <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] {{ $sourceStyles['label'] }}">{{ $source['type'] }}</p>
@@ -475,33 +622,92 @@ new #[Layout('layouts::main')] class extends Component
                         @endforeach
                     </ol>
                 @endif
-                <a href="{{ route('search') }}" wire:navigate class="mt-4 flex items-center justify-between gap-2 border-t border-emerald-950/[0.07] pt-4 text-xs font-semibold text-emerald-700 hover:text-emerald-900 dark:border-white/[0.07] dark:text-emerald-400 dark:hover:text-emerald-300">
-                    <span>{{ __('Ouvrir la recherche complète') }}</span>
-                    <flux:icon.arrow-right class="size-3.5" aria-hidden="true" />
-                </a>
+                <div class="mt-4 space-y-2 border-t border-emerald-950/[0.07] pt-4 dark:border-white/[0.07]">
+                    <a href="{{ route('search') }}" wire:navigate class="flex items-center justify-between gap-2 text-xs font-semibold text-emerald-700 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-300">
+                        <span>{{ __('Ouvrir la recherche complète') }}</span>
+                        <flux:icon.arrow-right class="size-3.5" aria-hidden="true" />
+                    </a>
+                    <a href="{{ route('gallery') }}" wire:navigate class="flex items-center justify-between gap-2 text-xs font-medium text-[#4f6d63] hover:text-emerald-800 dark:text-[#9cb2a9] dark:hover:text-emerald-300">
+                        <span>{{ __('Explorer la galerie GauDev') }}</span>
+                        <flux:icon.arrow-right class="size-3.5" aria-hidden="true" />
+                    </a>
+                </div>
             </div>
         </aside>
     </section>
 
-    {{-- ==================== FEUILLE DE ROUTE CARRIÈRE ==================== --}}
-    <section class="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 lg:px-8" aria-labelledby="career-roadmap-title">
-        <div class="overflow-hidden rounded-sm border border-emerald-950/[0.09] bg-white dark:border-white/[0.09] dark:bg-[#0c1815]">
-            <div class="flex flex-wrap items-start justify-between gap-4 border-b border-emerald-950/[0.07] bg-[#f8fbf9] px-5 py-5 sm:px-7 dark:border-white/[0.07] dark:bg-[#08120e]">
+    {{-- ==================== FEUILLE DE ROUTE CARRIÈRE (COCKPIT) ==================== --}}
+    @php
+        $roadmap = $this->careerRoadmap;
+        $readinessScore = max(0, min(100, (int) ($roadmap['readiness_score'] ?? 0)));
+        $ringCircumference = 238.76; // 2 * pi * 38
+        $ringOffset = round($ringCircumference * (1 - ($readinessScore / 100)), 2);
+        $readinessTier = match (true) {
+            $readinessScore >= 80 => __('Prêt pour mission'),
+            $readinessScore >= 50 => __('En progression'),
+            $readinessScore >= 20 => __('Bases en cours'),
+            default => __('Lancement'),
+        };
+        $stackTokens = collect(preg_split('/\s*[·,|]\s*/u', (string) ($roadmap['practical_project']['stack'] ?? ''), -1, PREG_SPLIT_NO_EMPTY))
+            ->map(fn (string $t): string => trim($t))
+            ->filter()
+            ->values();
+    @endphp
+    <section class="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6 lg:px-8" aria-labelledby="career-roadmap-title">
+        <div class="relative overflow-hidden rounded-3xl border border-emerald-950/[0.09] bg-white shadow-sm shadow-emerald-950/[0.04] dark:border-white/[0.09] dark:bg-[#091310]">
+            {{-- Subtle ambient architectural backdrop --}}
+            <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+                <div class="absolute -right-24 -top-24 size-80 rounded-full bg-emerald-400/[0.09] blur-3xl dark:bg-emerald-500/[0.08]"></div>
+                <div class="absolute -left-24 bottom-0 size-72 rounded-full bg-cyan-400/[0.06] blur-3xl dark:bg-teal-500/[0.06]"></div>
+                <div class="absolute inset-0 opacity-35 [background-image:linear-gradient(to_right,rgba(16,185,129,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.05)_1px,transparent_1px)] [background-size:36px_36px] [mask-image:linear-gradient(to_bottom,black,transparent_60%)] dark:opacity-20"></div>
+            </div>
+
+            {{-- Header with Radial Readiness Gauge --}}
+            <div class="relative flex flex-col gap-6 border-b border-emerald-950/[0.07] px-6 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-7 dark:border-white/[0.08]">
                 <div class="max-w-2xl">
-                    <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400">{{ __('Assistant carrière & parcours contextuel') }}</p>
-                    <h2 id="career-roadmap-title" class="mt-1.5 text-2xl font-bold tracking-tight text-[#0b1f1a] dark:text-white">{{ __('Votre feuille de route personnalisée') }}</h2>
-                    <p class="mt-1 text-sm text-[#4f6d63] dark:text-[#9cb2a9]">{{ __('Générée selon vos compétences, votre objectif professionnel, vos résultats aux évaluations et vos projets.') }}</p>
+                    <span class="inline-flex items-center gap-2 rounded-full border border-emerald-600/20 bg-emerald-500/[0.07] px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
+                        <flux:icon.sparkles class="size-3" aria-hidden="true" />
+                        {{ __('Assistant carrière & parcours contextuel') }}
+                    </span>
+                    <h2 id="career-roadmap-title" class="mt-3 text-balance bg-gradient-to-r from-[#0b1f1a] via-emerald-700 to-teal-600 bg-clip-text text-2xl font-bold tracking-tight text-transparent sm:text-3xl dark:from-white dark:via-emerald-300 dark:to-cyan-300">
+                        {{ __('Votre feuille de route personnalisée') }}
+                    </h2>
+                    <p class="mt-1.5 text-sm leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">
+                        {{ __('Générée selon vos compétences, votre objectif professionnel, vos résultats aux évaluations et vos projets.') }}
+                    </p>
                 </div>
-                <div class="flex items-center gap-3 rounded-xs border border-emerald-600/25 bg-emerald-500/[0.08] px-4 py-2.5">
+
+                {{-- Radial Readiness Ring --}}
+                <div class="flex shrink-0 items-center gap-4 self-start rounded-2xl border border-emerald-950/[0.08] bg-[#f8fbf9]/90 p-3.5 pr-5 backdrop-blur-sm sm:self-center dark:border-white/[0.09] dark:bg-white/[0.03]">
+                    <div class="relative size-[5.25rem]" role="img" aria-label="{{ __('Score de préparation : :score%', ['score' => $readinessScore]) }}">
+                        <svg class="size-full -rotate-90" viewBox="0 0 92 92" aria-hidden="true">
+                            <defs>
+                                <linearGradient id="roadmap-readiness-grad" x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stop-color="#10b981" />
+                                    <stop offset="55%" stop-color="#14b8a6" />
+                                    <stop offset="100%" stop-color="#06b6d4" />
+                                </linearGradient>
+                            </defs>
+                            <circle cx="46" cy="46" r="38" fill="none" stroke="currentColor" class="text-emerald-950/[0.08] dark:text-white/[0.1]" stroke-width="7" />
+                            <circle cx="46" cy="46" r="38" fill="none" stroke="url(#roadmap-readiness-grad)" stroke-width="7" stroke-linecap="round"
+                                stroke-dasharray="{{ $ringCircumference }}" stroke-dashoffset="{{ $ringOffset }}"
+                                class="transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]" />
+                        </svg>
+                        <div class="absolute inset-0 grid place-items-center">
+                            <span class="font-mono text-lg font-bold tabular-nums text-[#0b1f1a] dark:text-white">{{ $readinessScore }}%</span>
+                        </div>
+                    </div>
                     <div>
-                        <p class="font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">{{ __('Préparation') }}</p>
-                        <p class="font-mono text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{{ $this->careerRoadmap['readiness_score'] }}%</p>
+                        <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Préparation') }}</p>
+                        <p class="mt-0.5 text-sm font-bold text-[#0b1f1a] dark:text-white">{{ $readinessTier }}</p>
+                        <p class="mt-0.5 text-[11px] text-[#5c7d71] dark:text-[#8ea99e]">{{ count($roadmap['recommended_formations']) }} {{ __('formations ciblées') }}</p>
                     </div>
                 </div>
             </div>
 
-            <div class="p-5 sm:p-7">
-                <form wire:submit="updateCareerProfile" class="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <div class="relative p-6 sm:p-8">
+                {{-- Profile Calibrator Bar --}}
+                <form wire:submit="updateCareerProfile" class="grid gap-3.5 rounded-2xl border border-emerald-950/[0.08] bg-[#f6faf8]/80 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end dark:border-white/[0.08] dark:bg-white/[0.025]">
                     <x-listbox-select
                         wire:model="careerGoal"
                         :label="__('Objectif de carrière')"
@@ -517,55 +723,139 @@ new #[Layout('layouts::main')] class extends Component
                         <flux:label>{{ __('Domaine ou priorité (optionnel)') }}</flux:label>
                         <flux:input wire:model="careerFocus" placeholder="{{ __('Ex: Fintech RDC, SaaS B2B...') }}" />
                     </flux:field>
-                    <flux:button type="submit" variant="primary" class="rounded-xs">{{ __('Actualiser mon parcours') }}</flux:button>
+                    <button type="submit" wire:loading.attr="disabled" wire:target="updateCareerProfile"
+                        class="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-75 dark:bg-emerald-500 dark:text-[#04120c] dark:hover:bg-emerald-400">
+                        <span wire:loading.class="hidden" wire:target="updateCareerProfile" class="inline-flex items-center gap-2 whitespace-nowrap">
+                            <flux:icon.arrow-path class="size-4 shrink-0" aria-hidden="true" />
+                            <span>{{ __('Actualiser mon parcours') }}</span>
+                        </span>
+                        <span wire:loading.class="inline-flex" wire:loading.class.remove="hidden" wire:target="updateCareerProfile" class="hidden items-center gap-2 whitespace-nowrap">
+                            <span class="assistant-dot-grid" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                            <span>{{ __('Actualisation…') }}</span>
+                        </span>
+                    </button>
                 </form>
 
-                <div class="mt-6 grid gap-4 lg:grid-cols-3">
-                    <div class="flex flex-col rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] p-5 dark:border-white/[0.08] dark:bg-[#08120e]">
-                        <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Diagnostic & Évolution') }}</p>
-                        <p class="mt-2 text-sm font-bold text-[#0b1f1a] dark:text-white">{{ $this->careerRoadmap['goal_label'] }}</p>
-                        <ul class="mt-3 space-y-2 text-xs text-[#4f6d63] dark:text-[#9cb2a9]">
-                            @foreach ($this->careerRoadmap['strengths'] as $strength)
-                                <li class="flex items-start gap-2"><flux:icon.check-circle class="mt-0.5 size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" /><span>{{ $strength }}</span></li>
-                            @endforeach
-                            @foreach ($this->careerRoadmap['focus_areas'] as $focusArea)
-                                <li class="flex items-start gap-2"><flux:icon.arrow-right-circle class="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" /><span>{{ $focusArea }}</span></li>
-                            @endforeach
-                        </ul>
-                    </div>
+                {{-- 3-Column Bento Trajectory Cockpit --}}
+                <div class="mt-6 grid gap-5 lg:grid-cols-12">
+                    {{-- Column 1: Diagnostic & Évolution --}}
+                    <article class="flex flex-col rounded-2xl border border-emerald-950/[0.08] bg-[#f8fbf9]/75 p-5 sm:p-6 lg:col-span-4 dark:border-white/[0.08] dark:bg-white/[0.02]">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Diagnostic & Évolution') }}</span>
+                            <span class="grid size-8 place-items-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300" aria-hidden="true">
+                                <flux:icon.chart-bar class="size-4" />
+                            </span>
+                        </div>
+                        <h3 class="mt-3 text-base font-bold tracking-tight text-[#0b1f1a] dark:text-white">{{ $roadmap['goal_label'] }}</h3>
 
-                    <div class="flex flex-col rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] p-5 dark:border-white/[0.08] dark:bg-[#08120e]">
-                        <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Plan de projet pratique généré') }}</p>
-                        <h3 class="mt-2 text-sm font-bold text-[#0b1f1a] dark:text-white">{{ $this->careerRoadmap['practical_project']['title'] }}</h3>
-                        <p class="mt-1.5 text-xs leading-5 text-[#4f6d63] dark:text-[#9cb2a9]">{{ $this->careerRoadmap['practical_project']['objective'] }}</p>
-                        <p class="mt-3 rounded-xs border border-emerald-600/20 bg-emerald-500/[0.07] px-2.5 py-1 font-mono text-[11px] font-semibold text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">{{ $this->careerRoadmap['practical_project']['stack'] }}</p>
-                        <ul class="mt-3 space-y-1.5 text-xs text-[#345448] dark:text-[#b8cdc4]">
-                            @foreach ($this->careerRoadmap['practical_project']['milestones'] as $milestone)
-                                <li class="flex items-start gap-2"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true"></span><span>{{ $milestone }}</span></li>
-                            @endforeach
-                        </ul>
-                    </div>
+                        <div class="mt-4 space-y-4">
+                            <div>
+                                <p class="mb-2 font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-emerald-700/80 dark:text-emerald-300/80">{{ __('Acquis & atouts') }}</p>
+                                <ul class="space-y-2 text-xs leading-5 text-[#2c4e41] dark:text-[#cfe3db]">
+                                    @foreach ($roadmap['strengths'] as $strength)
+                                        <li class="flex items-start gap-2.5 rounded-xl border border-emerald-600/15 bg-white px-3 py-2 dark:border-emerald-400/15 dark:bg-emerald-400/[0.05]">
+                                            <flux:icon.check-circle class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                            <span>{{ $strength }}</span>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
 
-                    <div class="flex flex-col justify-between gap-4 rounded-xs border border-emerald-950/[0.08] bg-[#f8fbf9] p-5 dark:border-white/[0.08] dark:bg-[#08120e]">
+                            <div>
+                                <p class="mb-2 font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-amber-700/90 dark:text-amber-300/90">{{ __('Prochains leviers') }}</p>
+                                <ul class="space-y-2 text-xs leading-5 text-[#4f6d63] dark:text-[#b2c7be]">
+                                    @foreach ($roadmap['focus_areas'] as $focusArea)
+                                        <li class="flex items-start gap-2.5 px-1">
+                                            <flux:icon.arrow-right-circle class="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                                            <span>{{ $focusArea }}</span>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        </div>
+                    </article>
+
+                    {{-- Column 2: Blueprint du projet pratique (Timeline verticale) --}}
+                    <article class="flex flex-col rounded-2xl border border-emerald-600/20 bg-gradient-to-b from-emerald-50/55 via-white to-white p-5 sm:p-6 lg:col-span-4 dark:border-emerald-400/20 dark:from-emerald-950/30 dark:via-[#0b1713] dark:to-[#0b1713]">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Plan de projet pratique généré') }}</span>
+                            <span class="grid size-8 place-items-center rounded-xl bg-teal-500/12 text-teal-700 dark:bg-teal-400/15 dark:text-teal-300" aria-hidden="true">
+                                <flux:icon.cpu-chip class="size-4" />
+                            </span>
+                        </div>
+                        <h3 class="mt-3 text-base font-bold tracking-tight text-[#0b1f1a] dark:text-white">{{ $roadmap['practical_project']['title'] }}</h3>
+                        <p class="mt-1.5 text-xs leading-5 text-[#4f6d63] dark:text-[#9cb2a9]">{{ $roadmap['practical_project']['objective'] }}</p>
+
+                        @if ($stackTokens->isNotEmpty())
+                            <div class="mt-3.5 flex flex-wrap gap-1.5">
+                                @foreach ($stackTokens as $token)
+                                    <span class="rounded-full border border-emerald-600/20 bg-emerald-500/[0.08] px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">{{ $token }}</span>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        {{-- Connected Vertical Timeline --}}
+                        <ol class="relative mt-5 space-y-3.5 pl-6 before:absolute before:bottom-2 before:left-[0.55rem] before:top-2 before:w-px before:bg-gradient-to-b before:from-emerald-500/60 before:via-teal-500/35 before:to-transparent">
+                            @foreach ($roadmap['practical_project']['milestones'] as $mIdx => $milestone)
+                                <li class="relative text-xs leading-5 text-[#2d4c40] dark:text-[#cfe3db]">
+                                    <span class="absolute -left-6 top-0.5 grid size-[1.15rem] place-items-center rounded-full border border-emerald-600/35 bg-white font-mono text-[9px] font-bold text-emerald-700 dark:border-emerald-400/35 dark:bg-[#0b1713] dark:text-emerald-300">{{ $mIdx + 1 }}</span>
+                                    <span>{{ $milestone }}</span>
+                                </li>
+                            @endforeach
+                        </ol>
+
+                        <button type="button"
+                            x-on:click="
+                                const prompt = @js('Aide-moi à planifier le projet : '.$roadmap['practical_project']['title'].' ('.$roadmap['practical_project']['stack'].')');
+                                $wire.set('question', prompt);
+                                const el = document.getElementById('assistant-question');
+                                if (el) { el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+                            "
+                            class="mt-5 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-600/25 bg-white px-3 text-xs font-semibold text-emerald-800 transition hover:border-emerald-600/45 hover:bg-emerald-50/70 dark:border-emerald-400/25 dark:bg-white/[0.04] dark:text-emerald-200 dark:hover:bg-emerald-400/12">
+                            <flux:icon.sparkles class="size-3.5" aria-hidden="true" />
+                            <span>{{ __('Planifier ce projet avec l’IA') }}</span>
+                        </button>
+                    </article>
+
+                    {{-- Column 3: Formations recommandées & Prochaine action --}}
+                    <article class="flex flex-col justify-between gap-5 rounded-2xl border border-emerald-950/[0.08] bg-[#f8fbf9]/75 p-5 sm:p-6 lg:col-span-4 dark:border-white/[0.08] dark:bg-white/[0.02]">
                         <div>
-                            <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Formations recommandées') }}</p>
-                            <ul class="mt-3 space-y-2">
-                                @forelse ($this->careerRoadmap['recommended_formations'] as $recFormation)
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">{{ __('Formations recommandées') }}</span>
+                                <span class="grid size-8 place-items-center rounded-xl bg-sky-500/10 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300" aria-hidden="true">
+                                    <flux:icon.academic-cap class="size-4" />
+                                </span>
+                            </div>
+
+                            <ol class="mt-4 space-y-2.5">
+                                @forelse ($roadmap['recommended_formations'] as $fIdx => $recFormation)
                                     <li>
-                                        <a href="{{ $recFormation['url'] }}" wire:navigate class="flex items-center justify-between gap-2 rounded-xs border border-emerald-950/[0.08] bg-white px-3 py-2 text-xs font-semibold text-[#0b1f1a] transition-colors hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-white dark:hover:border-emerald-400/35 dark:hover:text-emerald-300">
-                                            <span class="truncate">{{ $recFormation['title'] }}</span>
-                                            <flux:icon.arrow-right class="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                        <a href="{{ $recFormation['url'] }}" wire:navigate
+                                            class="group flex items-center gap-3 rounded-xl border border-emerald-950/[0.08] bg-white p-3 text-xs transition-all hover:-translate-y-0.5 hover:border-emerald-600/35 hover:shadow-xs dark:border-white/[0.08] dark:bg-[#0c1815] dark:hover:border-emerald-400/35 dark:hover:bg-white/[0.05]">
+                                            <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-emerald-500/10 font-mono text-[11px] font-bold tabular-nums text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">{{ $fIdx + 1 }}</span>
+                                            <span class="min-w-0 flex-1 truncate font-semibold text-[#0b1f1a] group-hover:text-emerald-800 dark:text-white dark:group-hover:text-emerald-200">{{ $recFormation['title'] }}</span>
+                                            <flux:icon.arrow-right class="size-3.5 shrink-0 text-[#7c948b] transition-transform group-hover:translate-x-0.5 group-hover:text-emerald-600 dark:group-hover:text-emerald-300" aria-hidden="true" />
                                         </a>
                                     </li>
                                 @empty
-                                    <li class="text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Explorez notre catalogue de formations.') }}</li>
+                                    <li class="rounded-xl border border-dashed border-emerald-950/[0.14] px-3 py-4 text-center text-xs text-[#5c7d71] dark:border-white/[0.14] dark:text-[#8ea99e]">
+                                        {{ __('Explorez notre catalogue de formations.') }}
+                                    </li>
                                 @endforelse
-                            </ul>
+                            </ol>
                         </div>
-                        <flux:button :href="$this->careerRoadmap['next_action']['url']" wire:navigate variant="primary" size="sm" class="h-auto! min-h-8 w-full rounded-xs px-3 py-2 text-center leading-5 whitespace-normal!">
-                            <span class="min-w-0 whitespace-normal break-words">{{ $this->careerRoadmap['next_action']['label'] }}</span>
-                        </flux:button>
-                    </div>
+
+                        <div class="rounded-2xl border border-emerald-600/20 bg-emerald-700 p-4 text-white shadow-sm dark:border-emerald-400/20 dark:bg-emerald-500 dark:text-[#04120c]">
+                            <p class="font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] opacity-80">{{ __('Prochaine action recommandée') }}</p>
+                            <a href="{{ $roadmap['next_action']['url'] }}" wire:navigate
+                                class="mt-2 inline-flex w-full items-center justify-between gap-3 text-sm font-semibold leading-5 transition hover:opacity-90">
+                                <span class="min-w-0 break-words">{{ $roadmap['next_action']['label'] }}</span>
+                                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-white/15 dark:bg-black/15" aria-hidden="true">
+                                    <flux:icon.arrow-right class="size-4" />
+                                </span>
+                            </a>
+                        </div>
+                    </article>
                 </div>
             </div>
         </div>

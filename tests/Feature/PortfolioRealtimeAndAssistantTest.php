@@ -5,6 +5,7 @@ use App\Actions\Assistant\BuildPortfolioSemanticIndex;
 use App\Actions\Assistant\FindPublicPortfolioContent;
 use App\Actions\Assistant\SearchPortfolioSemantically;
 use App\Ai\Agents\PortfolioAssistantAgent;
+use App\Models\Assessment;
 use App\Models\Formation;
 use App\Models\FormationModule;
 use App\Models\FormationRegistration;
@@ -12,6 +13,7 @@ use App\Models\PortfolioAnalyticsEvent;
 use App\Models\Post;
 use App\Models\Role;
 use App\Models\User;
+use App\Models\UserAssessmentAttempt;
 use App\Models\UserModuleProgress;
 use App\Notifications\FormationRegistrationSubmitted;
 use Illuminate\Support\Collection;
@@ -83,6 +85,35 @@ it('retrieves an enrolled learner’s module and progress for assistant answers'
 
     PortfolioAssistantAgent::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->contains($module->title)
         && $prompt->contains('État personnel : module en cours.'));
+});
+
+it('never returns 403 learner-only assessment URLs to an unenrolled administrator', function (): void {
+    $admin = User::factory()->create(['email_verified_at' => now()]);
+    $admin->assignRole(Role::findOrCreate('super_admin', 'web'));
+
+    $formation = Formation::factory()->create([
+        'title' => 'Formation Web Sémantique',
+        'is_active' => true,
+        'published_at' => now()->subDay(),
+        'price' => 50,
+    ]);
+    $module = FormationModule::factory()->for($formation)->create([
+        'title' => 'Fondements RDF et OWL',
+        'is_active' => true,
+    ]);
+    $assessment = Assessment::factory()->create([
+        'formation_id' => $formation->getKey(),
+        'formation_module_id' => $module->getKey(),
+        'title' => 'Évaluation RDF et OWL',
+        'type' => 'quiz',
+        'is_active' => true,
+    ]);
+
+    $sources = app(FindPublicPortfolioContent::class)->execute('RDF et OWL', $admin);
+    $urls = $sources->pluck('url')->all();
+
+    expect($urls)->not->toContain(route('assessments.take', $assessment))
+        ->and($urls)->toContain(route('formations.show', $formation->slug));
 });
 
 it('does not expose a formation module to an unregistered assistant user', function (): void {
@@ -163,13 +194,52 @@ it('answers assistant questions with citations to public source links', function
         ->set('question', 'Quel projet utilise Laravel ?')
         ->call('ask')
         ->assertSee('La question et de courts extraits publics')
-        ->assertSee('Le portfolio présente une application Laravel [1].')
+        ->assertSee('Le portfolio présente une application Laravel')
+        ->assertSee('assistant-source-1', false)
+        ->assertSee('[1]')
         ->assertSee($publicPost->title)
         ->assertSee(route('posts.show', $publicPost->slug), false)
         ->assertDontSee($draftPost->title);
 
     PortfolioAssistantAgent::assertPrompted(fn ($prompt): bool => $prompt->contains($publicPost->title)
         && ! $prompt->contains($draftPost->title));
+});
+
+it('enforces academic integrity when a learner asks about an exam or has an active assessment', function (): void {
+    $learner = User::factory()->create(['email_verified_at' => now()]);
+    $formation = Formation::factory()->create([
+        'is_active' => true,
+        'published_at' => now(),
+    ]);
+    $assessment = Assessment::factory()->create([
+        'formation_id' => $formation->getKey(),
+        'title' => 'Examen Final Laravel',
+        'type' => 'exam',
+    ]);
+    UserAssessmentAttempt::query()->create([
+        'user_id' => $learner->getKey(),
+        'assessment_id' => $assessment->getKey(),
+        'status' => 'started',
+        'started_at' => now(),
+    ]);
+
+    config([
+        'ai.default' => 'gemini',
+        'ai.providers.gemini.key' => 'test-key',
+    ]);
+    PortfolioAssistantAgent::fake(['Je ne peux pas te donner la réponse directe pendant ton examen, mais voici un indice.']);
+
+    $response = app(AnswerPortfolioQuestion::class)->executeConversation(
+        'Donne-moi la réponse exacte de la question 3 de mon examen',
+        [],
+        $learner,
+    );
+
+    expect($response['available'])->toBeTrue();
+
+    PortfolioAssistantAgent::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->contains('ALERTE INTÉGRITÉ ACADÉMIQUE')
+        && $prompt->contains('Examen Final Laravel')
+        && $prompt->contains('AUCUNE réponse directe'));
 });
 
 it('answers questions with Gemini when no public source matches without inventing GauDev facts', function (): void {
