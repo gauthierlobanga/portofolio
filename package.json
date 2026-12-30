@@ -13,7 +13,7 @@
         "@formkit/auto-animate": "^0.10.0",
         "@laravel/passkeys": "^0.4.2",
         "@pusher/push-notifications-web": "^1.1.0",
-        "@tailwindcss/vite": "^4.1.11",
+        "@tailwindcss/vite": "^4.3.5",
         "apexcharts": "^8.10.1",
         "chart.js": "^4.6.3",
         "concurrently": "^9.0.1",
