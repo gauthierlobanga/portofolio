@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 /**
  * @property-read User $user
@@ -60,6 +61,7 @@ class UserAssessmentAttempt extends Model
         return $this->belongsTo(Announcement::class, 'competition_announcement_id');
     }
 
+    /** @return HasMany<UserAssessmentAnswer, $this> */
     public function answers(): HasMany
     {
         return $this->hasMany(UserAssessmentAnswer::class, 'user_assessment_attempt_id');
@@ -83,11 +85,13 @@ class UserAssessmentAttempt extends Model
             return;
         }
 
-        $this->loadMissing(['assessment.questions', 'answers.question']);
+        $this->loadMissing(['assessment.questions.options', 'answers.question']);
         $questions = $this->assessment->questions;
         if ($this->competition_announcement_id !== null && is_array($this->question_order)) {
             $questions = $questions->whereIn('id', $this->question_order);
         }
+
+        $this->gradeUnmarkedMultipleChoiceAnswers($questions);
 
         $totalPossible = $questions->sum('points');
         $awarded = $this->answers->sum(function (UserAssessmentAnswer $answer): float {
@@ -111,5 +115,58 @@ class UserAssessmentAttempt extends Model
             'status' => $isGraded ? 'graded' : 'completed',
             'completed_at' => $this->completed_at ?? now(),
         ])->save();
+    }
+
+    /**
+     * @param  Collection<int, AssessmentQuestion>  $questions
+     */
+    private function gradeUnmarkedMultipleChoiceAnswers(Collection $questions): void
+    {
+        $answersByQuestion = $this->answers->keyBy('assessment_question_id');
+
+        foreach ($questions as $question) {
+            if (! in_array($question->type, [AssessmentQuestion::TYPE_MULTIPLE_CHOICE, 'qcm'], true)) {
+                continue;
+            }
+
+            $answer = $answersByQuestion->get($question->getKey());
+
+            if (! $answer instanceof UserAssessmentAnswer) {
+                $answer = $this->answers()->create([
+                    'assessment_question_id' => $question->getKey(),
+                    'answer_text' => null,
+                    'is_correct' => null,
+                    'points_awarded' => 0,
+                ]);
+                $answer->setRelation('question', $question);
+                $this->answers->push($answer);
+            }
+
+            if ($answer->is_correct !== null) {
+                continue;
+            }
+
+            $selectedOptionIds = $question->allows_multiple_answers
+                ? json_decode((string) $answer->answer_text, true)
+                : (filled($answer->answer_text) ? [(string) $answer->answer_text] : []);
+            $selectedOptionIds = is_array($selectedOptionIds)
+                ? array_values(array_unique(array_map('strval', $selectedOptionIds)))
+                : [];
+            sort($selectedOptionIds);
+
+            $correctOptionIds = $question->options
+                ->where('is_correct', true)
+                ->pluck('id')
+                ->map(fn (mixed $optionId): string => (string) $optionId)
+                ->sort()
+                ->values()
+                ->all();
+            $isCorrect = $correctOptionIds !== [] && $selectedOptionIds === $correctOptionIds;
+
+            $answer->forceFill([
+                'is_correct' => $isCorrect,
+                'points_awarded' => $isCorrect ? (float) $question->points : 0,
+            ])->saveQuietly();
+        }
     }
 }
