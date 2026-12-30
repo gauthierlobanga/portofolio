@@ -96,7 +96,9 @@ it('does not expose unpublished formations through their public detail route', f
 });
 
 it('lists only published formations in the public catalogue', function () {
+    $trainer = User::factory()->create(['name' => 'Formateur absent de la carte']);
     $publishedFormation = Formation::factory()->create([
+        'user_id' => $trainer->getKey(),
         'title' => 'Formation publiée et visible',
         'is_active' => true,
         'published_at' => now(),
@@ -110,6 +112,7 @@ it('lists only published formations in the public catalogue', function () {
     Livewire::withoutLazyLoading()
         ->test('pages::formations.index')
         ->assertSee($publishedFormation->title)
+        ->assertDontSee('Formateur absent de la carte')
         ->assertDontSee('Formation brouillon privée');
 });
 
