@@ -44,6 +44,7 @@ class DatabaseSeeder extends Seeder
             SpecializedFormationsSeeder::class,
             InPersonFormationSeeder::class,
             SkillEvidenceSeeder::class,
+            CampusGroupSeeder::class,
 
             // Concours et récompenses
             CompetitionSeeder::class,

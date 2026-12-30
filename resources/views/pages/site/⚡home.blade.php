@@ -74,7 +74,7 @@ new #[Layout('layouts::main')] class extends Component {
             ->where('is_active', true)
             ->withCount(['activeMembers', 'posts'])
             ->latest('created_at')
-            ->limit(3)
+            ->limit(6)
             ->get(['id', 'cover_path', 'avatar_path', 'name', 'description'])
             ->toBase()
             ->map(fn (CampusGroup $group): array => [
