@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Formations\NotifyLearnerOfModuleProjectSubmission;
 use App\Models\Assessment;
 use App\Models\Formation;
 use App\Models\FormationModule;
@@ -10,8 +11,11 @@ use App\Models\User;
 use App\Models\UserAssessmentAttempt;
 use App\Models\UserProjectSubmission;
 use App\Notifications\ModuleProjectSubmissionReminder;
+use Illuminate\Contracts\Notifications\Dispatcher;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
+use RuntimeException;
 
 function moduleProjectReminderFixture(): array
 {
@@ -103,6 +107,33 @@ it('does not remind a learner who already submitted the required project', funct
     ])->save();
 
     Notification::assertNotSentTo($fixture['learner'], ModuleProjectSubmissionReminder::class);
+});
+
+it('keeps an assessment submission successful when a project reminder cannot be queued', function (): void {
+    $fixture = moduleProjectReminderFixture();
+    $attempt = UserAssessmentAttempt::query()->create([
+        'user_id' => $fixture['learner']->getKey(),
+        'assessment_id' => $fixture['assessment']->getKey(),
+        'status' => 'completed',
+        'started_at' => now()->subMinutes(10),
+        'completed_at' => now(),
+    ]);
+
+    $dispatcher = Mockery::mock(Dispatcher::class);
+    $dispatcher->shouldReceive('send')
+        ->once()
+        ->andThrow(new RuntimeException('Queue unavailable'));
+    app()->instance(Dispatcher::class, $dispatcher);
+    Log::spy();
+
+    app(NotifyLearnerOfModuleProjectSubmission::class)($attempt);
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(
+        fn (string $message, array $context): bool => $message === 'L’évaluation est enregistrée, mais le rappel du projet n’a pas pu être envoyé.'
+            && $context['attempt_id'] === $attempt->getKey()
+            && $context['project_id'] === $fixture['project']->getKey()
+            && $context['exception'] === RuntimeException::class,
+    );
 });
 
 it('lets the trainer send a personal reminder from the reviewed submissions page', function (): void {

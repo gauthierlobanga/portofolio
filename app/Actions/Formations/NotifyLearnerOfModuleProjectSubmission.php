@@ -6,6 +6,8 @@ use App\Models\FormationModule;
 use App\Models\UserAssessmentAttempt;
 use App\Notifications\ModuleProjectSubmissionReminder;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class NotifyLearnerOfModuleProjectSubmission
 {
@@ -43,7 +45,7 @@ class NotifyLearnerOfModuleProjectSubmission
             return;
         }
 
-        $trainerName = $formation->user->name;
+        $trainerName = $formation->user->name ?? __('Votre formateur');
         $alreadyNotifiedProjectIds = $learner->notifications()
             ->where('type', ModuleProjectSubmissionReminder::class)
             ->where('data->automatic', true)
@@ -58,12 +60,20 @@ class NotifyLearnerOfModuleProjectSubmission
                 continue;
             }
 
-            $learner->notify(new ModuleProjectSubmissionReminder(
-                $project,
-                $assessment,
-                $trainerName,
-                automatic: true,
-            ));
+            try {
+                $learner->notify(new ModuleProjectSubmissionReminder(
+                    $project,
+                    $assessment,
+                    $trainerName,
+                    automatic: true,
+                ));
+            } catch (Throwable $exception) {
+                Log::warning('L’évaluation est enregistrée, mais le rappel du projet n’a pas pu être envoyé.', [
+                    'attempt_id' => $attempt->getKey(),
+                    'project_id' => $project->getKey(),
+                    'exception' => $exception::class,
+                ]);
+            }
         }
     }
 }
