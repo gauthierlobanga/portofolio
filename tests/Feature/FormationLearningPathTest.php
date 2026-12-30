@@ -11,11 +11,14 @@ use App\Models\FormationModule;
 use App\Models\FormationModulePurchase;
 use App\Models\FormationRegistration;
 use App\Models\ModuleProject;
+use App\Models\Role;
 use App\Models\Skill;
 use App\Models\User;
 use App\Models\UserAssessmentAnswer;
 use App\Models\UserAssessmentAttempt;
 use App\Models\UserModuleProgress;
+use App\Notifications\FormationModulePurchaseAdminAlert;
+use App\Notifications\FormationModulePurchaseSubmitted;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
@@ -30,7 +33,6 @@ it('allows an enrolled learner to request access to a paid module in a free form
         'delivery_mode' => 'online',
         'is_active' => true,
         'published_at' => now()->subDay(),
-        'payment_instructions' => 'Payez via Mobile Money et gardez la référence.',
     ]);
     $module = FormationModule::query()->create([
         'formation_id' => $formation->getKey(),
@@ -41,6 +43,8 @@ it('allows an enrolled learner to request access to a paid module in a free form
         'price' => 25,
     ]);
     $user = User::factory()->create();
+    $admin = User::factory()->create();
+    $admin->assignRole(Role::findOrCreate('admin', 'web'));
 
     FormationRegistration::factory()->approved()->create([
         'formation_id' => $formation->getKey(),
@@ -50,30 +54,56 @@ it('allows an enrolled learner to request access to a paid module in a free form
 
     $this->actingAs($user);
 
-    Livewire::test('pages::formations.show', ['formation' => $formation])
+    $component = Livewire::test('pages::formations.show', ['formation' => $formation])
         ->call('openModulePurchase', $module->getKey())
         ->assertSet('showModulePurchaseModal', true)
         ->assertSet('purchaseModuleId', $module->getKey())
-        ->set('modulePaymentReference', 'MM-TEST-123')
         ->set('modulePurchaseTermsAccepted', true)
         ->call('requestModulePurchase')
         ->assertSet('showModulePurchaseModal', false);
+
+    $purchase = FormationModulePurchase::query()->firstOrFail();
+
+    $component->assertRedirect(route('dashboard.billing', [
+        'checkout' => 'module',
+        'record' => $purchase->getKey(),
+    ]));
+
+    expect($purchase->amount)->toBe('25.00')
+        ->and($purchase->payment_reference)->toBe('')
+        ->and($purchase->payment_method)->toBeNull()
+        ->and($purchase->terms_accepted_at)->not->toBeNull();
+
+    Livewire::test('pages::billing')
+        ->set('checkoutTargetType', 'module')
+        ->set('checkoutRecordId', $purchase->getKey())
+        ->set('paymentMethod', 'mobile_money')
+        ->set('paymentProvider', 'mpesa')
+        ->set('paymentReference', 'MM-TEST-123')
+        ->call('submitUnifiedPayment')
+        ->assertHasNoErrors();
 
     $this->assertDatabaseHas('formation_module_purchases', [
         'formation_module_id' => $module->getKey(),
         'user_id' => $user->getKey(),
         'status' => FormationModulePurchase::STATUS_PENDING,
         'amount' => '25.00',
+        'payment_method' => 'mobile_money',
+        'payment_provider' => 'mpesa',
+        'payment_reference' => 'MM-TEST-123',
     ]);
+
+    Notification::assertSentTo($user, FormationModulePurchaseSubmitted::class);
+    Notification::assertSentTo($admin, FormationModulePurchaseAdminAlert::class);
 });
 
 it('starts free formation registration before allowing a paid module purchase', function () {
     $formation = Formation::factory()->create([
         'price' => null,
         'delivery_mode' => 'online',
+        'status' => 'planned',
         'is_active' => true,
         'published_at' => now()->subDay(),
-        'payment_instructions' => 'Payez via Mobile Money.',
     ]);
     $module = FormationModule::query()->create([
         'formation_id' => $formation->getKey(),

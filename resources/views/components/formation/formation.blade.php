@@ -74,8 +74,7 @@
                     <div class="flex flex-1 flex-col p-5">
                         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                             @if ($formation->category)
-                                <span class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-950/[0.08] bg-white px-2 py-0.5 font-medium dark:border-white/[0.08] dark:bg-[#08120e]"
-                                    style="color: {{ $formation->category->color }}">
+                                <span class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-950/[0.08] bg-white px-2 py-0.5 font-medium text-[#3d5c50] dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#b8cdc4]">
                                     <span class="size-1.5 rounded-full" style="background-color: {{ $formation->category->color }}" aria-hidden="true"></span>
                                     {{ $formation->category->localized('name') }}
                                 </span>
