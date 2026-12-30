@@ -614,7 +614,7 @@ new #[Layout('layouts::main')] class extends Component {
                 'status' => FormationModulePurchase::STATUS_PENDING,
                 'amount' => $lockedModule->price,
                 'currency' => $lockedFormation->currency ?: 'USD',
-                'payment_reference' => null,
+                'payment_reference' => '',
                 'payment_method' => null,
                 'payment_provider' => null,
                 'terms_accepted_at' => $validated['modulePurchaseTermsAccepted'] ? now() : null,

@@ -70,7 +70,7 @@ it('allows an enrolled learner to request access to a paid module in a free form
     ]));
 
     expect($purchase->amount)->toBe('25.00')
-        ->and($purchase->payment_reference)->toBeNull()
+        ->and($purchase->payment_reference)->toBe('')
         ->and($purchase->payment_method)->toBeNull()
         ->and($purchase->terms_accepted_at)->not->toBeNull();
 
@@ -101,6 +101,7 @@ it('starts free formation registration before allowing a paid module purchase', 
     $formation = Formation::factory()->create([
         'price' => null,
         'delivery_mode' => 'online',
+        'status' => 'planned',
         'is_active' => true,
         'published_at' => now()->subDay(),
     ]);
