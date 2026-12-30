@@ -43,6 +43,7 @@ class LearningPeerReview extends Model
         return $this->belongsTo(ModuleProject::class, 'module_project_id');
     }
 
+    /** @return BelongsTo<UserProjectSubmission, $this> */
     public function submission(): BelongsTo
     {
         return $this->belongsTo(UserProjectSubmission::class, 'submission_id');

@@ -29,6 +29,7 @@ class UserSubscriptionStatsWidget extends StatsOverviewWidget
                 $now,
                 $expiringCutoff,
             ])
+            ->toBase()
             ->first();
 
         return [

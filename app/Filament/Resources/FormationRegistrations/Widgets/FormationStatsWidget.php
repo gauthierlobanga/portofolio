@@ -18,6 +18,7 @@ class FormationStatsWidget extends StatsOverviewWidget
             ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as approved', [FormationRegistration::STATUS_APPROVED])
             ->selectRaw('SUM(CASE WHEN payment_status = ? THEN 1 ELSE 0 END) as payment_pending', [FormationRegistration::PAYMENT_PENDING])
             ->selectRaw('SUM(CASE WHEN attendance_status = ? THEN 1 ELSE 0 END) as attended', [FormationRegistration::ATTENDANCE_ATTENDED])
+            ->toBase()
             ->first();
 
         return [

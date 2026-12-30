@@ -17,6 +17,7 @@ class RewardRedemptionStatsWidget extends StatsOverviewWidget
             ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as pending', [RewardRedemption::STATUS_PENDING])
             ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as fulfilled', [RewardRedemption::STATUS_FULFILLED])
             ->selectRaw('COALESCE(SUM(CASE WHEN status = ? THEN points_spent ELSE 0 END), 0) as points_awarded', [RewardRedemption::STATUS_FULFILLED])
+            ->toBase()
             ->first();
 
         return [

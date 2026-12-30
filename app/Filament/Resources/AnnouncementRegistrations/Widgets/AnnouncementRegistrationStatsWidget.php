@@ -17,6 +17,7 @@ class AnnouncementRegistrationStatsWidget extends StatsOverviewWidget
             ->selectRaw('SUM(CASE WHEN payment_status = ? THEN 1 ELSE 0 END) as pending_payment', [AnnouncementRegistration::PAYMENT_PENDING])
             ->selectRaw('SUM(CASE WHEN payment_status = ? THEN 1 ELSE 0 END) as paid', [AnnouncementRegistration::PAYMENT_PAID])
             ->selectRaw('SUM(CASE WHEN attendance_status = ? THEN 1 ELSE 0 END) as attended', [AnnouncementRegistration::ATTENDANCE_ATTENDED])
+            ->toBase()
             ->first();
 
         return [
