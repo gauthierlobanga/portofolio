@@ -113,6 +113,7 @@ class TakeAssessment extends Component
             abort_unless($this->assessment->questions->isNotEmpty(), 404);
 
             $this->loadAssessmentRelations();
+            $this->recalculateCompletedAttempt();
             $this->attempt->loadMissing('answers');
 
             return;
@@ -191,6 +192,7 @@ class TakeAssessment extends Component
         $this->finalizeExpiredOrInactiveAttempt();
 
         $this->loadAssessmentRelations();
+        $this->recalculateCompletedAttempt();
 
         if ($this->attempt->status === 'completed' || $this->attempt->status === 'graded') {
             $this->showResults = true;
@@ -274,6 +276,16 @@ class TakeAssessment extends Component
             $this->showResults = true;
             $this->attempt->loadMissing('answers');
         }
+    }
+
+    private function recalculateCompletedAttempt(): void
+    {
+        if ($this->attempt->status !== 'completed') {
+            return;
+        }
+
+        $this->attempt->recalculateScore();
+        $this->attempt->refresh();
     }
 
     private function touchAttemptActivity(): void
