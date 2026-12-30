@@ -38,10 +38,12 @@ it('renders saved SEO metadata on public content detail pages', function () {
         'meta_description' => 'SEO description for post',
     ]);
     $project = Project::factory()->create([
+        'is_active' => true,
         'meta_title' => 'SEO title for project',
         'meta_description' => 'SEO description for project',
     ]);
     $service = Service::factory()->create([
+        'is_active' => true,
         'meta_title' => 'SEO title for service',
         'meta_description' => 'SEO description for service',
     ]);
