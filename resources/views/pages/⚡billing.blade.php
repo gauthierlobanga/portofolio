@@ -1,12 +1,17 @@
 <?php
 
+use App\Models\Formation;
+use App\Models\FormationModule;
 use App\Models\FormationModulePurchase;
 use App\Models\FormationRegistration;
 use App\Models\PaymentCoupon;
 use App\Models\User;
 use App\Models\UserSubscription;
+use App\Notifications\FormationModulePurchaseAdminAlert;
+use App\Notifications\FormationModulePurchaseSubmitted;
 use App\Services\PaymentGatewayService;
 use Flux\Flux;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection as SupportCollection;
@@ -157,6 +162,20 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
             $requiresPaymentReference = !($preview['valid'] && $preview['final_amount'] <= 0);
         }
 
+        if ($requiresPaymentReference && $this->checkoutTargetType === 'module' && filled($this->couponCode)) {
+            $purchase = FormationModulePurchase::query()
+                ->where('user_id', $user->getKey())
+                ->whereKey($this->checkoutRecordId)
+                ->firstOrFail();
+            $preview = $gateway->previewCoupon(
+                mb_substr(trim($this->couponCode), 0, 64),
+                $user,
+                PaymentCoupon::TARGET_MODULE,
+                (float) $purchase->amount,
+            );
+            $requiresPaymentReference = !($preview['valid'] && $preview['final_amount'] <= 0);
+        }
+
         $validated = $this->validate(
             [
                 'paymentMethod' => ['required', 'in:' . implode(',', $allowedMethods)],
@@ -238,11 +257,28 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
             }
         } elseif ($this->checkoutTargetType === 'module') {
             $record = DB::transaction(function () use ($user, $validated, $gateway): FormationModulePurchase {
-                $purchase = FormationModulePurchase::query()->with('module')->where('user_id', $user->getKey())->lockForUpdate()->findOrFail($this->checkoutRecordId);
+                $purchase = FormationModulePurchase::query()->with('module.formation')->where('user_id', $user->getKey())->lockForUpdate()->findOrFail($this->checkoutRecordId);
 
                 if ($purchase->status === FormationModulePurchase::STATUS_PAID) {
                     throw ValidationException::withMessages(['paymentReference' => __('Ce module est déjà débloqué.')]);
                 }
+
+                $module = $purchase->module;
+                $formation = $module?->formation;
+
+                abort_unless(
+                    $module instanceof FormationModule
+                    && $module->is_active
+                    && $module->is_paid
+                    && (float) ($module->price ?? 0) > 0
+                    && $formation instanceof Formation
+                    && $formation->is_active
+                    && $formation->published_at?->isPast()
+                    && (float) ($formation->price ?? 0) <= 0
+                    && $formation->canAccessLearningContent($user),
+                    403,
+                );
+                abort_if(!$module->prerequisitesSatisfiedFor((string) $user->getKey()), 403);
 
                 $baseAmount = (float) ($purchase->amount ?: $purchase->module?->price ?? 0);
                 $pricing = $gateway->lockAndConsumeCoupon($validated['couponCode'] ?? null, $user, PaymentCoupon::TARGET_MODULE, $baseAmount);
@@ -275,6 +311,20 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
 
                     return;
                 }
+
+                $this->addError('paymentMethod', __('Le paiement par carte n’a pas pu démarrer. Réessayez ou choisissez un autre moyen de paiement.'));
+
+                return;
+            }
+
+            if ($record->status === FormationModulePurchase::STATUS_PENDING && $validated['paymentMethod'] !== 'stripe') {
+                $record->load(['module.formation', 'user']);
+                $user->notify(new FormationModulePurchaseSubmitted($record));
+
+                User::query()
+                    ->whereHas('roles', fn (Builder $query): Builder => $query->whereIn('name', ['super_admin', 'admin', 'Manager']))
+                    ->get()
+                    ->each(fn (User $admin): mixed => $admin->notify(new FormationModulePurchaseAdminAlert($record)));
             }
         }
 

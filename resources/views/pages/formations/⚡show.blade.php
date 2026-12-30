@@ -10,8 +10,6 @@ use App\Models\ModuleProject;
 use App\Models\User;
 use App\Models\UserAssessmentAttempt;
 use App\Models\UserModuleProgress;
-use App\Notifications\FormationModulePurchaseAdminAlert;
-use App\Notifications\FormationModulePurchaseSubmitted;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -62,8 +60,6 @@ new #[Layout('layouts::main')] class extends Component {
 
     #[Locked]
     public ?string $purchaseModuleId = null;
-
-    public string $modulePaymentReference = '';
 
     public bool $modulePurchaseTermsAccepted = false;
 
@@ -548,17 +544,27 @@ new #[Layout('layouts::main')] class extends Component {
             return;
         }
 
-        if (blank($this->formation->localized('payment_instructions'))) {
-            Flux::toast(heading: 'Paiement non configuré', text: 'Les instructions de paiement de cette formation ne sont pas encore disponibles.', variant: 'warning');
+        $purchase = $this->modulePurchases->get($module->getKey());
+
+        if ($purchase?->status === FormationModulePurchase::STATUS_PENDING) {
+            if ($purchase->payment_method === 'stripe' || (blank($purchase->payment_method) && blank($purchase->payment_reference))) {
+                $this->redirectRoute('dashboard.billing', [
+                    'checkout' => 'module',
+                    'record' => $purchase->getKey(),
+                ], navigate: true);
+
+                return;
+            }
+
+            $this->purchaseModuleId = $module->getKey();
+            $this->showModulePurchaseModal = true;
 
             return;
         }
 
-        $purchase = $this->modulePurchases->get($module->getKey());
         $this->purchaseModuleId = $module->getKey();
-        $this->modulePaymentReference = $purchase?->payment_reference ?? '';
         $this->modulePurchaseTermsAccepted = false;
-        $this->resetValidation(['modulePaymentReference', 'modulePurchaseTermsAccepted']);
+        $this->resetValidation(['modulePurchaseTermsAccepted']);
         $this->showModulePurchaseModal = true;
     }
 
@@ -568,17 +574,15 @@ new #[Layout('layouts::main')] class extends Component {
         abort_unless($user instanceof User && $user->hasVerifiedEmail() && $this->formation->canAccessLearningContent($user), 403);
 
         $module = $this->formation->modules->firstWhere('id', $this->purchaseModuleId);
-        abort_unless($module instanceof FormationModule && $module->is_active && $module->is_paid && (float) ($module->price ?? 0) > 0 && (float) ($this->formation->price ?? 0) <= 0 && filled($this->formation->localized('payment_instructions')), 404);
+        abort_unless($module instanceof FormationModule && $module->is_active && $module->is_paid && (float) ($module->price ?? 0) > 0 && (float) ($this->formation->price ?? 0) <= 0, 404);
 
         abort_if($this->moduleIsLocked($module), 403);
 
         $validated = $this->validate(
             [
-                'modulePaymentReference' => ['required', 'string', 'max:255'],
                 'modulePurchaseTermsAccepted' => ['accepted'],
             ],
             [
-                'modulePaymentReference.required' => 'Saisissez la référence du virement ou du paiement mobile.',
                 'modulePurchaseTermsAccepted.accepted' => 'Acceptez les conditions d’achat pour envoyer la demande.',
             ],
         );
@@ -586,7 +590,7 @@ new #[Layout('layouts::main')] class extends Component {
         $purchase = DB::transaction(function () use ($module, $user, $validated): FormationModulePurchase {
             $lockedFormation = Formation::query()->lockForUpdate()->findOrFail($this->formation->getKey());
 
-            abort_unless($lockedFormation->is_active && $lockedFormation->published_at?->isPast() && (float) ($lockedFormation->price ?? 0) <= 0 && filled($lockedFormation->localized('payment_instructions')), 404);
+            abort_unless($lockedFormation->is_active && $lockedFormation->published_at?->isPast() && (float) ($lockedFormation->price ?? 0) <= 0, 404);
             abort_unless($lockedFormation->canAccessLearningContent($user), 403);
 
             $lockedModule = FormationModule::query()->where('formation_id', $this->formation->getKey())->lockForUpdate()->with('prerequisiteModule')->findOrFail($module->getKey());
@@ -602,9 +606,7 @@ new #[Layout('layouts::main')] class extends Component {
             }
 
             if ($purchase?->status === FormationModulePurchase::STATUS_PENDING) {
-                throw ValidationException::withMessages([
-                    'modulePaymentReference' => 'Votre paiement est déjà en cours de vérification.',
-                ]);
+                return $purchase->load(['module.formation', 'user']);
             }
 
             $purchaseData = [
@@ -612,8 +614,10 @@ new #[Layout('layouts::main')] class extends Component {
                 'status' => FormationModulePurchase::STATUS_PENDING,
                 'amount' => $lockedModule->price,
                 'currency' => $lockedFormation->currency ?: 'USD',
-                'payment_reference' => trim($validated['modulePaymentReference']),
-                'terms_accepted_at' => now(),
+                'payment_reference' => null,
+                'payment_method' => null,
+                'payment_provider' => null,
+                'terms_accepted_at' => $validated['modulePurchaseTermsAccepted'] ? now() : null,
                 'approved_at' => null,
                 'admin_notes' => null,
             ];
@@ -635,13 +639,12 @@ new #[Layout('layouts::main')] class extends Component {
             return;
         }
 
-        $user->notify(new FormationModulePurchaseSubmitted($purchase));
-
-        User::query()->whereHas('roles', fn(Builder $query): Builder => $query->whereIn('name', ['super_admin', 'admin', 'Manager']))->get()->each(fn(User $admin): mixed => $admin->notify(new FormationModulePurchaseAdminAlert($purchase)));
-
         $this->showModulePurchaseModal = false;
         $this->modulePurchaseTermsAccepted = false;
-        Flux::toast(heading: 'Paiement à vérifier', text: 'Votre référence a été transmise. Le module sera ouvert après vérification.', variant: 'success', duration: 7000);
+        $this->redirectRoute('dashboard.billing', [
+            'checkout' => 'module',
+            'record' => $purchase->getKey(),
+        ], navigate: true);
     }
 
     public function cancelRegistration(ChangeFormationRegistrationStatus $changeStatus): void
@@ -1138,7 +1141,7 @@ new #[Layout('layouts::main')] class extends Component {
                     </div>
                 </div>
 
-                @if ($modulePurchase?->status === \App\Models\FormationModulePurchase::STATUS_PENDING)
+                @if ($modulePurchase?->status === \App\Models\FormationModulePurchase::STATUS_PENDING && ($modulePurchase->payment_method !== 'stripe' || filled($modulePurchase->payment_reference)))
                     <div class="rounded-sm border border-amber-500/25 bg-amber-50/80 p-4 dark:bg-amber-500/10">
                         <p class="font-semibold text-amber-950 dark:text-amber-100">
                             {{ __('Votre référence est en cours de vérification') }}</p>
@@ -1157,26 +1160,13 @@ new #[Layout('layouts::main')] class extends Component {
                                 class="text-xl font-bold tabular-nums text-zinc-950 dark:text-white">{{ \Illuminate\Support\Number::currency((float) $purchaseModule->price, $formation->currency, locale: app()->getLocale()) }}</span>
                         </div>
                         <p class="mt-1.5 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                            {{ __('L’accès est activé après contrôle manuel du paiement par l’équipe.') }}</p>
-                    </div>
-
-                    <div
-                        class="rounded-sm border border-amber-500/25 bg-amber-50/75 p-4 text-sm text-amber-950 dark:bg-amber-500/10 dark:text-amber-100">
-                        <p class="font-semibold">{{ __('Instructions de paiement') }}</p>
-                        <p class="mt-2 whitespace-pre-line leading-6">
-                            {{ $formation->localized('payment_instructions') }}</p>
-                        <p class="mt-3 text-xs leading-5 opacity-90">
-                            {{ __('Seule la référence de transaction est demandée ici. N’envoyez jamais vos données de carte, votre code PIN ou un mot de passe.') }}
+                            {{ __('Choisissez votre mode de règlement sur la page de paiement. L’accès sera ouvert après confirmation du règlement.') }}
                         </p>
                     </div>
 
                     <form wire:submit="requestModulePurchase" class="space-y-4">
-                        <flux:input wire:model="modulePaymentReference" label="{{ __('Référence de transaction') }}"
-                            description="{{ __('Référence du virement ou du paiement mobile, sans données bancaires confidentielles.') }}"
-                            autocomplete="off" maxlength="255" required />
                         <flux:checkbox wire:model="modulePurchaseTermsAccepted"
-                            label="{{ __('Je confirme avoir effectué le paiement et j’accepte les conditions d’achat du module.') }}" />
-                        <flux:error name="modulePaymentReference" />
+                            label="{{ __('J’accepte les conditions d’achat du module et je comprends que l’accès sera débloqué après confirmation du paiement.') }}" />
                         <flux:error name="modulePurchaseTermsAccepted" />
                         <div
                             class="flex flex-col-reverse gap-3 border-t border-emerald-950/[0.08] pt-4 sm:flex-row sm:justify-end dark:border-white/[0.08]">
@@ -1188,7 +1178,7 @@ new #[Layout('layouts::main')] class extends Component {
                             <flux:button variant="primary" type="submit" class="w-full rounded-xs sm:w-auto"
                                 wire:loading.attr="disabled" wire:target="requestModulePurchase">
                                 <span wire:loading.remove
-                                    wire:target="requestModulePurchase">{{ __('Envoyer la référence') }}</span>
+                                    wire:target="requestModulePurchase">{{ __('Continuer vers le paiement') }}</span>
                                 <span wire:loading
                                     wire:target="requestModulePurchase">{{ __('Envoi en cours…') }}</span>
                             </flux:button>

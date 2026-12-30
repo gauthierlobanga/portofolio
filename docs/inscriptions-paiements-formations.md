@@ -12,7 +12,9 @@ La règle d’unicité porte sur les inscriptions aux formations (`FormationRegi
 
 Lorsqu’une formation reste gratuite au niveau global mais qu’un module possède `is_paid=true` et un prix positif, l’accès à ce module passe par `FormationModulePurchase`. L’utilisateur doit d’abord avoir une inscription approuvée et un paiement global gratuit valide pour la formation.
 
-Depuis la page publique ou l’espace d’apprentissage, le bouton d’achat ouvre `showModulePurchaseModal`. La demande vérifie les prérequis, conserve le montant et la devise du module, puis crée un achat `pending` avec la référence saisie. Après validation administrative avec le statut `paid`, `Formation::canAccessModuleContent()` autorise l’accès au contenu du module.
+Depuis la page publique ou l’espace d’apprentissage, le bouton d’achat ouvre `showModulePurchaseModal`. Après acceptation des conditions, la demande vérifie les prérequis, conserve le montant et la devise du module, crée un achat `pending`, puis redirige l’apprenant vers **Paiements & Factures**. Il choisit Mobile Money, virement bancaire ou Stripe si Stripe est configuré. Une référence est demandée pour Mobile Money et virement, mais pas pour Stripe ni pour un coupon qui ramène le montant à zéro. Les paiements manuels notifient l’apprenant et l’équipe administrative et restent en attente de validation ; Stripe confirmé ou un coupon de 100 % peut régler l’achat automatiquement. Après paiement, `Formation::canAccessModuleContent()` autorise l’accès au contenu du module.
+
+Le champ `payment_instructions` de la formation n’est pas nécessaire pour acheter un module : les moyens et les instructions de paiement sont gérés par le checkout commun.
 
 ## Normalisation de la référence
 

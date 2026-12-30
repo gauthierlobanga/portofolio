@@ -1,14 +1,49 @@
 <?php
 
+use App\Models\Formation;
+use App\Models\FormationCategory;
 use App\Models\Project;
 use App\Models\Service;
 use App\Settings\AboutSettings;
+use App\Settings\SettingApp;
 use Illuminate\Support\Facades\Cache;
 
 use function Pest\Laravel\get;
 
 it('loads the home page', function () {
     get('/')->assertOk();
+});
+
+it('provides a main landmark and hides decorative footer icons from assistive technology', function () {
+    $settings = app(SettingApp::class);
+    $settings->facebook_url = 'https://facebook.com/gaudev';
+    $settings->save();
+
+    get('/')
+        ->assertOk()
+        ->assertSee('<main id="main-content"', false)
+        ->assertSee('aria-label="Facebook"', false)
+        ->assertSee('<svg class="size-5.5 fill-current" aria-hidden="true"', false);
+});
+
+it('uses a contrast-safe text color for formation category labels', function () {
+    $category = FormationCategory::factory()->create([
+        'name' => 'Développement Web',
+        'color' => '#10b981',
+    ]);
+
+    Formation::factory()->create([
+        'formation_category_id' => $category->getKey(),
+        'is_active' => true,
+        'published_at' => now()->subDay(),
+    ]);
+
+    get('/')
+        ->assertOk()
+        ->assertSee('Développement Web')
+        ->assertSee('text-[#3d5c50]', false)
+        ->assertSee('dark:text-[#b8cdc4]', false)
+        ->assertDontSee('style="color: #10b981"', false);
 });
 
 it('renders active home services and projects when the previous section counts are stale', function () {

@@ -74,11 +74,12 @@ Une formation dont le prix global est nul peut contenir des modules individuelle
 
 1. l’apprenant doit d’abord être inscrit et approuvé pour la formation gratuite ;
 2. il peut ouvrir la modale d’achat depuis la page publique ou avec le bouton **Acheter ce module** dans l’espace d’apprentissage ;
-3. il saisit la référence du paiement ainsi que l’acceptation des conditions ;
-4. l’achat reste à l’état `pending` jusqu’à validation manuelle par un administrateur ;
-5. seuls les achats au statut `paid` débloquent le contenu, les projets et les évaluations du module.
+3. après acceptation des conditions, sa commande est créée et il est redirigé vers **Paiements & Factures** pour choisir Mobile Money, virement bancaire ou Stripe si celui-ci est configuré ;
+4. pour Mobile Money ou virement, il indique sa référence de transaction ; Stripe et un coupon ramenant le prix à zéro ne nécessitent pas de référence manuelle ;
+5. les paiements manuels restent à l’état `pending` jusqu’à validation administrative ; un paiement Stripe confirmé ou un coupon valide à 100 % peut régler la commande automatiquement ;
+6. seuls les achats au statut `paid` débloquent le contenu, les projets et les évaluations du module.
 
-Le prix du module et les instructions de paiement doivent être configurés dans Filament. Si l’utilisateur n’est pas encore inscrit, le parcours redirige vers la page d’inscription gratuite avant d’autoriser la demande d’achat. Les prérequis du module restent obligatoires même après le paiement.
+Le prix et la devise du module doivent être configurés dans Filament. Les instructions globales de paiement de la formation ne sont pas requises : le checkout commun fournit les moyens de paiement. Si l’utilisateur n’est pas encore inscrit, le parcours redirige vers la page d’inscription gratuite avant d’autoriser la demande d’achat. Les prérequis du module restent obligatoires même après le paiement.
 
 ## Évaluations en présentiel
 
