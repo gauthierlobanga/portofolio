@@ -1420,7 +1420,16 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                             @if ($group->coverUrl())
                                 <img src="{{ $group->coverUrl() }}" alt="{{ __('Couverture du groupe :name', ['name' => $group->name]) }}" class="h-28 w-full bg-white object-contain dark:bg-[#0c1815]" />
                             @else
-                                <div class="h-28 bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-500 dark:from-emerald-950 dark:via-emerald-800 dark:to-teal-900"></div>
+                                <div class="relative h-28 overflow-hidden bg-[#eaf4ef] dark:bg-[#08120e]">
+                                    <div aria-hidden="true" class="absolute inset-0 bg-[linear-gradient(to_right,rgba(16,185,129,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.08)_1px,transparent_1px)] bg-[size:20px_20px]"></div>
+                                    <flux:icon.user-group class="absolute bottom-3 right-4 size-12 text-emerald-400/25" aria-hidden="true" />
+                                    @if ($group->visibility === \App\Models\CampusGroup::VISIBILITY_PUBLIC)
+                                        <span class="absolute left-3 top-3 inline-flex min-h-7 items-center gap-1.5 rounded-xs border border-white/20 bg-zinc-950/65 px-2.5 text-xs font-semibold text-white backdrop-blur-sm">
+                                            <flux:icon.globe-alt class="size-3.5" aria-hidden="true" />
+                                            {{ __('Groupe public') }}
+                                        </span>
+                                    @endif
+                                </div>
                             @endif
                             <div class="p-5">
                                 <div class="-mt-12 flex items-end justify-between gap-3">

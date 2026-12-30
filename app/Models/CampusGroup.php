@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 
 class CampusGroup extends Model
 {
@@ -48,6 +49,12 @@ class CampusGroup extends Model
             'starts_at' => 'datetime',
             'is_active' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(fn (): bool => Cache::forget('home_public_campus_groups'));
+        static::deleted(fn (): bool => Cache::forget('home_public_campus_groups'));
     }
 
     public function creator(): BelongsTo
