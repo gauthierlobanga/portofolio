@@ -9,6 +9,8 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
@@ -38,7 +40,13 @@ class RewardCatalogItemForm
                             ->label(__('Type de récompense'))
                             ->options(RewardCatalogItem::typeOptions())
                             ->required()
-                            ->live(),
+                            ->live()
+                            ->afterStateUpdated(function (Set $set): void {
+                                $set('formation_id', null);
+                                $set('formation_module_id', null);
+                                $set('discount_percent', null);
+                                $set('subscription_days', null);
+                            }),
 
                         TextInput::make('points_cost')
                             ->label(__('Coût en points'))
@@ -51,14 +59,18 @@ class RewardCatalogItemForm
                             ->relationship('formation', 'title')
                             ->searchable()
                             ->preload()
-                            ->nullable(),
+                            ->nullable()
+                            ->required(fn (Get $get): bool => $get('reward_type') === RewardCatalogItem::TYPE_FORMATION_ACCESS)
+                            ->visible(fn (Get $get): bool => $get('reward_type') === RewardCatalogItem::TYPE_FORMATION_ACCESS),
 
                         Select::make('formation_module_id')
                             ->label(__('Module payant lié'))
                             ->relationship('module', 'title')
                             ->searchable()
                             ->preload()
-                            ->nullable(),
+                            ->nullable()
+                            ->required(fn (Get $get): bool => $get('reward_type') === RewardCatalogItem::TYPE_MODULE_ACCESS)
+                            ->visible(fn (Get $get): bool => $get('reward_type') === RewardCatalogItem::TYPE_MODULE_ACCESS),
 
                         Select::make('media_id')
                             ->label(__('Image de la récompense'))
@@ -73,14 +85,18 @@ class RewardCatalogItemForm
                             ->numeric()
                             ->minValue(5)
                             ->maxValue(100)
-                            ->nullable(),
+                            ->nullable()
+                            ->required(fn (Get $get): bool => $get('reward_type') === RewardCatalogItem::TYPE_DISCOUNT_COUPON)
+                            ->visible(fn (Get $get): bool => $get('reward_type') === RewardCatalogItem::TYPE_DISCOUNT_COUPON),
 
                         TextInput::make('subscription_days')
                             ->label(__('Jours Premium offerts'))
                             ->numeric()
                             ->minValue(1)
                             ->maxValue(365)
-                            ->nullable(),
+                            ->nullable()
+                            ->required(fn (Get $get): bool => $get('reward_type') === RewardCatalogItem::TYPE_SUBSCRIPTION_DAYS)
+                            ->visible(fn (Get $get): bool => $get('reward_type') === RewardCatalogItem::TYPE_SUBSCRIPTION_DAYS),
 
                         TextInput::make('stock_limit')
                             ->label(__('Stock maximum (vide = illimité)'))

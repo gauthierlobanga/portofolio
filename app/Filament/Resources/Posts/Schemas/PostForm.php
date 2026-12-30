@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Posts\Schemas;
 
 use App\Filament\Components\LocalizedContentTranslationsSection;
+use App\Filament\Components\SeoFields;
 use App\Models\Post;
 use App\Models\PostCategory;
 use App\Models\User;
@@ -14,7 +15,6 @@ use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\SpatieTagsInput;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
@@ -54,6 +54,8 @@ class PostForm
                                                 if (! $get('slug') && $state) {
                                                     $set('slug', Str::slug($state));
                                                 }
+
+                                                SeoFields::updateTitle($get, $set, $state);
                                             }),
 
                                         TextInput::make('slug')
@@ -98,6 +100,8 @@ class PostForm
                                             ->toolbarButtons(self::richEditorToolbarButtons())
                                             ->floatingToolbars(self::richEditorFloatingToolbars())
                                             ->json()
+                                            ->live(onBlur: true)
+                                            ->afterStateUpdated(fn (Get $get, Set $set) => SeoFields::updateDescription($get, $set))
                                             ->helperText('Court résumé du post (optionnel)'),
                                     ]),
 
@@ -118,7 +122,7 @@ class PostForm
                                             ->maxSize(10208) // 10MB
                                             ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                                             ->loadingIndicatorPosition('left')
-                                            ->panelLayout('integrated')
+                                            ->panelLayout('compact')
                                             ->columnSpanFull()
                                             ->helperText('Format 16:9 recommandé, poids max 5MB. Formats acceptés : JPEG, PNG, WebP')
                                             ->hint('Haute résolution recommandée (min. 1600x900)'),
@@ -178,18 +182,7 @@ class PostForm
                                 Tab::make('SEO')
                                     ->icon('heroicon-m-magnifying-glass')
                                     ->schema([
-                                        TextInput::make('meta_title')
-                                            ->label('Titre SEO')
-                                            ->maxLength(60)
-                                            ->helperText('Titre pour les moteurs de recherche (60 caractères max)')
-                                            ->extraAttributes(['data-seo-counter' => true]),
-
-                                        Textarea::make('meta_description')
-                                            ->label('Description SEO')
-                                            ->maxLength(160)
-                                            ->rows(3)
-                                            ->helperText('Description pour les moteurs de recherche (160 caractères max)')
-                                            ->extraAttributes(['data-seo-counter' => true]),
+                                        ...SeoFields::make(legacyTitleSuffix: ' | GauDev'),
 
                                         SpatieTagsInput::make('tags')
                                             ->type('categories')

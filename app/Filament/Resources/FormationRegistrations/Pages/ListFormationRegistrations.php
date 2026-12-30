@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\FormationRegistrations\Pages;
 
 use App\Filament\Resources\FormationRegistrations\FormationRegistrationResource;
+use App\Filament\Resources\FormationRegistrations\Widgets\FormationStatsWidget;
 use App\Models\FormationRegistration;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -15,6 +16,13 @@ class ListFormationRegistrations extends ListRecords
     protected function getHeaderActions(): array
     {
         return [];
+    }
+
+    protected function getHeaderWidgets(): array
+    {
+        return [
+            FormationStatsWidget::class,
+        ];
     }
 
     public function getTabs(): array

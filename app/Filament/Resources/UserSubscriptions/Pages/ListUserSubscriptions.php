@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\UserSubscriptions\Pages;
 
 use App\Filament\Resources\UserSubscriptions\UserSubscriptionResource;
+use App\Filament\Resources\UserSubscriptions\Widgets\UserSubscriptionStatsWidget;
 use App\Models\UserSubscription;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -17,6 +18,13 @@ class ListUserSubscriptions extends ListRecords
     {
         return [
             CreateAction::make(),
+        ];
+    }
+
+    protected function getHeaderWidgets(): array
+    {
+        return [
+            UserSubscriptionStatsWidget::class,
         ];
     }
 

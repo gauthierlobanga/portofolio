@@ -21,13 +21,10 @@ class LearningQuestionBanksTable
             ->paginationPageOptions([10, 25, 50, 100])
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('formation.title')
                     ->searchable(),
-                TextColumn::make('formation_module_id')
+                TextColumn::make('module.title')
+                    ->label('Module')
                     ->searchable(),
                 TextColumn::make('title')
                     ->searchable(),

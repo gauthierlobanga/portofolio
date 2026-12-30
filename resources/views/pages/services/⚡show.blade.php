@@ -24,10 +24,13 @@ new #[Layout('layouts::main')] class extends Component
 
     public function rendering(\Illuminate\View\View $view): void
     {
-        $view->title($this->service->localized('title'));
+        $title = $this->service->meta_title ?: $this->service->localized('title');
+        $view->title($title);
 
         $imageUrl = $this->service->getFirstMediaUrl('image') ?: asset('images/logo-app.svg');
-        $description = $this->service->localizedPlainText('excerpt') ?: $this->service->localizedPlainText('content');
+        $description = $this->service->meta_description
+            ?: $this->service->localizedPlainText('excerpt')
+            ?: $this->service->localizedPlainText('content');
 
         $schema = [
             '@context' => 'https://schema.org',

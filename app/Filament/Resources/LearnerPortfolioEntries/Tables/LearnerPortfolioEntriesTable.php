@@ -20,11 +20,8 @@ class LearnerPortfolioEntriesTable
             ->paginationPageOptions([10, 25, 50, 100])
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('learner_portfolio_id')
+                TextColumn::make('portfolio.slug')
+                    ->label('Portfolio')
                     ->searchable(),
                 TextColumn::make('entry_type')
                     ->searchable(),

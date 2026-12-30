@@ -6,6 +6,7 @@ use App\Enums\NavigationGroup;
 use App\Filament\Resources\CampusAcademicSessions\Pages\CreateCampusAcademicSession;
 use App\Filament\Resources\CampusAcademicSessions\Pages\EditCampusAcademicSession;
 use App\Filament\Resources\CampusAcademicSessions\Pages\ListCampusAcademicSessions;
+use App\Filament\Resources\CampusAcademicSessions\RelationManagers\AttendanceRelationManager;
 use App\Filament\Resources\CampusAcademicSessions\Schemas\CampusAcademicSessionForm;
 use App\Filament\Resources\CampusAcademicSessions\Tables\CampusAcademicSessionsTable;
 use App\Models\CampusAcademicSession;
@@ -46,7 +47,7 @@ class CampusAcademicSessionResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            AttendanceRelationManager::class,
         ];
     }
 

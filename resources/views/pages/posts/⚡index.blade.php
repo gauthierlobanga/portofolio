@@ -327,7 +327,7 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
                         <div class="relative flex aspect-video w-full items-center justify-center overflow-hidden bg-[#f8fbf9] dark:bg-[#08120f]">
                             @if ($post->hasMedia('featured'))
                                 <img loading="lazy" decoding="async" src="{{ $post->getFirstMediaUrl('featured') }}"
-                                    alt="{{ $post->localized('title') }}" class="h-full w-full object-contain transition-opacity duration-300 group-hover:opacity-95" />
+                                    alt="{{ $post->localized('title') }}" class="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
                             @else
                                 <div
                                     class="flex aspect-video w-full items-center justify-center bg-[#f1f8f5] text-emerald-700/70 dark:bg-[#10231c] dark:text-emerald-300/70">

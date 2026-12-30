@@ -69,10 +69,13 @@ new #[Layout('layouts::main')] class extends Component
 
     public function rendering(\Illuminate\View\View $view): void
     {
-        $view->title($this->post->localized('title'));
+        $title = $this->post->meta_title ?: $this->post->localized('title');
+        $view->title($title);
 
         $imageUrl = $this->post->getFeaturedImageUrl('medium') ?: asset('images/gauthier-lobanga.jpg');
-        $description = $this->post->localizedPlainText('excerpt') ?: $this->post->localizedPlainText('content');
+        $description = $this->post->meta_description
+            ?: $this->post->localizedPlainText('excerpt')
+            ?: $this->post->localizedPlainText('content');
 
         $schema = [
             '@context' => 'https://schema.org',

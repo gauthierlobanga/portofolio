@@ -80,6 +80,8 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
         'end_date',
         'published_at',
         'meta',
+        'meta_title',
+        'meta_description',
         'sort_order',
         'formation_category_id',
         'user_id',

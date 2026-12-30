@@ -21,10 +21,6 @@ class TrainerAvailabilitiesTable
             ->paginationPageOptions([10, 25, 50, 100])
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('trainer.name')
                     ->searchable(),
                 TextColumn::make('starts_at')

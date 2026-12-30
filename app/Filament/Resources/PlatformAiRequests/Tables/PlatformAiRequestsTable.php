@@ -8,6 +8,7 @@ use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Table;
+use Illuminate\Support\Str;
 
 class PlatformAiRequestsTable
 {
@@ -20,17 +21,14 @@ class PlatformAiRequestsTable
             ->paginationPageOptions([10, 25, 50, 100])
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('user.name')
                     ->searchable(),
                 TextColumn::make('feature')
                     ->searchable(),
                 TextColumn::make('subject_type')
-                    ->searchable(),
-                TextColumn::make('subject_id')
+                    ->label('Type de sujet')
+                    ->formatStateUsing(fn (?string $state): string => $state ? Str::headline(class_basename($state)) : '—')
+                    ->placeholder('—')
                     ->searchable(),
                 TextColumn::make('status')
                     ->badge()
@@ -41,7 +39,8 @@ class PlatformAiRequestsTable
                         default => 'gray',
                     })
                     ->searchable(),
-                TextColumn::make('reviewed_by')
+                TextColumn::make('reviewer.name')
+                    ->label('Évaluée par')
                     ->searchable(),
                 TextColumn::make('reviewed_at')
                     ->dateTime()

@@ -77,10 +77,13 @@ new #[Layout('layouts::main')] class extends Component
 
     public function rendering(\Illuminate\View\View $view): void
     {
-        $view->title($this->project->localized('title'));
+        $title = $this->project->meta_title ?: $this->project->localized('title');
+        $view->title($title);
 
         $imageUrl = $this->project->getFirstMediaUrl('cover') ?: asset('images/logo-app.svg');
-        $description = $this->project->localizedPlainText('excerpt') ?: $this->project->localizedPlainText('content');
+        $description = $this->project->meta_description
+            ?: $this->project->localizedPlainText('excerpt')
+            ?: $this->project->localizedPlainText('content');
 
         $schema = [
             '@context' => 'https://schema.org',

@@ -8,6 +8,8 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Number;
 
@@ -16,6 +18,10 @@ class PaymentCouponsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->filtersLayout(FiltersLayout::AboveContentCollapsible)
+            ->persistInSession()
+            ->paginated([10, 25, 50, 100])
+            ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('code')
                     ->label(__('Code'))
@@ -55,6 +61,23 @@ class PaymentCouponsTable
                         ? __('Code expiré')
                         : __('Utilisable jusqu’à la date affichée'))
                     ->placeholder(__('Sans limite')),
+            ])
+            ->filters([
+                SelectFilter::make('is_active')
+                    ->label(__('Activation'))
+                    ->options([
+                        '1' => __('Actif'),
+                        '0' => __('Inactif'),
+                    ]),
+                SelectFilter::make('discount_type')
+                    ->label(__('Type de remise'))
+                    ->options([
+                        PaymentCoupon::TYPE_PERCENT => __('Pourcentage'),
+                        PaymentCoupon::TYPE_FIXED => __('Montant fixe'),
+                    ]),
+                SelectFilter::make('applies_to')
+                    ->label(__('Périmètre'))
+                    ->options(PaymentCoupon::targetOptions()),
             ])
             ->recordActions([
                 EditAction::make(),
