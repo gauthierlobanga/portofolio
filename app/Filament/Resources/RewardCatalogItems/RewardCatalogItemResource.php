@@ -6,6 +6,7 @@ use App\Enums\NavigationGroup;
 use App\Filament\Resources\RewardCatalogItems\Pages\CreateRewardCatalogItem;
 use App\Filament\Resources\RewardCatalogItems\Pages\EditRewardCatalogItem;
 use App\Filament\Resources\RewardCatalogItems\Pages\ListRewardCatalogItems;
+use App\Filament\Resources\RewardCatalogItems\RelationManagers\RedemptionsRelationManager;
 use App\Filament\Resources\RewardCatalogItems\Schemas\RewardCatalogItemForm;
 use App\Filament\Resources\RewardCatalogItems\Tables\RewardCatalogItemsTable;
 use App\Models\RewardCatalogItem;
@@ -55,7 +56,7 @@ class RewardCatalogItemResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            RedemptionsRelationManager::class,
         ];
     }
 

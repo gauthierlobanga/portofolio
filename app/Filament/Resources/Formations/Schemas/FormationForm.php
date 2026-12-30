@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Formations\Schemas;
 
 use App\Filament\Components\LocalizedContentTranslationsSection;
+use App\Filament\Components\SeoFields;
 use App\Models\Formation;
 use App\Models\FormationCategory;
 use App\Models\FormationModule;
@@ -23,6 +24,7 @@ use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
@@ -44,7 +46,10 @@ class FormationForm
                                     ->required()
                                     ->maxLength(255)
                                     ->live(onBlur: true)
-                                    ->afterStateUpdated(fn ($state, callable $set) => $set('slug', Str::slug($state))),
+                                    ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
+                                        $set('slug', Str::slug($state ?? ''));
+                                        SeoFields::updateTitle($get, $set, $state);
+                                    }),
 
                                 TextInput::make('slug')
                                     ->label('Slug')
@@ -83,12 +88,16 @@ class FormationForm
                     ->schema([
                         TextInput::make('subtitle')
                             ->label('Sous‑titre')
-                            ->maxLength(255),
+                            ->maxLength(255)
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(fn (Get $get, Set $set) => SeoFields::updateDescription($get, $set, ['excerpt', 'subtitle'])),
 
                         RichEditor::make('excerpt')
                             ->label('Résumé')
                             ->maxLength(5000)
                             ->columnSpanFull()
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(fn (Get $get, Set $set) => SeoFields::updateDescription($get, $set, ['excerpt', 'subtitle']))
                             ->json()
                             ->textColors(self::richEditorTextColors())
                             ->toolbarButtons(self::richEditorToolbarButtons())
@@ -110,6 +119,12 @@ class FormationForm
 
                 LocalizedContentTranslationsSection::make(Formation::class)
                     ->columnSpanFull(),
+
+                Section::make('SEO')
+                    ->icon('heroicon-o-globe-alt')
+                    ->schema([
+                        ...SeoFields::make(descriptionSourceFields: ['excerpt', 'subtitle']),
+                    ]),
 
                 Section::make('Médias')
                     ->description('Image de couverture et galerie.')

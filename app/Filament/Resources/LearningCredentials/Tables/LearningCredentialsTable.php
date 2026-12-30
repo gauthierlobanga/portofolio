@@ -20,17 +20,14 @@ class LearningCredentialsTable
             ->paginationPageOptions([10, 25, 50, 100])
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('user.name')
                     ->searchable(),
                 TextColumn::make('formation.title')
                     ->searchable(),
-                TextColumn::make('certificate.id')
+                TextColumn::make('certificate.certificate_number')
                     ->label('Certificat')
-                    ->searchable(),
+                    ->searchable()
+                    ->placeholder('—'),
                 TextColumn::make('credential_number')
                     ->searchable(),
                 TextColumn::make('title')

@@ -62,6 +62,8 @@ class Service extends Model implements HasMedia, HasRichContent, Sitemapable
         'slug',
         'excerpt',
         'content',
+        'meta_title',
+        'meta_description',
         'icon',
         'expertises',
         'is_active',

@@ -42,6 +42,18 @@ class RewardRedemption extends Model
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
+    public static function statusOptions(): array
+    {
+        return [
+            self::STATUS_PENDING => __('En attente'),
+            self::STATUS_FULFILLED => __('Accordée'),
+            self::STATUS_CANCELLED => __('Annulée'),
+        ];
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

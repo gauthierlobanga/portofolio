@@ -8,6 +8,7 @@ use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Table;
+use Illuminate\Support\Str;
 
 class PlatformAuditLogsTable
 {
@@ -20,10 +21,6 @@ class PlatformAuditLogsTable
             ->paginationPageOptions([10, 25, 50, 100])
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('actor.name')
                     ->searchable(),
                 TextColumn::make('user.name')
@@ -31,8 +28,9 @@ class PlatformAuditLogsTable
                 TextColumn::make('action')
                     ->searchable(),
                 TextColumn::make('subject_type')
-                    ->searchable(),
-                TextColumn::make('subject_id')
+                    ->label('Type d’objet')
+                    ->formatStateUsing(fn (?string $state): string => $state ? Str::headline(class_basename($state)) : '—')
+                    ->placeholder('—')
                     ->searchable(),
                 TextColumn::make('ip_hash')
                     ->searchable(),

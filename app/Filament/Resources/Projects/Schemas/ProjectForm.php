@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Projects\Schemas;
 
 use App\Filament\Components\LocalizedContentTranslationsSection;
+use App\Filament\Components\SeoFields;
 use App\Models\Project;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\RichEditor;
@@ -16,6 +17,8 @@ use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
@@ -35,7 +38,10 @@ class ProjectForm
                                     ->required()
                                     ->maxLength(255)
                                     ->live(onBlur: true)
-                                    ->afterStateUpdated(fn ($state, callable $set) => $set('slug', Str::slug($state))),
+                                    ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
+                                        $set('slug', Str::slug($state ?? ''));
+                                        SeoFields::updateTitle($get, $set, $state);
+                                    }),
 
                                 TextInput::make('slug')
                                     ->required()
@@ -47,6 +53,8 @@ class ProjectForm
                             ->label('Résumé')
                             ->maxLength(500)
                             ->columnSpanFull()
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(fn (Get $get, Set $set) => SeoFields::updateDescription($get, $set))
                             ->json()
                             ->resizableImages()
                             ->textColors(self::richEditorTextColors())
@@ -241,12 +249,7 @@ class ProjectForm
                     ->icon('heroicon-o-globe-alt')
                     ->collapsed()
                     ->schema([
-                        TextInput::make('meta_title')
-                            ->label('Titre SEO')
-                            ->maxLength(255),
-                        TextInput::make('meta_description')
-                            ->label('Description SEO')
-                            ->maxLength(255),
+                        ...SeoFields::make(legacyDescriptionLimit: 155),
                     ]),
 
                 Section::make('Paramètres')

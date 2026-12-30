@@ -666,9 +666,12 @@ new #[Layout('layouts::main')] class extends Component {
 
     public function rendering(\Illuminate\View\View $view): void
     {
-        $view->title($this->formation->localized('title'));
+        $title = $this->formation->meta_title ?: $this->formation->localized('title');
+        $view->title($title);
         $imageUrl = $this->formation->getFirstMediaUrl('cover') ?: asset('images/logo-app.svg');
-        $description = $this->formation->localizedPlainText('excerpt', 160) ?: $this->formation->localizedPlainText('content', 160);
+        $description = $this->formation->meta_description
+            ?: $this->formation->localizedPlainText('excerpt', 160)
+            ?: $this->formation->localizedPlainText('content', 160);
         $schema = [
             '@context' => 'https://schema.org',
             '@type' => 'Course',

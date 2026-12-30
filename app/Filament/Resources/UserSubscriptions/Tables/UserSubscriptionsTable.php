@@ -7,6 +7,7 @@ use App\Models\UserSubscription;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
@@ -16,6 +17,7 @@ class UserSubscriptionsTable
     {
         return $table
             ->defaultSort('created_at', 'desc')
+            ->filtersLayout(FiltersLayout::AboveContentCollapsible)
             ->columns([
                 TextColumn::make('invoice_number')
                     ->label(__('Facture'))
@@ -83,6 +85,23 @@ class UserSubscriptionsTable
                 SelectFilter::make('status')
                     ->label(__('Statut'))
                     ->options(UserSubscription::statusOptions()),
+                SelectFilter::make('user')
+                    ->label(__('Apprenant'))
+                    ->relationship('user', 'name')
+                    ->searchable(),
+                SelectFilter::make('plan')
+                    ->label(__('Plan'))
+                    ->relationship('plan', 'name')
+                    ->searchable()
+                    ->preload(),
+                SelectFilter::make('payment_method')
+                    ->label(__('Mode de paiement'))
+                    ->options([
+                        UserSubscription::METHOD_MOBILE_MONEY => __('Mobile Money'),
+                        UserSubscription::METHOD_BANK_TRANSFER => __('Virement bancaire'),
+                        UserSubscription::METHOD_STRIPE => 'Stripe',
+                        UserSubscription::METHOD_POINTS => __('Points'),
+                    ]),
             ])
             ->recordActions([
                 Action::make('activate')

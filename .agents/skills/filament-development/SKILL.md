@@ -9,7 +9,7 @@ description:
 # Filament Development
 
 - Filament is an open-source framework for building polished, maintainable business software with Laravel. Built on Livewire, Alpine.js, and Tailwind CSS, it uses fluent, chainable PHP components to define interfaces and connect them to application behavior. Follow existing conventions in this app.
-- Use the `search-docs` tool for official documentation on Artisan commands, code examples, testing, relationships, and idiomatic practices. If `search-docs` is unavailable, refer to https://filamentphp.com/docs.
+- Use the `search-docs` tool for official documentation on Artisan commands, code examples, testing, relationships, and idiomatic practices. If `search-docs` is unavailable, refer to <https://filamentphp.com/docs>, <https://spatie.be/docs/laravel-medialibrary/v11/introduction>, <https://filamentphp.com/plugins/bezhansalleh-shield>.
 
 ## Artisan
 

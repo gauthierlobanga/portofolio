@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Categories\Schemas;
 
 use App\Filament\Components\LocalizedContentTranslationsSection;
+use App\Filament\Components\SeoFields;
 use App\Models\PostCategory;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\KeyValue;
@@ -26,6 +27,10 @@ class CategoryForm
 {
     public static function configure(Schema $schema): Schema
     {
+        $generateCategorySeoDescription = fn (Get $get): string => $get('description')
+            ?: 'Articles sur '.mb_strtolower((string) $get('nom')).' : tutoriels, conseils, actualités.';
+        $legacyCategorySeoDescription = fn (Get $get): string => 'Articles sur '.mb_strtolower((string) $get('nom')).' : tutoriels, conseils, actualités.';
+
         return $schema
             ->columns(3)
             ->components([
@@ -45,10 +50,13 @@ class CategoryForm
                                                     ->required()
                                                     ->maxLength(255)
                                                     ->live(onBlur: true)
-                                                    ->afterStateUpdated(function (Get $get, Set $set, ?string $state) {
+                                                    ->afterStateUpdated(function (Get $get, Set $set, ?string $state) use ($generateCategorySeoDescription): void {
                                                         if (! $get('slug') && $state) {
                                                             $set('slug', Str::slug($state));
                                                         }
+
+                                                        SeoFields::updateTitle($get, $set, $state);
+                                                        SeoFields::updateDescription($get, $set, 'description', $generateCategorySeoDescription);
                                                     }),
 
                                                 TextInput::make('slug')
@@ -63,6 +71,8 @@ class CategoryForm
                                             ->label('Description')
                                             ->rows(4)
                                             ->maxLength(500)
+                                            ->live(onBlur: true)
+                                            ->afterStateUpdated(fn (Get $get, Set $set) => SeoFields::updateDescription($get, $set, 'description', $generateCategorySeoDescription))
                                             ->helperText('Description de la catégorie'),
 
                                         Grid::make(2)
@@ -95,18 +105,13 @@ class CategoryForm
                                 Tab::make('SEO')
                                     ->icon('heroicon-m-magnifying-glass')
                                     ->schema([
-                                        TextInput::make('meta_title')
-                                            ->label('Titre SEO')
-                                            ->maxLength(60)
-                                            ->helperText('Titre pour les moteurs de recherche (60 caractères max)')
-                                            ->placeholder(fn (Get $get): string => $get('nom') ?? ''),
-
-                                        Textarea::make('meta_description')
-                                            ->label('Description SEO')
-                                            ->maxLength(160)
-                                            ->rows(3)
-                                            ->helperText('Description pour les moteurs de recherche (160 caractères max)')
-                                            ->placeholder(fn (Get $get): string => $get('description') ?? ''),
+                                        ...SeoFields::make(
+                                            titleSourceField: 'nom',
+                                            descriptionSourceFields: 'description',
+                                            legacyTitleSuffix: ' | Gauthier Lobanga',
+                                            descriptionGenerator: $generateCategorySeoDescription,
+                                            legacyDescriptionGenerator: $legacyCategorySeoDescription,
+                                        ),
 
                                         TagsInput::make('meta_keywords')
                                             ->label('Mots-clés SEO')

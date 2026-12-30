@@ -17,6 +17,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -44,81 +45,96 @@ class AnnouncementRegistrationResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('full_name')
-                ->label(__('Nom complet'))
-                ->required()
-                ->maxLength(255),
-            TextInput::make('email')
-                ->label(__('Adresse e-mail'))
-                ->email()
-                ->required()
-                ->maxLength(255),
-            TextInput::make('phone')
-                ->label(__('Téléphone / WhatsApp'))
-                ->tel()
-                ->minLength(7)
-                ->maxLength(40)
-                ->placeholder('+243 990 255 901'),
-            Select::make('participant_type')
-                ->label(__('Profil du participant'))
-                ->options(AnnouncementRegistration::participantTypes())
-                ->required()
-                ->native(false),
-            TextInput::make('amount')
-                ->label(__('Montant'))
-                ->numeric()
-                ->required(),
-            Select::make('currency')
-                ->label(__('Devise'))
-                ->options(fn (Get $get): array => Formation::currencyOptions($get('currency')))
-                ->required()
-                ->default('USD')
-                ->native(false),
-            Select::make('payment_status')
-                ->label(__('Paiement'))
-                ->options([
-                    AnnouncementRegistration::PAYMENT_PENDING => __('À confirmer'),
-                    AnnouncementRegistration::PAYMENT_PAID => __('Payé'),
-                    AnnouncementRegistration::PAYMENT_FREE => __('Gratuit'),
-                ])
-                ->required()
-                ->native(false),
-            TextInput::make('payment_reference')
-                ->label(__('Référence de paiement'))
-                ->maxLength(255),
-            Select::make('attendance_status')
-                ->label(__('Présence'))
-                ->options(AnnouncementRegistration::attendanceStatuses())
-                ->required()
-                ->native(false),
-            Toggle::make('reminders_opt_in')
-                ->label(__('Recevoir les rappels')),
-            TextInput::make('competition_submission_title')
-                ->label(__('Titre du dépôt'))
-                ->maxLength(160),
-            TextInput::make('competition_submission_url')
-                ->label(__('Lien du projet'))
-                ->url()
-                ->maxLength(2048),
-            Textarea::make('competition_submission_description')
-                ->label(__('Présentation du projet'))
-                ->rows(4)
-                ->maxLength(5000),
-            Toggle::make('competition_public_consent')
-                ->label(__('Autorise la publication au classement')),
-            TextInput::make('competition_score')
-                ->label(__('Score du concours'))
-                ->numeric()
-                ->minValue(0),
-            TextInput::make('competition_rank')
-                ->label(__('Rang'))
-                ->numeric()
-                ->integer()
-                ->minValue(1),
-            Textarea::make('competition_feedback')
-                ->label(__('Retour du jury'))
-                ->rows(4)
-                ->maxLength(5000),
+            Section::make(__('Participant'))
+                ->columns(2)
+                ->schema([
+                    TextInput::make('full_name')
+                        ->label(__('Nom complet'))
+                        ->required()
+                        ->maxLength(255),
+                    TextInput::make('email')
+                        ->label(__('Adresse e-mail'))
+                        ->email()
+                        ->required()
+                        ->maxLength(255),
+                    TextInput::make('phone')
+                        ->label(__('Téléphone / WhatsApp'))
+                        ->tel()
+                        ->minLength(7)
+                        ->maxLength(40)
+                        ->placeholder('+243 990 255 901'),
+                    Select::make('participant_type')
+                        ->label(__('Profil du participant'))
+                        ->options(AnnouncementRegistration::participantTypes())
+                        ->required()
+                        ->native(false),
+                    Toggle::make('reminders_opt_in')
+                        ->label(__('Recevoir les rappels')),
+                ]),
+            Section::make(__('Paiement et présence'))
+                ->columns(2)
+                ->schema([
+                    TextInput::make('amount')
+                        ->label(__('Montant'))
+                        ->numeric()
+                        ->required(),
+                    Select::make('currency')
+                        ->label(__('Devise'))
+                        ->options(fn (Get $get): array => Formation::currencyOptions($get('currency')))
+                        ->required()
+                        ->default('USD')
+                        ->native(false),
+                    Select::make('payment_status')
+                        ->label(__('Paiement'))
+                        ->options([
+                            AnnouncementRegistration::PAYMENT_PENDING => __('À confirmer'),
+                            AnnouncementRegistration::PAYMENT_PAID => __('Payé'),
+                            AnnouncementRegistration::PAYMENT_FREE => __('Gratuit'),
+                        ])
+                        ->required()
+                        ->native(false),
+                    TextInput::make('payment_reference')
+                        ->label(__('Référence de paiement'))
+                        ->maxLength(255),
+                    Select::make('attendance_status')
+                        ->label(__('Présence'))
+                        ->options(AnnouncementRegistration::attendanceStatuses())
+                        ->required()
+                        ->native(false),
+                ]),
+            Section::make(__('Dépôt et évaluation du concours'))
+                ->columns(2)
+                ->collapsed()
+                ->schema([
+                    TextInput::make('competition_submission_title')
+                        ->label(__('Titre du dépôt'))
+                        ->maxLength(160),
+                    TextInput::make('competition_submission_url')
+                        ->label(__('Lien du projet'))
+                        ->url()
+                        ->maxLength(2048),
+                    Textarea::make('competition_submission_description')
+                        ->label(__('Présentation du projet'))
+                        ->rows(4)
+                        ->maxLength(5000)
+                        ->columnSpanFull(),
+                    Toggle::make('competition_public_consent')
+                        ->label(__('Autorise la publication au classement')),
+                    TextInput::make('competition_score')
+                        ->label(__('Score du concours'))
+                        ->numeric()
+                        ->minValue(0),
+                    TextInput::make('competition_rank')
+                        ->label(__('Rang'))
+                        ->numeric()
+                        ->integer()
+                        ->minValue(1),
+                    Textarea::make('competition_feedback')
+                        ->label(__('Retour du jury'))
+                        ->rows(4)
+                        ->maxLength(5000)
+                        ->columnSpanFull(),
+                ]),
         ]);
     }
 
@@ -196,6 +212,10 @@ class AnnouncementRegistrationResource extends Resource
                 SelectFilter::make('participant_type')
                     ->label(__('Profil'))
                     ->options(AnnouncementRegistration::participantTypes()),
+                SelectFilter::make('announcement')
+                    ->label(__('Annonce'))
+                    ->relationship('announcement', 'title')
+                    ->searchable(),
             ])
             ->recordActions([
                 Action::make('confirm_payment')

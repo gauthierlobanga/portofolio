@@ -20,10 +20,6 @@ class ProjectRubricsTable
             ->paginationPageOptions([10, 25, 50, 100])
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('formation.title')
                     ->searchable(),
                 TextColumn::make('title')

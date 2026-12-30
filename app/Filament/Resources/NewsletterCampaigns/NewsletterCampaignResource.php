@@ -6,6 +6,7 @@ use App\Enums\NavigationGroup;
 use App\Filament\Resources\NewsletterCampaigns\Pages\CreateNewsletterCampaign;
 use App\Filament\Resources\NewsletterCampaigns\Pages\EditNewsletterCampaign;
 use App\Filament\Resources\NewsletterCampaigns\Pages\ListNewsletterCampaigns;
+use App\Filament\Resources\NewsletterCampaigns\RelationManagers\EnvoisRelationManager;
 use App\Filament\Resources\NewsletterCampaigns\Schemas\NewsletterCampaignForm;
 use App\Filament\Resources\NewsletterCampaigns\Tables\NewsletterCampaignsTable;
 use App\Models\NewsletterCampaign;
@@ -47,7 +48,7 @@ class NewsletterCampaignResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            EnvoisRelationManager::class,
         ];
     }
 

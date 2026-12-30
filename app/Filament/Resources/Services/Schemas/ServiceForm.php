@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Services\Schemas;
 
 use App\Filament\Components\LocalizedContentTranslationsSection;
+use App\Filament\Components\SeoFields;
 use App\Models\Service;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
@@ -15,6 +16,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
@@ -35,7 +38,10 @@ class ServiceForm
                                     ->maxLength(255)
                                     ->label('Titre')
                                     ->live(onBlur: true)
-                                    ->afterStateUpdated(fn ($state, callable $set) => $set('slug', Str::slug($state))),
+                                    ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
+                                        $set('slug', Str::slug($state ?? ''));
+                                        SeoFields::updateTitle($get, $set, $state);
+                                    }),
 
                                 TextInput::make('slug')
                                     ->required()
@@ -48,6 +54,8 @@ class ServiceForm
                             ->label('Résumé')
                             ->maxLength(500)
                             ->columnSpanFull()
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(fn (Get $get, Set $set) => SeoFields::updateDescription($get, $set))
                             ->json()
                             ->resizableImages()
                             ->textColors(self::richEditorTextColors())
@@ -69,6 +77,12 @@ class ServiceForm
                     ]),
 
                 LocalizedContentTranslationsSection::make(Service::class),
+
+                Section::make('SEO')
+                    ->icon('heroicon-o-globe-alt')
+                    ->schema([
+                        ...SeoFields::make(),
+                    ]),
 
                 Section::make('Média')
                     ->icon('heroicon-o-photo')

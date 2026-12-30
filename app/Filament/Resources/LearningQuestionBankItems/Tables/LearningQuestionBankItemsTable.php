@@ -20,16 +20,13 @@ class LearningQuestionBankItemsTable
             ->paginationPageOptions([10, 25, 50, 100])
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('bank.title')
                     ->label('Banque de questions')
                     ->searchable(),
-                TextColumn::make('question.id')
+                TextColumn::make('question.question_text')
                     ->label('Question')
-                    ->searchable(),
+                    ->searchable()
+                    ->limit(100),
                 TextColumn::make('skill')
                     ->searchable(),
                 TextColumn::make('difficulty')

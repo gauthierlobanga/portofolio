@@ -2,12 +2,14 @@
 
 namespace App\Filament\Resources\LearningPeerReviews\Tables;
 
+use App\Models\UserProjectSubmission;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class LearningPeerReviewsTable
 {
@@ -19,19 +21,19 @@ class LearningPeerReviewsTable
             ->persistInSession()
             ->paginationPageOptions([10, 25, 50, 100])
             ->defaultSort('created_at', 'desc')
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['project', 'submission']))
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('reviewer.name')
                     ->searchable(),
                 TextColumn::make('reviewedUser.name')
                     ->searchable(),
-                TextColumn::make('module_project_id')
+                TextColumn::make('project.title')
+                    ->label('Projet')
                     ->searchable(),
-                TextColumn::make('submission_id')
-                    ->searchable(),
+                TextColumn::make('submission.status')
+                    ->label('Soumission')
+                    ->formatStateUsing(fn (?string $state): string => UserProjectSubmission::statusOptions()[$state] ?? (string) $state)
+                    ->placeholder('—'),
                 TextColumn::make('score')
                     ->numeric()
                     ->sortable(),

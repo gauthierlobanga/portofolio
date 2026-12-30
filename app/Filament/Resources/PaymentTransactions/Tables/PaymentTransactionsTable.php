@@ -8,6 +8,7 @@ use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Table;
+use Illuminate\Support\Str;
 
 class PaymentTransactionsTable
 {
@@ -20,10 +21,6 @@ class PaymentTransactionsTable
             ->paginationPageOptions([10, 25, 50, 100])
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('user.name')
                     ->searchable(),
                 TextColumn::make('provider')
@@ -31,9 +28,9 @@ class PaymentTransactionsTable
                 TextColumn::make('provider_reference')
                     ->searchable(),
                 TextColumn::make('paymentable_type')
-                    ->searchable(),
-                TextColumn::make('paymentable_id')
-                    ->searchable(),
+                    ->label('Élément concerné')
+                    ->formatStateUsing(fn (?string $state): string => $state ? Str::headline(class_basename($state)) : '—')
+                    ->placeholder('—'),
                 TextColumn::make('currency')
                     ->searchable(),
                 TextColumn::make('amount')

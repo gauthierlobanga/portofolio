@@ -44,12 +44,12 @@
                     <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-gradient-to-r from-transparent via-emerald-500/75 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"></div>
 
                     {{-- Cover / Editorial header --}}
-                    <div class="relative h-44 w-full overflow-hidden border-b border-emerald-950/[0.08] bg-[#f8fbf9] dark:border-white/[0.08] dark:bg-[#08120e]">
+                    <div class="relative aspect-video w-full overflow-hidden border-b border-emerald-950/[0.08] bg-[#f8fbf9] dark:border-white/[0.08] dark:bg-[#08120e]">
                         @if ($post->hasMedia('featured'))
                             <img loading="lazy" decoding="async"
                                 src="{{ $post->getFeaturedImageUrl('medium') }}"
                                 alt="{{ $post->localized('title') }}"
-                                class="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02]" />
+                                class="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
                         @else
                             <div class="relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br from-[#eef7f3] via-[#f8fbf9] to-[#e4f2ec] dark:from-[#0a1914] dark:via-[#08120e] dark:to-[#0f241c]">
                                 <div aria-hidden="true" class="absolute inset-0 opacity-65 [background-image:linear-gradient(to_right,rgba(16,185,129,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.08)_1px,transparent_1px)] [background-size:22px_22px]"></div>
