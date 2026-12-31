@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -27,12 +28,14 @@ class CommunityManagement extends Component
 {
     use WithPagination;
 
+    #[Url(as: 'onglet', except: 'overview')]
     public string $tab = 'overview';
 
     public string $search = '';
 
     public string $postsFilter = 'all';
 
+    #[Url(as: 'groupe', except: '')]
     public string $selectedGroupId = '';
 
     public ?string $editingGroupId = null;
@@ -48,6 +51,8 @@ class CommunityManagement extends Component
     public string $groupJoinPolicy = CampusGroup::JOIN_POLICY_OPEN;
 
     public bool $groupIsActive = true;
+
+    public string $topicName = '';
 
     public string $memberFilter = 'pending';
 
@@ -72,7 +77,10 @@ class CommunityManagement extends Component
     public function mount(): void
     {
         $this->authorizeManager();
-        $this->selectedGroupId = (string) (CampusGroup::query()->orderByDesc('is_active')->orderBy('name')->value('id') ?? '');
+        abort_unless(in_array($this->tab, ['overview', 'posts', 'groups', 'reports', 'rules'], true), 404);
+        $this->selectedGroupId = (string) (CampusGroup::query()->whereKey($this->selectedGroupId)->value('id')
+            ?? CampusGroup::query()->orderByDesc('is_active')->orderBy('name')->value('id')
+            ?? '');
     }
 
     public function updatedSearch(): void
@@ -108,6 +116,7 @@ class CommunityManagement extends Component
         $this->authorizeManager();
         $group = CampusGroup::query()->findOrFail($groupId);
         $this->selectedGroupId = (string) $group->getKey();
+        $this->topicName = '';
         $this->memberFilter = 'pending';
         $this->memberSearch = '';
         $this->tab = 'groups';
@@ -178,6 +187,39 @@ class CommunityManagement extends Component
         $this->editingGroupId = null;
         $this->resetPage('groupsPage');
         Flux::toast(heading: __('Groupe enregistré'), text: __('Les règles et les informations du groupe sont à jour.'), variant: 'success');
+    }
+
+    public function saveGroupTopic(): void
+    {
+        $this->authorizeManager();
+        $group = CampusGroup::query()->findOrFail($this->selectedGroupId);
+        $this->topicName = trim(strip_tags($this->topicName));
+        $validated = $this->validate([
+            'topicName' => [
+                'required',
+                'string',
+                'min:2',
+                'max:80',
+                Rule::unique('campus_group_topics', 'name')->where('campus_group_id', $group->getKey()),
+            ],
+        ]);
+
+        $group->topics()->create([
+            'name' => $validated['topicName'],
+            'sort_order' => (int) $group->topics()->max('sort_order') + 1,
+        ]);
+
+        $this->topicName = '';
+        Flux::toast(heading: __('Thème ajouté'), text: __('Le thème est disponible pour les publications du groupe.'), variant: 'success');
+    }
+
+    public function deleteGroupTopic(string $topicId): void
+    {
+        $this->authorizeManager();
+        $group = CampusGroup::query()->findOrFail($this->selectedGroupId);
+        $group->topics()->findOrFail($topicId)->delete();
+
+        Flux::toast(heading: __('Thème supprimé'), text: __('Les publications existantes restent disponibles sans thème.'), variant: 'success');
     }
 
     public function toggleGroupActive(string $groupId): void
@@ -433,6 +475,8 @@ class CommunityManagement extends Component
             ? CampusGroup::query()->withCount(['activeMembers', 'pendingMembers'])->find($this->selectedGroupId)
             : null;
 
+        $groupTopics = $selectedGroup?->topics()->get() ?? collect();
+
         $groupMembers = $selectedGroup?->members()
             ->wherePivot('status', $this->memberFilter)
             ->with('media')
@@ -515,6 +559,7 @@ class CommunityManagement extends Component
         return view('livewire.dashboard.community-management', [
             'groups' => $groups,
             'selectedGroup' => $selectedGroup,
+            'groupTopics' => $groupTopics,
             'groupMembers' => $groupMembers,
             'memberCandidates' => $memberCandidates,
             'posts' => $posts,

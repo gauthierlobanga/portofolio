@@ -54,6 +54,7 @@ class CommunityPost extends Model
         'user_id',
         'formation_id',
         'campus_group_id',
+        'campus_group_topic_id',
         'category',
         'title',
         'body',
@@ -126,6 +127,12 @@ class CommunityPost extends Model
     public function campusGroup(): BelongsTo
     {
         return $this->belongsTo(CampusGroup::class, 'campus_group_id');
+    }
+
+    /** @return BelongsTo<CampusGroupTopic, $this> */
+    public function topic(): BelongsTo
+    {
+        return $this->belongsTo(CampusGroupTopic::class, 'campus_group_topic_id');
     }
 
     public function solutionComment(): BelongsTo

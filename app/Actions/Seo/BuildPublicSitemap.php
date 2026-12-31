@@ -22,6 +22,7 @@ class BuildPublicSitemap
         $staticPages = [
             ['route' => 'home', 'priority' => 1.0, 'frequency' => Url::CHANGE_FREQUENCY_DAILY],
             ['route' => 'formations.index', 'priority' => 0.9, 'frequency' => Url::CHANGE_FREQUENCY_WEEKLY],
+            ['route' => 'formateurs.index', 'priority' => 0.7, 'frequency' => Url::CHANGE_FREQUENCY_MONTHLY],
             ['route' => 'posts.index', 'priority' => 0.9, 'frequency' => Url::CHANGE_FREQUENCY_DAILY],
             ['route' => 'services.index', 'priority' => 0.8, 'frequency' => Url::CHANGE_FREQUENCY_WEEKLY],
             ['route' => 'projects.index', 'priority' => 0.8, 'frequency' => Url::CHANGE_FREQUENCY_WEEKLY],
@@ -94,6 +95,17 @@ class BuildPublicSitemap
                     ->setLastModificationDate($learner->updated_at)
                     ->setChangeFrequency(Url::CHANGE_FREQUENCY_MONTHLY)
                     ->setPriority(0.4));
+            });
+
+        User::query()
+            ->publicTrainer()
+            ->select(['id', 'updated_at'])
+            ->latest('updated_at')
+            ->each(function (User $trainer) use ($sitemap): void {
+                $sitemap->add(Url::create(route('formateurs.show', $trainer))
+                    ->setLastModificationDate($trainer->updated_at)
+                    ->setChangeFrequency(Url::CHANGE_FREQUENCY_MONTHLY)
+                    ->setPriority(0.5));
             });
 
         return $sitemap;

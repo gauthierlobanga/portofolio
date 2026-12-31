@@ -2,6 +2,7 @@
     'title',
     'label' => null,
     'url' => null,
+    'bordered' => true,
 ])
 
 @php
@@ -15,7 +16,9 @@
 @endphp
 
 <section
-    class="border-t border-emerald-950/[0.05] pt-4 dark:border-white/[0.055]"
+    @class([
+        'border-t border-emerald-950/[0.05] pt-4 dark:border-white/[0.055]' => $bordered,
+    ])
     x-data="socialShare()"
     data-share-url="{{ $shareUrl }}"
     data-share-title="{{ $shareTitle }}"

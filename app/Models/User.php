@@ -55,10 +55,12 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'first_name', 'last_name', 'professional_title', 'bio', 'social_links', 'telephone', 'email_verified_at', 'email', 'password', 'is_active', 'public_learning_profile', 'preferences', 'trainer_calendar_settings', 'campus_university', 'campus_faculty', 'campus_program', 'campus_promotion', 'campus_email', 'campus_status', 'campus_semester_goal', 'campus_consent_at', 'campus_verified_at', 'campus_verification_proof_path', 'campus_rejection_reason', 'campus_verified_by', 'campus_show_in_directory', 'campus_share_progress'])]
+#[Fillable(['name', 'first_name', 'last_name', 'professional_title', 'bio', 'social_links', 'trainer_domains', 'trainer_skills', 'trainer_profile_public', 'telephone', 'email_verified_at', 'email', 'password', 'is_active', 'public_learning_profile', 'preferences', 'trainer_calendar_settings', 'campus_university', 'campus_faculty', 'campus_program', 'campus_promotion', 'campus_email', 'campus_status', 'campus_semester_goal', 'campus_consent_at', 'campus_verified_at', 'campus_verification_proof_path', 'campus_rejection_reason', 'campus_verified_by', 'campus_show_in_directory', 'campus_share_progress'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'campus_university', 'campus_faculty', 'campus_program', 'campus_promotion', 'campus_email', 'campus_status', 'campus_semester_goal', 'campus_consent_at', 'campus_verified_at', 'campus_verification_proof_path', 'campus_rejection_reason', 'campus_verified_by', 'campus_show_in_directory', 'campus_share_progress'])]
 class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocalePreference, HasMedia, HasName, MustVerifyEmail, PasskeyUser
 {
+    private const TRAINER_DASHBOARD_ROLES = ['super_admin', 'admin', 'Manager', 'trainer', 'formateur'];
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
@@ -102,11 +104,14 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             'two_factor_confirmed_at' => 'datetime',
             'is_active' => 'boolean',
             'public_learning_profile' => 'boolean',
+            'trainer_profile_public' => 'boolean',
             'email_verified' => 'boolean',
             'last_login_at' => 'datetime',
             'inactive_learning_reminded_at' => 'datetime',
             'preferences' => 'array',
             'social_links' => 'array',
+            'trainer_domains' => 'array',
+            'trainer_skills' => 'array',
             'trainer_calendar_settings' => 'array',
             'campus_consent_at' => 'datetime',
             'campus_verified_at' => 'datetime',
@@ -346,7 +351,25 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
     public function canAccessTrainerDashboard(): bool
     {
         return $this->can('view_trainer_dashboard')
-            || $this->hasAnyRole(['super_admin', 'admin', 'Manager', 'trainer', 'formateur']);
+            || $this->hasAnyRole(self::TRAINER_DASHBOARD_ROLES);
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopePublicTrainer(Builder $query): Builder
+    {
+        return $query
+            ->where('trainer_profile_public', true)
+            ->where('is_active', true)
+            ->whereNotNull('email_verified_at')
+            ->where(function (Builder $access): void {
+                $access
+                    ->whereHas('roles', fn (Builder $roles): Builder => $roles->whereIn('name', self::TRAINER_DASHBOARD_ROLES))
+                    ->orWhereHas('permissions', fn (Builder $permissions): Builder => $permissions->where('name', 'view_trainer_dashboard'))
+                    ->orWhereHas('roles.permissions', fn (Builder $permissions): Builder => $permissions->where('name', 'view_trainer_dashboard'));
+            });
     }
 
     public function canAccessLearnerDashboard(): bool
@@ -518,6 +541,73 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
         }
 
         return $safe;
+    }
+
+    /**
+     * Return only public trainer links using HTTPS.
+     *
+     * @return array<string, string>
+     */
+    public function safePublicTrainerSocialLinks(): array
+    {
+        $raw = is_array($this->social_links) ? $this->social_links : [];
+        $links = [];
+
+        foreach (['github', 'linkedin', 'x', 'website'] as $platform) {
+            $url = $raw[$platform] ?? ($platform === 'x' ? ($raw['twitter'] ?? null) : null);
+
+            if (! is_string($url) || trim($url) === '') {
+                continue;
+            }
+
+            $url = trim($url);
+
+            if (strtolower((string) parse_url($url, PHP_URL_SCHEME)) !== 'https' || ! filter_var($url, FILTER_VALIDATE_URL)) {
+                continue;
+            }
+
+            $links[$platform] = $url;
+        }
+
+        return $links;
+    }
+
+    /**
+     * Return only fields approved for a public trainer profile.
+     *
+     * @return array{name: string, title: ?string, bio: ?string, photo: ?string, domains: list<string>, skills: list<string>, social_links: array<string, string>}
+     */
+    public function publicTrainerProfileData(): array
+    {
+        return [
+            'name' => $this->name,
+            'title' => $this->professional_title,
+            'bio' => $this->bio,
+            'photo' => $this->hasMedia('avatar') ? $this->getFirstMediaUrl('avatar', 'medium') : null,
+            'domains' => $this->publicTrainerList($this->trainer_domains),
+            'skills' => $this->publicTrainerList($this->trainer_skills),
+            'social_links' => $this->safePublicTrainerSocialLinks(),
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function publicTrainerList(mixed $items): array
+    {
+        if (! is_array($items)) {
+            return [];
+        }
+
+        $list = [];
+
+        foreach ($items as $item) {
+            if (is_string($item) && trim($item) !== '') {
+                $list[] = trim($item);
+            }
+        }
+
+        return $list;
     }
 
     /**

@@ -587,16 +587,14 @@ new #[Layout('layouts::main')] class extends Component
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($this->relatedPosts as $related)
                         <a wire:navigate href="{{ route('posts.show', $related->slug) }}"
-                            class="group relative flex flex-col overflow-hidden rounded-md border border-emerald-950/[0.045] bg-white transition-colors hover:border-emerald-800/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/35 dark:border-white/[0.055] dark:bg-[#08120f] dark:hover:border-emerald-300/15"
+                            class="group relative flex flex-col overflow-hidden rounded-lg border border-emerald-950/[0.08] bg-white transition-colors duration-200 hover:border-emerald-700/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/35 dark:border-white/[0.08] dark:bg-[#08120f] dark:hover:border-emerald-400/30"
                             aria-label="{{ $related->localized('title') }}">
-                            <div class="relative overflow-hidden border-b border-emerald-950/[0.05] dark:border-white/[0.055]">
+                            <div class="relative aspect-[16/9] w-full overflow-hidden border-b border-emerald-950/[0.05] bg-[#f2f7f5] dark:border-white/[0.055] dark:bg-[#0d1d17]">
                                 @if ($related->hasMedia('featured'))
-                                    <img src="{{ $related->getFeaturedImageUrl('medium') }}" alt="{{ $related->localized('title') }}"
-                                        class="aspect-video w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" loading="lazy" decoding="async" />
+                                    <img src="{{ $related->getFirstMediaUrl('featured') ?: $related->getFeaturedImageUrl('medium') }}" alt="{{ $related->localized('title') }}"
+                                        class="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" decoding="async" />
                                 @else
-                                    <div class="flex aspect-video w-full items-center justify-center bg-[#f8fbf9] text-emerald-700/40 dark:bg-[#0c1815]">
-                                        <flux:icon.document-text class="size-10" />
-                                    </div>
+                                    <x-media-placeholder-3d variant="article" :uid="'rel-p-'.$related->getKey()" />
                                 @endif
                             </div>
                             <div class="flex flex-1 flex-col gap-2 p-4">

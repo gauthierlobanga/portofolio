@@ -157,7 +157,7 @@
                                 'border-emerald-950/[0.08] bg-[#f8fbf9] dark:border-white/[0.08] dark:bg-[#08120f]' => $selectedGroup?->id !== $group->id,
                             ])>
                                 @if ($group->coverUrl())
-                                    <img src="{{ $group->coverUrl() }}" alt="{{ __('Couverture du groupe :name', ['name' => $group->name]) }}" class="mb-3 aspect-[16/5] w-full rounded-sm bg-[#eaf4ef] object-contain p-1 dark:bg-[#08120e]" />
+                                    <img src="{{ $group->coverUrl() }}" alt="{{ __('Couverture du groupe :name', ['name' => $group->name]) }}" class="mb-3 aspect-[12/5] w-full rounded-sm bg-[#eaf4ef] object-cover dark:bg-[#08120e]" />
                                 @endif
                                 <button type="button" wire:click="selectGroup('{{ $group->id }}')" class="w-full min-w-0 text-left">
                                     <span class="flex min-w-0 items-start justify-between gap-3">
@@ -178,7 +178,7 @@
                                     </span>
                                 </button>
                                 <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#d7e4dd] pt-2.5 dark:border-white/10">
-                                    <span class="text-[11px] {{ $group->is_active ? 'text-emerald-800 dark:text-emerald-300' : 'text-[#64776f] dark:text-[#91a89f]' }}">{{ $group->is_active ? __('Ouvert') : __('Fermé') }} · {{ $group->join_policy === \App\Models\CampusGroup::JOIN_POLICY_APPROVAL ? __('Sur demande') : __('Accès direct') }}</span>
+                                    <span class="text-[11px] {{ $group->is_active ? 'text-emerald-800 dark:text-emerald-300' : 'text-[#64776f] dark:text-[#91a89f]' }}">{{ $group->is_active ? __('Actif') : __('En pause') }} · {{ $group->join_policy === \App\Models\CampusGroup::JOIN_POLICY_APPROVAL ? __('Sur demande') : __('Adhésion immédiate') }}</span>
                                     <div class="flex items-center gap-1">
                                         <flux:button :href="route('dashboard.community.groups.show', ['group' => $group->getKey()])" variant="ghost" size="sm" icon="arrow-top-right-on-square" aria-label="{{ __('Ouvrir :name', ['name' => $group->name]) }}" />
                                         <flux:button type="button" wire:click="editGroup('{{ $group->id }}')" variant="ghost" size="sm" icon="pencil-square" aria-label="{{ __('Modifier :name', ['name' => $group->name]) }}" />
@@ -245,6 +245,51 @@
                                 </flux:button>
                             </div>
                         </form>
+                    </section>
+
+                    <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">
+                        @if ($selectedGroup)
+                            <div>
+                                <p class="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-emerald-700 dark:text-emerald-300">{{ __('Thèmes du groupe') }}</p>
+                                <h2 class="mt-1 break-words text-lg font-semibold">{{ $selectedGroup->name }}</h2>
+                                <p class="mt-1 text-sm leading-6 text-[#64776f] dark:text-[#91a89f]">{{ __('Ces thèmes aident les membres à classer leurs publications. Ils ne sont proposés que dans ce groupe.') }}</p>
+                            </div>
+                            <form wire:submit="saveGroupTopic" class="mt-4 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
+                                <flux:field class="min-w-0 flex-1">
+                                    <flux:label>{{ __('Nouveau thème') }}</flux:label>
+                                    <flux:input wire:model="topicName" maxlength="80" :placeholder="__('Ex. Sécurité')" />
+                                    <flux:error name="topicName" />
+                                </flux:field>
+                                <flux:button type="submit" variant="primary" icon="plus" wire:loading.attr="disabled" wire:target="saveGroupTopic">
+                                    <span wire:loading.remove wire:target="saveGroupTopic">{{ __('Ajouter') }}</span>
+                                    <span wire:loading wire:target="saveGroupTopic">{{ __('Ajout…') }}</span>
+                                </flux:button>
+                            </form>
+                            @if ($groupTopics->isNotEmpty())
+                                <ul class="mt-4 flex flex-wrap gap-2">
+                                    @foreach ($groupTopics as $topic)
+                                        <li wire:key="managed-campus-group-topic-{{ $topic->getKey() }}" class="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#d7e4dd] bg-[#f8fbf9] py-1 pl-3 pr-1 text-sm font-medium dark:border-white/10 dark:bg-[#08120f]">
+                                            <span>{{ $topic->name }}</span>
+                                            <flux:button
+                                                type="button"
+                                                wire:click="deleteGroupTopic('{{ $topic->getKey() }}')"
+                                                wire:confirm="{{ __('Supprimer le thème :name ?', ['name' => $topic->name]) }}"
+                                                wire:loading.attr="disabled"
+                                                wire:target="deleteGroupTopic('{{ $topic->getKey() }}')"
+                                                variant="ghost"
+                                                size="sm"
+                                                icon="x-mark"
+                                                aria-label="{{ __('Supprimer le thème :name', ['name' => $topic->name]) }}"
+                                            />
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @else
+                                <flux:callout class="mt-4" variant="secondary" icon="tag" :heading="__('Aucun thème défini pour ce groupe.')" />
+                            @endif
+                        @else
+                            <flux:callout variant="secondary" icon="tag" :heading="__('Sélectionnez un groupe pour gérer ses thèmes.')" />
+                        @endif
                     </section>
 
                     <section class="min-w-0 rounded-sm border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0c1815] sm:p-6">

@@ -1,12 +1,12 @@
 <x-layouts::app.header :title="__('Invitation au groupe :name', ['name' => $group->name])">
     <flux:main class="min-h-dvh bg-[#f4faf8] px-4 py-10 text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6">
         <section
-            class="mx-auto w-full max-w-2xl overflow-hidden border border-[#d7e4dd] bg-white dark:border-white/10 dark:bg-[#0c1815]">
+            class="mx-auto w-full max-w-2xl overflow-hidden rounded-3xl border border-[#d7e4dd] bg-white dark:border-white/10 dark:bg-[#0c1815]">
             @if ($group->coverUrl())
                 <img src="{{ $group->coverUrl() }}" alt="{{ __('Couverture du groupe :name', ['name' => $group->name]) }}"
-                    class="h-44 w-full bg-white object-contain dark:bg-[#0c1815] sm:h-56" />
+                    class="aspect-[12/5] w-full bg-white object-cover {{ $group->coverPositionClass() }} dark:bg-[#0c1815]" />
             @else
-                <div class="h-44 bg-linear-to-br from-emerald-700 via-teal-600 to-cyan-700 sm:h-56"></div>
+                <div aria-hidden="true" class="aspect-[12/5] bg-linear-to-br from-emerald-700 via-teal-600 to-cyan-700"></div>
             @endif
 
             <div class="p-5 sm:p-8">
@@ -14,10 +14,10 @@
                     @if ($group->avatarUrl())
                         <img src="{{ $group->avatarUrl() }}"
                             alt="{{ __('Avatar du groupe :name', ['name' => $group->name]) }}"
-                            class="size-16 shrink-0 border-2 border-white bg-white object-contain dark:border-[#0c1815] dark:bg-[#0c1815]" />
+                            class="size-16 shrink-0 rounded-2xl border-2 border-white bg-white object-contain dark:border-[#0c1815] dark:bg-[#0c1815]" />
                     @else
                         <span
-                            class="grid size-16 shrink-0 place-items-center border-2 border-white bg-emerald-100 text-2xl font-bold text-emerald-800 dark:border-[#0c1815] dark:bg-emerald-950 dark:text-emerald-200">{{ mb_strtoupper(mb_substr($group->name, 0, 1)) }}</span>
+                            class="grid size-16 shrink-0 place-items-center rounded-2xl border-2 border-white bg-emerald-100 text-2xl font-bold text-emerald-800 dark:border-[#0c1815] dark:bg-emerald-950 dark:text-emerald-200">{{ mb_strtoupper(mb_substr($group->name, 0, 1)) }}</span>
                     @endif
                     <div class="min-w-0">
                         <flux:badge color="emerald" icon="user-group">{{ __('Invitation à rejoindre') }}</flux:badge>

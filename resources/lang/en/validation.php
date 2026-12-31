@@ -126,6 +126,9 @@ return [
     'uuid' => 'The :attribute field must be a valid UUID.',
 
     'custom' => [
+        'groupCover' => [
+            'dimensions' => 'The group cover must be at least 800 × 450 px and no larger than 4096 × 2304 px.',
+        ],
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],

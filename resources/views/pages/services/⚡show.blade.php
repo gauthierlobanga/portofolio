@@ -742,15 +742,17 @@ new #[Layout('layouts::main')] class extends Component
                         <a wire:key="related-service-{{ $related->id }}"
                             href="{{ route('services.show', $related) }}"
                             wire:navigate
-                            class="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#dce6e0] bg-white transition duration-200 hover:-translate-y-0.5 hover:border-emerald-600/35 hover:shadow-[0_14px_30px_-24px_rgba(16,45,33,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 motion-reduce:transition-none dark:border-white/[0.08] dark:bg-[#0b1612] dark:hover:border-emerald-400/35 dark:hover:shadow-none dark:focus-visible:ring-offset-[#07110e]">
-                            @if ($related->hasMedia('image'))
-                                <div class="relative overflow-hidden border-b border-[#e6eee9] bg-[#f4f8f6] dark:border-white/[0.06] dark:bg-[#07110e]">
+                            class="group flex h-full flex-col overflow-hidden rounded-xl border border-[#dce6e0] bg-white transition-colors duration-200 hover:border-emerald-700/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 motion-reduce:transition-none dark:border-white/[0.08] dark:bg-[#0b1612] dark:hover:border-emerald-400/30 dark:focus-visible:ring-offset-[#07110e]">
+                            <div class="relative aspect-video w-full overflow-hidden border-b border-[#e6eee9] bg-[#f4f8f6] dark:border-white/[0.06] dark:bg-[#07110e]">
+                                @if ($related->hasMedia('image'))
                                     <img loading="lazy" decoding="async"
                                         src="{{ $related->getFirstMediaUrl('image', 'card') }}"
                                         alt="{{ $related->localized('title') }}"
-                                        class="aspect-video w-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.03]">
-                                </div>
-                            @endif
+                                        class="h-full w-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.03]">
+                                @else
+                                    <x-media-placeholder-3d variant="service" :uid="'rel-s-'.$related->getKey()" />
+                                @endif
+                            </div>
                             <div class="flex flex-1 flex-col gap-2.5 p-5">
                                 <div class="flex items-center justify-between gap-3">
                                     <span class="inline-flex items-center gap-1.5 text-[10px] font-medium tracking-[0.12em] text-emerald-800 uppercase dark:text-emerald-300">
