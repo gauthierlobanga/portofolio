@@ -61,8 +61,8 @@ it('notifies assigned supervisors when a learner shares a Campus journal update'
         ->assertHasNoErrors();
 
     expect(CampusJournalEntry::query()->where('campus_project_id', $project->getKey())->count())->toBe(1)
-        ->and($supervisor->notifications()->count())->toBe(1)
-        ->and($supervisor->notifications()->first()->data['update_type'])->toBe('journal_entry');
+        ->and($supervisor->notifications()->where('data->update_type', 'journal_entry')->count())->toBe(1)
+        ->and($supervisor->notifications()->where('data->update_type', 'journal_entry')->first()->data['update_type'])->toBe('journal_entry');
 
     Livewire::actingAs($learner)
         ->test('pages::campus')
@@ -71,7 +71,7 @@ it('notifies assigned supervisors when a learner shares a Campus journal update'
         ->call('addJournalEntry')
         ->assertHasNoErrors();
 
-    expect($supervisor->notifications()->count())->toBe(1);
+    expect($supervisor->notifications()->where('data->update_type', 'journal_entry')->count())->toBe(1);
 });
 
 it('notifies the selected trainer when a learner requests a Campus meeting', function (): void {
@@ -89,8 +89,8 @@ it('notifies the selected trainer when a learner requests a Campus meeting', fun
         ->assertHasNoErrors();
 
     expect(CampusMeeting::query()->where('student_id', $learner->getKey())->count())->toBe(1)
-        ->and($trainer->notifications()->count())->toBe(1)
-        ->and($trainer->notifications()->first()->data['update_type'])->toBe('meeting_requested');
+        ->and($trainer->notifications()->where('data->update_type', 'meeting_requested')->count())->toBe(1)
+        ->and($trainer->notifications()->where('data->update_type', 'meeting_requested')->first()->data['update_type'])->toBe('meeting_requested');
 });
 
 it('notifies a learner when their trainer adds a shared Campus note', function (): void {
@@ -106,8 +106,8 @@ it('notifies a learner when their trainer adds a shared Campus note', function (
         ->call('addTrainerNote')
         ->assertHasNoErrors();
 
-    expect($learner->notifications()->count())->toBe(1)
-        ->and($learner->notifications()->first()->data['update_type'])->toBe('trainer_note')
+    expect($learner->notifications()->where('data->update_type', 'trainer_note')->count())->toBe(1)
+        ->and($learner->notifications()->where('data->update_type', 'trainer_note')->first()->data['update_type'])->toBe('trainer_note')
         ->and(CampusJournalEntry::query()->where('author_id', $trainer->getKey())->count())->toBe(1);
 });
 
@@ -248,7 +248,7 @@ it('creates and updates Campus group details with avatar and cover images', func
         ->and(Storage::disk('local')->exists((string) $group->cover_path))->toBeTrue();
 });
 
-it('renders a full 16:9 Campus group cover without cropping it', function (): void {
+it('renders a responsive Campus group cover without cropping it', function (): void {
     $owner = verifiedCampusLearner();
     $group = CampusGroup::factory()->create([
         'created_by' => $owner->getKey(),
@@ -262,6 +262,8 @@ it('renders a full 16:9 Campus group cover without cropping it', function (): vo
     Livewire::actingAs($owner)
         ->test('pages::campus-group', ['group' => $group])
         ->assertSeeHtml('aspect-video min-h-32')
+        ->assertSeeHtml('sm:aspect-[16/7]')
+        ->assertSeeHtml('lg:aspect-[16/5]')
         ->assertSeeHtml('relative z-10 -mt-10 grid size-20 shrink-0 place-items-center overflow-hidden rounded-full')
         ->assertSeeHtml('size-full rounded-full object-cover')
         ->assertSeeHtml('object-contain object-top')

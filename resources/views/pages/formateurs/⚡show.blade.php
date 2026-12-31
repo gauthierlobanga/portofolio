@@ -261,6 +261,8 @@ new #[Layout('layouts::main')] class extends Component {
                             :label="__('Partager ce profil')"
                             :url="route('formateurs.show', $trainer['id'])"
                             :bordered="false"
+                            :website-url="$trainer['social_links']['website'] ?? null"
+                            :show-email="false"
                         />
                     </div>
                 </div>
@@ -340,15 +342,6 @@ new #[Layout('layouts::main')] class extends Component {
                     </p>
                 @endif
 
-                @if ($trainer['social_links'] !== [])
-                    <div class="mt-4 border-t border-emerald-950/[0.06] pt-3 dark:border-white/[0.07]">
-                        <p class="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[#52645c] dark:text-[#9cb5ab]">
-                            {{ __('Retrouvez :name', ['name' => $trainer['name']]) }}
-                        </p>
-                        <x-formateurs.social-links :links="$trainer['social_links']" :name="$trainer['name']" />
-                    </div>
-                @endif
-
                 @if ($formations->isNotEmpty())
                     <a href="#formations-formateur"
                         class="mt-auto inline-flex items-center gap-1.5 pt-5 text-sm font-medium text-emerald-800 underline-offset-4 hover:underline dark:text-emerald-300">
@@ -366,53 +359,46 @@ new #[Layout('layouts::main')] class extends Component {
                     {{ __('Compétences & domaines') }}
                 </h2>
 
-                @if ($trainer['domains'] !== [])
-                    <div class="mt-4">
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-[#52645c] dark:text-[#9cb5ab]">
-                            {{ __('Domaines d’expertise') }}
-                        </p>
-                        <ul class="mt-2 flex flex-wrap gap-1.5">
-                            @foreach ($trainer['domains'] as $domain)
-                                <li wire:key="trainer-domain-{{ $loop->index }}"
-                                    class="rounded-lg border border-emerald-700/15 bg-emerald-700/[0.06] px-2.5 py-1 text-xs font-medium text-emerald-900 dark:border-emerald-300/20 dark:bg-emerald-300/[0.08] dark:text-emerald-200">
-                                    {{ $domain }}
-                                </li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @elseif ($derivedCategories !== [])
-                    <div class="mt-4">
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-[#52645c] dark:text-[#9cb5ab]">
-                            {{ __('Catégories enseignées') }}
-                        </p>
-                        <ul class="mt-2 flex flex-wrap gap-1.5">
-                            @foreach (array_slice($derivedCategories, 0, 6) as $cat)
-                                <li wire:key="trainer-derived-cat-{{ $loop->index }}"
-                                    class="rounded-lg border border-emerald-700/15 bg-emerald-700/[0.06] px-2.5 py-1 text-xs font-medium text-emerald-900 dark:border-emerald-300/20 dark:bg-emerald-300/[0.08] dark:text-emerald-200">
-                                    {{ $cat }}
-                                </li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
+                @php
+                    $expertiseDomains = $trainer['domains'] !== [] ? $trainer['domains'] : array_slice($derivedCategories, 0, 6);
+                    $expertiseTimeline = collect($trainer['skills'])
+                        ->map(fn (string $skill): array => [
+                            'label' => $skill,
+                            'caption' => __('Compétence technique'),
+                            'kind' => 'skill',
+                        ])
+                        ->concat(collect($expertiseDomains)->map(fn (string $domain): array => [
+                            'label' => $domain,
+                            'caption' => $trainer['domains'] !== [] ? __('Domaine d’expertise') : __('Catégorie enseignée'),
+                            'kind' => 'domain',
+                        ]))
+                        ->values();
+                @endphp
 
-                @if ($trainer['skills'] !== [])
-                    <div class="mt-4">
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-[#52645c] dark:text-[#9cb5ab]">
-                            {{ __('Compétences') }}
-                        </p>
-                        <ul class="mt-2 flex flex-wrap gap-1.5">
-                            @foreach ($trainer['skills'] as $skill)
-                                <li wire:key="trainer-skill-{{ $loop->index }}"
-                                    class="rounded-lg border border-[#dce6e0] bg-[#f8fbfa] px-2.5 py-1 text-xs font-medium text-[#364941] dark:border-white/10 dark:bg-white/[0.04] dark:text-[#cbe0d8]">
-                                    {{ $skill }}
-                                </li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
-                @if ($trainer['domains'] === [] && $derivedCategories === [] && $trainer['skills'] === [])
+                @if ($expertiseTimeline->isNotEmpty())
+                    <ul aria-label="{{ __('Compétences & domaines') }}"
+                        class="relative mt-6 space-y-0 border-s border-emerald-700/20 dark:border-emerald-300/20">
+                        @foreach ($expertiseTimeline as $item)
+                            <li wire:key="trainer-expertise-{{ $item['kind'] }}-{{ $loop->index }}"
+                                class="relative min-w-0 pb-6 ps-7 last:pb-0">
+                                <span aria-hidden="true"
+                                    class="absolute -start-4 top-0 grid size-8 place-items-center rounded-lg border border-emerald-700/15 bg-[#f2faf6] text-emerald-800 ring-4 ring-white dark:border-emerald-300/20 dark:bg-[#10251d] dark:text-emerald-300 dark:ring-[#0b1814]">
+                                    @if ($item['kind'] === 'skill')
+                                        <flux:icon.code-bracket class="size-4" />
+                                    @else
+                                        <flux:icon.rectangle-stack class="size-4" />
+                                    @endif
+                                </span>
+                                <h3 class="break-words text-sm font-semibold leading-5 text-[#10251d] dark:text-white">
+                                    {{ $item['label'] }}
+                                </h3>
+                                <p class="mt-1 text-xs leading-5 text-[#5b7167] dark:text-[#9cb5ab]">
+                                    {{ $item['caption'] }}
+                                </p>
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
                     <p class="mt-3 text-sm text-[#60756c] dark:text-[#9db5ab]">
                         {{ __('Les domaines et compétences seront affichés ici dès leur publication.') }}
                     </p>

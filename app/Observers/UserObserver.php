@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Mail\WelcomeUser;
 use App\Models\User;
 use App\Notifications\AccountCreatedForTeam;
+use App\Notifications\WelcomeToPlatform;
 use App\Settings\SettingApp;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -41,6 +42,15 @@ final class UserObserver
             Mail::to($user)->queue((new WelcomeUser($user))->afterCommit());
         } catch (Throwable $exception) {
             Log::warning('L’e-mail de bienvenue n’a pas pu être planifié.', [
+                'user_id' => $user->getKey(),
+                'exception' => $exception::class,
+            ]);
+        }
+
+        try {
+            $user->notify(new WelcomeToPlatform);
+        } catch (Throwable $exception) {
+            Log::warning('La notification de bienvenue n’a pas pu être planifiée.', [
                 'user_id' => $user->getKey(),
                 'exception' => $exception::class,
             ]);

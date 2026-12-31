@@ -296,7 +296,7 @@
             activeOption?.scrollIntoView({ block: 'nearest' });
         });
     },
-}" x-on:click.outside="closeMenu()" x-on:keydown="handleKeydown($event)"
+}" x-modelable="selectedValue" x-on:click.outside="closeMenu()" x-on:keydown="handleKeydown($event)"
     {{ $attributes->except('aria-label')->class(['relative w-full min-w-0'])->merge(['wire:key' => 'responsive-select-' . $id]) }}>
     @if ($label)
         <label id="{{ $labelId }}" for="{{ $id }}"

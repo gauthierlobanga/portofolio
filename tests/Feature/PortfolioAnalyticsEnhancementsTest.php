@@ -347,6 +347,6 @@ it('stores one Filament database notification for a throttled server failure', f
         ->get('/__test-server-failure')
         ->assertStatus(503);
 
-    expect($admin->notifications()->count())->toBe(1)
-        ->and($admin->notifications()->first()->data['title'])->toBe('Erreur serveur HTTP 503');
+    expect($admin->notifications()->where('data->title', 'Erreur serveur HTTP 503')->count())->toBe(1)
+        ->and($admin->notifications()->where('data->title', 'Erreur serveur HTTP 503')->first()->data['title'])->toBe('Erreur serveur HTTP 503');
 });

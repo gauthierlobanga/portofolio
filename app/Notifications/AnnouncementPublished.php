@@ -4,8 +4,10 @@ namespace App\Notifications;
 
 use App\Models\Announcement;
 use App\Models\User;
+use App\Notifications\Channels\PusherBeamsChannel;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
 use App\Services\AnnouncementEventAccessLink;
+use App\Support\Notifications\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -24,8 +26,15 @@ final class AnnouncementPublished extends Notification implements ShouldQueue
     {
         $role = $notifiable instanceof User && $notifiable->canAccessTrainerDashboard() ? 'trainer' : 'learner';
         $category = $role === 'trainer' ? 'alerts' : 'announcements';
+        $channels = ['database', 'mail', 'broadcast'];
 
-        return $this->preferredChannels($notifiable, $role, $category, ['database', 'mail', 'broadcast']);
+        if ($this->announcement->type === 'feature'
+            && $this->announcement->event_type === null
+            && ! $this->announcement->isPaidEvent()) {
+            $channels[] = PusherBeamsChannel::class;
+        }
+
+        return $this->preferredChannels($notifiable, $role, $category, $channels);
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -54,6 +63,29 @@ final class AnnouncementPublished extends Notification implements ShouldQueue
         }
 
         return $mail->action('Ouvrir les notifications', route('notifications'));
+    }
+
+    public function toWebPush(object $notifiable): WebPushMessage
+    {
+        $requiresEventAccess = $this->announcement->isPaidEvent() || $this->announcement->event_type !== null;
+        $url = $requiresEventAccess
+            ? $this->actionUrl()
+            : (filled($this->announcement->action_url) ? $this->announcement->action_url : route('notifications'));
+
+        return new WebPushMessage(
+            title: $this->announcement->title,
+            body: Str::limit(strip_tags($this->announcement->message), 240, ''),
+            tag: 'annonce-'.$this->announcement->getKey(),
+            url: $url,
+            actions: [
+                [
+                    'action' => 'open',
+                    'title' => $this->announcement->action_text ?: 'En savoir plus',
+                    'url' => $url,
+                ],
+            ],
+            type: 'announcement_published',
+        );
     }
 
     /** @return array<string, mixed> */

@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Notifications\AnnouncementPublished;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\Notification;
 
 final class SendActiveAnnouncementNotifications extends Command
 {

@@ -77,6 +77,7 @@ it('shows only permitted profile data and HTTPS social links on a public trainer
             'github' => 'https://github.com/nadia',
             'linkedin' => 'http://linkedin.example/nadia',
             'x' => 'https://x.com/nadia',
+            'website' => 'https://nadia.example.test/portfolio',
         ],
         'trainer_profile_public' => true,
         'is_active' => true,
@@ -93,6 +94,8 @@ it('shows only permitted profile data and HTTPS social links on a public trainer
         ->assertSee('Laravel')
         ->assertSee('https://github.com/nadia')
         ->assertSee('https://x.com/nadia')
+        ->assertSee('href="https://nadia.example.test/portfolio"', false)
+        ->assertDontSee('mailto:')
         ->assertDontSee('http://linkedin.example/nadia')
         ->assertDontSee($trainer->email)
         ->assertDontSee($trainer->telephone);

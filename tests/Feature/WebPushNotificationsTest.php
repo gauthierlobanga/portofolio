@@ -15,9 +15,12 @@ use App\Models\FormationQuestion;
 use App\Models\FormationQuestionReply;
 use App\Models\FormationRegistration;
 use App\Models\ModuleProject;
+use App\Models\Role;
 use App\Models\User;
 use App\Models\UserAssessmentAttempt;
 use App\Models\UserProjectSubmission;
+use App\Notifications\AccountCreatedForTeam;
+use App\Notifications\AnnouncementPublished;
 use App\Notifications\AssessmentAttemptReviewed;
 use App\Notifications\AssessmentAttemptSubmitted;
 use App\Notifications\CertificatePublished;
@@ -43,10 +46,12 @@ use App\Notifications\ProjectSubmissionReceived;
 use App\Notifications\ProjectSubmissionReviewed;
 use App\Notifications\TrainerDailySummary;
 use App\Notifications\WeeklyLearningDigestNotification;
+use App\Notifications\WelcomeToPlatform;
 use App\Support\Notifications\WebPushMessage;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 
 beforeEach(function (): void {
     $this->withoutVite();
@@ -209,8 +214,22 @@ it('builds explicit privacy-safe WebPush payloads for every push-enabled notific
         'author_id' => $learner->getKey(),
         'status' => CommunityModerationAlert::STATUS_PENDING,
     ]);
+    $featureAnnouncement = Announcement::factory()->create([
+        'target_audience' => 'all',
+        'type' => 'feature',
+        'event_type' => null,
+        'requires_paid_registration' => false,
+        'price' => 0,
+        'title' => 'Une nouvelle amélioration',
+        'message' => 'Le parcours a été amélioré.',
+        'action_url' => route('gallery'),
+        'action_text' => 'Découvrir',
+    ]);
 
     $cases = [
+        [new AccountCreatedForTeam($learner), $trainer, [$learner->email]],
+        [new AnnouncementPublished($featureAnnouncement), $trainer, []],
+        [new WelcomeToPlatform, $learner, []],
         [new FormationRegistrationSubmitted($pendingRegistration), $learner, ['149.99', '149,99', 'USD', 'REF-SECRET-7788']],
         [new FormationRegistrationSubmitted($approvedRegistration), $learner, ['149.99', 'USD']],
         [new FormationRegistrationStatusChanged($pendingRegistration), $learner, ['149.99', '149,99', 'USD', 'REF-SECRET-7788']],
@@ -327,4 +346,69 @@ it('respects push_reminders preference on newly push-enabled notifications', fun
     $adminAlert = new FormationRegistrationAdminAlert($registration);
     expect($adminAlert->via($trainerWithoutPush))->not->toContain(PusherBeamsChannel::class)
         ->and($adminAlert->via($trainerWithPush))->toContain(PusherBeamsChannel::class);
+
+    $accountCreated = new AccountCreatedForTeam($learnerWithPush);
+    expect($accountCreated->via($trainerWithoutPush))->not->toContain(PusherBeamsChannel::class)
+        ->and($accountCreated->via($trainerWithPush))->toContain(PusherBeamsChannel::class);
+
+    $welcome = new WelcomeToPlatform;
+    expect($welcome->via($learnerWithoutPush))->not->toContain(PusherBeamsChannel::class)
+        ->and($welcome->via($learnerWithPush))->toContain(PusherBeamsChannel::class);
+
+    $featureAnnouncement = Announcement::factory()->make([
+        'type' => 'feature',
+        'event_type' => null,
+        'requires_paid_registration' => false,
+        'price' => 0,
+    ]);
+    $featureNotification = new AnnouncementPublished($featureAnnouncement);
+    expect($featureNotification->via($learnerWithoutPush))->not->toContain(PusherBeamsChannel::class)
+        ->and($featureNotification->via($learnerWithPush))->toContain(PusherBeamsChannel::class);
+
+    $regularAnnouncement = Announcement::factory()->make([
+        'type' => 'info',
+        'event_type' => null,
+        'requires_paid_registration' => false,
+        'price' => 0,
+    ]);
+    expect((new AnnouncementPublished($regularAnnouncement))->via($learnerWithPush))
+        ->not->toContain(PusherBeamsChannel::class);
+});
+
+it('sends feature announcements to all active users including administrators and trainers', function (): void {
+    Notification::fake();
+
+    $learner = User::factory()->create([
+        'preferences' => ['notification_channels' => ['learner' => ['push_reminders' => true]]],
+    ]);
+    $admin = User::factory()->create([
+        'preferences' => ['notification_channels' => ['trainer' => ['push_reminders' => true]]],
+    ]);
+    $admin->assignRole(Role::findOrCreate('admin', 'web'));
+    $trainer = User::factory()->create([
+        'preferences' => ['notification_channels' => ['trainer' => ['push_reminders' => true]]],
+    ]);
+    $trainer->assignRole(Role::findOrCreate('trainer', 'web'));
+    $inactiveUser = User::factory()->create();
+    $inactiveUser->update(['is_active' => false]);
+
+    $announcement = Announcement::factory()->create([
+        'target_audience' => 'all',
+        'type' => 'feature',
+        'event_type' => null,
+        'requires_paid_registration' => false,
+        'price' => 0,
+    ]);
+
+    $this->artisan('app:send-active-announcement-notifications')->assertSuccessful();
+    $this->artisan('app:send-active-announcement-notifications')->assertSuccessful();
+
+    foreach ([$learner, $admin, $trainer] as $recipient) {
+        Notification::assertSentToTimes($recipient, AnnouncementPublished::class, 1);
+    }
+
+    Notification::assertNotSentTo($inactiveUser, AnnouncementPublished::class);
+    Notification::assertSentTo($admin, AnnouncementPublished::class, fn (AnnouncementPublished $notification): bool => in_array(PusherBeamsChannel::class, $notification->via($admin), true));
+    Notification::assertSentTo($trainer, AnnouncementPublished::class, fn (AnnouncementPublished $notification): bool => in_array(PusherBeamsChannel::class, $notification->via($trainer), true));
+    expect($announcement->fresh()->notifications_dispatched_at)->not->toBeNull();
 });

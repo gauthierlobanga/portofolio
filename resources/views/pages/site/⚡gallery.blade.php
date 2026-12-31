@@ -55,9 +55,19 @@ new #[Layout('layouts::main')] class extends Component
 
     public function with(): array
     {
-        $catalogLimit = max(24, $this->visibleCount + 12);
+        $type = in_array($this->activeType, ['all', 'project', 'article', 'service', 'formation'], true)
+            ? $this->activeType
+            : 'all';
+        $catalogLimit = filled($this->search) || $this->sort === 'title'
+            ? null
+            : max(24, $this->visibleCount + 12);
         $items = collect([
-            ...Project::query()->active()->with('media')->latest('start_date')->limit($catalogLimit)->get()
+            ...($type === 'all' || $type === 'project'
+                ? Project::query()->active()->with('media')
+                ->when($catalogLimit !== null, fn ($query) => $query
+                    ->orderBy('start_date', $this->sort === 'oldest' ? 'asc' : 'desc')
+                    ->limit($catalogLimit))
+                ->get()
                 ->map(fn (Project $project): array => [
                     'key' => 'project-'.$project->getKey(),
                     'type' => 'project',
@@ -67,8 +77,14 @@ new #[Layout('layouts::main')] class extends Component
                     'date' => $project->start_date,
                     'url' => route('projects.show', $project),
                     'image' => $project->getFirstMediaUrl('cover') ?: $project->getFirstMediaUrl('gallery'),
-                ]),
-            ...Post::query()->published()->with('media')->latest('published_at')->limit($catalogLimit)->get()
+                ])
+                : collect()),
+            ...($type === 'all' || $type === 'article'
+                ? Post::query()->published()->with('media')
+                ->when($catalogLimit !== null, fn ($query) => $query
+                    ->orderBy('published_at', $this->sort === 'oldest' ? 'asc' : 'desc')
+                    ->limit($catalogLimit))
+                ->get()
                 ->map(fn (Post $post): array => [
                     'key' => 'post-'.$post->getKey(),
                     'type' => 'article',
@@ -78,8 +94,14 @@ new #[Layout('layouts::main')] class extends Component
                     'date' => $post->published_at,
                     'url' => route('posts.show', $post->slug),
                     'image' => $post->getFirstMediaUrl('featured') ?: $post->getFeaturedImageUrl('medium'),
-                ]),
-            ...Service::query()->active()->with('media')->ordered()->limit($catalogLimit)->get()
+                ])
+                : collect()),
+            ...($type === 'all' || $type === 'service'
+                ? Service::query()->active()->with('media')
+                ->when($catalogLimit !== null, fn ($query) => $query
+                    ->orderBy('updated_at', $this->sort === 'oldest' ? 'asc' : 'desc')
+                    ->limit($catalogLimit))
+                ->get()
                 ->map(fn (Service $service): array => [
                     'key' => 'service-'.$service->getKey(),
                     'type' => 'service',
@@ -89,8 +111,14 @@ new #[Layout('layouts::main')] class extends Component
                     'date' => $service->updated_at,
                     'url' => route('services.show', $service),
                     'image' => $service->image_url,
-                ]),
-            ...Formation::query()->published()->with('media')->latest('published_at')->limit($catalogLimit)->get()
+                ])
+                : collect()),
+            ...($type === 'all' || $type === 'formation'
+                ? Formation::query()->published()->with('media')
+                ->when($catalogLimit !== null, fn ($query) => $query
+                    ->orderBy('published_at', $this->sort === 'oldest' ? 'asc' : 'desc')
+                    ->limit($catalogLimit))
+                ->get()
                 ->map(fn (Formation $formation): array => [
                     'key' => 'formation-'.$formation->getKey(),
                     'type' => 'formation',
@@ -100,11 +128,12 @@ new #[Layout('layouts::main')] class extends Component
                     'date' => $formation->published_at,
                     'url' => route('formations.show', $formation->slug),
                     'image' => $formation->large_url ?: $formation->getFirstMediaUrl('gallery', 'large'),
-                ]),
+                ])
+                : collect()),
         ])->values();
 
         $user = auth()->user();
-        $learningRecommendations = $user instanceof User
+        $learningRecommendations = $this->sort === 'recommended' && $user instanceof User
             ? app(BuildLearningRecommendations::class)->execute($user)
             : [];
         $recommendationGroups = collect($learningRecommendations)
@@ -139,12 +168,17 @@ new #[Layout('layouts::main')] class extends Component
             ];
         });
 
-        $type = in_array($this->activeType, ['all', 'project', 'article', 'service', 'formation'], true)
-            ? $this->activeType
-            : 'all';
         $search = mb_strtolower(SearchTerm::normalize($this->search));
-        $counts = collect(['project', 'article', 'service', 'formation'])
-            ->mapWithKeys(fn (string $itemType): array => [$itemType => $items->where('type', $itemType)->count()]);
+        $counts = $type === 'all'
+            ? collect(['project', 'article', 'service', 'formation'])
+                ->mapWithKeys(fn (string $itemType): array => [$itemType => $items->where('type', $itemType)->count()])
+                ->all()
+            : [
+                'project' => $type === 'project' ? $items->where('type', 'project')->count() : Project::query()->active()->count(),
+                'article' => $type === 'article' ? $items->where('type', 'article')->count() : Post::query()->published()->count(),
+                'service' => $type === 'service' ? $items->where('type', 'service')->count() : Service::query()->active()->count(),
+                'formation' => $type === 'formation' ? $items->where('type', 'formation')->count() : Formation::query()->published()->count(),
+            ];
 
         $filteredItems = $items
             ->when($type !== 'all', fn (Collection $collection): Collection => $collection->where('type', $type))
@@ -172,7 +206,7 @@ new #[Layout('layouts::main')] class extends Component
         return [
             'items' => $filteredItems->take(max(9, $this->visibleCount))->values(),
             'counts' => $counts,
-            'totalCount' => $items->count(),
+            'totalCount' => array_sum($counts),
             'filteredCount' => $filteredItems->count(),
             'hasMore' => $filteredItems->count() > $this->visibleCount,
             'personalizedCount' => $personalizedCount,

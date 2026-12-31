@@ -3,6 +3,8 @@
     'label' => null,
     'url' => null,
     'bordered' => true,
+    'websiteUrl' => null,
+    'showEmail' => true,
 ])
 
 @php
@@ -102,14 +104,27 @@
             <flux:icon.exclamation-triangle class="size-5 text-amber-600 dark:text-amber-300" x-show="copyFailed" x-cloak aria-hidden="true" />
         </button>
 
-        <a
-            href="{{ $mailShareUrl }}"
-            aria-label="{{ __('Partager par e-mail') }}"
-            title="{{ __('E-mail') }}"
-            class="inline-grid size-11 shrink-0 place-items-center text-[#52695f] transition-colors hover:bg-emerald-100/80 hover:text-emerald-800 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700/50 motion-reduce:transition-none dark:text-zinc-300 dark:hover:bg-zinc-700/50 dark:hover:text-emerald-300"
-        >
-            <flux:icon.envelope class="size-5" aria-hidden="true" />
-        </a>
+        @if (filled($websiteUrl))
+            <a
+                href="{{ $websiteUrl }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="{{ __('Visiter le site web de :name', ['name' => $shareTitle]) }}"
+                title="{{ __('Visiter le site web de :name', ['name' => $shareTitle]) }}"
+                class="inline-grid size-11 shrink-0 place-items-center text-[#52695f] transition-colors hover:bg-emerald-100/80 hover:text-emerald-800 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700/50 motion-reduce:transition-none dark:text-zinc-300 dark:hover:bg-zinc-700/50 dark:hover:text-emerald-300"
+            >
+                <flux:icon.globe-alt class="size-5" aria-hidden="true" />
+            </a>
+        @elseif ($showEmail)
+            <a
+                href="{{ $mailShareUrl }}"
+                aria-label="{{ __('Partager par e-mail') }}"
+                title="{{ __('E-mail') }}"
+                class="inline-grid size-11 shrink-0 place-items-center text-[#52695f] transition-colors hover:bg-emerald-100/80 hover:text-emerald-800 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700/50 motion-reduce:transition-none dark:text-zinc-300 dark:hover:bg-zinc-700/50 dark:hover:text-emerald-300"
+            >
+                <flux:icon.envelope class="size-5" aria-hidden="true" />
+            </a>
+        @endif
     </div>
 
     <p
