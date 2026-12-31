@@ -1,12 +1,24 @@
-export const registerHeroSvgMotion = (Alpine, gsap) => {
-    Alpine.data("heroSvgMotion", () => ({
-        mediaQuery: null,
+const heroSvgMediaQueries = new WeakMap();
 
-        init() {
+export const registerHeroSvgMotion = (Alpine, loadGsap) => {
+    Alpine.data("heroSvgMotion", () => ({
+        async init() {
             const root = this.$el;
             const svg = root.querySelector("[data-hero-svg]");
 
-            if (!svg || !gsap?.matchMedia) return;
+            if (!svg) return;
+
+            let gsap;
+
+            try {
+                gsap = await loadGsap();
+            } catch (error) {
+                console.error("GauDev: impossible de charger l’animation SVG.", error);
+
+                return;
+            }
+
+            if (!root.isConnected || !gsap?.matchMedia) return;
 
             const core = svg.querySelector("[data-hero-core]");
             const floaters = [...svg.querySelectorAll("[data-hero-float]")];
@@ -15,8 +27,9 @@ export const registerHeroSvgMotion = (Alpine, gsap) => {
             const traces = [...svg.querySelectorAll("[data-hero-trace]")];
             const disableContinuousMotion = root.closest(".home-experience") !== null;
 
-            this.mediaQuery = gsap.matchMedia();
-            this.mediaQuery.add(
+            const mediaQuery = gsap.matchMedia();
+            heroSvgMediaQueries.set(root, mediaQuery);
+            mediaQuery.add(
                 {
                     motionAllowed: "(prefers-reduced-motion: no-preference)",
                 },
@@ -145,8 +158,14 @@ export const registerHeroSvgMotion = (Alpine, gsap) => {
         },
 
         destroy() {
-            this.mediaQuery?.revert();
-            this.mediaQuery = null;
+            const mediaQuery = heroSvgMediaQueries.get(this.$el);
+
+            if (!mediaQuery) {
+                return;
+            }
+
+            mediaQuery.revert();
+            heroSvgMediaQueries.delete(this.$el);
         },
     }));
 };

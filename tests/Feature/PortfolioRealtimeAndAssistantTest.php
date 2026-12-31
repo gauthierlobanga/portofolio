@@ -332,7 +332,7 @@ it('uses another configured provider when the selected provider rejects its cred
         ->and($attemptedProviders)->toBe(['gemini', 'openrouter']);
 });
 
-it('limits public assistant questions per session to protect paid AI services', function (): void {
+it('limits public assistant questions by IP across browser sessions', function (): void {
     Post::factory()->published()->create([
         'title' => 'Ressource Laravel publique',
         'content' => 'Cette ressource présente Laravel.',
@@ -347,7 +347,12 @@ it('limits public assistant questions per session to protect paid AI services', 
             ->assertHasNoErrors();
     }
 
-    $assistant
+    $previousSessionId = session()->getId();
+    session()->regenerate(true);
+
+    expect(session()->getId())->not->toBe($previousSessionId);
+
+    Livewire::test('pages::assistant')
         ->set('question', 'Quelle autre ressource présente Laravel ?')
         ->call('ask')
         ->assertHasErrors('question')

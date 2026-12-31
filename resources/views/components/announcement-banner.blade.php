@@ -47,18 +47,52 @@
     @endphp
 
     <div class="gd-wrap">
+            <style>
+                html[data-dismissed-announcement="{{ $dismissKey }}"] [data-banner-key="{{ $dismissKey }}"] {
+                    display: none !important;
+                }
+
+                html[data-collapsed-announcement="{{ $dismissKey }}"] [data-announcement-expanded="{{ $dismissKey }}"] {
+                    display: none !important;
+                }
+
+                html[data-collapsed-announcement="{{ $dismissKey }}"] [data-announcement-mini="{{ $dismissKey }}"] {
+                    display: flex !important;
+                }
+            </style>
+            <script>
+                (() => {
+                    let expanded = window.matchMedia('(min-width: 640px)').matches;
+
+                    try {
+                        const dismissKey = @js($dismissKey);
+                        const savedExpansion = window.localStorage.getItem(`${dismissKey}-expanded`);
+
+                        if (window.localStorage.getItem(dismissKey) === 'dismissed') {
+                            document.documentElement.dataset.dismissedAnnouncement = dismissKey;
+                        }
+
+                        if (savedExpansion !== null) {
+                            expanded = savedExpansion !== 'false';
+                        }
+                    } catch {}
+
+                    if (!expanded) {
+                        document.documentElement.dataset.collapsedAnnouncement = @js($dismissKey);
+                    }
+                })();
+            </script>
         <section
             aria-label="{{ __('Suivi de l’événement') }}"
             data-banner-key="{{ $dismissKey }}"
             data-state="upcoming"
-            x-cloak
             x-data="announcementBanner(@js($dismissKey), @js($eventStartsAt?->toIso8601String()), @js($eventTrackingEndsAt?->toIso8601String()), @js($countdownCopy))"
             x-show="visible"
             x-bind:data-state="state === 'ongoing' ? 'live' : (state === 'expired' ? 'ended' : state)"
             @keydown.escape.window="dismiss()"
             class="gd-ann {{ $announcement->requires_paid_registration ? 'gd-ann--paid' : '' }}"
         >
-            <div x-show="! expanded" class="gd-mini">
+            <div x-show="! expanded" x-cloak data-announcement-mini="{{ $dismissKey }}" class="gd-mini">
                 <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
                     <x-lucide-megaphone class="size-5" aria-hidden="true" />
                 </span>
@@ -78,7 +112,7 @@
                 </button>
             </div>
 
-            <div id="announcement-banner-details-{{ $announcement->getKey() }}" x-show="expanded" x-transition.opacity.duration.150ms>
+            <div id="announcement-banner-details-{{ $announcement->getKey() }}" data-announcement-expanded="{{ $dismissKey }}" x-show="expanded" x-transition.opacity.duration.150ms>
                 <div class="gd-tools">
                     <button type="button" x-on:click="toggleExpanded()" aria-label="{{ __('Réduire le suivi de l’événement') }}" aria-controls="announcement-banner-details-{{ $announcement->getKey() }}" x-bind:aria-expanded="expanded.toString()" class="gd-ib">
                         <x-lucide-chevron-up class="size-4" aria-hidden="true" />

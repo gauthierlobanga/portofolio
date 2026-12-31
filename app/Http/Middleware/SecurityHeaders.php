@@ -57,10 +57,12 @@ class SecurityHeaders
             $connectSources[] = "wss://{$pusherHost}:{$pusherPort}";
         }
 
+        $scriptSources = 'https://js.pusher.com https://js.stripe.com https://www.googletagmanager.com https://www.google-analytics.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com';
+        $styleSources = 'https://fonts.bunny.net https://fonts.googleapis.com https://cdn.jsdelivr.net';
         $csp = [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.pusher.com https://js.stripe.com https://www.googletagmanager.com https://www.google-analytics.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
-            "style-src 'self' 'unsafe-inline' https://fonts.bunny.net https://fonts.googleapis.com https://cdn.jsdelivr.net",
+            "script-src 'self' {$scriptSources}",
+            "style-src 'self' {$styleSources}",
             "img-src 'self' data: https: blob:",
             "font-src 'self' data: https://fonts.bunny.net https://fonts.gstatic.com https://cdn.jsdelivr.net",
             'connect-src '.implode(' ', array_unique($connectSources)),
@@ -73,12 +75,14 @@ class SecurityHeaders
             "worker-src 'self' blob:",
         ];
 
-        $policy = implode('; ', $csp).';';
+        $reportOnlyCsp = implode('; ', $csp).';';
+        $enforcedCsp = $csp;
+        $enforcedCsp[1] = "script-src 'self' 'unsafe-inline' 'unsafe-eval' {$scriptSources}";
+        $enforcedCsp[2] = "style-src 'self' 'unsafe-inline' {$styleSources}";
 
-        // If CSP_REPORT_URI is set, also report policy violations during rollout.
         $reportUri = config('app.csp_report_uri');
         if ($reportUri) {
-            $policyReportOnly = $policy." report-uri {$reportUri};";
+            $policyReportOnly = $reportOnlyCsp." report-uri {$reportUri};";
             $reportTo = json_encode([
                 'group' => 'csp-endpoint',
                 'max_age' => 10886400,
@@ -89,7 +93,7 @@ class SecurityHeaders
             $response->headers->set('Content-Security-Policy-Report-Only', $policyReportOnly);
         }
 
-        $response->headers->set('Content-Security-Policy', $policy);
+        $response->headers->set('Content-Security-Policy', implode('; ', $enforcedCsp).';');
 
         return $response;
     }

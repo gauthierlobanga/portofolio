@@ -15,6 +15,7 @@ use App\Models\PaymentCoupon;
 use App\Models\PlanAbonnement;
 use App\Models\RewardCatalogItem;
 use App\Models\RewardTransaction;
+use App\Models\Role;
 use App\Models\User;
 use App\Models\UserAssessmentAnswer;
 use App\Models\UserAssessmentAttempt;
@@ -172,6 +173,178 @@ it('allows subscribing with a mobile money reference and coupon, and unlocks all
         ->assertRedirect(route('formations.learn', $admissionFormation->slug));
 });
 
+it('restricts learner invoice access to the owner and administrators', function (): void {
+    $owner = User::factory()->create(['email_verified_at' => now()]);
+    $trainer = User::factory()->create(['email_verified_at' => now()]);
+    $trainer->assignRole(Role::findOrCreate('trainer', 'web'));
+    $administrator = User::factory()->create(['email_verified_at' => now()]);
+    $administrator->assignRole(Role::findOrCreate('admin', 'web'));
+    $formation = Formation::factory()->create();
+    $registration = FormationRegistration::factory()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $owner->getKey(),
+    ]);
+
+    actingAs($trainer)
+        ->get(route('payments.invoice', ['type' => 'formation', 'id' => $registration->getKey()]))
+        ->assertForbidden();
+
+    actingAs($administrator)
+        ->get(route('payments.invoice', ['type' => 'formation', 'id' => $registration->getKey()]))
+        ->assertOk();
+});
+
+it('fulfills a verified Stripe checkout webhook idempotently', function (): void {
+    config(['services.stripe.webhook_secret' => 'whsec_test']);
+
+    $owner = User::factory()->create();
+    $formation = Formation::factory()->create();
+    $registration = FormationRegistration::factory()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $owner->getKey(),
+        'status' => FormationRegistration::STATUS_PENDING,
+        'payment_status' => FormationRegistration::PAYMENT_PENDING,
+        'payment_method' => 'stripe',
+        'payment_provider' => 'stripe',
+        'payment_reference' => 'cs_test_webhook',
+        'amount' => 100,
+        'currency' => 'USD',
+    ]);
+    $payload = json_encode([
+        'id' => 'evt_test_checkout',
+        'type' => 'checkout.session.completed',
+        'data' => [
+            'object' => [
+                'id' => 'cs_test_webhook',
+                'payment_status' => 'paid',
+                'amount_total' => 10000,
+                'currency' => 'usd',
+            ],
+        ],
+    ], JSON_THROW_ON_ERROR);
+    $timestamp = now()->timestamp;
+    $signature = hash_hmac('sha256', $timestamp.'.'.$payload, 'whsec_test');
+    $server = [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_STRIPE_SIGNATURE' => "t={$timestamp},v1={$signature}",
+    ];
+
+    $this->call('POST', route('payments.stripe.webhook'), [], [], [], $server, $payload)
+        ->assertOk()
+        ->assertJson(['received' => true, 'processed' => true]);
+
+    $approvedAt = $registration->fresh()->approved_at;
+
+    $this->call('POST', route('payments.stripe.webhook'), [], [], [], $server, $payload)
+        ->assertOk()
+        ->assertJson(['received' => true, 'processed' => true]);
+
+    expect($registration->fresh()->payment_status)->toBe(FormationRegistration::PAYMENT_PAID)
+        ->and($registration->fresh()->status)->toBe(FormationRegistration::STATUS_APPROVED)
+        ->and($registration->fresh()->approved_at->equalTo($approvedAt))->toBeTrue();
+});
+
+it('fulfills verified Stripe subscription and module checkout sessions', function (): void {
+    config(['services.stripe.webhook_secret' => 'whsec_test']);
+
+    $owner = User::factory()->create();
+    $plan = PlanAbonnement::query()->create([
+        'name' => 'Webhook Premium',
+        'slug' => 'webhook-premium',
+        'billing_cycle' => PlanAbonnement::CYCLE_MONTHLY,
+        'price' => 100,
+        'currency' => 'USD',
+        'features' => ['Accès complet'],
+        'is_featured' => false,
+        'is_active' => true,
+        'sort_order' => 0,
+    ]);
+    $subscription = UserSubscription::query()->create([
+        'user_id' => $owner->getKey(),
+        'plan_abonnement_id' => $plan->getKey(),
+        'status' => UserSubscription::STATUS_PENDING,
+        'payment_method' => UserSubscription::METHOD_STRIPE,
+        'payment_provider' => 'stripe',
+        'stripe_session_id' => 'cs_test_subscription',
+        'amount' => 100,
+        'currency' => 'USD',
+    ]);
+    $formation = Formation::factory()->create([
+        'is_active' => true,
+        'published_at' => now()->subDay(),
+        'price' => 0,
+    ]);
+    $module = FormationModule::factory()->for($formation)->create([
+        'is_active' => true,
+        'is_paid' => true,
+        'price' => 100,
+    ]);
+    FormationRegistration::factory()->approved()->create([
+        'formation_id' => $formation->getKey(),
+        'user_id' => $owner->getKey(),
+        'payment_status' => FormationRegistration::PAYMENT_FREE,
+    ]);
+    $modulePurchase = FormationModulePurchase::factory()->create([
+        'formation_module_id' => $module->getKey(),
+        'user_id' => $owner->getKey(),
+        'status' => FormationModulePurchase::STATUS_PENDING,
+        'payment_method' => 'stripe',
+        'payment_provider' => 'stripe',
+        'payment_reference' => 'cs_test_module',
+        'amount' => 100,
+        'currency' => 'USD',
+    ]);
+    $sendWebhook = function (string $sessionId): void {
+        $payload = json_encode([
+            'id' => 'evt_'.$sessionId,
+            'type' => 'checkout.session.completed',
+            'data' => [
+                'object' => [
+                    'id' => $sessionId,
+                    'payment_status' => 'paid',
+                    'amount_total' => 10000,
+                    'currency' => 'usd',
+                ],
+            ],
+        ], JSON_THROW_ON_ERROR);
+        $timestamp = now()->timestamp;
+        $signature = hash_hmac('sha256', $timestamp.'.'.$payload, 'whsec_test');
+
+        $this->call('POST', route('payments.stripe.webhook'), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_STRIPE_SIGNATURE' => "t={$timestamp},v1={$signature}",
+        ], $payload)
+            ->assertOk()
+            ->assertJson(['received' => true, 'processed' => true]);
+    };
+
+    $sendWebhook('cs_test_subscription');
+    $sendWebhook('cs_test_module');
+
+    expect($subscription->fresh()->status)->toBe(UserSubscription::STATUS_ACTIVE)
+        ->and($modulePurchase->fresh()->status)->toBe(FormationModulePurchase::STATUS_PAID);
+});
+
+it('rejects an unsigned Stripe webhook without changing payment state', function (): void {
+    config(['services.stripe.webhook_secret' => 'whsec_test']);
+
+    $registration = FormationRegistration::factory()->create([
+        'payment_status' => FormationRegistration::PAYMENT_PENDING,
+        'payment_method' => 'stripe',
+        'payment_provider' => 'stripe',
+        'payment_reference' => 'cs_test_unsigned',
+        'amount' => 100,
+        'currency' => 'USD',
+    ]);
+
+    $this->call('POST', route('payments.stripe.webhook'), [], [], [], [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_STRIPE_SIGNATURE' => 't='.now()->timestamp.',v1=invalid',
+    ], '{"type":"checkout.session.completed"}')->assertForbidden();
+
+    expect($registration->fresh()->payment_status)->toBe(FormationRegistration::PAYMENT_PENDING);
+});
+
 it('supports unified billing, coupon application, invoice access control, and stripe callback verification', function (): void {
     $plan = PlanAbonnement::query()->create([
         'name' => 'Pass Annuel',
@@ -264,6 +437,8 @@ it('supports unified billing, coupon application, invoice access control, and st
         'https://api.stripe.com/v1/checkout/sessions/cs_test_12345' => Http::response([
             'id' => 'cs_test_12345',
             'payment_status' => 'paid',
+            'amount_total' => 24000,
+            'currency' => 'usd',
         ], 200),
     ]);
 
@@ -278,6 +453,54 @@ it('supports unified billing, coupon application, invoice access control, and st
 
     expect($stripeSub->fresh()->status)->toBe(UserSubscription::STATUS_ACTIVE)
         ->and($owner->fresh()->hasActivePremiumSubscription())->toBeTrue();
+});
+
+it('does not confirm a Stripe return when its amount differs from the stored payment', function (): void {
+    config(['services.stripe.secret' => 'sk_test_fake']);
+
+    $owner = User::factory()->create();
+    $plan = PlanAbonnement::query()->create([
+        'name' => 'Stripe mismatch plan',
+        'slug' => 'stripe-mismatch-plan',
+        'billing_cycle' => PlanAbonnement::CYCLE_MONTHLY,
+        'price' => 240,
+        'currency' => 'USD',
+        'features' => ['Accès complet'],
+        'is_featured' => false,
+        'is_active' => true,
+        'sort_order' => 0,
+    ]);
+    $subscription = UserSubscription::query()->create([
+        'user_id' => $owner->getKey(),
+        'plan_abonnement_id' => $plan->getKey(),
+        'status' => UserSubscription::STATUS_PENDING,
+        'payment_method' => UserSubscription::METHOD_STRIPE,
+        'payment_provider' => 'stripe',
+        'stripe_session_id' => 'cs_test_mismatch',
+        'amount' => 240,
+        'currency' => 'USD',
+    ]);
+
+    Http::fake([
+        'https://api.stripe.com/v1/checkout/sessions/cs_test_mismatch' => Http::response([
+            'id' => 'cs_test_mismatch',
+            'payment_status' => 'paid',
+            'amount_total' => 10000,
+            'currency' => 'usd',
+        ], 200),
+    ]);
+
+    $signedUrl = URL::temporarySignedRoute('payments.stripe.success', now()->addHour(), [
+        'type' => 'subscription',
+        'record' => $subscription->getKey(),
+    ]).'&session_id=cs_test_mismatch';
+
+    $this->actingAs($owner)
+        ->get($signedUrl)
+        ->assertRedirect(route('dashboard.billing'))
+        ->assertSessionHas('payment_error');
+
+    expect($subscription->fresh()->status)->toBe(UserSubscription::STATUS_PENDING);
 });
 
 it('awards points idempotently on learning progress and redeems rewards for courses, modules, pdfs, coupons, and premium days', function (): void {

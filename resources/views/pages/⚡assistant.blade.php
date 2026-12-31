@@ -16,6 +16,12 @@ use Livewire\Component;
 
 new #[Layout('layouts::main')] class extends Component
 {
+    private const GUEST_QUESTIONS_PER_MINUTE = 5;
+
+    private const USER_QUESTIONS_PER_MINUTE = 5;
+
+    private const IP_QUESTIONS_PER_MINUTE_FOR_USERS = 20;
+
     #[Validate('required|string|min:3|max:1000')]
     public string $question = '';
 
@@ -87,15 +93,19 @@ new #[Layout('layouts::main')] class extends Component
         TrackPortfolioEvent $trackPortfolioEvent,
     ): void {
         $validated = $this->validate();
-        $rateLimitKey = 'portfolio-assistant:'.hash('sha256', request()->ip().'|'.session()->getId());
 
-        if (RateLimiter::tooManyAttempts($rateLimitKey, 5)) {
-            $this->addError('question', 'Tu as atteint la limite de questions. Réessaie dans une minute.');
+        foreach ($this->assistantRateLimits() as $key => $limit) {
+            if (RateLimiter::tooManyAttempts($key, $limit)) {
+                $this->addError('question', 'Tu as atteint la limite de questions. Réessaie dans une minute.');
 
-            return;
+                return;
+            }
         }
 
-        RateLimiter::hit($rateLimitKey, 60);
+        foreach ($this->assistantRateLimits() as $key => $limit) {
+            RateLimiter::hit($key, 60);
+        }
+
         $this->answeredQuestion = trim($validated['question']);
         $user = Auth::user();
         $sources = $findContent->execute($this->answeredQuestion, $user instanceof User ? $user : null);
@@ -123,11 +133,35 @@ new #[Layout('layouts::main')] class extends Component
 
     public function with(): array
     {
-        $rateLimitKey = 'portfolio-assistant:'.hash('sha256', request()->ip().'|'.session()->getId());
+        $remainingQuestions = [];
+
+        foreach ($this->assistantRateLimits() as $key => $limit) {
+            $remainingQuestions[] = RateLimiter::remaining($key, $limit);
+        }
 
         return [
             'sources' => $this->sourceCards,
-            'remainingQuestions' => RateLimiter::remaining($rateLimitKey, 5),
+            'remainingQuestions' => min($remainingQuestions),
+        ];
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function assistantRateLimits(): array
+    {
+        $ipKey = 'portfolio-assistant:ip:'.hash('sha256', request()->ip() ?? 'unknown');
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            return [$ipKey => self::GUEST_QUESTIONS_PER_MINUTE];
+        }
+
+        $userKey = 'portfolio-assistant:user:'.hash('sha256', (string) $user->getAuthIdentifier());
+
+        return [
+            $ipKey => self::IP_QUESTIONS_PER_MINUTE_FOR_USERS,
+            $userKey => self::USER_QUESTIONS_PER_MINUTE,
         ];
     }
 };

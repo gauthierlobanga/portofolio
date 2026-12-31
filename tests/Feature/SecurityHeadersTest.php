@@ -20,8 +20,11 @@ it('keeps the content security policy in production when the referer resembles t
 
         expect($response->headers->get('Content-Security-Policy'))
             ->toContain("frame-ancestors 'self'")
+            ->toContain("'unsafe-eval'")
             ->and($response->headers->get('Content-Security-Policy-Report-Only'))
             ->toContain('report-uri https://security.example.test/csp')
+            ->not->toContain("'unsafe-inline'")
+            ->not->toContain("'unsafe-eval'")
             ->and($reportTo['endpoints'][0]['url'] ?? null)
             ->toBe('https://security.example.test/csp');
     } finally {

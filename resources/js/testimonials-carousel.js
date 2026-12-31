@@ -1,4 +1,6 @@
-export const registerTestimonialsCarousel = (Alpine, gsap) => {
+const testimonialCarouselStates = new WeakMap();
+
+export const registerTestimonialsCarousel = (Alpine, loadGsap) => {
     Alpine.data("testimonialsCarousel", (items = [], labels = {}) => ({
         items,
         labels,
@@ -10,11 +12,6 @@ export const registerTestimonialsCarousel = (Alpine, gsap) => {
         autoplayDuration: 8000,
         progressKey: 0,
         timer: null,
-        motionQuery: null,
-        motionChangeHandler: null,
-        visibilityChangeHandler: null,
-        entryAnimation: null,
-        swapAnimation: null,
         statusMessage: "",
 
         get current() {
@@ -40,17 +37,25 @@ export const registerTestimonialsCarousel = (Alpine, gsap) => {
             return String(this.items.length).padStart(2, "0");
         },
 
-        init() {
-            this.motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-            this.reducedMotion = this.motionQuery.matches;
-            this.motionChangeHandler = (event) => {
+        async init() {
+            const state = {
+                gsap: null,
+                motionQuery: window.matchMedia("(prefers-reduced-motion: reduce)"),
+                motionChangeHandler: null,
+                visibilityChangeHandler: null,
+                entryAnimation: null,
+                swapAnimation: null,
+            };
+            testimonialCarouselStates.set(this.$root, state);
+            this.reducedMotion = state.motionQuery.matches;
+            state.motionChangeHandler = (event) => {
                 this.reducedMotion = event.matches;
 
                 if (this.reducedMotion) {
                     this.clearAutoplay();
-                    this.entryAnimation?.kill();
-                    this.swapAnimation?.kill();
-                    gsap.set(
+                    state.entryAnimation?.kill();
+                    state.swapAnimation?.kill();
+                    state.gsap?.set(
                         this.$root.querySelectorAll("[data-testimonial-entry], [data-testimonial-quote], [data-testimonial-type], [data-testimonial-name], [data-testimonial-role]"),
                         { clearProps: "opacity,visibility,transform,filter" },
                     );
@@ -58,16 +63,24 @@ export const registerTestimonialsCarousel = (Alpine, gsap) => {
                     this.scheduleAutoplay();
                 }
             };
-            this.motionQuery.addEventListener("change", this.motionChangeHandler);
+            state.motionQuery.addEventListener("change", state.motionChangeHandler);
 
-            this.visibilityChangeHandler = () => {
+            state.visibilityChangeHandler = () => {
                 if (document.hidden) {
                     this.clearAutoplay();
                 } else {
                     this.scheduleAutoplay();
                 }
             };
-            document.addEventListener("visibilitychange", this.visibilityChangeHandler);
+            document.addEventListener("visibilitychange", state.visibilityChangeHandler);
+
+            try {
+                state.gsap = await loadGsap();
+            } catch (error) {
+                console.error("GauDev: impossible de charger l’animation des témoignages.", error);
+            }
+
+            if (!this.$root.isConnected) return;
 
             this.$nextTick(() => {
                 if (!this.reducedMotion) {
@@ -113,10 +126,17 @@ export const registerTestimonialsCarousel = (Alpine, gsap) => {
                 return;
             }
 
+            const state = testimonialCarouselStates.get(this.$root);
+
+            if (!state?.gsap) {
+                apply();
+                return;
+            }
+
             const targets = this.$root.querySelectorAll("[data-testimonial-animated]");
 
-            this.swapAnimation?.kill();
-            this.swapAnimation = gsap.to(targets, {
+            state.swapAnimation?.kill();
+            state.swapAnimation = state.gsap.to(targets, {
                 autoAlpha: 0,
                 y: -8,
                 duration: 0.16,
@@ -124,7 +144,7 @@ export const registerTestimonialsCarousel = (Alpine, gsap) => {
                 onComplete: () => {
                     apply();
                     this.$nextTick(() => {
-                        this.swapAnimation = gsap.fromTo(
+                        state.swapAnimation = state.gsap.fromTo(
                             targets,
                             { autoAlpha: 0, y: 12 },
                             {
@@ -198,10 +218,11 @@ export const registerTestimonialsCarousel = (Alpine, gsap) => {
         },
 
         animateEntry() {
+            const state = testimonialCarouselStates.get(this.$root);
             const entries = Array.from(this.$root.querySelectorAll("[data-testimonial-entry]"));
 
-            if (entries.length > 0) {
-                this.entryAnimation = gsap.fromTo(
+            if (entries.length > 0 && state?.gsap) {
+                state.entryAnimation = state.gsap.fromTo(
                     entries,
                     { autoAlpha: 0, y: 24 },
                     {
@@ -218,10 +239,15 @@ export const registerTestimonialsCarousel = (Alpine, gsap) => {
 
         destroy() {
             this.clearAutoplay();
-            this.motionQuery?.removeEventListener("change", this.motionChangeHandler);
-            document.removeEventListener("visibilitychange", this.visibilityChangeHandler);
-            this.entryAnimation?.kill();
-            this.swapAnimation?.kill();
+            const state = testimonialCarouselStates.get(this.$root);
+
+            if (!state) return;
+
+            state.motionQuery.removeEventListener("change", state.motionChangeHandler);
+            document.removeEventListener("visibilitychange", state.visibilityChangeHandler);
+            state.entryAnimation?.kill();
+            state.swapAnimation?.kill();
+            testimonialCarouselStates.delete(this.$root);
         },
     }));
 };

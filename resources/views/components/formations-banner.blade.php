@@ -1,13 +1,7 @@
 @props(['about' => null])
 
 <section
-    class="relative isolate overflow-hidden border-b border-emerald-950/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#08120e]">
-    <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
-        <div
-            class="absolute inset-0 opacity-45 [background-image:linear-gradient(to_right,rgba(16,185,129,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.06)_1px,transparent_1px)] [background-size:40px_40px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]">
-        </div>
-    </div>
-
+    class="relative isolate overflow-hidden border-b border-emerald-950/[0.08] bg-white [background-image:linear-gradient(to_right,rgba(16,185,129,0.027)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.027)_1px,transparent_1px)] [background-size:40px_40px] dark:border-white/[0.08] dark:bg-[#08120e]">
     <div class="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-10 lg:px-8">
         <nav aria-label="{{ __('Fil d’Ariane') }}" class="mb-8 flex items-center gap-2 text-xs font-medium text-[#5c7d71] dark:text-[#8ea99e]">
             <a href="{{ route('home') }}" wire:navigate

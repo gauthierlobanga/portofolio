@@ -96,7 +96,6 @@
         init() {
             this.sortCards();
             this.$watch('activeDomain', () => this.animateMatches());
-            this.$watch('search', () => this.animateMatches());
             this.$watch('sortBy', () => {
                 this.sortCards();
                 this.animateMatches();

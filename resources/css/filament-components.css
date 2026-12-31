@@ -1,0 +1,3 @@
+@reference "./app.css";
+@import "../../vendor/filament/support/resources/css/index.css";
+@import "../../vendor/filament/forms/resources/css/components/rich-editor.css" layer(components);
