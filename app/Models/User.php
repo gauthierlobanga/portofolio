@@ -354,6 +354,10 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             || $this->hasAnyRole(self::TRAINER_DASHBOARD_ROLES);
     }
 
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
     public function scopePublicTrainer(Builder $query): Builder
     {
         return $query
@@ -595,11 +599,15 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             return [];
         }
 
-        return collect($items)
-            ->filter(static fn (mixed $item): bool => is_string($item) && trim($item) !== '')
-            ->map(static fn (string $item): string => trim($item))
-            ->values()
-            ->all();
+        $list = [];
+
+        foreach ($items as $item) {
+            if (is_string($item) && trim($item) !== '') {
+                $list[] = trim($item);
+            }
+        }
+
+        return $list;
     }
 
     /**

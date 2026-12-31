@@ -114,6 +114,7 @@ class CampusGroup extends Model
         return $this->hasMany(CommunityPost::class, 'campus_group_id');
     }
 
+    /** @return HasMany<CampusGroupTopic, $this> */
     public function topics(): HasMany
     {
         return $this->hasMany(CampusGroupTopic::class, 'campus_group_id')

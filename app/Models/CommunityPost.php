@@ -129,6 +129,7 @@ class CommunityPost extends Model
         return $this->belongsTo(CampusGroup::class, 'campus_group_id');
     }
 
+    /** @return BelongsTo<CampusGroupTopic, $this> */
     public function topic(): BelongsTo
     {
         return $this->belongsTo(CampusGroupTopic::class, 'campus_group_topic_id');

@@ -16,11 +16,13 @@ class CampusGroupTopic extends Model
 
     protected $fillable = ['campus_group_id', 'name', 'sort_order'];
 
+    /** @return BelongsTo<CampusGroup, $this> */
     public function campusGroup(): BelongsTo
     {
         return $this->belongsTo(CampusGroup::class, 'campus_group_id');
     }
 
+    /** @return HasMany<CommunityPost, $this> */
     public function posts(): HasMany
     {
         return $this->hasMany(CommunityPost::class, 'campus_group_topic_id');
