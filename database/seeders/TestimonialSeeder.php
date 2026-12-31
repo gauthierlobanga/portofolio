@@ -13,6 +13,7 @@ class TestimonialSeeder extends Seeder
             [
                 'name' => 'Marie Dupont',
                 'role' => 'CEO',
+                'type' => 'E-commerce',
                 'company' => 'TechStart RDC',
                 'content' => 'Gauthier a réalisé notre plateforme e-commerce avec une précision remarquable. Le résultat dépasse nos attentes : une interface moderne, rapide et très facile à utiliser. Je recommande vivement ses services.',
                 'is_active' => true,
@@ -20,6 +21,7 @@ class TestimonialSeeder extends Seeder
             [
                 'name' => 'Jean-Pierre Mutombo',
                 'role' => 'Directeur Digital',
+                'type' => 'Refonte de site',
                 'company' => 'Agence Innovate',
                 'content' => 'Collaboration exceptionnelle pour la refonte de notre site institutionnel. Gauthier a su comprendre nos besoins et proposer des solutions créatives tout en respectant les délais et le budget.',
                 'is_active' => true,
@@ -27,6 +29,7 @@ class TestimonialSeeder extends Seeder
             [
                 'name' => 'Sophie Kimba',
                 'role' => 'Fondatrice',
+                'type' => 'Dashboard',
                 'company' => 'Kimba Design Studio',
                 'content' => 'Un développeur full-stack vraiment compétent. Il maîtrise parfaitement Laravel et Livewire. Notre dashboard de gestion fonctionne à merveille et nos équipes l\'adorent.',
                 'is_active' => true,
@@ -34,6 +37,7 @@ class TestimonialSeeder extends Seeder
             [
                 'name' => 'Patrick Luzolo',
                 'role' => 'Product Manager',
+                'type' => 'Microfinance',
                 'company' => 'FinTech Congo',
                 'content' => 'Gauthier a développé notre application de microfinance avec un niveau de qualité professionnel. Le code est propre, bien documenté et très maintenable. Un vrai plaisir de travailler avec lui.',
                 'is_active' => true,
@@ -41,6 +45,7 @@ class TestimonialSeeder extends Seeder
             [
                 'name' => 'Amina Bongo',
                 'role' => 'Responsable Marketing',
+                'type' => 'SEO et performance',
                 'company' => 'AfroMedia Group',
                 'content' => 'Notre site web a été entièrement repensé par Gauthier. Les résultats sont spectaculaires : +60% de trafic organique en 3 mois. Son souci du détail en matière de SEO et de performance est impressionnant.',
                 'is_active' => true,
@@ -48,6 +53,7 @@ class TestimonialSeeder extends Seeder
             [
                 'name' => 'Christophe Mankenda',
                 'role' => 'CTO',
+                'type' => 'Intégration d’API',
                 'company' => 'LogiTech Africa',
                 'content' => 'Nous avons fait appel à Gauthier pour intégrer des APIs complexes dans notre système de gestion logistique. Il a livré un travail impeccable dans les temps. Très professionnel et réactif.',
                 'is_active' => true,

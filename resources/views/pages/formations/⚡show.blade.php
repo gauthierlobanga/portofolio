@@ -63,6 +63,102 @@ new #[Layout('layouts::main')] class extends Component {
 
     public bool $modulePurchaseTermsAccepted = false;
 
+    /** @return Collection<int, array<string, mixed>> */
+    #[Computed]
+    public function instructorTrainers(): Collection
+    {
+        if (! $this->formation->user_id) {
+            return collect();
+        }
+
+        $trainer = User::query()
+            ->publicTrainer()
+            ->select([
+                'id',
+                'name',
+                'first_name',
+                'last_name',
+                'professional_title',
+                'bio',
+                'social_links',
+                'trainer_domains',
+                'trainer_skills',
+                'created_at',
+            ])
+            ->with([
+                'media',
+                'formations' => fn ($query) => $query
+                    ->published()
+                    ->whereKeyNot($this->formation->getKey())
+                    ->with('category')
+                    ->withCount([
+                        'modules as active_modules_count' => static fn ($moduleQuery) => $moduleQuery->where('is_active', true),
+                        'registrations as approved_registrations_count' => static fn ($regQuery) => $regQuery->where('status', FormationRegistration::STATUS_APPROVED),
+                    ])
+                    ->orderByDesc('views_count')
+                    ->orderByDesc('published_at'),
+            ])
+            ->withCount([
+                'formations as published_formations_count' => static fn ($query) => $query->published(),
+                'posts as published_posts_count' => static fn ($query) => $query->published(),
+            ])
+            ->whereKey($this->formation->user_id)
+            ->first();
+
+        if (! $trainer) {
+            return collect();
+        }
+
+        $profile = $trainer->publicTrainerProfileData();
+        $formations = $trainer->formations;
+        $derivedDomains = $formations
+            ->map(static fn ($formation): ?string => $formation->category?->name)
+            ->filter()
+            ->countBy()
+            ->sortDesc()
+            ->keys()
+            ->take(5)
+            ->values()
+            ->all();
+
+        $hasExplicitDomains = $profile['domains'] !== [];
+
+        $totalModules = FormationModule::query()
+            ->where('is_active', true)
+            ->whereHas('formation', static fn ($query) => $query->published()->where('user_id', $trainer->getKey()))
+            ->count();
+
+        return collect([
+            [
+                'id' => (string) $trainer->getKey(),
+                ...$profile,
+                'display_domains' => $hasExplicitDomains ? $profile['domains'] : $derivedDomains,
+                'domains_are_derived' => ! $hasExplicitDomains && $derivedDomains !== [],
+                'stats' => [
+                    'formations' => (int) ($trainer->published_formations_count ?? $formations->count()),
+                    'modules' => $totalModules,
+                    'posts' => (int) ($trainer->published_posts_count ?? 0),
+                    'learners' => (int) $formations->sum('approved_registrations_count'),
+                    'views' => (int) $formations->sum('views_count'),
+                ],
+                    'preview_formations' => $formations
+                    ->take(3)
+                    ->map(static fn ($formation): array => [
+                        'title' => (string) $formation->title,
+                        'url' => route('formations.show', $formation->slug),
+                        'category' => $formation->category?->name,
+                        'niveau' => $formation->niveau,
+                        'delivery_mode' => $formation->delivery_mode,
+                        'modules_count' => (int) $formation->active_modules_count,
+                    ])
+                    ->values()
+                    ->all(),
+                'created_year' => $trainer->created_at?->year,
+                'profile_url' => route('formateurs.show', $trainer->getKey()),
+            ],
+        ]);
+    }
+
     public function mount(Formation $formation): void
     {
         abort_unless($formation->is_active && $formation->published_at?->isPast(), 404);
@@ -1120,7 +1216,7 @@ new #[Layout('layouts::main')] class extends Component {
             :can-register="$this->canRegister" :can-access-learning-content="$this->canAccessLearningContent" :existing-registration="$this->existingRegistration" :approved-review-count="$approvedReviewCount" :rated-review-count="$ratedReviewCount"
             :average-review-rating="$averageReviewRating" :enrolled-learner-count="$enrolledLearnerCount" :is-bookmarked="$isBookmarked" :admission-required="$formation->requires_admission_test" :admission-passed="$this->admissionPassed"
             :admission-assessment="$this->admissionAssessment" :selected-module="$this->selectedModule" :selected-module-summary="$this->selectedModuleSummary" :selected-module-assessments="$this->selectedModuleAssessments" :selected-project="$this->selectedProject"
-            :selected-project-summary="$this->selectedProjectSummary" :locked-module-ids="$this->lockedModuleIds" :completed-module-ids="$this->completedModuleIds" :can-access-selected-module="$this->selectedModule ? $this->canAccessModuleContent($this->selectedModule) : false" />
+            :selected-project-summary="$this->selectedProjectSummary" :locked-module-ids="$this->lockedModuleIds" :completed-module-ids="$this->completedModuleIds" :can-access-selected-module="$this->selectedModule ? $this->canAccessModuleContent($this->selectedModule) : false" :instructor-trainers="$this->instructorTrainers" />
     @endif
     <flux:modal wire:model="showModulePurchaseModal" variant="floating" class="w-full max-w-xl" scroll="body">
         @php

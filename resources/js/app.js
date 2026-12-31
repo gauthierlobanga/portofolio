@@ -13,6 +13,7 @@ import "./rich-code-blocks";
 import "./google-analytics";
 import { registerAssistantRobotMotion } from "./assistant-robot-motion";
 import { registerHeroSvgMotion } from "./hero-svg-motion";
+import { registerTestimonialsCarousel } from "./testimonials-carousel";
 
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
@@ -300,6 +301,7 @@ document.addEventListener("alpine:init", () => {
     Alpine.plugin(intersect);
     registerAssistantRobotMotion(Alpine, gsap);
     registerHeroSvgMotion(Alpine, gsap);
+    registerTestimonialsCarousel(Alpine, gsap);
 
     const installReminderStorageKey = "gaudev:pwa-install-reminder";
     const installReminderDailyLimit = 6;

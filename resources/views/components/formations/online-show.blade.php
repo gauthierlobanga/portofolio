@@ -3,6 +3,7 @@
     'objectives',
     'skills',
     'relatedFormations',
+    'instructorTrainers' => collect(),
     'canRegister',
     'admissionRequired' => false,
     'admissionPassed' => true,
@@ -841,7 +842,9 @@
         </div>
     </section>
 
-    @if ($formation->user)
+    @if ($formation->user && $instructorTrainers->isNotEmpty())
+        <x-formateurs.featured :trainers="$instructorTrainers" />
+    @elseif ($formation->user)
         <section id="formateur" class="border-t border-emerald-950/[0.08] bg-white py-12 dark:border-white/[0.08] dark:bg-[#08120e]" aria-labelledby="instructor-title">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <p class="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">{{ __('Formateur') }}</p>
@@ -892,14 +895,14 @@
                 <div class="mt-5 grid gap-4 md:grid-cols-3">
                     @foreach ($relatedFormations as $related)
                         <a wire:key="online-related-formation-{{ $related->getKey() }}" href="{{ route('formations.show', $related) }}" wire:navigate
-                            class="group flex flex-col overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] transition-colors hover:border-emerald-600/35 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                            <div class="relative flex aspect-[1.8] items-center justify-center overflow-hidden border-b border-emerald-950/[0.06] bg-[#06140f] dark:border-white/[0.06]">
+                            class="group flex flex-col overflow-hidden rounded-lg border border-emerald-950/[0.08] bg-white transition-colors duration-200 hover:border-emerald-700/30 dark:border-white/[0.08] dark:bg-[#0c1815] dark:hover:border-emerald-400/30">
+                            <div class="relative flex aspect-[16/9] w-full items-center justify-center overflow-hidden border-b border-emerald-950/[0.06] bg-[#eef5f2] dark:border-white/[0.06] dark:bg-[#0d1f19]">
                                 @if ($related->large_url)
-                                    <img src="{{ $related->large_url }}" alt="" class="size-full object-contain opacity-85 transition-opacity duration-300 group-hover:opacity-100">
+                                    <img src="{{ $related->large_url }}" alt="{{ $related->localized('title') }}" class="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]">
                                 @else
-                                    <span class="font-mono text-2xl font-bold text-emerald-400">&lt;/&gt;</span>
+                                    <x-media-placeholder-3d variant="formation" :uid="'rel-f-'.$related->getKey()" />
                                 @endif
-                                <span class="absolute left-3 top-3 rounded-xs border border-white/15 bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">
+                                <span class="absolute left-3 top-3 z-20 rounded-md border border-emerald-950/[0.08] bg-white/92 px-2 py-0.5 text-[11px] font-medium text-[#0b1f1a] backdrop-blur-xs dark:border-white/15 dark:bg-[#071511]/85 dark:text-emerald-200">
                                     {{ $related->niveau ?: __('Tous niveaux') }}
                                 </span>
                             </div>

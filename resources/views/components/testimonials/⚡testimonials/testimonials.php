@@ -5,19 +5,50 @@ use App\Models\FormationCertificate;
 use App\Models\Project;
 use App\Models\Testimonial;
 use App\Settings\AboutSettings;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
 new class extends Component
 {
     #[Computed]
-    public function testimonials()
+    public function testimonials(): Collection
     {
         return Testimonial::query()
-            ->with('media')
             ->active()
             ->ordered()
             ->get();
+    }
+
+    /**
+     * @return array<int, array{id: string, name: string, initials: string, role: string, company: string, type: ?string, quote: string, rating: ?float, impactMetric: string, videoUrl: ?string}>
+     */
+    #[Computed]
+    public function testimonialItems(): array
+    {
+        return $this->testimonials
+            ->map(function (Testimonial $testimonial): array {
+                $nameParts = preg_split('/\s+/u', trim($testimonial->name)) ?: [];
+                $initials = collect($nameParts)
+                    ->take(2)
+                    ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))
+                    ->implode('');
+
+                return [
+                    'id' => (string) $testimonial->getKey(),
+                    'name' => $testimonial->name,
+                    'initials' => $initials,
+                    'role' => $testimonial->localizedPlainText('role'),
+                    'company' => (string) $testimonial->company,
+                    'type' => filled($testimonial->type) ? $testimonial->type : null,
+                    'quote' => (string) Str::of((string) $testimonial->localized('content'))->sanitizeHtml(),
+                    'rating' => is_numeric($testimonial->rating) ? (float) $testimonial->rating : null,
+                    'impactMetric' => $testimonial->localizedPlainText('impact_metric'),
+                    'videoUrl' => $testimonial->safeVideoUrl(),
+                ];
+            })
+            ->all();
     }
 
     /**

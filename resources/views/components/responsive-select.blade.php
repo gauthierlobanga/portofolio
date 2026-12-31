@@ -36,6 +36,7 @@
     search: '',
     menuMaxHeight: '320px',
     positionStyle: '',
+    repositionFrame: null,
     options: @js($normalizedOptions),
     searchable: @js((bool) $searchable),
     model: @js($model),
@@ -58,10 +59,21 @@
             });
         }
 
-        this.boundReposition = () => {
-            if (this.open) {
-                this.positionMenu();
+        this.boundReposition = (event) => {
+            const eventTarget = event.target;
+            const isMenuScroll = eventTarget instanceof Node && this.$refs.menu?.contains(eventTarget);
+
+            if (!this.open || isMenuScroll || this.repositionFrame !== null) {
+                return;
             }
+
+            this.repositionFrame = window.requestAnimationFrame(() => {
+                this.repositionFrame = null;
+
+                if (this.open) {
+                    this.positionMenu();
+                }
+            });
         };
 
         window.addEventListener('resize', this.boundReposition);
@@ -86,6 +98,10 @@
         window.removeEventListener('resize', this.boundReposition);
         window.removeEventListener('scroll', this.boundReposition, true);
         this.removeMorphedHook?.();
+
+        if (this.repositionFrame !== null) {
+            window.cancelAnimationFrame(this.repositionFrame);
+        }
     },
     toggle() {
         this.open ? this.closeMenu() : this.openMenu();
@@ -115,27 +131,47 @@
         }
 
         const triggerRect = trigger.getBoundingClientRect();
+        const menu = this.$refs.menu;
+        const listbox = menu?.querySelector('[role=listbox]');
+        const searchPanel = menu?.querySelector('[data-gaudev-select-search-panel]');
+        const menuStyles = menu ? window.getComputedStyle(menu) : null;
+        const menuBorderHeight = menuStyles
+            ? Number.parseFloat(menuStyles.borderTopWidth) + Number.parseFloat(menuStyles.borderBottomWidth)
+            : 0;
+        const searchPanelHeight = searchPanel?.offsetHeight ?? (this.searchable ? 53 : 0);
+        const listboxContentHeight = listbox?.scrollHeight || (this.filteredOptions.length * 40) + 12;
+        const desiredHeight = Math.min(
+            320,
+            Math.max(48, listboxContentHeight + searchPanelHeight + menuBorderHeight),
+        );
+        const menuGap = 4;
         const viewportMargin = 12;
         const viewportWidth = Math.max(0, window.innerWidth - (viewportMargin * 2));
-        const desiredHeight = Math.min(320, Math.max(72, (this.filteredOptions.length * 44) + (this.searchable ? 68 : 16)));
-        const availableBelow = Math.max(0, window.innerHeight - triggerRect.bottom - 8 - viewportMargin);
-        const availableAbove = Math.max(0, triggerRect.top - 8 - viewportMargin);
+        const availableBelow = Math.max(0, window.innerHeight - triggerRect.bottom - menuGap - viewportMargin);
+        const availableAbove = Math.max(0, triggerRect.top - menuGap - viewportMargin);
         const minimumUsefulHeight = Math.min(desiredHeight, 160);
 
         this.openAbove = availableBelow < minimumUsefulHeight && availableAbove > availableBelow;
 
         const availableHeight = this.openAbove ? availableAbove : availableBelow;
         const maxHeight = Math.max(48, Math.min(320, availableHeight, Math.max(48, window.innerHeight - (viewportMargin * 2))));
-        const panelHeight = Math.min(desiredHeight, maxHeight);
+        const listboxMaxHeight = Math.max(48, maxHeight - (this.searchable ? 64 : 16));
+        const panelMaxHeight = listboxMaxHeight + searchPanelHeight + menuBorderHeight;
+        const panelHeight = Math.min(desiredHeight, panelMaxHeight);
         const width = Math.min(triggerRect.width, viewportWidth);
         const left = Math.max(viewportMargin, Math.min(triggerRect.left, window.innerWidth - width - viewportMargin));
-        const preferredTop = this.openAbove ? triggerRect.top - panelHeight - 8 : triggerRect.bottom + 8;
+        const preferredTop = this.openAbove ? triggerRect.top - panelHeight - menuGap : triggerRect.bottom + menuGap;
         const top = Math.max(viewportMargin, Math.min(preferredTop, window.innerHeight - panelHeight - viewportMargin));
 
         this.menuMaxHeight = `${maxHeight}px`;
         this.positionStyle = `left: ${left}px; top: ${top}px; width: ${width}px; max-height: ${maxHeight}px;`;
     },
     closeMenu(restoreFocus = false) {
+        if (this.repositionFrame !== null) {
+            window.cancelAnimationFrame(this.repositionFrame);
+            this.repositionFrame = null;
+        }
+
         this.open = false;
         this.search = '';
 
@@ -287,9 +323,10 @@
     </button>
 
     <div x-cloak x-show="open" x-transition id="{{ $listboxId }}-panel" x-ref="menu" :style="positionStyle"
+        :class="openAbove ? 'origin-bottom' : 'origin-top'"
         class="fixed z-[130] min-w-0 overflow-hidden rounded-sm border border-emerald-950/12 bg-white ring-1 ring-emerald-950/[0.04] dark:border-white/10 dark:bg-[#0c1814] dark:ring-white/[0.05]">
         @if ($searchable)
-            <div class="border-b border-emerald-950/[0.08] p-2 dark:border-white/[0.08]">
+            <div data-gaudev-select-search-panel class="border-b border-emerald-950/[0.08] p-2 dark:border-white/[0.08]">
                 <div class="relative">
                     <svg aria-hidden="true"
                         class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#849990] dark:text-[#758d83]"
@@ -297,7 +334,7 @@
                         <circle cx="8.8" cy="8.8" r="5.8" stroke="currentColor" stroke-width="1.6" />
                         <path d="m13.2 13.2 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
                     </svg>
-                    <input data-gaudev-select-search x-ref="search" x-model="search" x-on:input="activeIndex = 0; positionMenu()" type="search"
+                    <input data-gaudev-select-search x-ref="search" x-model="search" x-on:input="activeIndex = 0; $nextTick(() => positionMenu())" type="search"
                         autocomplete="off" aria-label="{{ __('Rechercher une option') }}"
                         placeholder="{{ __('Rechercher…') }}"
                         class="min-h-9 w-full min-w-0 rounded-xs border border-emerald-950/[0.08] !bg-[#f7fbf9] py-1.5 pl-9 pr-3 text-sm text-[#10251d] outline-none transition placeholder:text-[#849990] focus:!border-emerald-600/55 focus:!bg-white focus:outline-none dark:border-white/[0.08] dark:!bg-[#07110d] dark:text-[#e8f2ef] dark:placeholder:text-[#758d83] dark:focus:!border-emerald-400/50 dark:focus:!bg-[#0a1612]" />

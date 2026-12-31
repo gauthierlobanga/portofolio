@@ -75,11 +75,12 @@ new #[Layout('layouts::main')] class extends Component {
             ->withCount(['activeMembers', 'posts'])
             ->latest('created_at')
             ->limit(6)
-            ->get(['id', 'cover_path', 'avatar_path', 'name', 'description'])
+            ->get(['id', 'cover_path', 'cover_position', 'avatar_path', 'name', 'description'])
             ->toBase()
             ->map(fn (CampusGroup $group): array => [
                 'id' => (string) $group->getKey(),
                 'cover_path' => $group->cover_path,
+                'cover_position_class' => CampusGroup::coverPositionClassFor((string) $group->cover_position),
                 'avatar_path' => $group->avatar_path,
                 'name' => $group->name,
                 'description' => $group->description,
@@ -422,95 +423,128 @@ new #[Layout('layouts::main')] class extends Component {
     @endif
 
     {{-- ========== COMMUNAUTÉ CAMPUS ========== --}}
-    <section
-        class="relative isolate overflow-hidden border-y border-emerald-950/[0.08] bg-[#f4faf8] py-16 sm:py-20 dark:border-white/[0.08] dark:bg-[#050d0b]">
-        <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
+    <section aria-labelledby="home-community-title" class="bg-[#fafaf8] py-16 sm:py-20 dark:bg-[#050d0b]">
+        <div class="mx-auto max-w-6xl px-6 sm:px-8">
+            <div class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
                 <div class="min-w-0 flex-1">
                     <p
                         class="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">
                         {{ __('Communauté GauDev') }}</p>
                     <h2
-                        class="mt-2.5 text-balance text-3xl font-bold tracking-tight text-[#10231c] sm:text-4xl dark:text-white">
+                        id="home-community-title"
+                        class="mt-2.5 text-balance text-3xl font-medium tracking-tight text-[#17201c] sm:text-[38px] dark:text-white">
                         {{ __('Apprendre ensemble, progresser ensemble') }}</h2>
-                    <p class="mt-3 max-w-3xl text-base leading-7 text-[#566b62] dark:text-[#a4b9b1]">
+                    <p class="mt-3 max-w-3xl text-base leading-7 text-[#5f6b65] dark:text-[#a4b9b1]">
                         {{ __('Rejoignez des groupes publics, échangez autour de vos projets et retrouvez les annonces et événements de votre communauté.') }}
                     </p>
                 </div>
                 <a href="{{ route('community') }}" wire:navigate
-                    class="inline-flex h-10 w-fit shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xs border border-emerald-950/[0.12] bg-white px-4 text-sm font-semibold text-emerald-800 transition-colors hover:border-emerald-600/40 hover:bg-emerald-50/70 sm:ml-auto dark:border-white/[0.12] dark:bg-[#0c1815] dark:text-emerald-300 dark:hover:border-emerald-400/40 dark:hover:bg-emerald-400/10">
+                    class="inline-flex min-h-11 w-fit shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#e3e7e4] bg-white px-5 text-sm font-semibold text-[#17201c] transition-colors hover:border-emerald-700/50 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-emerald-700 motion-reduce:transition-none dark:border-white/15 dark:bg-[#0c1815] dark:text-white dark:hover:bg-emerald-950/40 dark:focus-visible:outline-emerald-300">
                     <span>{{ __('Explorer la communauté') }}</span>
                     <flux:icon.arrow-up-right class="size-4 shrink-0" aria-hidden="true" />
                 </a>
             </div>
 
             @if ($this->publicCampusGroups !== [])
-                <div class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                @php
+                    $communityVisuals = [
+                        ['cover' => 'bg-[#e6f6ee] text-[#0b7a48]', 'avatar' => 'bg-[#0b7a48]'],
+                        ['cover' => 'bg-[#e9eefc] text-[#2447b8]', 'avatar' => 'bg-[#2447b8]'],
+                        ['cover' => 'bg-[#f1ebfb] text-[#6b3fb0]', 'avatar' => 'bg-[#6b3fb0]'],
+                    ];
+                @endphp
+                <ul class="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                     @foreach ($this->publicCampusGroups as $group)
-                        <article wire:key="home-campus-group-{{ $group['id'] }}"
-                            class="home-campus-card overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-white transition-colors hover:border-emerald-500/30 dark:border-white/[0.08] dark:bg-[#0c1815]">
+                        @php
+                            $visual = $communityVisuals[$loop->index % count($communityVisuals)];
+                        @endphp
+                        <li wire:key="home-campus-group-{{ $group['id'] }}" class="flex min-w-0">
                             <a href="{{ route('dashboard.community.groups.show', ['group' => $group['id']]) }}"
                                 wire:navigate
-                                class="group block focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-emerald-600">
-                                <div class="relative h-36 overflow-hidden bg-[#eaf4ef] dark:bg-[#08120e] sm:h-40">
+                                class="group relative isolate flex flex-1 flex-col overflow-hidden rounded-sm border border-[#e9ece9] bg-white px-6 pb-6 text-[#17201c] transition-colors duration-200 hover:border-emerald-600/40 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-emerald-700 motion-reduce:transition-none dark:border-white/10 dark:bg-[#0c1815] dark:text-white dark:hover:border-emerald-400/40 dark:hover:bg-[#0f1f1b] dark:focus-visible:outline-emerald-300">
+                                <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-gradient-to-r from-transparent via-emerald-500/75 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"></div>
+                                <div class="-mx-6 relative z-0 aspect-video overflow-hidden {{ $visual['cover'] }}">
                                     @if (filled($group['cover_path']))
-                                        <img src="{{ route('campus.groups.assets', ['group' => $group['id'], 'asset' => 'cover']) }}" alt="" loading="lazy"
-                                            class="size-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02]">
+                                        <img
+                                            src="{{ route('campus.groups.assets', ['group' => $group['id'], 'asset' => 'cover']) }}"
+                                            alt="" loading="lazy" decoding="async"
+                                            class="size-full object-contain {{ $group['cover_position_class'] }}">
                                     @else
-                                        <div aria-hidden="true"
-                                            class="absolute inset-0 bg-[linear-gradient(to_right,rgba(16,185,129,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.08)_1px,transparent_1px)] bg-[size:20px_20px]">
+                                        <div aria-hidden="true" class="absolute inset-0 overflow-hidden">
+                                            <span
+                                                class="absolute -right-8 -top-8 size-44 rounded-full border border-current opacity-25"></span>
+                                            <span
+                                                class="absolute right-8 top-8 size-28 rounded-full border border-dashed border-current opacity-40"></span>
+                                            <span
+                                                class="absolute inset-0 bg-[linear-gradient(135deg,transparent_35%,rgba(255,255,255,0.38)_100%)]"></span>
                                         </div>
-                                        <flux:icon.user-group
-                                            class="absolute bottom-4 right-5 size-14 text-emerald-400/25"
-                                            aria-hidden="true" />
                                     @endif
-                                    <span
-                                        class="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-xs border border-white/20 bg-zinc-950/65 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm">
-                                        <flux:icon.globe-alt class="size-3.5" aria-hidden="true" />
-                                        {{ __('Groupe public') }}
-                                    </span>
                                 </div>
-                                <div class="p-4 sm:p-5">
-                                    <div class="flex items-center justify-between gap-3">
-                                        <span
-                                            class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border border-emerald-600/20 bg-white p-1 text-emerald-700 dark:border-emerald-400/20 dark:bg-[#08120e] dark:text-emerald-300">
-                                            @if (filled($group['avatar_path']))
-                                                <img src="{{ route('campus.groups.assets', ['group' => $group['id'], 'asset' => 'avatar']) }}" alt="" loading="lazy"
-                                                    class="size-full object-contain">
-                                            @else
-                                                <flux:icon.user-group class="size-5" aria-hidden="true" />
-                                            @endif
-                                        </span>
-                                        <span
-                                            class="inline-flex items-center gap-1.5 text-xs font-medium text-[#64776f] dark:text-[#91a89f]">
-                                            <flux:icon.users class="size-4" aria-hidden="true" />
-                                            {{ number_format($group['active_members_count']) }}
-                                            {{ $group['active_members_count'] === 1 ? __('membre') : __('membres') }}
-                                        </span>
-                                    </div>
+
+                                <div class="relative z-10 flex flex-1 flex-col items-start gap-3">
+                                    <span
+                                        class="relative z-10 -mt-12 grid size-[68px] shrink-0 place-items-center overflow-hidden rounded-full border-4 border-white {{ filled($group['avatar_path']) ? '' : $visual['avatar'] }} text-white dark:border-[#0c1815]">
+                                        @if (filled($group['avatar_path']))
+                                            <img
+                                                src="{{ route('campus.groups.assets', ['group' => $group['id'], 'asset' => 'avatar']) }}"
+                                                alt="" loading="lazy" decoding="async" class="size-full object-cover">
+                                        @else
+                                            <span aria-hidden="true">
+                                                @if ($loop->index % 3 === 0)
+                                                    <svg class="size-6" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="1.5">
+                                                        <circle cx="12" cy="12" r="9" />
+                                                        <path d="m15.5 8.5-2 5-5 2 2-5z" />
+                                                    </svg>
+                                                @elseif ($loop->index % 3 === 1)
+                                                    <svg class="size-6" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="1.5">
+                                                        <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />
+                                                    </svg>
+                                                @else
+                                                    <svg class="size-6" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="1.5">
+                                                        <rect x="3" y="7" width="18" height="13" rx="2" />
+                                                        <path d="M9 7V4h6v3" />
+                                                    </svg>
+                                                @endif
+                                            </span>
+                                        @endif
+                                    </span>
+
+                                    <span
+                                        class="inline-flex items-center gap-1.5 text-xs font-medium text-[#5f6b65] dark:text-[#a4b9b1]">
+                                        <flux:icon.users class="size-4" aria-hidden="true" />
+                                        {{ number_format($group['active_members_count']) }}
+                                        {{ $group['active_members_count'] === 1 ? __('membre') : __('membres') }}
+                                    </span>
                                     <h3
-                                        class="mt-4 line-clamp-2 text-lg font-semibold leading-6 text-[#10231c] group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">
+                                        class="line-clamp-2 text-xl font-medium leading-7 tracking-tight text-[#17201c] transition-colors duration-200 group-hover:text-emerald-800 group-focus-visible:text-emerald-800 motion-reduce:transition-none dark:text-white dark:group-hover:text-emerald-300 dark:group-focus-visible:text-emerald-300">
                                         {{ $group['name'] }}</h3>
                                     <p
-                                        class="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-[#566b62] dark:text-[#a4b9b1]">
+                                        class="line-clamp-2 min-h-10 text-sm leading-6 text-[#5f6b65] dark:text-[#a4b9b1]">
                                         {{ filled($group['description']) ? $group['description'] : __('Un espace public pour échanger, s’entraider et avancer ensemble.') }}
                                     </p>
                                     <div
-                                        class="mt-4 flex items-center justify-between gap-3 border-t border-emerald-950/[0.08] pt-3 text-xs text-[#64776f] dark:border-white/[0.08] dark:text-[#91a89f]">
+                                        class="mt-auto flex w-full items-center justify-between gap-3 border-t border-[#e9ece9] pt-4 text-sm text-[#5f6b65] dark:border-white/10 dark:text-[#a4b9b1]">
+                                        @if ($group['active_members_count'] === 0 && $group['posts_count'] === 0)
+                                            <span>{{ __('Soyez parmi les premiers') }}</span>
+                                        @else
+                                            <span class="inline-flex items-center gap-1.5">
+                                                <flux:icon.chat-bubble-left-right class="size-4" aria-hidden="true" />
+                                                {{ number_format($group['posts_count']) }}
+                                                {{ $group['posts_count'] === 1 ? __('discussion') : __('discussions') }}
+                                            </span>
+                                        @endif
                                         <span
-                                            class="inline-flex items-center gap-1.5"><flux:icon.chat-bubble-left-right
-                                                class="size-4"
-                                                aria-hidden="true" />{{ number_format($group['posts_count']) }}
-                                            {{ $group['posts_count'] === 1 ? __('discussion') : __('discussions') }}</span>
-                                        <span
-                                            class="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-300">{{ __('Découvrir') }}<flux:icon.arrow-right
-                                                class="size-3.5" aria-hidden="true" /></span>
+                                            class="inline-flex shrink-0 items-center gap-1 font-semibold text-[#17664a] dark:text-emerald-300">{{ __('Découvrir') }}<flux:icon.arrow-right
+                                                class="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-focus-visible:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" aria-hidden="true" /></span>
                                     </div>
                                 </div>
                             </a>
-                        </article>
+                        </li>
                     @endforeach
-                </div>
+                </ul>
             @else
                 <div
                     class="mt-8 flex flex-col gap-4 rounded-sm border border-emerald-950/[0.08] bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 dark:border-white/[0.08] dark:bg-[#0c1815]">
@@ -534,9 +568,7 @@ new #[Layout('layouts::main')] class extends Component {
     </section>
 
     {{-- ========== TESTIMONIALS ========== --}}
-    @if ($this->stats['testimonials'] > 0)
-        <livewire:testimonials.testimonials />
-    @endif
+    <livewire:testimonials.testimonials />
 
     <section class="relative isolate overflow-hidden bg-white py-12 sm:py-16 dark:bg-[#08120e]">
         <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">

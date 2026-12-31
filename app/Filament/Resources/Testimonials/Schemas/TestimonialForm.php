@@ -34,6 +34,10 @@ class TestimonialForm
                                     ->maxLength(255)
                                     ->label('Rôle / Fonction'),
 
+                                TextInput::make('type')
+                                    ->maxLength(120)
+                                    ->label('Type de projet'),
+
                                 TextInput::make('company')
                                     ->maxLength(255)
                                     ->label('Entreprise / Organisation'),

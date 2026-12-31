@@ -32,6 +32,12 @@ new #[Title('Paramètres du profil')] class extends Component {
 
     public string $bio = '';
 
+    public bool $publicTrainerProfile = false;
+
+    public string $trainerDomainsInput = '';
+
+    public string $trainerSkillsInput = '';
+
     public string $githubUrl = '';
 
     public string $linkedinUrl = '';
@@ -66,6 +72,12 @@ new #[Title('Paramètres du profil')] class extends Component {
         $this->email = (string) $user->email;
         $this->professionalTitle = (string) ($user->getAttributes()['professional_title'] ?? '');
         $this->bio = (string) ($user->getAttributes()['bio'] ?? '');
+        $trainerAttributes = $user->getAttributes();
+        $this->publicTrainerProfile = (bool) ($trainerAttributes['trainer_profile_public'] ?? false);
+        $trainerDomains = array_key_exists('trainer_domains', $trainerAttributes) ? $user->trainer_domains : [];
+        $trainerSkills = array_key_exists('trainer_skills', $trainerAttributes) ? $user->trainer_skills : [];
+        $this->trainerDomainsInput = implode("\n", is_array($trainerDomains) ? $trainerDomains : []);
+        $this->trainerSkillsInput = implode("\n", is_array($trainerSkills) ? $trainerSkills : []);
 
         $links = is_array($user->social_links) ? $user->social_links : [];
         $this->githubUrl = (string) ($links['github'] ?? '');
@@ -88,7 +100,7 @@ new #[Title('Paramètres du profil')] class extends Component {
         $user = Auth::user();
 
         $validated = $this->validate(
-            [...$this->profileRules($user->id), 'firstName' => ['nullable', 'string', 'max:100'], 'lastName' => ['nullable', 'string', 'max:100'], 'telephone' => ['nullable', 'string', 'max:30', new Phone()->countryField('telephoneCountry')], 'telephoneCountry' => app(PhoneInputService::class)->countryRules('telephone'), 'professionalTitle' => ['nullable', 'string', 'max:120'], 'bio' => ['nullable', 'string', 'max:600'], 'githubUrl' => ['nullable', 'url:http,https', 'max:255'], 'linkedinUrl' => ['nullable', 'url:http,https', 'max:255'], 'xUrl' => ['nullable', 'url:http,https', 'max:255'], 'websiteUrl' => ['nullable', 'url:http,https', 'max:255'], 'careerGoal' => ['nullable', 'string', 'max:200'], 'emailFrequency' => ['required', 'in:immediate,daily,weekly,never'], 'publicLearningProfile' => ['required', 'boolean'], 'avatarUpload' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']],
+            [...$this->profileRules($user->id), 'firstName' => ['nullable', 'string', 'max:100'], 'lastName' => ['nullable', 'string', 'max:100'], 'telephone' => ['nullable', 'string', 'max:30', new Phone()->countryField('telephoneCountry')], 'telephoneCountry' => app(PhoneInputService::class)->countryRules('telephone'), 'professionalTitle' => ['nullable', 'string', 'max:120'], 'bio' => ['nullable', 'string', 'max:600'], 'trainerDomainsInput' => ['nullable', 'string', 'max:1000'], 'trainerSkillsInput' => ['nullable', 'string', 'max:1200'], 'publicTrainerProfile' => ['required', 'boolean'], 'githubUrl' => ['nullable', 'url:https', 'max:255'], 'linkedinUrl' => ['nullable', 'url:https', 'max:255'], 'xUrl' => ['nullable', 'url:https', 'max:255'], 'websiteUrl' => ['nullable', 'url:https', 'max:255'], 'careerGoal' => ['nullable', 'string', 'max:200'], 'emailFrequency' => ['required', 'in:immediate,daily,weekly,never'], 'publicLearningProfile' => ['required', 'boolean'], 'avatarUpload' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']],
             [],
             [
                 'professionalTitle' => __('titre professionnel'),
@@ -125,6 +137,9 @@ new #[Title('Paramètres du profil')] class extends Component {
         if ($user->canAccessTrainerDashboard()) {
             $user->professional_title = trim((string) ($validated['professionalTitle'] ?? '')) ?: null;
             $user->bio = trim((string) ($validated['bio'] ?? '')) ?: null;
+            $user->trainer_domains = $this->parseTrainerProfileList((string) ($validated['trainerDomainsInput'] ?? ''));
+            $user->trainer_skills = $this->parseTrainerProfileList((string) ($validated['trainerSkillsInput'] ?? ''));
+            $user->trainer_profile_public = (bool) $validated['publicTrainerProfile'];
 
             $socialLinks = array_filter(
                 [
@@ -164,6 +179,19 @@ new #[Title('Paramètres du profil')] class extends Component {
         }
 
         Flux::toast(variant: 'success', text: __('Profil mis à jour.'));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function parseTrainerProfileList(string $value): array
+    {
+        return collect(preg_split('/[\r\n,]+/', $value) ?: [])
+            ->map(static fn (string $item): string => trim($item))
+            ->filter()
+            ->unique(static fn (string $item): string => mb_strtolower($item))
+            ->values()
+            ->all();
     }
 
     public function removeAvatar(): void
@@ -293,6 +321,33 @@ new #[Title('Paramètres du profil')] class extends Component {
                         :placeholder="__('Présentez votre parcours, vos spécialités et votre approche pédagogique…')" />
                     <flux:error name="bio" />
                 </flux:field>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <flux:field>
+                        <flux:label>{{ __('Domaines d’expertise') }}</flux:label>
+                        <flux:textarea wire:model="trainerDomainsInput" rows="3" maxlength="1000"
+                            :placeholder="__('Laravel&#10;Développement web')" />
+                        <flux:description>{{ __('Un domaine par ligne. Les virgules sont aussi acceptées.') }}</flux:description>
+                        <flux:error name="trainerDomainsInput" />
+                    </flux:field>
+                    <flux:field>
+                        <flux:label>{{ __('Compétences') }}</flux:label>
+                        <flux:textarea wire:model="trainerSkillsInput" rows="3" maxlength="1200"
+                            :placeholder="__('Livewire&#10;Architecture logicielle')" />
+                        <flux:description>{{ __('Une compétence par ligne. Les virgules sont aussi acceptées.') }}</flux:description>
+                        <flux:error name="trainerSkillsInput" />
+                    </flux:field>
+                </div>
+
+                @if ($this->isTrainer)
+                    <div class="space-y-2">
+                        <flux:checkbox wire:model="publicTrainerProfile"
+                            :label="__('Publier ma fiche dans Nos formateurs')" />
+                        <p class="pl-7 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                            {{ __('Seuls votre nom, votre titre, votre biographie, votre photo, vos domaines, vos compétences et vos liens professionnels seront affichés. Votre adresse e-mail et votre téléphone restent privés.') }}
+                        </p>
+                    </div>
+                @endif
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <flux:input wire:model="githubUrl" label="GitHub" type="url"

@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\CampusGroup;
+use App\Models\CampusGroupTopic;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Cache;
 
@@ -98,6 +99,22 @@ class CampusGroupSeeder extends Seeder
                     'join_policy' => CampusGroup::JOIN_POLICY_OPEN,
                 ],
             );
+        }
+
+        $cybersecurityGroup = CampusGroup::query()
+            ->where('name', 'Cybersécurité, DevOps & Qualité')
+            ->first();
+
+        if ($cybersecurityGroup) {
+            foreach (['Sécurité', 'Linux', 'Pest', 'CI/CD'] as $index => $topicName) {
+                CampusGroupTopic::query()->updateOrCreate(
+                    [
+                        'campus_group_id' => $cybersecurityGroup->getKey(),
+                        'name' => $topicName,
+                    ],
+                    ['sort_order' => $index + 1],
+                );
+            }
         }
 
         Cache::forget('home_public_campus_groups');

@@ -1416,40 +1416,47 @@ new #[Title('Espace Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                 @endif
                 <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                     @forelse ($campusGroups as $group)
-                        <article wire:key="campus-group-{{ $group->id }}" class="min-w-0 overflow-hidden rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] dark:border-white/[0.08] dark:bg-[#08120f]">
-                            @if ($group->coverUrl())
-                                <img src="{{ $group->coverUrl() }}" alt="{{ __('Couverture du groupe :name', ['name' => $group->name]) }}" class="h-28 w-full bg-white object-contain dark:bg-[#0c1815]" />
-                            @else
-                                <div class="relative h-28 overflow-hidden bg-[#eaf4ef] dark:bg-[#08120e]">
-                                    <div aria-hidden="true" class="absolute inset-0 bg-[linear-gradient(to_right,rgba(16,185,129,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.08)_1px,transparent_1px)] bg-[size:20px_20px]"></div>
-                                    <flux:icon.user-group class="absolute bottom-3 right-4 size-12 text-emerald-400/25" aria-hidden="true" />
-                                    @if ($group->visibility === \App\Models\CampusGroup::VISIBILITY_PUBLIC)
-                                        <span class="absolute left-3 top-3 inline-flex min-h-7 items-center gap-1.5 rounded-xs border border-white/20 bg-zinc-950/65 px-2.5 text-xs font-semibold text-white backdrop-blur-sm">
-                                            <flux:icon.globe-alt class="size-3.5" aria-hidden="true" />
-                                            {{ __('Groupe public') }}
-                                        </span>
-                                    @endif
-                                </div>
-                            @endif
-                            <div class="p-5">
-                                <div class="-mt-12 flex items-end justify-between gap-3">
+                        <article wire:key="campus-group-{{ $group->id }}" class="min-w-0 overflow-hidden rounded-lg border border-emerald-950/[0.08] bg-white transition-colors hover:border-emerald-700/25 dark:border-white/[0.08] dark:bg-[#08120f] dark:hover:border-emerald-300/20">
+                            <div class="relative aspect-video min-h-28 overflow-hidden bg-[#eaf4ef] dark:bg-[#08120e]">
+                                @if ($group->coverUrl())
+                                    <img src="{{ $group->coverUrl() }}" alt="{{ __('Couverture du groupe :name', ['name' => $group->name]) }}" class="absolute inset-0 size-full object-contain {{ $group->coverPositionClass() }}" />
+                                @else
+                                    <div aria-hidden="true" class="absolute inset-0 bg-linear-to-br from-[#e6f7f0] via-[#dcefe6] to-[#e5eef8] dark:from-[#10251d] dark:via-[#123629] dark:to-[#10243a]"></div>
+                                    <div aria-hidden="true" class="absolute inset-0 opacity-60 [background-image:linear-gradient(to_right,rgba(16,110,78,.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,110,78,.08)_1px,transparent_1px)] [background-size:24px_24px] dark:opacity-40"></div>
+                                    <div aria-hidden="true" class="absolute -right-8 -top-14 size-48 rounded-full border border-emerald-800/10 dark:border-emerald-200/10"></div>
+                                    <flux:icon.user-group class="absolute right-8 top-1/2 size-10 -translate-y-1/2 text-emerald-800/35 dark:text-emerald-200/30" aria-hidden="true" />
+                                @endif
+                                @if ($group->visibility === \App\Models\CampusGroup::VISIBILITY_PUBLIC)
+                                    <span class="absolute left-3 top-3 inline-flex min-h-7 items-center gap-1.5 rounded-sm border border-white/25 bg-[#07140f]/70 px-2.5 text-xs font-semibold text-white shadow-sm backdrop-blur-sm">
+                                        <flux:icon.globe-alt class="size-3.5" aria-hidden="true" />
+                                        {{ __('Groupe public') }}
+                                    </span>
+                                @endif
+                            </div>
+                            <div class="p-4 sm:p-5">
+                                <div class="-mt-10 flex min-w-0 items-end gap-3">
                                     @if ($group->avatarUrl())
-                                        <img src="{{ $group->avatarUrl() }}" alt="{{ __('Avatar du groupe :name', ['name' => $group->name]) }}" class="size-16 border-2 border-[#f8fbf9] bg-white object-contain dark:border-[#08120f] dark:bg-[#0c1815]" />
+                                        <img src="{{ $group->avatarUrl() }}" alt="{{ __('Avatar du groupe :name', ['name' => $group->name]) }}" class="size-16 shrink-0 rounded-full border-4 border-white object-cover shadow-sm dark:border-[#08120f]" />
                                     @else
-                                        <span class="grid size-16 place-items-center border-2 border-[#f8fbf9] bg-emerald-100 text-xl font-bold text-emerald-800 dark:border-[#08120f] dark:bg-emerald-950 dark:text-emerald-200">{{ mb_strtoupper(mb_substr($group->name, 0, 1)) }}</span>
+                                        <span class="grid size-16 shrink-0 place-items-center rounded-full border-4 border-white bg-emerald-100 text-xl font-bold text-emerald-800 shadow-sm dark:border-[#08120f] dark:bg-emerald-950 dark:text-emerald-200">{{ mb_strtoupper(mb_substr($group->name, 0, 1)) }}</span>
                                     @endif
-                                    <div class="flex shrink-0 flex-wrap justify-end gap-1.5">
-                                        <span class="rounded-xs border border-emerald-950/[0.08] bg-white px-2 py-0.5 text-xs text-[#566b62] dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#a4b9b1]">{{ $group->active_members_count }} {{ __('membres') }}</span>
-                                        @if (! $group->is_active)
-                                            <flux:badge size="sm" color="zinc" icon="pause">{{ __('Inscriptions fermées') }}</flux:badge>
-                                        @endif
-                                        @if ($group->join_policy === \App\Models\CampusGroup::JOIN_POLICY_APPROVAL)
-                                            <flux:badge size="sm" color="amber" icon="shield-check">{{ __('Sur demande') }}</flux:badge>
-                                        @endif
+                                    <div class="min-w-0 flex-1 pb-1">
+                                        <h3 class="break-words font-bold text-[#10231c] dark:text-white">{{ $group->name }}</h3>
+                                        <p class="mt-1 line-clamp-2 min-h-10 text-sm leading-5 text-[#566b62] dark:text-[#a4b9b1]">{{ $group->description ?: __('Groupe d’entraide Campus.') }}</p>
                                     </div>
                                 </div>
-                                <h3 class="mt-3 break-words font-bold">{{ $group->name }}</h3>
-                                <p class="mt-2 min-h-12 text-sm leading-6 text-[#566b62] dark:text-[#a4b9b1]">{{ $group->description ?: __('Groupe d’entraide Campus.') }}</p>
+                                <div class="mt-3 flex flex-wrap gap-1.5">
+                                    <span class="inline-flex min-h-7 items-center gap-1.5 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] px-2.5 text-xs text-[#566b62] dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#a4b9b1]">
+                                        <flux:icon.user-group class="size-3.5" aria-hidden="true" />
+                                        {{ $group->active_members_count }} {{ __('membres') }}
+                                    </span>
+                                    @if (! $group->is_active)
+                                        <flux:badge size="sm" color="zinc" icon="pause">{{ __('Inscriptions fermées') }}</flux:badge>
+                                    @endif
+                                    @if ($group->join_policy === \App\Models\CampusGroup::JOIN_POLICY_APPROVAL)
+                                        <flux:badge size="sm" color="amber" icon="shield-check">{{ __('Sur demande') }}</flux:badge>
+                                    @endif
+                                </div>
                                 <flux:button :href="route('dashboard.community.groups.show', ['group' => $group->getKey()])" variant="outline" size="sm" class="mt-4 w-full">
                                     {{ __('Découvrir le groupe') }}
                                 </flux:button>

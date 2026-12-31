@@ -44,6 +44,21 @@ it('renders an accessible empty state in the project gallery', function () {
         ->assertSee(route('contact', absolute: false), false);
 });
 
+it('places active gallery filters on their own row beneath the controls', function () {
+    Livewire::test('pages::site.gallery', ['activeType' => 'article'])
+        ->assertSee('Type · Articles')
+        ->assertSeeHtml('aria-label="Filtres actifs"')
+        ->assertSeeHtml('xl:grid-cols-[minmax(0,1fr)_auto]')
+        ->assertSeeHtml('xl:col-span-2');
+});
+
+it('uses the accessible responsive select for gallery sorting', function () {
+    Livewire::test('pages::site.gallery')
+        ->assertSeeHtml('<button id="gallery-sort"')
+        ->assertSeeHtml('role="combobox"')
+        ->assertSeeHtml('aria-label="Trier la galerie"');
+});
+
 it('renders public learners with their active formations and pinned projects on the learners index page', function () {
     $learner = User::factory()->create([
         'name' => 'Amina Kabasele',

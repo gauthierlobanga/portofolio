@@ -10,6 +10,17 @@ beforeEach(function (): void {
     $this->withoutVite();
 });
 
+it('uses a responsive listbox for skill sorting', function (): void {
+    Livewire::test('pages::skills.index')
+        ->assertSeeHtml('id="skills-sort"')
+        ->assertSeeHtml('role="combobox"')
+        ->assertSeeHtml('aria-label="Trier les compétences"')
+        ->assertSee('Niveau max')
+        ->assertSee('Titre A')
+        ->assertDontSeeHtml('backdrop-blur-xl')
+        ->assertDontSeeHtml('<select id="skills-sort"');
+});
+
 it('keeps skill category cards dark while hovering in dark mode', function (): void {
     $category = SkillCategory::query()->create([
         'name' => 'Outils',
@@ -40,6 +51,23 @@ it('omits mastery percentages from skill domain cards while retaining the docume
         ->assertSee('PHP')
         ->assertSee('documentées')
         ->assertDontSeeHtml('83%</span>');
+});
+
+it('renders a centered 3D placeholder for skills without a logo', function (): void {
+    $category = SkillCategory::query()->create([
+        'name' => 'Outils',
+        'sort_order' => 1,
+    ]);
+    Skill::query()->create([
+        'name' => 'Docker',
+        'level' => 80,
+        'skill_category_id' => $category->getKey(),
+    ]);
+
+    Livewire::test('pages::skills.index')
+        ->assertSee('Docker')
+        ->assertSeeHtml('data-skill-logo-placeholder')
+        ->assertSeeHtml('viewBox="0 0 40 40"');
 });
 
 it('normalizes skill search and filter state from the url', function () {

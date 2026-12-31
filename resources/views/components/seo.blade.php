@@ -30,6 +30,8 @@
         'posts.show' => 'Article',
         'learners.index' => 'Communauté des apprenants',
         'learners.show' => 'Profil apprenant',
+        'formateurs.index' => 'Nos formateurs',
+        'formateurs.show' => 'Profil formateur',
         'contact' => 'Contact',
         'support' => 'Contact',
         'gallery' => 'Galerie',
@@ -60,6 +62,8 @@
     $defaultDescription = 'GauDev, le site de Gauthier Lobanga, développeur web full-stack spécialisé en Laravel, Livewire, Filament et applications modernes.';
     $routeDescription = match (request()->route()?->getName()) {
         'community' => 'Échangez avec la communauté GauDev, partagez vos connaissances et retrouvez les espaces liés aux formations.',
+        'formateurs.index' => 'Découvrez les formateurs GauDev, leurs domaines d’expertise, leurs compétences et leur approche pédagogique.',
+        'formateurs.show' => 'Découvrez le parcours, les domaines d’expertise et les compétences de ce formateur GauDev.',
         'concours.index' => 'Découvrez les concours GauDev, leurs défis, les modalités de participation et les prochaines échéances.',
         'concours.leaderboard' => 'Consultez le classement public des concours GauDev et suivez les résultats publiés.',
         'premium.index' => 'Découvrez les avantages de l’abonnement Premium GauDev et choisissez les services adaptés à votre parcours.',

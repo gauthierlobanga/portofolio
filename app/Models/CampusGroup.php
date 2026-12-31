@@ -15,7 +15,7 @@ class CampusGroup extends Model
     /** @use HasFactory<CampusGroupFactory> */
     use HasFactory, \Illuminate\Database\Eloquent\Concerns\HasUuids;
 
-    protected $fillable = ['created_by', 'name', 'description', 'avatar_path', 'cover_path', 'starts_at', 'is_active', 'visibility', 'join_policy'];
+    protected $fillable = ['created_by', 'name', 'description', 'avatar_path', 'cover_path', 'cover_position', 'starts_at', 'is_active', 'visibility', 'join_policy'];
 
     public const VISIBILITY_PUBLIC = 'public';
 
@@ -24,6 +24,12 @@ class CampusGroup extends Model
     public const JOIN_POLICY_OPEN = 'open';
 
     public const JOIN_POLICY_APPROVAL = 'approval';
+
+    public const COVER_POSITION_CENTER = 'center';
+
+    public const COVER_POSITION_TOP = 'top';
+
+    public const COVER_POSITION_BOTTOM = 'bottom';
 
     /** @return array<string, string> */
     public static function visibilityOptions(): array
@@ -41,6 +47,30 @@ class CampusGroup extends Model
             self::JOIN_POLICY_OPEN => __('Adhésion immédiate'),
             self::JOIN_POLICY_APPROVAL => __('Validation par un responsable'),
         ];
+    }
+
+    /** @return array<string, string> */
+    public static function coverPositionOptions(): array
+    {
+        return [
+            self::COVER_POSITION_CENTER => __('Centrer'),
+            self::COVER_POSITION_TOP => __('Privilégier le haut'),
+            self::COVER_POSITION_BOTTOM => __('Privilégier le bas'),
+        ];
+    }
+
+    public function coverPositionClass(): string
+    {
+        return self::coverPositionClassFor((string) $this->cover_position);
+    }
+
+    public static function coverPositionClassFor(string $position): string
+    {
+        return match ($position) {
+            self::COVER_POSITION_TOP => 'object-top',
+            self::COVER_POSITION_BOTTOM => 'object-bottom',
+            default => 'object-center',
+        };
     }
 
     protected function casts(): array
@@ -82,6 +112,13 @@ class CampusGroup extends Model
     public function posts(): HasMany
     {
         return $this->hasMany(CommunityPost::class, 'campus_group_id');
+    }
+
+    public function topics(): HasMany
+    {
+        return $this->hasMany(CampusGroupTopic::class, 'campus_group_id')
+            ->orderBy('sort_order')
+            ->orderBy('name');
     }
 
     public function updates(): HasMany

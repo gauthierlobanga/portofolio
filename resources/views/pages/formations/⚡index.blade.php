@@ -1,9 +1,11 @@
 <?php
 
 use Livewire\Component;
+use Livewire\Attributes\Computed;
 use App\Models\Formation;
 use App\Models\FormationCategory;
 use App\Models\Skill;
+use App\Models\User;
 use App\Support\SearchTerm;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -11,6 +13,7 @@ use Livewire\Attributes\Transition;
 use Livewire\Attributes\Lazy;
 use App\Settings\AboutSettings;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 new #[Lazy] #[Layout('layouts::main')] class extends Component {
     use \Livewire\WithPagination;

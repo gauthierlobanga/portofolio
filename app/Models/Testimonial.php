@@ -30,7 +30,7 @@ class Testimonial extends Model implements HasMedia
     public $incrementing = false;
 
     protected $fillable = [
-        'name', 'role', 'company', 'content', 'is_active',
+        'name', 'role', 'type', 'company', 'content', 'is_active',
         'profile_url', 'video_url', 'impact_metric', 'rating', 'platform',
     ];
 

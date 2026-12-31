@@ -49,6 +49,8 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
 
     public string $postCategory = CommunityPost::CATEGORY_DISCUSSION;
 
+    public ?string $postTopicId = null;
+
     /** @var array<int, string> */
     public array $postMentionedUserIds = [];
 
@@ -331,6 +333,11 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             'postTitle' => ['required', 'string', 'min:3', 'max:180'],
             'postBody' => ['required', 'string', 'min:3', 'max:10000'],
             'postCategory' => ['required', Rule::in(array_keys(CommunityPost::categories()))],
+            'postTopicId' => [
+                'nullable',
+                'uuid',
+                Rule::exists('campus_group_topics', 'id')->where('campus_group_id', $group->getKey()),
+            ],
         ]);
 
         app(WebRiskUrlReputation::class)->assertContentLinksAreSafe([
@@ -340,6 +347,7 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
 
         $post = $group->posts()->create([
             'user_id' => $user->getKey(),
+            'campus_group_topic_id' => $validated['postTopicId'],
             'category' => $validated['postCategory'],
             'title' => trim($validated['postTitle']),
             'body' => trim($validated['postBody']),
@@ -383,7 +391,7 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             }
         }
 
-        $this->reset('postTitle', 'postBody', 'postMentionedUserIds');
+        $this->reset('postTitle', 'postBody', 'postTopicId', 'postMentionedUserIds');
         Flux::toast(heading: __('Publication partagée'), text: __('Votre message est maintenant visible dans le groupe.'), variant: 'success');
     }
 
@@ -486,7 +494,7 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
 
         $posts = $group
             ->posts()
-            ->with(['user.media'])
+            ->with(['user.media', 'topic'])
             ->withCount(['comments as approved_comments_count' => fn(Builder $query): Builder => $query->where('status', 'approved')])
             ->orderByDesc('is_pinned')
             ->latest()
@@ -501,6 +509,7 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             ->latest()
             ->paginate(8, ['*'], 'groupUpdates');
 
+        $groupTopics = $group->topics()->get();
         $members = $group->activeMembers()->with('media')->orderBy('users.name')->limit(24)->get();
         $groupResources = $group->resources()
             ->with('author')
@@ -549,6 +558,7 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
 
         return [
             'group' => $group,
+            'groupTopics' => $groupTopics,
             'posts' => $posts,
             'updates' => $updates,
             'members' => $members,
@@ -770,17 +780,17 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
 <flux:main
     x-data
     x-on:portfolio-notification-received.window="$wire.$refresh()"
-    class="min-h-dvh min-w-0 bg-[#f4faf8] px-3 py-5 text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-10">
-    <div class="mx-auto w-full max-w-7xl space-y-5">
-        <section class="overflow-hidden border border-[#d7e4dd] bg-white dark:border-white/10 dark:bg-[#0c1815]">
+    class="min-h-dvh min-w-0 bg-[#f8fbf9] px-3 py-5 text-[#10231c] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-10">
+    <div class="mx-auto w-full max-w-6xl space-y-5">
+        <section class="overflow-hidden rounded-[1.75rem] border border-[#d7e4dd] bg-white dark:border-white/10 dark:bg-[#0c1815]">
             <div @class([
-                'relative isolate h-40 overflow-hidden bg-[#eaf4ef] sm:h-52 lg:h-60 dark:bg-[#08120e]',
+                'relative isolate aspect-video min-h-32 overflow-hidden bg-[#eaf4ef] dark:bg-[#08120e]',
                 'bg-linear-to-br from-[#e8f7ef] via-[#d8f2e8] to-[#d7f1ee] dark:from-[#06382d] dark:via-[#07584f] dark:to-[#0a3045]' => blank($group->cover_path),
             ])>
                 @if ($group->coverUrl())
                     <img src="{{ $group->coverUrl() }}"
                         alt="{{ __('Couverture du groupe :name', ['name' => $group->name]) }}"
-                        class="absolute inset-0 size-full object-cover object-center" />
+                        class="absolute inset-0 size-full object-contain {{ $group->coverPositionClass() }}" />
                 @else
                     <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
                         <span class="absolute -right-12 -top-32 size-80 rounded-full border border-emerald-950/10 bg-white/25 blur-3xl dark:border-white/10 dark:bg-emerald-200/10"></span>
@@ -790,21 +800,21 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                 @if ($isManager)
                     <a href="{{ route('dashboard.community.manage', ['groupe' => $group->id, 'onglet' => 'groups']) }}"
                         wire:navigate
-                        class="absolute right-3 top-3 inline-flex min-h-10 items-center gap-2 rounded-sm border border-emerald-900/10 bg-white/90 px-3 text-sm font-semibold text-[#173b2e] shadow-sm backdrop-blur-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-emerald-600 dark:border-white/15 dark:bg-[#04110e]/85 dark:text-white dark:hover:bg-[#04110e] sm:right-5 sm:top-5">
-                        <flux:icon.adjustments-horizontal class="size-4" />{{ __('Gérer le groupe') }}
+                        class="absolute right-3 top-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-emerald-900/10 bg-white/90 px-4 text-sm font-semibold text-[#173b2e] shadow-sm backdrop-blur-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-white/15 dark:bg-[#04110e]/85 dark:text-white dark:hover:bg-[#04110e] sm:right-5 sm:top-5">
+                        <flux:icon.adjustments-horizontal class="size-4" />{{ __('Gérer') }}
                     </a>
                 @endif
             </div>
 
             <div class="grid gap-5 border-t border-[#d7e4dd] p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center dark:border-white/10">
                 <div class="flex min-w-0 items-start gap-4">
-                    <span class="-mt-10 grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border-4 border-white bg-[#eaf4ef] p-1 shadow-md dark:border-[#0c1815] dark:bg-[#08120e] sm:-mt-12 sm:size-24">
+                    <span class="relative z-10 -mt-10 grid size-20 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-white shadow-md dark:border-[#0c1815] sm:-mt-14 sm:size-28">
                         @if ($group->avatarUrl())
                             <img src="{{ $group->avatarUrl() }}"
                                 alt="{{ __('Avatar du groupe :name', ['name' => $group->name]) }}"
-                                class="size-full rounded-xl object-contain" />
+                                class="size-full rounded-full object-cover" />
                         @else
-                            <span class="grid size-full place-items-center rounded-xl bg-emerald-100 text-3xl font-bold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">{{ mb_strtoupper(mb_substr($group->name, 0, 1)) }}</span>
+                            <span class="grid size-full place-items-center rounded-full bg-emerald-100 text-3xl font-bold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">{{ mb_strtoupper(mb_substr($group->name, 0, 1)) }}</span>
                         @endif
                     </span>
                     <div class="min-w-0 pt-1">
@@ -854,15 +864,15 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                 <p class="min-w-0 whitespace-pre-line text-sm leading-6 text-[#566b62] dark:text-[#a4b9b1]">
                     {{ $group->description ?: __('Un espace pour apprendre, partager et avancer ensemble.') }}</p>
                 <div class="grid grid-cols-3 gap-2 text-center sm:min-w-72">
-                    <div class="border border-[#d7e4dd] px-2 py-2 dark:border-white/10">
+                    <div class="rounded-xl border border-[#d7e4dd] px-2 py-2 dark:border-white/10">
                         <p class="text-lg font-bold tabular-nums">{{ number_format($group->posts_count) }}</p>
                         <p class="text-[11px] text-[#64776f] dark:text-[#91a89f]">{{ __('posts') }}</p>
                     </div>
-                    <div class="border border-[#d7e4dd] px-2 py-2 dark:border-white/10">
+                    <div class="rounded-xl border border-[#d7e4dd] px-2 py-2 dark:border-white/10">
                         <p class="text-lg font-bold tabular-nums">{{ number_format($announcementsCount) }}</p>
                         <p class="text-[11px] text-[#64776f] dark:text-[#91a89f]">{{ __('annonces') }}</p>
                     </div>
-                    <div class="border border-[#d7e4dd] px-2 py-2 dark:border-white/10">
+                    <div class="rounded-xl border border-[#d7e4dd] px-2 py-2 dark:border-white/10">
                         <p class="text-lg font-bold tabular-nums">{{ number_format($group->active_members_count) }}</p>
                         <p class="text-[11px] text-[#64776f] dark:text-[#91a89f]">{{ __('membres') }}</p>
                     </div>
@@ -895,6 +905,25 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             </flux:callout>
         @endif
 
+        @if ($isManager && $group->active_members_count === 0)
+            <section class="flex flex-col gap-4 rounded-2xl border border-[#d7e4dd] bg-white p-5 dark:border-white/10 dark:bg-[#0c1815] sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                <div class="max-w-2xl">
+                    <p class="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-emerald-700 dark:text-emerald-300">{{ __('Démarrage du groupe') }}</p>
+                    <h2 class="mt-1 text-xl font-semibold">{{ __('Donnez le premier élan') }}</h2>
+                    <p class="mt-1 text-sm leading-6 text-[#566b62] dark:text-[#a4b9b1]">{{ __('Invitez quelques apprenants pour lancer les échanges et faire vivre ce groupe.') }}</p>
+                </div>
+                @if ($canInvite)
+                    <flux:button type="button" wire:click="openInviteModal" variant="primary" icon="user-plus" wire:loading.attr="disabled" wire:target="openInviteModal">
+                        {{ __('Inviter des apprenants') }}
+                    </flux:button>
+                @else
+                    <flux:button :href="route('dashboard.community.manage', ['groupe' => $group->id, 'onglet' => 'groups'])" variant="outline" icon="adjustments-horizontal">
+                        {{ __('Gérer le groupe') }}
+                    </flux:button>
+                @endif
+            </section>
+        @endif
+
         <nav class="flex min-w-0 gap-1 overflow-x-auto border-b border-[#d7e4dd] dark:border-white/10"
             aria-label="{{ __('Sections du groupe') }}">
             @php($groupTabs = ['posts' => ['label' => __('Publications'), 'icon' => 'chat-bubble-left-right'], 'announcements' => ['label' => __('Annonces'), 'icon' => 'megaphone'], 'events' => ['label' => __('Événements'), 'icon' => 'calendar-days'], 'members' => ['label' => __('Membres'), 'icon' => 'users']])
@@ -902,8 +931,9 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                 @php($groupTabs['messages'] = ['label' => __('Messages'), 'icon' => 'chat-bubble-left-right'])
             @endif
             @foreach ($groupTabs as $key => $meta)
-                <button type="button" wire:click="setTab('{{ $key }}')" @class([
-                    'inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-semibold',
+                <button type="button" wire:click="setTab('{{ $key }}')"
+                    aria-current="{{ $tab === $key ? 'page' : 'false' }}" @class([
+                    'inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:focus-visible:outline-emerald-300',
                     'border-emerald-600 text-emerald-800 dark:text-emerald-300' =>
                         $tab === $key,
                     'border-transparent text-[#64776f] hover:text-[#10231c] dark:text-[#91a89f] dark:hover:text-white' =>
@@ -934,8 +964,8 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
             <div class="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
                 <section class="min-w-0 space-y-4">
                     @if ($isMember || $isManager)
-                        <form wire:submit="publishPost"
-                            class="border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815] sm:p-5">
+                        <form id="group-post-composer" wire:submit="publishPost"
+                            class="rounded-2xl border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815] sm:p-5">
                             <div class="flex items-center gap-3"><x-user-avatar :user="auth()->user()" size="size-10"
                                     shape="rounded-full" :alt="auth()->user()->name" />
                                 <div>
@@ -955,6 +985,30 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                                     @endforeach
                                 </flux:select>
                             </div>
+                            @if ($groupTopics->isNotEmpty())
+                                <fieldset class="mt-4">
+                                    <legend class="text-sm font-semibold">{{ __('Thème de la publication') }} <span class="font-normal text-[#64776f] dark:text-[#91a89f]">({{ __('facultatif') }})</span></legend>
+                                    <div class="mt-2 flex flex-wrap gap-2" role="group" aria-label="{{ __('Choisir un thème pour la publication') }}">
+                                        <button type="button" wire:click="$set('postTopicId', null)" aria-pressed="{{ $postTopicId === null ? 'true' : 'false' }}"
+                                            @class([
+                                                'inline-flex min-h-10 items-center rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:focus-visible:outline-emerald-300',
+                                                'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-[#062118]' => $postTopicId === null,
+                                                'border-[#d7e4dd] bg-white text-[#345448] hover:border-emerald-700 dark:border-white/10 dark:bg-[#08120f] dark:text-[#b8cdc4]' => $postTopicId !== null,
+                                            ])>{{ __('Sans thème') }}</button>
+                                        @foreach ($groupTopics as $topic)
+                                            <button type="button" wire:key="group-topic-choice-{{ $topic->getKey() }}"
+                                                wire:click="$set('postTopicId', '{{ $topic->getKey() }}')"
+                                                aria-pressed="{{ $postTopicId === (string) $topic->getKey() ? 'true' : 'false' }}"
+                                                @class([
+                                                    'inline-flex min-h-10 items-center rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:focus-visible:outline-emerald-300',
+                                                    'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-[#062118]' => $postTopicId === (string) $topic->getKey(),
+                                                    'border-[#d7e4dd] bg-white text-[#345448] hover:border-emerald-700 dark:border-white/10 dark:bg-[#08120f] dark:text-[#b8cdc4]' => $postTopicId !== (string) $topic->getKey(),
+                                                ])>{{ $topic->name }}</button>
+                                        @endforeach
+                                    </div>
+                                    <flux:error name="postTopicId" />
+                                </fieldset>
+                            @endif
                             @if ($this->activeModerationRules->isNotEmpty())
                                 <flux:callout class="mt-3" variant="secondary" icon="shield-check" :heading="__('Règles de publication du groupe')">
                                     <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
@@ -979,7 +1033,9 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                             <div class="mt-3 flex justify-end">
                                 <flux:button type="submit" variant="primary" icon="paper-airplane"
                                     wire:loading.attr="disabled" wire:target="publishPost">
-                                    {{ __('Publier dans le groupe') }}</flux:button>
+                                    <span wire:loading.remove wire:target="publishPost">{{ __('Publier dans le groupe') }}</span>
+                                    <span wire:loading wire:target="publishPost" role="status">{{ __('Publication…') }}</span>
+                                </flux:button>
                             </div>
                         </form>
                     @elseif ($group->visibility === \App\Models\CampusGroup::VISIBILITY_PUBLIC)
@@ -992,7 +1048,7 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
 
                     @forelse ($posts as $post)
                         <article wire:key="campus-group-post-{{ $post->id }}"
-                            class="min-w-0 border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815] sm:p-5">
+                            class="min-w-0 rounded-2xl border border-[#d7e4dd] bg-white p-4 dark:border-white/10 dark:bg-[#0c1815] sm:p-5">
                             <header class="flex min-w-0 items-start gap-3">
                                 <x-user-avatar :user="$post->user" size="size-10" shape="rounded-full"
                                     :alt="$post->user?->name ?? __('Membre')" />
@@ -1036,6 +1092,9 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                                     {{ $postCategories[$post->category] ?? __('Discussion') }}</flux:badge><span
                                     class="ml-2 text-xs text-[#64776f] dark:text-[#91a89f]">{{ $post->approved_comments_count }}
                                     {{ __('réponses') }}</span>
+                                @if ($post->topic)
+                                    <flux:badge class="ml-2" size="sm" color="emerald" icon="tag">{{ $post->topic->name }}</flux:badge>
+                                @endif
                             </div>
                             @if ($isMember || $isManager)
                                 <div class="mt-4">
@@ -1045,12 +1104,23 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                             @endif
                         </article>
                     @empty
-                        <flux:callout variant="secondary" icon="chat-bubble-left-right"
-                            :heading="__('Le fil du groupe est encore vide.')">
-                            <flux:callout.text>
-                                {{ __('Lancez la discussion en partageant une idée, une question ou une avancée.') }}
-                            </flux:callout.text>
-                        </flux:callout>
+                        <section class="grid min-h-64 place-items-center border border-dashed border-[#cbded4] bg-white/70 px-5 py-10 text-center dark:border-white/15 dark:bg-[#0c1815]/70">
+                            <div class="max-w-md">
+                                <span class="mx-auto grid size-12 place-items-center rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-200">
+                                    <flux:icon.chat-bubble-left-right class="size-6" aria-hidden="true" />
+                                </span>
+                                <h3 class="mt-4 text-lg font-semibold">{{ __('Le fil du groupe est encore vide.') }}</h3>
+                                <p class="mt-2 text-sm leading-6 text-[#64776f] dark:text-[#91a89f]">
+                                    {{ __('Lancez la discussion en partageant une idée, une question ou une avancée.') }}
+                                </p>
+                                @if ($isMember || $isManager)
+                                    <a href="#group-post-composer" class="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-emerald-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:focus-visible:outline-emerald-300">
+                                        <flux:icon.paper-airplane class="size-4" aria-hidden="true" />
+                                        {{ __('Publier la première contribution') }}
+                                    </a>
+                                @endif
+                            </div>
+                        </section>
                     @endforelse
                     <div>{{ $posts->links() }}</div>
                 </section>
@@ -1094,13 +1164,16 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
                                     maxlength="255" />
                                 <flux:textarea wire:model="updateBody" :label="__('Détails de l’événement')"
                                     rows="3" maxlength="5000" />
-                                <label class="block text-sm font-medium">{{ __('Image de couverture') }}<input
-                                        wire:model="eventCover" type="file"
-                                        accept="image/jpeg,image/png,image/webp"
-                                        class="mt-2 block w-full text-sm file:mr-3 file:border file:border-[#d7e4dd] file:bg-[#f8fbf9] file:px-3 file:py-2 dark:file:border-white/10 dark:file:bg-[#08120f]" /></label>
-                                @error('eventCover')
-                                    <p class="text-xs text-rose-700 dark:text-rose-300">{{ $message }}</p>
-                                @enderror
+                                <flux:input wire:model="eventCover" type="file" accept="image/jpeg,image/png,image/webp"
+                                    :label="__('Image de couverture · 4 Mo maximum')" />
+                                <flux:error name="eventCover" />
+                                <div wire:loading wire:target="eventCover" role="status" class="text-xs text-[#64776f] dark:text-[#91a89f]">
+                                    {{ __('Chargement de l’image…') }}
+                                </div>
+                                @if ($eventCover)
+                                    <img src="{{ $eventCover->temporaryUrl() }}" alt="{{ __('Aperçu de la couverture de l’événement') }}"
+                                        class="aspect-[16/5] w-full border border-[#d7e4dd] object-cover dark:border-white/10" />
+                                @endif
                                 <flux:checkbox wire:model="inviteAllMembers"
                                     :label="__('Notifier tous les membres actifs du groupe')" />
                                 <flux:button type="submit" variant="primary" icon="calendar-days" class="w-full">

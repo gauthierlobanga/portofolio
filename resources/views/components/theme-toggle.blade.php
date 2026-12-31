@@ -17,7 +17,7 @@
         aria-label="{{ __('Changer le thème') }}"
         class="inline-flex {{ $sizeClasses }} items-center justify-center {{ $variantClasses }}"
     >
-        <flux:icon.sun class="size-4.5 dark:hidden" aria-hidden="true" />
-        <flux:icon.moon class="hidden size-4.5 dark:block" aria-hidden="true" />
+        <flux:icon.sun x-show="! $flux.dark" class="size-4.5 dark:hidden" aria-hidden="true" />
+        <flux:icon.moon x-show="$flux.dark" class="hidden size-4.5 dark:block" aria-hidden="true" />
     </button>
 </flux:tooltip>

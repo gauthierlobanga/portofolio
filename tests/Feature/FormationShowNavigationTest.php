@@ -4,6 +4,7 @@ use App\Models\Assessment;
 use App\Models\Formation;
 use App\Models\FormationModule;
 use App\Models\FormationRegistration;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -114,6 +115,36 @@ it('lists only published formations in the public catalogue', function () {
         ->assertSee($publishedFormation->title)
         ->assertDontSee('Formateur absent de la carte')
         ->assertDontSee('Formation brouillon privée');
+});
+
+it('shows the public trainer spotlight on the formation detail page instead of the catalogue index', function () {
+    $trainer = User::factory()->create([
+        'name' => 'Formatrice du catalogue',
+        'professional_title' => 'Formatrice Laravel',
+        'bio' => 'Elle accompagne les apprenants.',
+        'trainer_domains' => ['Laravel'],
+        'trainer_profile_public' => true,
+        'is_active' => true,
+        'email_verified_at' => now(),
+    ]);
+    $trainer->assignRole(Role::findOrCreate('trainer', 'web'));
+
+    $formation = Formation::factory()->create([
+        'user_id' => $trainer->getKey(),
+        'delivery_mode' => 'online',
+        'is_active' => true,
+        'published_at' => now()->subMinute(),
+    ]);
+
+    Livewire::withoutLazyLoading()
+        ->test('pages::formations.index')
+        ->assertDontSee('Formatrice du catalogue');
+
+    Livewire::withoutLazyLoading()
+        ->test('pages::formations.show', ['formation' => $formation])
+        ->assertSee('Formatrice du catalogue')
+        ->assertSee('Voir la fiche complète')
+        ->assertSee(route('formateurs.show', $trainer), false);
 });
 
 it('hides paid module lessons until registration and payment are approved', function () {

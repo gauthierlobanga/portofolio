@@ -262,24 +262,25 @@ new #[Layout('layouts::main')] class extends Component {
     <x-skills-banner :summary="$this->summary" />
 
     <section id="skills-catalog" class="bg-[#f4faf8] dark:bg-[#050d0b]" aria-labelledby="skills-domains-title">
-        <div class="sticky top-0 z-20 border-y border-emerald-950/[0.08] bg-white/95 py-3 shadow-[0_6px_20px_-18px_rgba(11,31,24,0.35)] backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#08120e]/95 sm:py-3.5">
+        <div class="sticky top-0 z-20 border-y border-emerald-950/[0.08] bg-white py-3 shadow-[0_6px_20px_-18px_rgba(11,31,24,0.35)] dark:border-white/[0.08] dark:bg-[#08120e] sm:py-3.5">
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(9rem,11rem)]">
                     <x-public-search-field id="skills-search" :label="__('Rechercher une compétence')"
                         :placeholder="__('Rechercher une compétence…')"
                         target="search,filter,sort,clearFilters,gotoPage,nextPage,previousPage" compact />
-                    <div class="relative min-w-0">
-                        <label class="sr-only" for="skills-sort">{{ __('Trier les compétences') }}</label>
-                        <select id="skills-sort" wire:model.live="sort"
-                            class="min-h-10 w-full appearance-none rounded-md border border-emerald-950/12 bg-white py-2 pl-3 pr-9 text-left text-sm font-medium text-[#10251d] outline-none transition duration-150 hover:border-emerald-600/50 focus-visible:border-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-500/20 dark:border-white/10 dark:bg-[#0a1712] dark:text-[#e8f2ef] dark:hover:border-emerald-400/50 dark:focus-visible:border-emerald-400 dark:focus-visible:ring-emerald-400/20">
-                            <option value="level-desc">{{ __('Niveau max') }}</option>
-                            <option value="level-asc">{{ __('Niveau min') }}</option>
-                            <option value="name-asc">{{ __('Titre A→Z') }}</option>
-                            <option value="name-desc">{{ __('Titre Z→A') }}</option>
-                            <option value="category">{{ __('Catégorie') }}</option>
-                        </select>
-                        <flux:icon.chevron-down class="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-[#71877f] dark:text-[#8aa39c]" aria-hidden="true" />
-                    </div>
+                    <x-responsive-select
+                        id="skills-sort"
+                        :aria-label="__('Trier les compétences')"
+                        model="sort"
+                        :value="$sort"
+                        :options="[
+                            'level-desc' => __('Niveau max'),
+                            'level-asc' => __('Niveau min'),
+                            'name-asc' => __('Titre A→Z'),
+                            'name-desc' => __('Titre Z→A'),
+                            'category' => __('Catégorie'),
+                        ]"
+                    />
                 </div>
 
                 <div tabindex="0" class="skills-domain-filters mt-2.5 flex min-w-0 gap-2 overflow-x-auto pb-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600" role="group" aria-label="{{ __('Filtrer par domaine') }}">
@@ -392,7 +393,35 @@ new #[Layout('layouts::main')] class extends Component {
                                                 @if ($skillIconUrl)
                                                     <img src="{{ $skillIconUrl }}" alt="" aria-hidden="true" width="24" height="24" loading="lazy" decoding="async" class="size-6 object-contain">
                                                 @else
-                                                    <flux:icon.code-bracket class="size-4.5" aria-hidden="true" />
+                                                    <svg data-skill-logo-placeholder viewBox="0 0 40 40" fill="none" aria-hidden="true"
+                                                        class="size-6 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-110 motion-reduce:transition-none">
+                                                        <defs>
+                                                            <linearGradient id="skill-cube-top-{{ $skill->getKey() }}" x1="9" y1="4" x2="31" y2="21" gradientUnits="userSpaceOnUse">
+                                                                <stop stop-color="#a7f3d0" />
+                                                                <stop offset="1" stop-color="#10b981" />
+                                                            </linearGradient>
+                                                            <linearGradient id="skill-cube-left-{{ $skill->getKey() }}" x1="5" y1="14" x2="21" y2="34" gradientUnits="userSpaceOnUse">
+                                                                <stop stop-color="#047857" />
+                                                                <stop offset="1" stop-color="#064e3b" />
+                                                            </linearGradient>
+                                                            <linearGradient id="skill-cube-right-{{ $skill->getKey() }}" x1="21" y1="19" x2="36" y2="32" gradientUnits="userSpaceOnUse">
+                                                                <stop stop-color="#34d399" />
+                                                                <stop offset="1" stop-color="#0f766e" />
+                                                            </linearGradient>
+                                                        </defs>
+                                                        <ellipse cx="20" cy="35" rx="12" ry="2.5" fill="#022c22" fill-opacity=".2" />
+                                                        <path d="M20 3 37 12 20 21 3 12 20 3Z" fill="url(#skill-cube-top-{{ $skill->getKey() }})" />
+                                                        <path d="M3 12 20 21V37L3 28V12Z" fill="url(#skill-cube-left-{{ $skill->getKey() }})" />
+                                                        <path d="M37 12 20 21V37L37 28V12Z" fill="url(#skill-cube-right-{{ $skill->getKey() }})" />
+                                                        <path d="M20 3 37 12 20 21 3 12 20 3Z" stroke="white" stroke-opacity=".55" stroke-width=".8" />
+                                                        <path d="m3 12 17 9v16M37 12l-17 9" stroke="white" stroke-opacity=".32" stroke-width=".8" />
+                                                        <path d="m20 12 6 3.2-6 3.3-6-3.3 6-3.2Z" fill="#ecfdf5" />
+                                                        <path d="m14 15.2 6 3.3v6.8l-6-3.4v-6.7Z" fill="#34d399" />
+                                                        <path d="m26 15.2-6 3.3v6.8l6-3.4v-6.7Z" fill="#059669" />
+                                                        <path d="m20 12 6 3.2-6 3.3-6-3.3 6-3.2Z" stroke="white" stroke-opacity=".75" stroke-width=".6" />
+                                                        <circle cx="33.5" cy="6.5" r="2" fill="#d1fae5" />
+                                                        <path d="m32.2 8.2-2 2.1" stroke="#d1fae5" stroke-linecap="round" stroke-width=".8" />
+                                                    </svg>
                                                 @endif
                                             </span>
                                             <span class="min-w-0 flex-1">

@@ -126,6 +126,9 @@ return [
     'uuid' => 'Le champ :attribute doit être un identifiant valide.',
 
     'custom' => [
+        'groupCover' => [
+            'dimensions' => 'La couverture doit faire au moins 800 × 450 px et ne pas dépasser 4096 × 2304 px.',
+        ],
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],

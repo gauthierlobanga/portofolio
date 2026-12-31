@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\CampusGroup;
+use App\Models\CampusGroupTopic;
 use App\Models\User;
 use Database\Seeders\CampusGroupSeeder;
 
@@ -34,7 +35,11 @@ it('seeds the public Campus group catalogue and preserves DevOps members', funct
         ->and(CampusGroup::query()->where('name', 'Projets & Portfolio')->where('is_active', true)->exists())->toBeTrue()
         ->and(CampusGroup::query()->where('name', 'Carrière, Stages & Freelance')->where('is_active', false)->exists())->toBeTrue();
 
+    expect($renamed->topics()->pluck('name')->all())->toBe(['Sécurité', 'Linux', 'Pest', 'CI/CD'])
+        ->and(CampusGroupTopic::query()->count())->toBe(4);
+
     $this->seed(CampusGroupSeeder::class);
 
-    expect(CampusGroup::query()->count())->toBe(12);
+    expect(CampusGroup::query()->count())->toBe(12)
+        ->and(CampusGroupTopic::query()->count())->toBe(4);
 });

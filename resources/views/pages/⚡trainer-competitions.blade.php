@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Announcement;
+use App\Models\AnnouncementRegistration;
 use App\Models\Assessment;
 use App\Models\CompetitionRewardClaim;
 use App\Models\CompetitionRewardMeeting;
@@ -17,9 +18,12 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 new #[Title('Gestion des concours | Formateur')] #[Layout('layouts::app.sidebar')] class extends Component
 {
+    use WithPagination;
+
     #[Url]
     public string $statusFilter = 'all';
 
@@ -112,6 +116,14 @@ new #[Title('Gestion des concours | Formateur')] #[Layout('layouts::app.sidebar'
         $this->selectedAnnouncementId = (string) $announcement->getKey();
         $this->claimId = '';
         $this->claimNote = '';
+        $this->claimStatus = 'confirmed';
+        $this->oralVerified = false;
+        $this->meetingId = '';
+        $this->meetingStartsAt = '';
+        $this->meetingUrl = '';
+        $this->meetingStatus = 'scheduled';
+        $this->meetingNotes = '';
+        $this->resetPage('claimsPage');
     }
 
     public function createSeason(): void
@@ -351,8 +363,8 @@ new #[Title('Gestion des concours | Formateur')] #[Layout('layouts::app.sidebar'
                     ->withCount(['registrations', 'registrations as competition_submissions_count' => fn ($query) => $query->whereNotNull('competition_submission_submitted_at')])
                     ->find($this->selectedAnnouncementId));
         $claims = $announcement instanceof Announcement
-            ? $announcement->rewardClaims()->with(['user', 'formation', 'registration', 'meetings'])->latest()->get()
-            : collect();
+            ? $announcement->rewardClaims()->with(['user', 'formation', 'registration', 'meetings'])->latest()->paginate(10, ['*'], 'claimsPage')
+            : null;
 
         return [
             'announcements' => $announcements,
@@ -363,8 +375,13 @@ new #[Title('Gestion des concours | Formateur')] #[Layout('layouts::app.sidebar'
             'claims' => $claims,
             'counts' => [
                 'active' => $this->manageableAnnouncements()->where('is_active', true)->count(),
-                'participants' => $this->manageableAnnouncements()->withCount('registrations')->get()->sum('registrations_count'),
-                'submissions' => $this->manageableAnnouncements()->withCount(['registrations as submissions_count' => fn ($query) => $query->whereNotNull('competition_submission_submitted_at')])->get()->sum('submissions_count'),
+                'participants' => AnnouncementRegistration::query()
+                    ->whereIn('announcement_id', $this->manageableAnnouncements()->select('id'))
+                    ->count(),
+                'submissions' => AnnouncementRegistration::query()
+                    ->whereIn('announcement_id', $this->manageableAnnouncements()->select('id'))
+                    ->whereNotNull('competition_submission_submitted_at')
+                    ->count(),
                 'claims' => $this->manageableAnnouncements()->whereHas('rewardClaims', fn ($query) => $query->whereIn('status', ['requested', 'confirmed']))->count(),
             ],
             'formats' => Announcement::competitionFormats(),
@@ -507,11 +524,19 @@ new #[Title('Gestion des concours | Formateur')] #[Layout('layouts::app.sidebar'
                     @endforeach
                 </div>
 
-                <div class="space-y-3">
+                <div class="relative space-y-3">
+                    <p wire:loading.flex wire:target="selectAnnouncement" role="status" aria-live="polite" aria-atomic="true"
+                        class="items-center gap-2 rounded-xl border border-emerald-600/20 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 dark:border-emerald-300/20 dark:bg-emerald-950/30 dark:text-emerald-100">
+                        <flux:icon.arrow-path class="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                        {{ __('Chargement du concours…') }}
+                    </p>
                     @forelse ($announcements as $item)
                         <button type="button" wire:key="competition-{{ $item->id }}" wire:click="selectAnnouncement('{{ $item->id }}')"
+                            wire:loading.attr="disabled" wire:target="selectAnnouncement"
+                            @disabled($announcement?->is($item))
+                            aria-pressed="{{ $announcement?->is($item) ? 'true' : 'false' }}"
                             @class([
-                                'flex w-full min-w-0 flex-wrap items-center justify-between gap-4 rounded-2xl border p-4 text-left transition sm:p-5',
+                                'flex w-full min-w-0 flex-wrap items-center justify-between gap-4 rounded-2xl border p-4 text-left transition disabled:cursor-default disabled:opacity-70 sm:p-5',
                                 'border-emerald-600/40 bg-emerald-50 dark:border-emerald-400/50 dark:bg-emerald-950/30' => $announcement?->is($item),
                                 'border-[#d7e4dd] bg-white hover:border-emerald-600/30 dark:border-white/10 dark:bg-[#0c1815]' => ! $announcement?->is($item),
                             ])>
@@ -530,7 +555,6 @@ new #[Title('Gestion des concours | Formateur')] #[Layout('layouts::app.sidebar'
                         </flux:callout>
                     @endforelse
                 </div>
-
                 @if ($announcement)
                     <article class="min-w-0 rounded-2xl border border-[#d7e4dd] bg-white p-5 dark:border-white/10 dark:bg-[#0c1815] sm:p-6">
                         <div class="flex flex-wrap items-start justify-between gap-4">
@@ -574,7 +598,7 @@ new #[Title('Gestion des concours | Formateur')] #[Layout('layouts::app.sidebar'
 
                         <h3 class="mt-7 font-bold">{{ __('Demandes de récompense') }}</h3>
                         <div class="mt-3 space-y-3">
-                            @forelse ($claims as $claim)
+                            @forelse ($claims ?? [] as $claim)
                                 <div wire:key="claim-{{ $claim->id }}" class="rounded-xl bg-[#eaf5ef] p-4 dark:bg-[#10211b]">
                                     <div class="grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(15rem,.8fr)]">
                                         <div class="min-w-0">
@@ -610,6 +634,9 @@ new #[Title('Gestion des concours | Formateur')] #[Layout('layouts::app.sidebar'
                                 <flux:callout variant="secondary" icon="inbox" :heading="__('Aucune demande de récompense reçue.')" />
                             @endforelse
                         </div>
+                        @if ($claims?->hasPages())
+                            <div class="mt-4">{{ $claims->links() }}</div>
+                        @endif
 
                         @if ($meetingId)
                             <form wire:submit="updateRewardMeeting" novalidate class="mt-4 grid gap-3 rounded-xl border border-emerald-600/20 bg-[#eaf5ef] p-4 dark:border-emerald-300/20 dark:bg-[#10211b] sm:grid-cols-2">

@@ -17,6 +17,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+    color-scheme: light;
     --app-card-border: rgb(31 71 53 / 12%);
     --app-default-border: rgb(31 55 45 / 9%);
     --app-control-border: #d2dfd8;
@@ -27,6 +28,7 @@
 }
 
 .dark {
+    color-scheme: dark;
     --app-card-border: rgb(130 171 151 / 14%);
     --app-default-border: rgb(148 163 184 / 14%);
     --app-control-border: rgb(255 255 255 / 16%);
@@ -6329,5 +6331,53 @@ html:has(#formation-learning-workspace) {
 @media (min-width: 1440px) {
     .assistant-flyout-dialog {
         max-height: 100dvh;
+    }
+}
+
+.testimonial-ambient {
+    --testimonial-halo-mint: rgb(16 185 129 / 0.1);
+    --testimonial-halo-violet: rgb(129 140 248 / 0.08);
+}
+
+.dark .testimonial-ambient {
+    --testimonial-halo-mint: rgb(16 185 129 / 0.12);
+    --testimonial-halo-violet: rgb(129 140 248 / 0.1);
+}
+
+.testimonial-ambient::before,
+.testimonial-ambient::after {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    content: "";
+}
+
+.testimonial-ambient::before {
+    background: radial-gradient(520px circle at 80% 5%, var(--testimonial-halo-violet), transparent 70%);
+    animation: testimonial-halo-drift 18s ease-in-out -9s infinite alternate-reverse;
+}
+
+.testimonial-ambient::after {
+    background:
+        radial-gradient(620px circle at 10% 20%, var(--testimonial-halo-mint), transparent 70%),
+        radial-gradient(720px circle at 90% 95%, var(--testimonial-halo-mint), transparent 70%);
+    animation: testimonial-halo-drift 22s ease-in-out infinite alternate;
+}
+
+.testimonial-word {
+    display: inline-block;
+}
+
+@keyframes testimonial-halo-drift {
+    to {
+        transform: translate3d(5%, 4%, 0) scale(1.12);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .testimonial-ambient::before,
+    .testimonial-ambient::after {
+        animation: none;
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Dashboard\CommunityManagement;
 use App\Models\Announcement;
 use App\Models\CampusAcademicSession;
 use App\Models\CampusCohort;
@@ -7,11 +8,13 @@ use App\Models\CampusCohortMember;
 use App\Models\CampusGroup;
 use App\Models\CampusGroupConversation;
 use App\Models\CampusGroupMessage;
+use App\Models\CampusGroupTopic;
 use App\Models\CampusGroupUpdate;
 use App\Models\CampusJournalEntry;
 use App\Models\CampusMeeting;
 use App\Models\CampusProject;
 use App\Models\CareerOpportunity;
+use App\Models\CommunityPost;
 use App\Models\LearnerPortfolio;
 use App\Models\LearningCredential;
 use App\Models\PlatformAiRequest;
@@ -165,6 +168,8 @@ it('creates and updates Campus group details with avatar and cover images', func
     Storage::fake('public');
     $learner = verifiedCampusLearner();
     $trainer = campusTrainer();
+    $avatar = UploadedFile::fake()->image('avatar.png', 400, 400);
+    $cover = UploadedFile::fake()->image('cover.png', 3840, 2160);
 
     Livewire::actingAs($trainer)
         ->test('pages::trainer-campus')
@@ -174,8 +179,18 @@ it('creates and updates Campus group details with avatar and cover images', func
         ->set('groupName', 'Atelier Laravel')
         ->set('groupDescription', 'Un espace d’entraide pour les projets Laravel.')
         ->set('groupStartsAt', now()->addDays(7)->format('Y-m-d\\TH:i'))
-        ->set('groupAvatar', UploadedFile::fake()->image('avatar.png', 400, 400))
-        ->set('groupCover', UploadedFile::fake()->image('cover.png', 1200, 500))
+        ->set('groupAvatar', $avatar)
+        ->set('groupCover', $cover)
+        ->set('groupCoverPosition', CampusGroup::COVER_POSITION_TOP)
+        ->assertSee('Aperçu de la couverture du groupe')
+        ->assertSee('Aperçu de l’avatar du groupe')
+        ->assertSeeHtml('size-[4.5rem] rounded-full border-4 border-white/90 object-cover shadow-sm')
+        ->assertSee('Progression du chargement de la couverture')
+        ->assertSee('Progression du chargement de l’avatar')
+        ->assertSee('livewire-upload-progress', false)
+        ->assertSee('Atelier Laravel')
+        ->assertSee('Un espace d’entraide pour les projets Laravel.')
+        ->assertSeeHtml('object-contain object-top')
         ->call('saveGroup')
         ->assertSee('Atelier Laravel')
         ->assertSee('Modifier')
@@ -187,6 +202,7 @@ it('creates and updates Campus group details with avatar and cover images', func
 
     expect($oldAvatarPath)->not->toBeNull()
         ->and($oldCoverPath)->not->toBeNull()
+        ->and($group->cover_position)->toBe(CampusGroup::COVER_POSITION_TOP)
         ->and(Storage::disk('local')->exists($oldAvatarPath))->toBeTrue()
         ->and(Storage::disk('local')->exists($oldCoverPath))->toBeTrue();
 
@@ -195,7 +211,11 @@ it('creates and updates Campus group details with avatar and cover images', func
         ->set('tab', 'groups')
         ->assertSee('Atelier Laravel')
         ->assertSee((string) $group->avatarUrl(), false)
-        ->assertSee((string) $group->coverUrl(), false);
+        ->assertSee((string) $group->coverUrl(), false)
+        ->assertSeeHtml('aspect-video')
+        ->assertSeeHtml('object-contain object-top')
+        ->assertSeeHtml('rounded-full border-4 border-white object-cover')
+        ->assertSeeHtml('rounded-full');
 
     $this->get(route('campus.groups.assets', ['group' => $group, 'asset' => 'avatar']))->assertOk();
     $this->get(route('campus.groups.assets', ['group' => $group, 'asset' => 'cover']))->assertOk();
@@ -204,6 +224,7 @@ it('creates and updates Campus group details with avatar and cover images', func
         ->test('pages::trainer-campus')
         ->assertSee('Aucun profil Campus dans cette liste.')
         ->assertSee('Groupes Campus')
+        ->assertSeeHtml('aspect-video')
         ->assertSee('Atelier Laravel');
 
     Livewire::actingAs($trainer)
@@ -227,19 +248,192 @@ it('creates and updates Campus group details with avatar and cover images', func
         ->and(Storage::disk('local')->exists((string) $group->cover_path))->toBeTrue();
 });
 
-it('renders a full-width Campus group cover without overlaying resources', function (): void {
+it('renders a full 16:9 Campus group cover without cropping it', function (): void {
     $owner = verifiedCampusLearner();
     $group = CampusGroup::factory()->create([
         'created_by' => $owner->getKey(),
         'name' => 'Communauté Filament',
         'cover_path' => 'campus/groups/cover.jpg',
+        'avatar_path' => 'campus/groups/avatar.png',
+        'cover_position' => CampusGroup::COVER_POSITION_TOP,
     ]);
     $group->members()->attach($owner, ['status' => 'active', 'joined_at' => now()]);
 
     Livewire::actingAs($owner)
         ->test('pages::campus-group', ['group' => $group])
-        ->assertSeeHtml('object-cover object-center')
+        ->assertSeeHtml('aspect-video min-h-32')
+        ->assertSeeHtml('relative z-10 -mt-10 grid size-20 shrink-0 place-items-center overflow-hidden rounded-full')
+        ->assertSeeHtml('size-full rounded-full object-cover')
+        ->assertSeeHtml('object-contain object-top')
+        ->assertSee('Publier la première contribution')
         ->assertDontSee('Ressources épinglées');
+});
+
+it('rejects low-resolution Campus group covers with a clear upload requirement', function (): void {
+    $learner = verifiedCampusLearner();
+    $trainer = campusTrainer();
+
+    Livewire::actingAs($trainer)
+        ->test('pages::trainer-campus')
+        ->set('filter', 'all')
+        ->call('selectStudent', (string) $learner->getKey())
+        ->call('startNewGroup')
+        ->set('groupName', 'Atelier accessible')
+        ->assertSee('800 × 450 px minimum')
+        ->assertSee('1200 × 675 px recommandé')
+        ->assertSee('4096 × 2304 px maximum')
+        ->set('groupCover', UploadedFile::fake()->image('low-resolution-cover.png', 640, 360))
+        ->call('saveGroup')
+        ->assertHasErrors(['groupCover' => 'dimensions'])
+        ->assertSee('La couverture doit faire au moins 800 × 450 px et ne pas dépasser 4096 × 2304 px.')
+        ->set('groupCover', UploadedFile::fake()->image('valid-cover.png', 800, 450))
+        ->assertHasNoErrors();
+
+    expect(CampusGroup::query()->where('name', 'Atelier accessible')->exists())->toBeFalse();
+});
+
+it('lets group members publish with a topic that belongs to that group only', function (): void {
+    $learner = verifiedCampusLearner();
+    $group = CampusGroup::factory()->create([
+        'created_by' => $learner->getKey(),
+        'name' => 'Groupe cybersécurité',
+    ]);
+    $group->members()->attach($learner, ['status' => 'active', 'joined_at' => now()]);
+    $topic = CampusGroupTopic::factory()->create([
+        'campus_group_id' => $group->getKey(),
+        'name' => 'Sécurité',
+    ]);
+    $otherGroup = CampusGroup::factory()->create(['name' => 'Groupe externe']);
+    $otherTopic = CampusGroupTopic::factory()->create([
+        'campus_group_id' => $otherGroup->getKey(),
+        'name' => 'Linux',
+    ]);
+
+    Livewire::actingAs($learner)
+        ->test('pages::campus-group', ['group' => $group])
+        ->assertSee('Sécurité')
+        ->set('postTitle', 'Conseils pour sécuriser une API')
+        ->set('postBody', 'Quelles vérifications sont prioritaires avant la mise en production ?')
+        ->set('postTopicId', (string) $topic->getKey())
+        ->call('publishPost')
+        ->assertHasNoErrors()
+        ->set('postTitle', 'Question hors groupe')
+        ->set('postBody', 'Cette tentative ne doit pas pouvoir rattacher un thème externe.')
+        ->set('postTopicId', (string) $otherTopic->getKey())
+        ->call('publishPost')
+        ->assertHasErrors(['postTopicId' => 'exists']);
+
+    expect($group->posts()->count())->toBe(1)
+        ->and($group->posts()->firstOrFail()->campus_group_topic_id)->toBe($topic->getKey());
+});
+
+it('limits the first-momentum prompt to managers of groups without active members', function (): void {
+    $manager = campusTrainer();
+    $visitor = verifiedCampusLearner();
+    $group = CampusGroup::factory()->create([
+        'created_by' => $manager->getKey(),
+        'name' => 'Groupe à lancer',
+    ]);
+
+    Livewire::actingAs($manager)
+        ->test('pages::campus-group', ['group' => $group])
+        ->assertSee('Donnez le premier élan')
+        ->assertSee('Inviter des apprenants')
+        ->call('setTab', 'announcements')
+        ->assertSee('Aucune annonce publiée pour le moment.')
+        ->call('setTab', 'events')
+        ->assertSee('Aucun événement programmé pour le moment.')
+        ->call('setTab', 'members')
+        ->assertSee('Aucun membre actif pour le moment.');
+
+    Livewire::actingAs($visitor)
+        ->test('pages::campus-group', ['group' => $group])
+        ->assertDontSee('Donnez le premier élan');
+});
+
+it('allows community managers to create and remove group topics', function (): void {
+    $manager = campusTrainer();
+    $group = CampusGroup::factory()->create(['name' => 'Groupe de thèmes']);
+
+    Livewire::actingAs($manager)
+        ->test(CommunityManagement::class)
+        ->call('setTab', 'groups')
+        ->set('selectedGroupId', (string) $group->getKey())
+        ->set('topicName', 'Pest')
+        ->call('saveGroupTopic')
+        ->assertHasNoErrors()
+        ->assertSee('Pest');
+
+    $topic = $group->topics()->firstOrFail();
+    $post = $group->posts()->create([
+        'user_id' => $manager->getKey(),
+        'campus_group_topic_id' => $topic->getKey(),
+        'category' => CommunityPost::CATEGORY_DISCUSSION,
+        'title' => 'Exemple de publication',
+        'body' => 'Publication liée au thème avant sa suppression.',
+    ]);
+
+    Livewire::actingAs($manager)
+        ->test(CommunityManagement::class)
+        ->call('setTab', 'groups')
+        ->set('selectedGroupId', (string) $group->getKey())
+        ->call('deleteGroupTopic', (string) $topic->getKey())
+        ->assertHasNoErrors();
+
+    expect(CampusGroupTopic::query()->whereKey($topic->getKey())->exists())->toBeFalse()
+        ->and($post->fresh()->campus_group_topic_id)->toBeNull();
+});
+
+it('searches and filters paginated Campus groups while keeping the counters global', function (): void {
+    $trainer = campusTrainer();
+
+    for ($index = 1; $index <= 9; $index++) {
+        CampusGroup::factory()->create([
+            'name' => sprintf('Atelier actif %02d', $index),
+            'is_active' => true,
+        ]);
+    }
+
+    for ($index = 1; $index <= 3; $index++) {
+        CampusGroup::factory()->create([
+            'name' => sprintf('Atelier pause %02d', $index),
+            'is_active' => false,
+            'visibility' => CampusGroup::VISIBILITY_PRIVATE,
+            'join_policy' => CampusGroup::JOIN_POLICY_APPROVAL,
+        ]);
+    }
+
+    Livewire::actingAs($trainer)
+        ->test('pages::trainer-campus')
+        ->assertSee('12 groupes')
+        ->assertSee('9 actifs')
+        ->assertSee('3 en pause')
+        ->assertSee('Affichage de')
+        ->set('groupStatusFilter', 'paused')
+        ->assertSee('Atelier pause 01')
+        ->assertDontSee('Atelier actif 01')
+        ->set('groupVisibilityFilter', CampusGroup::VISIBILITY_PRIVATE)
+        ->set('groupJoinPolicyFilter', CampusGroup::JOIN_POLICY_APPROVAL)
+        ->call('setPage', 2, 'groupsPage')
+        ->set('groupSearch', 'Atelier pause 03')
+        ->assertSee('Atelier pause 03')
+        ->assertDontSee('Atelier pause 01')
+        ->assertHasNoErrors();
+});
+
+it('opens community management with the requested Campus group selected', function (): void {
+    $trainer = campusTrainer();
+    $group = CampusGroup::factory()->create(['name' => 'Groupe ciblé depuis le suivi']);
+
+    Livewire::actingAs($trainer)
+        ->withQueryParams([
+            'groupe' => (string) $group->getKey(),
+            'onglet' => 'groups',
+        ])
+        ->test(CommunityManagement::class)
+        ->assertSet('selectedGroupId', (string) $group->getKey())
+        ->assertSet('tab', 'groups')
+        ->assertSee($group->name);
 });
 
 it('shows real content counts on every Campus group tab', function (): void {

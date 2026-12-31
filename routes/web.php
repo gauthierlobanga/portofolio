@@ -66,6 +66,8 @@ Route::livewire('/gallery', 'pages::site.gallery')->name('gallery');
 Route::livewire('/aide', 'pages::aide')->name('help.center');
 Route::livewire('/faq', 'pages::faq.index')->name('faq');
 Route::livewire('/communaute', 'pages::community')->name('community');
+Route::livewire('/formateurs', 'pages::formateurs.index')->name('formateurs.index');
+Route::livewire('/formateurs/{user}', 'pages::formateurs.show')->name('formateurs.show');
 Route::get('/campus/group-invitations/{token}', [CampusGroupInvitationController::class, 'show'])
     ->middleware(['signed', 'throttle:10,1'])
     ->name('campus.group-invitations.show');
