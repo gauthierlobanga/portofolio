@@ -2,6 +2,7 @@
 
 use App\Models\Formation;
 use App\Models\FormationRegistration;
+use App\Models\Post;
 use App\Models\Project;
 use App\Models\User;
 use Livewire\Livewire;
@@ -57,6 +58,26 @@ it('uses the accessible responsive select for gallery sorting', function () {
         ->assertSeeHtml('<button id="gallery-sort"')
         ->assertSeeHtml('role="combobox"')
         ->assertSeeHtml('aria-label="Trier la galerie"');
+});
+
+it('sorts and searches articles beyond the recent catalogue window', function () {
+    $this->freezeTime();
+
+    $author = User::factory()->create();
+
+    for ($index = 0; $index < 25; $index++) {
+        Post::factory()->recycle($author)->published()->create([
+            'title' => $index === 0 ? 'Oldest unique gallery article' : "Gallery article {$index}",
+            'slug' => "gallery-article-{$index}",
+            'published_at' => $index === 0 ? now()->subYears(2) : now()->subDays(25 - $index),
+        ]);
+    }
+
+    Livewire::test('pages::site.gallery', ['activeType' => 'article', 'sort' => 'oldest'])
+        ->assertSee('Oldest unique gallery article')
+        ->set('sort', 'recent')
+        ->set('search', 'Oldest unique gallery article')
+        ->assertSee('Oldest unique gallery article');
 });
 
 it('renders public learners with their active formations and pinned projects on the learners index page', function () {

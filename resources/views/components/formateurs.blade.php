@@ -28,10 +28,18 @@
                 && card.dataset.search.toLocaleLowerCase().includes(query);
         },
         visibleCount() {
-            return [...this.$refs.grid.querySelectorAll('[data-trainer-card]')].filter((card) => this.matches(card)).length;
+            const grid = this.$refs.grid;
+
+            return grid
+                ? [...grid.querySelectorAll('[data-trainer-card]')].filter((card) => this.matches(card)).length
+                : 0;
         },
         sortCards() {
-            const cards = [...this.$refs.grid.querySelectorAll('[data-trainer-card]')];
+            const grid = this.$refs.grid;
+
+            if (!grid) return;
+
+            const cards = [...grid.querySelectorAll('[data-trainer-card]')];
 
             cards.sort((first, second) => {
                 if (this.sortBy === 'formations-desc') {
@@ -42,7 +50,7 @@
                 const direction = this.sortBy === 'name-desc' ? -1 : 1;
                 return direction * first.dataset.name.localeCompare(second.dataset.name, 'fr', { sensitivity: 'base' });
             });
-            cards.forEach((card) => this.$refs.grid.append(card));
+            cards.forEach((card) => grid.append(card));
         },
         moveTab(current, direction) {
             const tabs = [...this.$refs.domainTabs.querySelectorAll('[role=tab]')];
@@ -60,9 +68,11 @@
         },
         animateMatches() {
             this.$nextTick(() => {
-                if (!window.gsap || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                const grid = this.$refs.grid;
 
-                const visibleCards = [...this.$refs.grid.querySelectorAll('[data-trainer-card]')].filter((card) => this.matches(card));
+                if (!grid || !window.gsap || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+                const visibleCards = [...grid.querySelectorAll('[data-trainer-card]')].filter((card) => this.matches(card));
 
                 window.gsap.fromTo(visibleCards, { autoAlpha: 0, y: 10 }, {
                     autoAlpha: 1,
@@ -87,6 +97,10 @@
             this.sortCards();
             this.$watch('activeDomain', () => this.animateMatches());
             this.$watch('search', () => this.animateMatches());
+            this.$watch('sortBy', () => {
+                this.sortCards();
+                this.animateMatches();
+            });
             this.$nextTick(() => this.animateMatches());
         },
     }">
@@ -150,29 +164,33 @@
         @if ($list->isNotEmpty())
             <div class="space-y-6">
                 <div class="rounded-xl border border-emerald-950/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#0b1814] sm:p-5">
-                    <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+                    <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-end">
                         <div class="min-w-0 flex-1">
-                            <label for="formateurs-search" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#52645c] dark:text-[#9cb5ab]">
+                            <label for="formateurs-search" class="mb-2 block text-xs font-semibold tracking-wide text-[#365047] dark:text-[#b4c9c0]">
                                 {{ __('Rechercher un formateur') }}
                             </label>
                             <div class="relative">
-                                <flux:icon.magnifying-glass class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#66776e] dark:text-[#9cb5ab]" aria-hidden="true" />
+                                <flux:icon.magnifying-glass class="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-[#66776e] dark:text-[#9cb5ab]" aria-hidden="true" />
                                 <input id="formateurs-search" type="search" x-model="search" autocomplete="off"
                                     placeholder="{{ __('Nom, titre, domaine ou compétence…') }}"
-                                    class="min-h-10 w-full rounded-lg border border-emerald-950/10 bg-[#f8fbfa] pr-3.5 pl-10 text-sm text-[#17201c] placeholder:text-[#66776e] focus-visible:border-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:border-white/12 dark:bg-[#07120f] dark:text-white dark:placeholder:text-[#8ea69d] dark:focus-visible:outline-emerald-300">
+                                    class="min-h-12 w-full rounded-lg border border-[#d6e3dd] bg-[#fbfdfc] pr-4 pl-11 text-sm text-[#17201c] placeholder:text-[#66776e] outline-none transition-colors focus-visible:border-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/25 dark:border-white/12 dark:bg-[#07120f] dark:text-white dark:placeholder:text-[#9cb5ab] dark:focus-visible:border-emerald-400 dark:focus-visible:ring-emerald-400/25">
                             </div>
                         </div>
-                        <div class="sm:w-56">
-                            <label for="formateurs-sort" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#52645c] dark:text-[#9cb5ab]">
+                        <div class="min-w-0">
+                            <label for="formateurs-sort" class="mb-2 block text-xs font-semibold tracking-wide text-[#365047] dark:text-[#b4c9c0]">
                                 {{ __('Trier par') }}
                             </label>
-                            <select id="formateurs-sort" x-model="sortBy"
-                                @change="sortCards(); animateMatches()"
-                                class="min-h-10 w-full rounded-lg border border-emerald-950/10 bg-[#f8fbfa] px-3 text-sm text-[#17201c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:border-white/12 dark:bg-[#07120f] dark:text-white dark:focus-visible:outline-emerald-300">
-                                <option value="name-asc">{{ __('Nom A–Z') }}</option>
-                                <option value="name-desc">{{ __('Nom Z–A') }}</option>
-                                <option value="formations-desc">{{ __('Plus de formations') }}</option>
-                            </select>
+                            <x-responsive-select
+                                id="formateurs-sort"
+                                aria-label="{{ __('Trier par') }}"
+                                x-model="sortBy"
+                                value="name-asc"
+                                :options="[
+                                    'name-asc' => __('Nom A–Z'),
+                                    'name-desc' => __('Nom Z–A'),
+                                    'formations-desc' => __('Plus de formations'),
+                                ]"
+                                class="[&>button]:min-h-12 [&>button]:rounded-lg [&>button]:border-[#d6e3dd] [&>button]:bg-[#fbfdfc] [&>button]:px-3.5 [&>button]:text-sm [&>button]:text-[#17201c] dark:[&>button]:border-white/12 dark:[&>button]:bg-[#07120f] dark:[&>button]:text-white [&>button]:focus-visible:border-emerald-700 [&>button]:focus-visible:ring-2 [&>button]:focus-visible:ring-emerald-600/25 dark:[&>button]:focus-visible:border-emerald-400 dark:[&>button]:focus-visible:ring-emerald-400/25" />
                         </div>
                     </div>
 

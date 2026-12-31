@@ -38,7 +38,7 @@ Schedule::command('app:send-announcement-event-reminders')
     ->timezone('Africa/Kinshasa')
     ->withoutOverlapping();
 
-Schedule::command('app:send-active-announcement-notifications')->hourlyAt(15)->withoutOverlapping();
+Schedule::command('app:send-active-announcement-notifications')->everyMinute()->withoutOverlapping();
 
 Schedule::command('app:process-newsletter-campaigns')->everyMinute()->withoutOverlapping();
 

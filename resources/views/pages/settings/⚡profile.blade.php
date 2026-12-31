@@ -251,7 +251,7 @@ new #[Title('Paramètres du profil')] class extends Component {
                 <p class="absolute right-3 top-3 border border-emerald-900/10 bg-white/70 px-2 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-emerald-900/70 dark:border-white/10 dark:bg-[#07140f]/60 dark:text-emerald-100/70 sm:right-4 sm:top-4">{{ __('Espace membre') }}</p>
             </div>
             <div class="relative -mt-10 px-4 pb-4 sm:-mt-12 sm:px-5 sm:pb-5">
-                <div class="flex flex-wrap items-end gap-3 sm:gap-4">
+                <div class="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-x-3 gap-y-2 sm:flex sm:gap-4">
                     <div class="relative shrink-0">
                         @if ($avatarUpload)
                             <img src="{{ $avatarUpload->temporaryUrl() }}" alt="{{ __('Aperçu de votre nouvelle photo de profil') }}" class="size-20 rounded-full border-4 border-white/90 bg-transparent object-cover shadow-sm dark:border-zinc-900/90 sm:size-24">
@@ -263,12 +263,12 @@ new #[Title('Paramètres du profil')] class extends Component {
                         </label>
                         <input id="profile-avatar-upload" type="file" wire:model="avatarUpload" accept="image/png,image/jpeg,image/webp" class="sr-only">
                     </div>
-                    <div class="min-w-0 flex-1 pb-1">
-                        <h3 id="profile-photo-heading" class="truncate text-base font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $name ?: __('Votre profil') }}</h3>
-                        <p class="mt-0.5 truncate text-sm text-zinc-600 dark:text-zinc-400">{{ $professionalTitle ?: ($this->isTrainer ? __('Formateur') : __('Membre de la communauté')) }}</p>
+                    <div class="min-w-0 pb-1 sm:flex-1">
+                        <h3 id="profile-photo-heading" class="wrap-anywhere text-base font-semibold leading-snug tracking-tight text-zinc-950 dark:text-white">{{ $name ?: __('Votre profil') }}</h3>
+                        <p class="mt-1 wrap-anywhere text-sm leading-5 text-zinc-600 dark:text-zinc-400">{{ $professionalTitle ?: ($this->isTrainer ? __('Formateur') : __('Membre de la communauté')) }}</p>
                     </div>
                     @if (auth()->user()->hasMedia('avatar'))
-                        <flux:button type="button" size="sm" variant="ghost" wire:click="removeAvatar" class="mb-1">
+                        <flux:button type="button" size="sm" variant="ghost" wire:click="removeAvatar" class="col-start-2 justify-self-start sm:col-auto sm:justify-self-auto sm:mb-1">
                             {{ __('Retirer la photo') }}</flux:button>
                     @endif
                 </div>

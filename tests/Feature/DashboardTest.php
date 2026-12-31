@@ -36,7 +36,8 @@ test('authenticated users see the learning dashboard analytics and notifications
     expect($dashboardData['dashboardAudience'])->toBe('learner')
         ->and($dashboardData['stats']['courses'])->toBe(1)
         ->and($dashboardData['chartData']['activity']['labels'])->toHaveCount(7)
-        ->and($dashboardData['notifications'])->toHaveCount(0);
+        ->and($dashboardData['notifications'])->toHaveCount(1)
+        ->and($dashboardData['notifications']->first()?->data['type'])->toBe('welcome_to_platform');
 });
 
 test('learner dashboard only lists the signed-in user’s accessible formations', function () {

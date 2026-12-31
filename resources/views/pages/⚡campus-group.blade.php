@@ -784,7 +784,7 @@ new #[Title('Groupe Campus')] #[Layout('layouts::app.sidebar')] class extends Co
     <div class="mx-auto w-full max-w-6xl space-y-5">
         <section class="overflow-hidden rounded-[1.75rem] border border-[#d7e4dd] bg-white dark:border-white/10 dark:bg-[#0c1815]">
             <div @class([
-                'relative isolate aspect-video min-h-32 overflow-hidden bg-[#eaf4ef] dark:bg-[#08120e]',
+                'relative isolate aspect-video min-h-32 overflow-hidden bg-[#eaf4ef] dark:bg-[#08120e] sm:aspect-[16/7] lg:aspect-[16/5]',
                 'bg-linear-to-br from-[#e8f7ef] via-[#d8f2e8] to-[#d7f1ee] dark:from-[#06382d] dark:via-[#07584f] dark:to-[#0a3045]' => blank($group->cover_path),
             ])>
                 @if ($group->coverUrl())

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Notifications\WelcomeToPlatform;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Fortify\Features;
@@ -54,6 +55,7 @@ test('new users receive an email verification notification', function () {
 
     expect($user->hasVerifiedEmail())->toBeFalse();
     Notification::assertSentTo($user, VerifyEmail::class);
+    Notification::assertSentTo($user, WelcomeToPlatform::class);
 });
 
 test('registration displays clear French validation messages', function () {
