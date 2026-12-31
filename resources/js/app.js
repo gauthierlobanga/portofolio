@@ -1,4 +1,3 @@
-import { gsap } from "gsap";
 import intersect from "@alpinejs/intersect";
 import { Livewire, Alpine } from "../../vendor/livewire/livewire/dist/livewire.esm";
 // Import flowbite locally (avoid CDN / tracking prevention issues)
@@ -15,11 +14,97 @@ import { registerAssistantRobotMotion } from "./assistant-robot-motion";
 import { registerHeroSvgMotion } from "./hero-svg-motion";
 import { registerTestimonialsCarousel } from "./testimonials-carousel";
 
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ScrollToPlugin } from "gsap/ScrollToPlugin";
-import { SplitText } from "gsap/SplitText";
+let gsap;
+let ScrollTrigger;
+let SplitText;
+let gsapPromise;
 
-gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, SplitText);
+const gsapFeatureSelector = [
+    ".gsap-hero-reveal",
+    "[data-hero-svg-motion]",
+    "[data-assistant-robot]",
+    '[x-data*="buttonAnimation"]',
+    '[x-data*="buttonTextReveal"]',
+    '[x-data*="rotatingBadge"]',
+    '[x-data*="testimonialsCarousel"]',
+    '[x-data*="teamMemberGrid"]',
+    '[x-data*="HeroReveal"]',
+    '[x-data*="heroImageReveal"]',
+    '[x-data*="homeHeroReveal"]',
+    '[x-data*="aboutHeroReveal"]',
+    '[x-data*="aboutQuoteReveal"]',
+    '[x-data*="serviceHeroReveal"]',
+    '[x-data*="projectShowHeroReveal"]',
+    '[x-data*="animatedStat"]',
+].join(", ");
+
+const pageHasGsapFeatures = () =>
+    document.querySelector(gsapFeatureSelector) !== null;
+
+const canRunGsap = () =>
+    window.matchMedia("(min-width: 768px) and (prefers-reduced-motion: no-preference)").matches;
+
+const loadGsap = () => {
+    if (!canRunGsap()) {
+        return Promise.resolve(null);
+    }
+
+    gsapPromise ??= new Promise((resolve, reject) => {
+        const importGsap = () => {
+            Promise.all([
+                import("gsap"),
+                import("gsap/ScrollTrigger"),
+                import("gsap/ScrollToPlugin"),
+                import("gsap/SplitText"),
+            ])
+                .then(([gsapModule, scrollTriggerModule, scrollToModule, splitTextModule]) => {
+                    gsap = gsapModule.gsap;
+                    ScrollTrigger = scrollTriggerModule.ScrollTrigger;
+                    SplitText = splitTextModule.SplitText;
+
+                    gsap.registerPlugin(
+                        ScrollTrigger,
+                        scrollToModule.ScrollToPlugin,
+                        SplitText,
+                    );
+
+                    globalThis.gsap = gsap;
+                    globalThis.ScrollTrigger = ScrollTrigger;
+                    globalThis.SplitText = SplitText;
+                    window.gsap = gsap;
+                    window.ScrollTrigger = ScrollTrigger;
+                    window.SplitText = SplitText;
+
+                    resolve(gsap);
+                })
+                .catch(reject);
+        };
+
+        const loadWhenIdle = () => {
+            if (typeof window.requestIdleCallback === "function") {
+                window.requestIdleCallback(importGsap, { timeout: 1500 });
+            } else {
+                window.setTimeout(importGsap, 250);
+            }
+        };
+
+        if (document.readyState === "complete") {
+            loadWhenIdle();
+        } else {
+            window.addEventListener("load", loadWhenIdle, { once: true });
+        }
+    }).catch((error) => {
+        gsapPromise = undefined;
+        throw error;
+    });
+
+    return gsapPromise;
+};
+
+const gsapFeaturesReady = pageHasGsapFeatures()
+    && canRunGsap()
+    ? loadGsap()
+    : Promise.resolve();
 
 const currentRouteName = document.querySelector('meta[name="portfolio-analytics-route"]')?.content ?? "";
 const isDashboardRoute = /^(dashboard|trainer|learning|assessments)(?:\.|$)/i.test(currentRouteName)
@@ -197,9 +282,6 @@ document.addEventListener("livewire:navigated", loadWorkWithUsFonts);
 // d'enregistrer les composants et plugins avant l'initialisation d'Alpine.
 window.Alpine = Alpine;
 
-globalThis.gsap = globalThis.gsap || gsap;
-globalThis.SplitText = globalThis.SplitText || SplitText;
-globalThis.ScrollTrigger = globalThis.ScrollTrigger || ScrollTrigger;
 globalThis.autoAnimate = globalThis.autoAnimate || autoAnimate;
 
 const userPrefersReducedMotion = () =>
@@ -236,15 +318,21 @@ window.addEventListener("learning-release-tour-target", (event) => {
     }, 2200);
 });
 
-document.addEventListener("livewire:navigated", () => {
+const refreshLearningReleaseGuide = () => {
+    if (!document.querySelector(".learning-release-guide")) {
+        return;
+    }
+
     Livewire.dispatch("learning-release-guide-refresh");
-});
+};
 
 document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
-        Livewire.dispatch("learning-release-guide-refresh");
+        refreshLearningReleaseGuide();
     }
 });
+
+document.addEventListener("livewire:navigated", refreshLearningReleaseGuide);
 
 const ensureMainContentSkipTarget = () => {
     const mainContent =
@@ -268,9 +356,6 @@ if (document.readyState === "loading") {
 document.addEventListener("livewire:navigated", ensureMainContentSkipTarget);
 
 if (typeof window !== "undefined") {
-    window.gsap = window.gsap || gsap;
-    window.SplitText = window.SplitText || SplitText;
-    window.ScrollTrigger = window.ScrollTrigger || ScrollTrigger;
     window.autoAnimate = window.autoAnimate || autoAnimate;
     window.loadApexCharts = window.loadApexCharts || (() => {
         let apexChartsPromise;
@@ -299,9 +384,9 @@ document.addEventListener("alpine:init", () => {
 
     // Plugin Intersect (x-intersect)
     Alpine.plugin(intersect);
-    registerAssistantRobotMotion(Alpine, gsap);
-    registerHeroSvgMotion(Alpine, gsap);
-    registerTestimonialsCarousel(Alpine, gsap);
+    registerAssistantRobotMotion(Alpine, loadGsap);
+    registerHeroSvgMotion(Alpine, loadGsap);
+    registerTestimonialsCarousel(Alpine, loadGsap);
 
     const installReminderStorageKey = "gaudev:pwa-install-reminder";
     const installReminderDailyLimit = 6;
@@ -3640,49 +3725,53 @@ const initGlobalAnimations = () => {
     );
 };
 
-const initAnchorSmoothScroll = () => {
-    if (typeof document === "undefined") {
+document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) {
         return;
     }
 
-    document
-        .querySelectorAll('a[href^="#"]:not([href="#"])')
-        .forEach((anchor) => {
-            anchor.addEventListener("click", (event) => {
-                const href = anchor.getAttribute("href");
-                if (!href || href === "#") {
-                    return;
-                }
+    const anchor = event.target.closest('a[href^="#"]:not([href="#"])');
+    const href = anchor?.getAttribute("href");
 
-                const target = document.querySelector(href);
-                if (!target) {
-                    return;
-                }
+    if (!anchor || !href) {
+        return;
+    }
 
-                event.preventDefault();
-                target.scrollIntoView({
-                    behavior: userPrefersReducedMotion() ? "auto" : "smooth",
-                });
-            });
-        });
-};
+    const target = document.querySelector(href);
+
+    if (!target) {
+        return;
+    }
+
+    event.preventDefault();
+    target.scrollIntoView({
+        behavior: userPrefersReducedMotion() ? "auto" : "smooth",
+    });
+});
 
 document.addEventListener("livewire:navigated", () => {
-    setTimeout(initGlobalAnimations, 50);
-    setTimeout(initAnchorSmoothScroll, 50);
+    if (!pageHasGsapFeatures() || !canRunGsap()) {
+        return;
+    }
+
+    loadGsap()
+        .then(() => setTimeout(initGlobalAnimations, 50))
+        .catch((error) => {
+            console.error("GauDev: impossible de charger les animations de cette page.", error);
+        });
 });
 
 document.addEventListener("DOMContentLoaded", () => {
-    initGlobalAnimations();
-    initAnchorSmoothScroll();
-});
+    if (!pageHasGsapFeatures() || !canRunGsap()) {
+        return;
+    }
 
-if (
-    document.readyState === "interactive" ||
-    document.readyState === "complete"
-) {
-    initAnchorSmoothScroll();
-}
+    loadGsap()
+        .then(initGlobalAnimations)
+        .catch((error) => {
+            console.error("GauDev: impossible de charger les animations de cette page.", error);
+        });
+});
 
 // @livewireScriptConfig fournit la configuration sans démarrer le script CDN.
 // Flux a déjà enregistré ses extensions avant l'exécution de ce module.
@@ -3695,8 +3784,8 @@ if (
 
 import './echo';
 
-chartFeaturesReady
+Promise.all([chartFeaturesReady, gsapFeaturesReady])
     .catch((error) => {
-        console.error("GauDev: impossible de charger les graphiques de cette page.", error);
+        console.error("GauDev: impossible de charger une fonctionnalité de cette page.", error);
     })
     .finally(() => Livewire.start());

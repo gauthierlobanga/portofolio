@@ -176,7 +176,7 @@ class Announcement extends Model
 
             $scheme = strtolower((string) parse_url($target, PHP_URL_SCHEME));
 
-            if (in_array($scheme, ['http', 'https'], true)) {
+            if ($scheme === 'https') {
                 return $target;
             }
         }

@@ -291,12 +291,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link
-    href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,100..900;1,100..900&family=Outfit:wght@100..900&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,100..900;1,100..900&family=Outfit:wght@100..900&display=optional"
     rel="stylesheet">
 @if (request()->routeIs('questions.index'))
     @filamentStyles
 @endif
 @vite(['resources/css/app.css', 'resources/js/app.js'])
+@if (request()->routeIs('questions.index'))
+    @vite('resources/css/filament-components.css')
+@endif
 @fluxAppearance
 @livewireStyles
 @stack('styles')

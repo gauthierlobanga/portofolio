@@ -4,7 +4,7 @@ document.addEventListener("alpine:init", () => {
 
     Alpine.data("announcementBanner", (dismissKey, startsAt = null, endsAt = null, copy = {}) => ({
         visible: true,
-        expanded: true,
+        expanded: window.matchMedia("(min-width: 640px)").matches,
         state: "upcoming",
         label: copy.starts ?? "Débute dans",
         remaining: "",
@@ -19,11 +19,20 @@ document.addEventListener("alpine:init", () => {
         init() {
             try {
                 this.visible = window.localStorage.getItem(dismissKey) !== "dismissed";
-                this.expanded = window.localStorage.getItem(`${dismissKey}-expanded`) !== "false";
+                const savedExpansion = window.localStorage.getItem(`${dismissKey}-expanded`);
+
+                if (savedExpansion !== null) {
+                    this.expanded = savedExpansion !== "false";
+                }
             } catch {
                 this.visible = true;
-                this.expanded = true;
             }
+
+            this.$nextTick(() => {
+                if (document.documentElement.dataset.collapsedAnnouncement === dismissKey) {
+                    delete document.documentElement.dataset.collapsedAnnouncement;
+                }
+            });
 
             if (!this.visible) {
                 return;

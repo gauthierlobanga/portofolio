@@ -117,6 +117,18 @@ it('lists only published formations in the public catalogue', function () {
         ->assertDontSee('Formation brouillon privée');
 });
 
+it('renders published formation cards in the initial catalogue response', function () {
+    $formation = Formation::factory()->create([
+        'title' => 'Formation visible dès le chargement',
+        'is_active' => true,
+        'published_at' => now(),
+    ]);
+
+    $this->get(route('formations.index'))
+        ->assertOk()
+        ->assertSee($formation->title);
+});
+
 it('shows the public trainer spotlight on the formation detail page instead of the catalogue index', function () {
     $trainer = User::factory()->create([
         'name' => 'Formatrice du catalogue',

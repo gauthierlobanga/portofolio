@@ -1,8 +1,6 @@
 @import "tailwindcss";
 @import "../../vendor/livewire/flux/dist/flux.css";
 @import "flowbite/src/themes/default";
-@import '../../vendor/filament/support/resources/css/index.css';
-@import '../../vendor/filament/forms/resources/css/components/rich-editor.css' layer(components);
 
 
 @plugin "@tailwindcss/typography";

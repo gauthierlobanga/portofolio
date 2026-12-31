@@ -41,6 +41,8 @@ Route::post('/locale', [LocaleController::class, 'update'])->middleware('throttl
 Route::post('/analytics/page-performance', StorePortfolioPageTelemetryController::class)
     ->middleware('throttle:30,1')
     ->name('analytics.page-performance');
+Route::post('/webhooks/stripe', [PaymentController::class, 'stripeWebhook'])
+    ->name('payments.stripe.webhook');
 Route::get('/locations/city-search', [WorldLocationController::class, 'cities'])->middleware('throttle:120,1')->name('locations.cities');
 Route::get('/auth/{provider}/redirect', [SocialiteController::class, 'redirect'])
     ->whereIn('provider', ['google', 'github', 'facebook'])

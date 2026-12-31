@@ -10,12 +10,11 @@ use App\Support\SearchTerm;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Attributes\Transition;
-use Livewire\Attributes\Lazy;
 use App\Settings\AboutSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
-new #[Lazy] #[Layout('layouts::main')] class extends Component {
+new #[Layout('layouts::main')] class extends Component {
     use \Livewire\WithPagination;
 
     protected $scrollToTop = false;
@@ -812,45 +811,3 @@ new #[Lazy] #[Layout('layouts::main')] class extends Component {
 
     @endif
 </div>
-
-@placeholder
-    @php
-        $about = app(\App\Settings\AboutSettings::class);
-    @endphp
-    <div class="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-        <x-formations-banner :about="$about" />
-
-        {{-- Skeleton pour la zone Filtres + Liste --}}
-        <section class="px-5 py-8 xs:px-8 md:p-10 mx-auto max-w-7xl lg:px-12 animate-pulse">
-            <div class="mb-5 space-y-3">
-                <div class="h-8 w-48 bg-zinc-200 dark:bg-zinc-800 rounded-lg"></div>
-                <div class="h-4 w-72 bg-zinc-200 dark:bg-zinc-800 rounded-lg"></div>
-            </div>
-
-            <div class="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center">
-                <div class="h-10 w-24 bg-zinc-200 dark:bg-zinc-800 rounded-lg"></div>
-                <div class="h-10 grow bg-zinc-200 dark:bg-zinc-800 rounded-lg"></div>
-            </div>
-
-            <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-7">
-                @for ($i = 0; $i < 8; $i++)
-                    <div
-                        class="flex h-96 flex-col border border-zinc-200/50 bg-white dark:border-zinc-700/60 dark:bg-zinc-900 rounded-xl overflow-hidden">
-                        <div class="aspect-video w-full bg-zinc-200 dark:bg-zinc-800"></div>
-                        <div class="flex flex-1 flex-col gap-4 p-4">
-                            <div class="h-6 w-3/4 bg-zinc-200 dark:bg-zinc-800 rounded"></div>
-                            <div class="space-y-2">
-                                <div class="h-4 w-full bg-zinc-200 dark:bg-zinc-800 rounded"></div>
-                                <div class="h-4 w-5/6 bg-zinc-200 dark:bg-zinc-800 rounded"></div>
-                            </div>
-                            <div class="mt-auto flex items-center justify-between">
-                                <div class="h-4 w-20 bg-zinc-200 dark:bg-zinc-800 rounded"></div>
-                                <div class="h-6 w-16 bg-zinc-200 dark:bg-zinc-800 rounded-full"></div>
-                            </div>
-                        </div>
-                    </div>
-                @endfor
-            </div>
-        </section>
-    </div>
-@endplaceholder

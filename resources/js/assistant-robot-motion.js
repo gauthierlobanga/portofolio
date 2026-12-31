@@ -1,24 +1,40 @@
 const clamp = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));
+const assistantRobotMotions = new WeakMap();
 
-export const registerAssistantRobotMotion = (Alpine, gsap) => {
+export const registerAssistantRobotMotion = (Alpine, loadGsap) => {
     Alpine.data("assistantRobotMotion", () => ({
-        animationContext: null,
-        pointerMoveHandler: null,
-        pointerLeaveHandler: null,
-        robotTargets: [],
-
-        init() {
+        async init() {
             const root = this.$el;
             const robots = [...root.querySelectorAll("[data-assistant-robot]")];
 
-            if (!robots.length || !gsap) return;
+            if (!robots.length) return;
+
+            let gsap;
+
+            try {
+                gsap = await loadGsap();
+            } catch (error) {
+                console.error("GauDev: impossible de charger l’animation de l’assistant.", error);
+
+                return;
+            }
+
+            if (!gsap || !root.isConnected) return;
+
+            const motion = {
+                animationContext: null,
+                pointerMoveHandler: null,
+                pointerLeaveHandler: null,
+                robotTargets: [],
+            };
+            assistantRobotMotions.set(root, motion);
 
             const prefersReducedMotion = window.matchMedia(
                 "(prefers-reduced-motion: reduce)",
             ).matches;
 
-            this.animationContext = gsap.context(() => {
-                this.robotTargets = robots
+            motion.animationContext = gsap.context(() => {
+                motion.robotTargets = robots
                     .map((robot, index) => {
                         const head = robot.querySelector("[data-robot-head]");
                         const pupils = [
@@ -98,14 +114,14 @@ export const registerAssistantRobotMotion = (Alpine, gsap) => {
 
             if (prefersReducedMotion) return;
 
-            this.pointerMoveHandler = (event) => {
+            motion.pointerMoveHandler = (event) => {
                 if (event.pointerType === "touch") return;
 
                 const bounds = root.getBoundingClientRect();
 
                 if (bounds.width === 0 || bounds.height === 0) return;
 
-                for (const target of this.robotTargets) {
+                for (const target of motion.robotTargets) {
                     const robotBounds = target.robot.getBoundingClientRect();
                     const scale = Math.min(1.2, Math.max(0.24, robotBounds.width / 80));
                     const horizontalReach = Math.max(120, bounds.width * 0.35);
@@ -133,8 +149,8 @@ export const registerAssistantRobotMotion = (Alpine, gsap) => {
                 }
             };
 
-            this.pointerLeaveHandler = () => {
-                for (const target of this.robotTargets) {
+            motion.pointerLeaveHandler = () => {
+                for (const target of motion.robotTargets) {
                     target.rotateX(0);
                     target.rotateY(0);
 
@@ -145,31 +161,31 @@ export const registerAssistantRobotMotion = (Alpine, gsap) => {
                 }
             };
 
-            root.addEventListener("pointermove", this.pointerMoveHandler, {
+            root.addEventListener("pointermove", motion.pointerMoveHandler, {
                 passive: true,
             });
-            root.addEventListener("pointerleave", this.pointerLeaveHandler, {
+            root.addEventListener("pointerleave", motion.pointerLeaveHandler, {
                 passive: true,
             });
         },
 
         destroy() {
-            if (this.pointerMoveHandler) {
-                this.$el.removeEventListener(
-                    "pointermove",
-                    this.pointerMoveHandler,
-                );
+            const motion = assistantRobotMotions.get(this.$el);
+
+            if (!motion) {
+                return;
             }
 
-            if (this.pointerLeaveHandler) {
-                this.$el.removeEventListener(
-                    "pointerleave",
-                    this.pointerLeaveHandler,
-                );
+            if (motion.pointerMoveHandler) {
+                this.$el.removeEventListener("pointermove", motion.pointerMoveHandler);
             }
 
-            this.animationContext?.revert();
-            this.robotTargets = [];
+            if (motion.pointerLeaveHandler) {
+                this.$el.removeEventListener("pointerleave", motion.pointerLeaveHandler);
+            }
+
+            motion.animationContext?.revert();
+            assistantRobotMotions.delete(this.$el);
         },
     }));
 };

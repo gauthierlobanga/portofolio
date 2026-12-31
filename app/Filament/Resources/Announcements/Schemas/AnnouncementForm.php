@@ -139,6 +139,7 @@ class AnnouncementForm
                                         TextInput::make('action_url')
                                             ->label('Lien du bouton (optionnel)')
                                             ->url()
+                                            ->rule('url:https')
                                             ->placeholder('https://example.com')
                                             ->helperText('Lien vers une page, un produit ou une offre.')
                                             ->suffixIcon('heroicon-o-link'),

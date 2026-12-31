@@ -115,7 +115,7 @@
             @endauth
         </flux:navbar>
     </flux:header>
-    <flux:sidebar sticky collapsible="mobile" breakpoint="1024" persist="false"
+    <flux:sidebar collapsible="mobile" breakpoint="1024" persist="false"
         class="site-mobile-sidebar z-50! lg:hidden h-dvh max-h-dvh !overflow-hidden border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
         <flux:sidebar.header>
             <a href="{{ route('home') }}" wire:navigate
