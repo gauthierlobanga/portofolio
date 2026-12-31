@@ -22,7 +22,7 @@ new class extends Component
     }
 
     /**
-     * @return array<int, array{id: string, name: string, initials: string, role: string, company: string, type: ?string, quote: string, rating: ?float, impactMetric: string, videoUrl: ?string}>
+     * @return array<int, array{id: string, name: string, initials: string, photoUrl: ?string, role: string, company: string, type: ?string, quote: string, rating: ?float, impactMetric: string, videoUrl: ?string}>
      */
     #[Computed]
     public function testimonialItems(): array
@@ -39,6 +39,7 @@ new class extends Component
                     'id' => (string) $testimonial->getKey(),
                     'name' => $testimonial->name,
                     'initials' => $initials,
+                    'photoUrl' => $testimonial->photo_url,
                     'role' => $testimonial->localizedPlainText('role'),
                     'company' => (string) $testimonial->company,
                     'type' => filled($testimonial->type) ? $testimonial->type : null,

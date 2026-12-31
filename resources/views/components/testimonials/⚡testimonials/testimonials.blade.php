@@ -136,10 +136,15 @@
                         data-testimonial-animated>
                         <div class="flex flex-wrap items-center justify-between gap-4">
                             <div class="flex min-w-0 items-center gap-3.5">
-                                <span aria-hidden="true"
-                                    x-text="current.initials"
-                                    class="grid size-12 shrink-0 place-items-center rounded-xl border border-emerald-950/[0.08] bg-emerald-50 text-sm font-semibold text-emerald-900 dark:border-white/10 dark:bg-emerald-400/10 dark:text-emerald-200">
-                                    {{ $current['initials'] }}
+                                <span
+                                    class="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-emerald-950/[0.08] bg-emerald-50 text-sm font-semibold text-emerald-900 dark:border-white/10 dark:bg-emerald-400/10 dark:text-emerald-200">
+                                    <span aria-hidden="true" x-text="current.initials">{{ $current['initials'] }}</span>
+                                    <img x-cloak x-show="current.photoUrl" :src="current.photoUrl" :alt="current.name"
+                                        x-on:error="current.photoUrl = null; $el.remove()"
+                                        @if (filled($current['photoUrl'])) src="{{ $current['photoUrl'] }}" @endif
+                                        alt="{{ $current['name'] }}"
+                                        width="48" height="48" loading="lazy" decoding="async"
+                                        class="absolute inset-0 size-full object-cover">
                                 </span>
                                 <div class="min-w-0">
                                     <div class="flex flex-wrap items-center gap-2">
@@ -209,12 +214,17 @@
                                             :class="index === {{ $index }}
                                                 ? 'border-emerald-950/10 bg-white dark:border-white/12 dark:bg-[#0e221b]'
                                                 : 'border-transparent bg-transparent hover:border-emerald-950/[0.07] hover:bg-white/60 dark:hover:border-white/[0.08] dark:hover:bg-white/[0.03]'">
-                                            <span aria-hidden="true"
-                                                class="grid size-11 shrink-0 place-items-center rounded-xl font-bold transition-colors"
+                                            <span
+                                                class="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl font-bold transition-colors"
                                                 :class="index === {{ $index }}
                                                     ? 'bg-emerald-600/15 text-emerald-900 dark:bg-emerald-300/20 dark:text-emerald-100'
                                                     : 'bg-emerald-700/[0.08] text-emerald-900/80 dark:bg-white/[0.07] dark:text-emerald-100/80'">
-                                                {{ $item['initials'] }}
+                                                <span aria-hidden="true">{{ $item['initials'] }}</span>
+                                                @if (filled($item['photoUrl']))
+                                                    <img src="{{ $item['photoUrl'] }}" alt="" width="44" height="44"
+                                                        loading="lazy" decoding="async" x-on:error="$el.remove()"
+                                                        class="absolute inset-0 size-full rounded-xl object-cover">
+                                                @endif
                                             </span>
 
                                             <span class="min-w-0 flex-1">

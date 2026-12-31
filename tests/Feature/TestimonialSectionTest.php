@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Testimonial;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -30,6 +32,44 @@ it('shows a single testimonial without carousel controls', function (): void {
         ->assertSee('E-commerce')
         ->assertSee('Une collaboration très réussie.')
         ->assertDontSee('data-testimonial-autoplay-toggle', false);
+});
+
+it('renders uploaded testimonial photos in the spotlight and carousel choices', function (): void {
+    Storage::fake('public');
+
+    $olderTestimonial = Testimonial::query()->create([
+        'name' => 'David Mbuyi',
+        'role' => 'Fondateur',
+        'type' => 'Dashboard',
+        'company' => 'Mbuyi Services',
+        'content' => 'Le suivi de notre activité est plus simple.',
+        'is_active' => true,
+    ]);
+    $olderTestimonial->forceFill([
+        'created_at' => now()->subMinute(),
+        'updated_at' => now()->subMinute(),
+    ])->save();
+
+    $testimonial = Testimonial::query()->create([
+        'name' => 'Nadia Kanku',
+        'role' => 'Directrice',
+        'type' => 'E-commerce',
+        'company' => 'Kivu Market',
+        'content' => 'Une collaboration très réussie.',
+        'is_active' => true,
+    ]);
+    $testimonial->addMedia(UploadedFile::fake()->image('nadia.png', 200, 200))
+        ->toMediaCollection('photo');
+
+    $photoUrl = $testimonial->photo_url;
+    $component = Livewire::test('testimonials.testimonials')
+        ->assertOk()
+        ->assertSee($photoUrl, false)
+        ->assertSee('x-show="current.photoUrl"', false)
+        ->assertSee('x-on:error="current.photoUrl = null; $el.remove()"', false);
+
+    expect($photoUrl)->not->toBeEmpty()
+        ->and(substr_count($component->html(), $photoUrl))->toBe(2);
 });
 
 it('shows multiple testimonial choices and pause control', function (): void {
