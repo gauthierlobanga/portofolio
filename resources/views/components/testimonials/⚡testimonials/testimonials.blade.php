@@ -139,12 +139,12 @@
                                 <span
                                     class="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-emerald-950/[0.08] bg-emerald-50 text-sm font-semibold text-emerald-900 dark:border-white/10 dark:bg-emerald-400/10 dark:text-emerald-200">
                                     <span aria-hidden="true" x-text="current.initials">{{ $current['initials'] }}</span>
-                                    <img x-cloak x-show="current.photoUrl" :src="current.photoUrl" :alt="current.name"
-                                        x-on:error="current.photoUrl = null; $el.remove()"
-                                        @if (filled($current['photoUrl'])) src="{{ $current['photoUrl'] }}" @endif
-                                        alt="{{ $current['name'] }}"
-                                        width="48" height="48" loading="lazy" decoding="async"
-                                        class="absolute inset-0 size-full object-cover">
+                                    <template x-if="current.photoUrl">
+                                        <img :src="current.photoUrl" :alt="current.name"
+                                            x-on:error="current.photoUrl = null"
+                                            width="48" height="48" loading="lazy" decoding="async"
+                                            class="absolute inset-0 size-full object-cover">
+                                    </template>
                                 </span>
                                 <div class="min-w-0">
                                     <div class="flex flex-wrap items-center gap-2">
