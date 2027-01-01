@@ -51,6 +51,7 @@ class CampusGroupConversation extends Model
         return $this->hasMany(CampusGroupMessage::class, 'campus_group_conversation_id');
     }
 
+    /** @return HasOne<CampusGroupMessage, $this> */
     public function latestMessage(): HasOne
     {
         return $this->hasOne(CampusGroupMessage::class, 'campus_group_conversation_id')->latestOfMany('created_at');

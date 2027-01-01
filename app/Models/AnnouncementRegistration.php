@@ -104,6 +104,7 @@ class AnnouncementRegistration extends Model
         return $this->belongsTo(User::class, 'attendance_marked_by');
     }
 
+    /** @return HasOne<CompetitionRewardClaim, $this> */
     public function rewardClaim(): HasOne
     {
         return $this->hasOne(CompetitionRewardClaim::class);

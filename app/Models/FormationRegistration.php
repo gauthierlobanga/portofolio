@@ -163,6 +163,7 @@ class FormationRegistration extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** @return HasOne<FormationCertificate, $this> */
     public function certificate(): HasOne
     {
         return $this->hasOne(FormationCertificate::class);

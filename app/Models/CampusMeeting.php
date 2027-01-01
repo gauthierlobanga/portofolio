@@ -55,6 +55,7 @@ class CampusMeeting extends Model
         return $this->belongsTo(CampusProject::class, 'campus_project_id');
     }
 
+    /** @return HasOne<CampusMeetingMinute, $this> */
     public function minutes(): HasOne
     {
         return $this->hasOne(CampusMeetingMinute::class);
