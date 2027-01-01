@@ -42,7 +42,7 @@ class CreateAdminUserSeeder extends Seeder
         if (! $user->hasRole('super_admin')) {
             Artisan::call('shield:generate', [
                 '--all' => true,
-                '--option' => 'policies_and_permissions',
+                '--option' => 'permissions',
                 '--panel' => 'admin',
                 '--no-interaction' => true,
             ]);

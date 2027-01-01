@@ -79,13 +79,26 @@ Le seeder principal doit créer les catégories, les formations, les modules pui
 
 ## Exécuter le catalogue
 
-Après les migrations et la création d’au moins un utilisateur, lancer le seeder principal :
+Sur une base vide, définir d’abord les variables de bootstrap dans le `.env` du serveur (ne pas les committer) :
+
+```dotenv
+GAUDEV_ADMIN_NAME="Administrateur GauDev"
+GAUDEV_ADMIN_EMAIL="votre-adresse-administrateur@example.com"
+GAUDEV_ADMIN_PASSWORD="un-secret-unique-d-au-moins-16-caracteres"
+```
+
+Le nom est facultatif. Le seeder crée un administrateur actif et vérifié, puis lui attribue `super_admin`. Pour un compte existant, utilise son adresse e-mail; son mot de passe ne sera pas modifié. Si aucun utilisateur et aucun identifiant de bootstrap ne sont présents, `DatabaseSeeder` s’arrête immédiatement au lieu de laisser les seeders dépendants ignorer silencieusement les articles et formations.
+
+Après les migrations, lancer le seeder principal. En production, utiliser `--force` :
 
 ```powershell
-php artisan migrate --no-interaction
-php artisan db:seed --class=DatabaseSeeder --no-interaction
-php artisan db:seed --class=FaqSeeder --no-interaction
+php artisan config:clear
+php artisan config:cache
+php artisan migrate --force
+php artisan db:seed --force
 ```
+
+Le seeder principal inclut déjà `FaqSeeder`. Les seeders sont relançables; ils actualisent les enregistrements gérés sans nécessiter une suppression de la base. **Ne pas utiliser `migrate:fresh` en production**, car cette commande détruit les tables et les données.
 
 Pour actualiser seulement les parcours déjà configurés, lancer les seeders dans cet ordre :
 
