@@ -290,7 +290,7 @@ new #[Layout('layouts::main')] class extends Component
                 x-transition:enter-end="scale-100 translate-y-0 opacity-100"
                 class="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-emerald-950/[0.1] bg-white shadow-2xl dark:border-white/[0.12] dark:bg-[#0b1713]">
                 <button type="button" x-on:click="closePreview()" aria-label="{{ __('Fermer l’aperçu') }}"
-                    class="absolute right-3 top-3 z-10 grid size-8 place-items-center rounded-full border border-emerald-950/[0.1] bg-white/90 text-[#345448] backdrop-blur transition hover:bg-white hover:text-rose-600 dark:border-white/[0.14] dark:bg-[#08120e]/85 dark:text-[#cfe3db] dark:hover:text-white">
+                    class="absolute right-3 top-3 z-10 grid size-8 place-items-center rounded-full border border-emerald-950/[0.1] bg-white/90 text-[#345448] backdrop-blur transition hover:bg-white hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 dark:border-white/[0.16] dark:bg-[#0b1814]/90 dark:text-[#cfe3db] dark:hover:border-white/30 dark:hover:bg-[#152d25] dark:hover:text-white dark:focus-visible:ring-emerald-400/40">
                     <flux:icon.x-mark class="size-4" aria-hidden="true" />
                 </button>
                 <div class="aspect-[16/9] w-full overflow-hidden border-b border-emerald-950/[0.06] bg-[#eef5f2] dark:border-white/[0.06] dark:bg-[#0d2018]">
@@ -334,10 +334,10 @@ new #[Layout('layouts::main')] class extends Component
             </div>
         </template>
     </div>
-    <section class="relative isolate overflow-hidden border-b border-[#dce9e2] bg-[#f4f9f6] px-4 py-12 dark:border-emerald-950 dark:bg-[#040907] sm:px-6 sm:py-16 lg:py-20">
+    <section data-mouse-follow data-hero-animation="alternance" class="mouse-follow-hero relative isolate overflow-hidden border-b border-[#dce9e2] bg-[#f4f9f6] px-4 py-12 dark:border-emerald-950 dark:bg-[#040907] sm:px-6 sm:py-16 lg:py-20">
         <div class="pointer-events-none absolute inset-0 -z-10 opacity-60 dark:opacity-35" aria-hidden="true" style="background-image: linear-gradient(rgba(16, 120, 83, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(16, 120, 83, .05) 1px, transparent 1px); background-size: 52px 52px;"></div>
         <div class="pointer-events-none absolute -right-40 -top-48 -z-10 size-[34rem] rounded-full border border-emerald-700/[0.08] bg-emerald-400/[0.035] dark:border-emerald-400/[0.1] dark:bg-emerald-500/[0.03]" aria-hidden="true"></div>
-        <div class="mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-12 lg:gap-12">
+        <div class="mouse-follow-content relative z-10 mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-12 lg:gap-12">
             <div class="min-w-0 lg:col-span-7">
                 <p class="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400">
                     <span aria-hidden="true" class="size-1.5 bg-emerald-500"></span>{{ __('Galerie GauDev') }}

@@ -18,6 +18,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Assets\Js;
@@ -97,6 +98,14 @@ class AdminPanelProvider extends PanelProvider
                 AdminDashboard::class,
                 ManageAppSettings::class,
                 PortfolioAnalytics::class,
+            ])
+            ->navigationItems([
+                NavigationItem::make('platform-documentation')
+                    ->label(__('Documentation de la plateforme'))
+                    ->icon(Heroicon::OutlinedBookOpen)
+                    ->group(NavigationGroup::Settings)
+                    ->url(fn (): string => route('admin.documentation'), shouldOpenInNewTab: true)
+                    ->sort(100),
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->middleware([
