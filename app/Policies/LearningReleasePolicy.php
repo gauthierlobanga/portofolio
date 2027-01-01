@@ -1,54 +1,74 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Policies;
 
 use App\Models\LearningRelease;
-use App\Models\User;
+use Illuminate\Auth\Access\HandlesAuthorization;
+use Illuminate\Foundation\Auth\User as AuthUser;
 
 class LearningReleasePolicy
 {
-    public function viewAny(User $user): bool
+    use HandlesAuthorization;
+
+    public function viewAny(AuthUser $authUser): bool
     {
-        return $this->isSuperAdmin($user);
+        return $authUser->can('ViewAny:LearningRelease');
     }
 
-    public function view(User $user, LearningRelease $learningRelease): bool
+    public function view(AuthUser $authUser, LearningRelease $learningRelease): bool
     {
-        return $this->isSuperAdmin($user);
+        return $authUser->can('View:LearningRelease');
     }
 
-    public function create(User $user): bool
+    public function create(AuthUser $authUser): bool
     {
-        return $this->isSuperAdmin($user);
+        return $authUser->can('Create:LearningRelease');
     }
 
-    public function update(User $user, LearningRelease $learningRelease): bool
+    public function update(AuthUser $authUser, LearningRelease $learningRelease): bool
     {
-        return $this->isSuperAdmin($user);
+        return $authUser->can('Update:LearningRelease');
     }
 
-    public function delete(User $user, LearningRelease $learningRelease): bool
+    public function delete(AuthUser $authUser, LearningRelease $learningRelease): bool
     {
-        return $this->isSuperAdmin($user);
+        return $authUser->can('Delete:LearningRelease');
     }
 
-    public function restore(User $user, LearningRelease $learningRelease): bool
+    public function deleteAny(AuthUser $authUser): bool
     {
-        return $this->isSuperAdmin($user);
+        return $authUser->can('DeleteAny:LearningRelease');
     }
 
-    public function forceDelete(User $user, LearningRelease $learningRelease): bool
+    public function restore(AuthUser $authUser, LearningRelease $learningRelease): bool
     {
-        return $this->isSuperAdmin($user);
+        return $authUser->can('Restore:LearningRelease');
     }
 
-    public function deleteAny(User $user): bool
+    public function forceDelete(AuthUser $authUser, LearningRelease $learningRelease): bool
     {
-        return $this->isSuperAdmin($user);
+        return $authUser->can('ForceDelete:LearningRelease');
     }
 
-    private function isSuperAdmin(User $user): bool
+    public function forceDeleteAny(AuthUser $authUser): bool
     {
-        return $user->is_active && $user->hasRole('super_admin');
+        return $authUser->can('ForceDeleteAny:LearningRelease');
+    }
+
+    public function restoreAny(AuthUser $authUser): bool
+    {
+        return $authUser->can('RestoreAny:LearningRelease');
+    }
+
+    public function replicate(AuthUser $authUser, LearningRelease $learningRelease): bool
+    {
+        return $authUser->can('Replicate:LearningRelease');
+    }
+
+    public function reorder(AuthUser $authUser): bool
+    {
+        return $authUser->can('Reorder:LearningRelease');
     }
 }

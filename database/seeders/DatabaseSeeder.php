@@ -2,8 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
@@ -15,11 +17,20 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        if (
+            ! User::query()->exists()
+            && (blank(config('services.bootstrap_admin.email')) || blank(config('services.bootstrap_admin.password')))
+        ) {
+            throw new RuntimeException('Configurez GAUDEV_ADMIN_EMAIL et GAUDEV_ADMIN_PASSWORD avant de lancer le seeding complet.');
+        }
+
         $this->call([
-            // Socle de référence et compte administrateur (via variables d'environnement)
+            // Le compte doit exister avant les contenus qui lui attribuent les enregistrements.
+            CreateAdminUserSeeder::class,
+
+            // Socle de référence
             WorldSeeder::class,
             CampusInstitutionSeeder::class,
-            CreateAdminUserSeeder::class,
 
             // Contenus éditoriaux et pages institutionnelles
             LegalPagesSeeder::class,

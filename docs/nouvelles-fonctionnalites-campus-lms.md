@@ -986,7 +986,7 @@ php artisan shield:generate --all --panel=admin --option=policies_and_permission
 php artisan shield:super-admin --user=<uuid-utilisateur> --panel=admin --no-interaction
 ```
 
-Le seeder `CreateAdminUserSeeder` exécute maintenant automatiquement la synchronisation Shield pour le compte administrateur principal.
+Le seeder `CreateAdminUserSeeder` synchronise les permissions en base puis attribue le rôle `super_admin`. Il ne régénère pas les fichiers PHP de policies pendant un déploiement. Après l’ajout d’une ressource, la génération des policies reste une opération de développement à vérifier et à committer avec le code.
 
 Pour séparer les droits futurs :
 
