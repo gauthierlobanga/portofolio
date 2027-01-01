@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\PlatformDocumentationController;
 use App\Http\Controllers\Announcements\StartAnnouncementRegistrationController;
 use App\Http\Controllers\Assessments\FinishAssessmentAttemptController;
 use App\Http\Controllers\Auth\SocialiteController;
@@ -37,6 +38,9 @@ use Illuminate\Support\Facades\Route;
 // ==================== Routes principales ====================
 // Rediriger l'ancienne URL de connexion Filament vers la page de connexion publique
 Route::redirect('/admin/login', '/login');
+Route::get('/admin/documentation', PlatformDocumentationController::class)
+    ->middleware('admin')
+    ->name('admin.documentation');
 Route::post('/locale', [LocaleController::class, 'update'])->middleware('throttle:20,1')->name('locale.update');
 Route::post('/analytics/page-performance', StorePortfolioPageTelemetryController::class)
     ->middleware('throttle:30,1')

@@ -1,13 +1,13 @@
 @props(['summary' => null])
 
-<section class="relative isolate overflow-hidden border-b border-emerald-950/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#08120e]">
+<section data-mouse-follow data-hero-animation="alternance" class="mouse-follow-hero relative isolate overflow-hidden border-b border-emerald-950/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#08120e]">
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         <div class="absolute inset-0 opacity-45 [background-image:linear-gradient(to_right,rgba(16,185,129,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.06)_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_at_75%_42%,black_8%,transparent_72%)] dark:opacity-30"></div>
         <div class="absolute -right-24 top-12 size-72 rounded-full border border-emerald-600/[0.08] dark:border-emerald-300/[0.08] sm:size-96"></div>
         <div class="absolute -right-8 top-24 size-52 rounded-full border border-dashed border-emerald-600/[0.12] dark:border-emerald-400/[0.12] sm:size-72"></div>
     </div>
 
-    <div class="relative z-10 mx-auto max-w-6xl px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-8 lg:px-8">
+    <div class="mouse-follow-content relative z-10 mx-auto max-w-6xl px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-8 lg:px-8">
         <nav aria-label="{{ __('Fil d’Ariane') }}" class="mb-8 flex items-center gap-2 text-xs font-medium text-[#5c7d71] dark:text-[#8ea99e]">
             <a href="{{ route('home') }}" wire:navigate class="transition-colors hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Accueil') }}</a>
             <flux:icon.chevron-right class="size-3.5 opacity-60" aria-hidden="true" />

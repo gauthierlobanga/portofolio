@@ -23,6 +23,15 @@ it('loads the public faq page', function () {
         ->assertSee('Comment démarrer un projet ?');
 });
 
+it('removes the empty statistics panel from the help center', function () {
+    get('/aide')
+        ->assertSuccessful()
+        ->assertSee('data-mouse-follow', false)
+        ->assertDontSee('Base FAQ')
+        ->assertDontSee('24/7')
+        ->assertDontSee('Espace Questions-réponses');
+});
+
 it('filters active faqs from the livewire page', function () {
     $tarifs = Faq::query()->create([
         'question' => 'Quels sont vos tarifs ?',
