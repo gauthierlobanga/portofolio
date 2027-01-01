@@ -111,7 +111,7 @@ return [
     ],
 
     'bootstrap_admin' => [
-        'name' => env('GAUDEV_ADMIN_NAME', 'GauDev Admin'),
+        'name' => env('GAUDEV_ADMIN_NAME'),
         'email' => env('GAUDEV_ADMIN_EMAIL'),
         'password' => env('GAUDEV_ADMIN_PASSWORD'),
     ],

@@ -4,6 +4,33 @@ Ce guide décrit le pipeline CI/CD du dépôt GauDev, depuis une modification da
 
 Le serveur garde son propre fichier **.env**. Le pipeline ne copie pas la configuration locale ni les secrets applicatifs vers Hostinger.
 
+## Initialiser le compte administrateur et les données
+
+Le déploiement automatique applique les migrations, mais ne lance pas `db:seed`. Pour initialiser une base vide, configure d’abord dans le fichier **.env** de Hostinger, à la racine Laravel (le dossier qui contient `artisan`) :
+
+```dotenv
+GAUDEV_ADMIN_NAME="Administrateur GauDev"
+GAUDEV_ADMIN_EMAIL="votre-adresse-administrateur@example.com"
+GAUDEV_ADMIN_PASSWORD="un-secret-unique-d-au-moins-16-caracteres"
+```
+
+Le nom est facultatif. Utilise une adresse que tu contrôles et un mot de passe unique d’au moins 16 caractères. Saisis ces valeurs dans le `.env` du serveur, jamais dans le dépôt ou les secrets GitHub Actions : ces derniers ne sont pas injectés dans l’application par ce workflow.
+
+Après déploiement du code, connecte-toi au serveur par SSH, place-toi dans le dossier Laravel, puis exécute :
+
+```bash
+php artisan config:clear
+php artisan config:cache
+php artisan migrate --force
+php artisan db:seed --force
+```
+
+Le seeder crée le compte actif et vérifié puis lui attribue le rôle `super_admin` avant les seeders de contenu. Pour une adresse déjà associée à un compte actif et vérifié, il ne remplace pas le mot de passe existant. Une base vide sans les deux variables requises arrête le seeding complet avant l’import des données géographiques et évite un résultat partiel trompeur.
+
+Le premier seeding peut prendre plusieurs minutes à cause de l’import des pays, états et villes. Les seeders sont conçus pour être relancés sans dupliquer les contenus. Après la création initiale du compte, retire `GAUDEV_ADMIN_PASSWORD` du `.env`; configure-le à nouveau seulement si tu initialises une autre base vide.
+
+Ne lance jamais `php artisan migrate:fresh` en production : cette commande supprime toutes les tables et leurs données. Pour appliquer des migrations sans effacer la base, utilise `php artisan migrate --force`.
+
 ## Vue d’ensemble
 
     VS Code
