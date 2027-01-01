@@ -214,7 +214,7 @@ return [
     |
     */
 
-    'inject_morph_markers' => env('APP_ENV') !== 'testing',
+    'inject_morph_markers' => true,
 
     /*
     |---------------------------------------------------------------------------
@@ -227,7 +227,7 @@ return [
     |
     */
 
-    'smart_wire_keys' => env('APP_ENV') !== 'testing',
+    'smart_wire_keys' => true,
 
     /*
     |---------------------------------------------------------------------------
