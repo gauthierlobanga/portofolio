@@ -39,59 +39,42 @@ new #[Layout('layouts::main')] class extends Component
 ?>
 
 <div class="gaudev-shared-design min-h-screen bg-[#f4faf8] text-[#0b1f1a] dark:bg-[#050d0b] dark:text-[#eaf5f1]">
-    <section class="relative isolate overflow-hidden border-b border-emerald-950/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#08120e]">
+    <section data-mouse-follow data-hero-animation="alternance" class="mouse-follow-hero relative isolate overflow-hidden border-b border-emerald-950/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#08120e]">
         <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
             <div class="absolute inset-0 opacity-45 [background-image:linear-gradient(to_right,rgba(16,185,129,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.06)_1px,transparent_1px)] [background-size:40px_40px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"></div>
         </div>
 
-        <div class="relative mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-10 lg:px-8">
+        <div class="mouse-follow-content relative mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-10 lg:px-8">
             <nav aria-label="{{ __('Fil d’Ariane') }}" class="mb-8 flex items-center gap-2 text-xs font-medium text-[#5c7d71] dark:text-[#8ea99e]">
                 <a href="{{ route('home') }}" wire:navigate class="transition-colors hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Accueil') }}</a>
                 <flux:icon.chevron-right class="size-3.5 opacity-60" aria-hidden="true" />
                 <span aria-current="page" class="font-semibold text-[#0b1f1a] dark:text-white">{{ __('Centre d’aide') }}</span>
             </nav>
 
-            <div class="grid items-end gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(18rem,0.75fr)]">
-                <div class="max-w-3xl">
-                    <span class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-600/20 bg-emerald-500/[0.08] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">
-                        <flux:icon.lifebuoy class="size-3.5" aria-hidden="true" />
-                        {{ __('Centre d’aide') }}
-                    </span>
-                    <h1 class="site-public-hero-title mt-4 text-balance font-bold tracking-tight text-[#0b1f1a] dark:text-white">
-                        {{ __('Comment pouvons-nous') }} <span class="text-emerald-700 dark:text-emerald-400">{{ __('vous aider ?') }}</span>
-                    </h1>
-                    <p class="site-public-hero-subtitle mt-3.5 max-w-2xl text-[#4f6d63] dark:text-[#9cb2a9]">
-                        {{ __('Consultez nos guides et les réponses aux questions fréquentes, ou contactez directement notre équipe.') }}
-                    </p>
+            <div class="max-w-3xl">
+                <span class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-600/20 bg-emerald-500/[0.08] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">
+                    <flux:icon.lifebuoy class="size-3.5" aria-hidden="true" />
+                    {{ __('Centre d’aide') }}
+                </span>
+                <h1 class="site-public-hero-title mt-4 text-balance font-bold tracking-tight text-[#0b1f1a] dark:text-white">
+                    {{ __('Comment pouvons-nous') }} <span class="text-emerald-700 dark:text-emerald-400">{{ __('vous aider ?') }}</span>
+                </h1>
+                <p class="site-public-hero-subtitle mt-3.5 max-w-2xl text-[#4f6d63] dark:text-[#9cb2a9]">
+                    {{ __('Consultez nos guides et les réponses aux questions fréquentes, ou contactez directement notre équipe.') }}
+                </p>
 
-                    <form action="{{ route('faq') }}" method="GET" role="search" class="mt-6 flex max-w-lg items-center gap-2 rounded-xs border border-emerald-950/[0.12] bg-[#f8fbf9] p-1 transition focus-within:border-emerald-600/60 dark:border-white/[0.12] dark:bg-[#0c1815] dark:focus-within:border-emerald-400/55">
-                        <label for="help-search" class="sr-only">{{ __('Rechercher dans le centre d’aide') }}</label>
-                        <flux:icon.magnifying-glass aria-hidden="true" class="ml-2.5 size-4 shrink-0 text-[#5c7d71] dark:text-[#8ea99e]" />
-                        <input id="help-search" name="q" type="search" maxlength="120" autocomplete="off" enterkeyhint="search" placeholder="{{ __('Rechercher une question ou un sujet…') }}" class="!h-9 !min-h-0 min-w-0 flex-1 !border-0 !bg-transparent !px-1.5 !py-0 text-sm text-[#0b1f1a] !shadow-none !ring-0 outline-none placeholder:text-[#5c7d71] focus:!border-0 focus:!outline-none focus:!ring-0 dark:text-white dark:placeholder:text-[#8ea99e]">
-                        <button type="submit" class="h-8 !min-h-0 shrink-0 rounded-xs bg-emerald-600 px-3.5 text-xs font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#05120d] dark:hover:bg-emerald-400">{{ __('Rechercher') }}</button>
-                    </form>
-                    <p class="mt-2.5 text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ $this->faqCount }} {{ __($this->faqCount === 1 ? 'réponse disponible' : 'réponses disponibles') }} {{ __('dans la FAQ') }}</p>
-                    <div class="mt-4 flex flex-wrap items-center gap-2" aria-label="{{ __('Recherches suggérées') }}">
-                        <span class="text-[11px] font-semibold text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Suggestions') }}</span>
-                        @foreach ([__('Inscription'), __('Paiement'), __('Mot de passe')] as $suggestedQuery)
-                            <a href="{{ route('faq', ['q' => $suggestedQuery]) }}" wire:navigate class="inline-flex min-h-8 items-center border border-emerald-950/[0.08] bg-white px-2.5 text-xs font-medium text-[#345448] transition-colors hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#b8cdc4] dark:hover:text-emerald-300">{{ $suggestedQuery }}</a>
-                        @endforeach
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3 rounded-sm border border-emerald-950/[0.08] bg-[#f8fbf9] p-4 dark:border-white/[0.08] dark:bg-[#0c1815]">
-                    <div>
-                        <p class="text-[11px] font-medium text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Base FAQ') }}</p>
-                        <p class="mt-0.5 font-mono text-xl font-bold tabular-nums text-[#0b1f1a] dark:text-white">{{ $this->faqCount }}</p>
-                    </div>
-                    <div>
-                        <p class="text-[11px] font-medium text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Canaux') }}</p>
-                        <p class="mt-0.5 font-mono text-xl font-bold text-emerald-700 dark:text-emerald-400">24/7</p>
-                    </div>
-                    <a href="{{ route('questions.index') }}" wire:navigate class="col-span-2 inline-flex items-center justify-between rounded-xs border border-emerald-950/[0.08] bg-white px-3 py-2 text-xs font-semibold text-[#173d31] transition-colors hover:border-emerald-600/35 dark:border-white/[0.08] dark:bg-[#08120e] dark:text-[#d5e7df]">
-                        <span>{{ __('Espace Questions-réponses') }}</span>
-                        <flux:icon.arrow-right class="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                    </a>
+                <form action="{{ route('faq') }}" method="GET" role="search" class="mt-6 flex max-w-lg items-center gap-2 rounded-xs border border-emerald-950/[0.12] bg-[#f8fbf9] p-1 transition focus-within:border-emerald-600/60 dark:border-white/[0.12] dark:bg-[#0c1815] dark:focus-within:border-emerald-400/55">
+                    <label for="help-search" class="sr-only">{{ __('Rechercher dans le centre d’aide') }}</label>
+                    <flux:icon.magnifying-glass aria-hidden="true" class="ml-2.5 size-4 shrink-0 text-[#5c7d71] dark:text-[#8ea99e]" />
+                    <input id="help-search" name="q" type="search" maxlength="120" autocomplete="off" enterkeyhint="search" placeholder="{{ __('Rechercher une question ou un sujet…') }}" class="!h-9 !min-h-0 min-w-0 flex-1 !border-0 !bg-transparent !px-1.5 !py-0 text-sm text-[#0b1f1a] !shadow-none !ring-0 outline-none placeholder:text-[#5c7d71] focus:!border-0 focus:!outline-none focus:!ring-0 dark:text-white dark:placeholder:text-[#8ea99e]">
+                    <button type="submit" class="h-8 !min-h-0 shrink-0 rounded-xs bg-emerald-600 px-3.5 text-xs font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#05120d] dark:hover:bg-emerald-400">{{ __('Rechercher') }}</button>
+                </form>
+                <p class="mt-2.5 text-xs text-[#5c7d71] dark:text-[#8ea99e]">{{ $this->faqCount }} {{ __($this->faqCount === 1 ? 'réponse disponible' : 'réponses disponibles') }} {{ __('dans la FAQ') }}</p>
+                <div class="mt-4 flex flex-wrap items-center gap-2" aria-label="{{ __('Recherches suggérées') }}">
+                    <span class="text-[11px] font-semibold text-[#5c7d71] dark:text-[#8ea99e]">{{ __('Suggestions') }}</span>
+                    @foreach ([__('Inscription'), __('Paiement'), __('Mot de passe')] as $suggestedQuery)
+                        <a href="{{ route('faq', ['q' => $suggestedQuery]) }}" wire:navigate class="inline-flex min-h-8 items-center border border-emerald-950/[0.08] bg-white px-2.5 text-xs font-medium text-[#345448] transition-colors hover:border-emerald-600/35 hover:text-emerald-800 dark:border-white/[0.08] dark:bg-[#0c1815] dark:text-[#b8cdc4] dark:hover:text-emerald-300">{{ $suggestedQuery }}</a>
+                    @endforeach
                 </div>
             </div>
         </div>

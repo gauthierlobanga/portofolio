@@ -130,6 +130,14 @@ Points importants:
 - Correction appliquée: exposition des plugins GSAP/SplitText/globales dans `resources/js/app.js` et déplacement des initialisations Alpine délicates dans du JS qui s'attache après l'événement `livewire:load`.
 - Vite (dev) nécessite souvent des CSP plus permissives; en production CSP stricte sans unsafe-* est appliquée.
 
+### Héros publics interactifs et documentation privée
+
+- Les pages `/skills`, `/aide`, `/about` et `/gallery` utilisent `data-mouse-follow` et `data-hero-animation="alternance"`.
+- `resources/js/hero-pointer-glow.js` alterne les motifs Trame, Constellation et Ondes; ils réagissent au pointeur et diffusent une onde au clic. L’animation s’arrête lorsque `prefers-reduced-motion` est activé.
+- Les styles du canvas et du halo sont définis dans `resources/css/app.css`; le module est importé par `resources/js/app.js`.
+- La documentation administrative complète est disponible à `/admin/documentation` depuis la navigation Filament. La route utilise le middleware `admin` (rôle `super_admin`), renvoie un contenu privé non mis en cache et ajoute `noindex, nofollow`.
+- Les tests d’accès se trouvent dans `tests/Feature/Admin/PlatformDocumentationTest.php`; les quatre héros sont couverts par `tests/Feature/PublicPagesTest.php`.
+
 ---
 
 ## 8) Composant cookie-consent
@@ -190,6 +198,7 @@ Avant déploiement en production:
 
 - Mainteneur principal: [@gauthierlobanga]
 - Docs utiles:
+  - Documentation GauDev consolidée: [Documentation GauDev.md](Documentation%20GauDev.md) et [version HTML](Documentation%20GauDev.html)
   - Inscriptions et paiements de formation: [inscriptions-paiements-formations.md](inscriptions-paiements-formations.md)
   - Catalogue, contenus pédagogiques et accès aux formations: [formations-catalogue-et-contenus.md](formations-catalogue-et-contenus.md)
   - Pages éditoriales des articles, projets et services: [pages-editoriales.md](pages-editoriales.md)

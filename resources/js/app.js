@@ -10,6 +10,7 @@ import "./push-notifications";
 import "./submission-code-viewer";
 import "./rich-code-blocks";
 import "./google-analytics";
+import "./hero-pointer-glow";
 import { registerAssistantRobotMotion } from "./assistant-robot-motion";
 import { registerHeroSvgMotion } from "./hero-svg-motion";
 import { registerTestimonialsCarousel } from "./testimonials-carousel";

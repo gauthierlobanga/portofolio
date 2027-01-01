@@ -6367,6 +6367,46 @@ html:has(#formation-learning-workspace) {
     display: inline-block;
 }
 
+.mouse-follow-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0.55;
+    transition: opacity 3.5s ease-in-out;
+}
+
+.mouse-follow-canvas--previous {
+    opacity: 0;
+}
+
+.mouse-follow-hero::after {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    content: "";
+    background: radial-gradient(
+        460px circle at var(--mouse-follow-x, 50%) var(--mouse-follow-y, 45%),
+        rgb(16 185 129 / 0.13),
+        transparent 72%
+    );
+    opacity: 0;
+    transition: opacity 220ms ease;
+}
+
+.mouse-follow-hero[data-mouse-active="true"]::after {
+    opacity: 1;
+}
+
+.mouse-follow-content {
+    position: relative;
+    z-index: 2;
+}
+
 @keyframes testimonial-halo-drift {
     to {
         transform: translate3d(5%, 4%, 0) scale(1.12);
@@ -6377,5 +6417,15 @@ html:has(#formation-learning-workspace) {
     .testimonial-ambient::before,
     .testimonial-ambient::after {
         animation: none;
+    }
+
+    .mouse-follow-hero::after {
+        display: none;
+        transition: none;
+    }
+
+    .mouse-follow-canvas {
+        display: none;
+        transition: none;
     }
 }

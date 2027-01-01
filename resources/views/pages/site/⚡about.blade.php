@@ -114,7 +114,9 @@ new #[Layout('layouts::main')] class extends Component {
     @endphp
 
     <section
-        class="site-editorial-hero relative isolate overflow-hidden border-b border-emerald-950/10 bg-[#f4faf7] dark:border-zinc-800 dark:bg-[#06100d]">
+        data-mouse-follow
+        data-hero-animation="alternance"
+        class="mouse-follow-hero site-editorial-hero relative isolate overflow-hidden border-b border-emerald-950/10 bg-[#f4faf7] dark:border-zinc-800 dark:bg-[#06100d]">
         <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
             <div
                 class="absolute inset-0 opacity-60 [background-image:linear-gradient(rgba(15,23,42,.045)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,.045)_1px,transparent_1px)] [background-size:56px_56px] dark:opacity-30 dark:[background-image:linear-gradient(rgba(148,163,184,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,.08)_1px,transparent_1px)]">
@@ -127,7 +129,7 @@ new #[Layout('layouts::main')] class extends Component {
             </div>
         </div>
 
-        <div class="relative mx-auto max-w-7xl px-5 pb-16 pt-8 sm:px-8 sm:pb-20 sm:pt-10 lg:px-10 lg:pb-24">
+        <div class="mouse-follow-content relative z-10 mx-auto max-w-7xl px-5 pb-16 pt-8 sm:px-8 sm:pb-20 sm:pt-10 lg:px-10 lg:pb-24">
             <nav aria-label="{{ __('Fil d’Ariane') }}"
                 class="mb-12 flex items-center gap-3 text-sm text-slate-600 dark:text-slate-400">
                 <a href="{{ route('home') }}" wire:navigate
