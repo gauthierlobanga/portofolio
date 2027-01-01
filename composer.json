@@ -116,6 +116,7 @@
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+            "@php scripts/patch-livewire-morph-compiler.php",
             "@php artisan package:discover --ansi",
             "@php artisan filament:upgrade"
         ],
