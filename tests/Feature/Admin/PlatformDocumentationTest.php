@@ -34,7 +34,11 @@ test('super admins can view the complete private platform documentation', functi
         ->toContain('no-store')
         ->toContain('max-age=0');
 
-    expect($response->getContent())->toContain('gsap.min.js');
+    expect($response->getContent())
+        ->toContain('Animations interactives des héros')
+        ->toContain('Trame')
+        ->toContain('Constellation')
+        ->toContain('Ondes');
 
     $this->get('/admin')
         ->assertOk()
