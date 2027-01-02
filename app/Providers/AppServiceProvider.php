@@ -80,35 +80,39 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $blazeOptimizer = Blaze::optimize()->in(resource_path('views/components'));
-        $componentsExcludedFromBlaze = [
-            resource_path('views/components/assistant/⚡floating-coach.blade.php'),
-            resource_path('views/components/blog/⚡blog'),
-            resource_path('views/components/community/⚡post-thread.blade.php'),
-            resource_path('views/components/comments/⚡comments'),
-            resource_path('views/components/comments/⚡comment-item'),
-            resource_path('views/components/cookie-consent.blade.php'),
-            resource_path('views/components/dashboard/⚡formations-widget'),
-            resource_path('views/components/equipe/⚡equipe'),
-            resource_path('views/components/faq/⚡faq'),
-            resource_path('views/components/formation'),
-            resource_path('views/components/footer/⚡footer'),
-            resource_path('views/components/language-switcher.blade.php'),
-            resource_path('views/components/links/⚡socials'),
-            resource_path('views/components/partener/⚡partener'),
-            resource_path('views/components/projects/⚡projects'),
-            resource_path('views/components/service/⚡service'),
-            resource_path('views/components/skill/⚡skill'),
-            resource_path('views/components/stats/⚡stats'),
-            resource_path('views/components/testimonials/⚡testimonials'),
-            resource_path('views/components/⚡notification-indicator.blade.php'),
-            resource_path('views/components/⚡scroll-to-top'),
-            resource_path('views/components/announcement-banner.blade.php'),
-            resource_path('views/components/phone-input.blade.php'),
-        ];
+        if ($this->app->environment('testing')) {
+            Blaze::disable();
+        } else {
+            $blazeOptimizer = Blaze::optimize()->in(resource_path('views/components'));
+            $componentsExcludedFromBlaze = [
+                resource_path('views/components/assistant/⚡floating-coach.blade.php'),
+                resource_path('views/components/blog/⚡blog'),
+                resource_path('views/components/community/⚡post-thread.blade.php'),
+                resource_path('views/components/comments/⚡comments'),
+                resource_path('views/components/comments/⚡comment-item'),
+                resource_path('views/components/cookie-consent.blade.php'),
+                resource_path('views/components/dashboard/⚡formations-widget'),
+                resource_path('views/components/equipe/⚡equipe'),
+                resource_path('views/components/faq/⚡faq'),
+                resource_path('views/components/formation'),
+                resource_path('views/components/footer/⚡footer'),
+                resource_path('views/components/language-switcher.blade.php'),
+                resource_path('views/components/links/⚡socials'),
+                resource_path('views/components/partener/⚡partener'),
+                resource_path('views/components/projects/⚡projects'),
+                resource_path('views/components/service/⚡service'),
+                resource_path('views/components/skill/⚡skill'),
+                resource_path('views/components/stats/⚡stats'),
+                resource_path('views/components/testimonials/⚡testimonials'),
+                resource_path('views/components/⚡notification-indicator.blade.php'),
+                resource_path('views/components/⚡scroll-to-top'),
+                resource_path('views/components/announcement-banner.blade.php'),
+                resource_path('views/components/phone-input.blade.php'),
+            ];
 
-        foreach ($componentsExcludedFromBlaze as $componentPath) {
-            $blazeOptimizer->in($componentPath, compile: false);
+            foreach ($componentsExcludedFromBlaze as $componentPath) {
+                $blazeOptimizer->in($componentPath, compile: false);
+            }
         }
 
         $this->configureDefaults();

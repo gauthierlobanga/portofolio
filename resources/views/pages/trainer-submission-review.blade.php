@@ -159,10 +159,6 @@ new #[Title('Correction de projet')] #[Layout('layouts::app.sidebar')] class ext
 };
 ?>
 
-@unless ($embedded ?? true)
-    <flux:main data-no-global-animations
-        class="min-h-dvh bg-[#f4faf8] px-4 py-7 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-10">
-    @endunless
     <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
         @if (session('status'))
             <flux:callout variant="success" color="emerald" icon="check-circle" :heading="session('status')" role="status" />
@@ -442,6 +438,3 @@ new #[Title('Correction de projet')] #[Layout('layouts::app.sidebar')] class ext
             </aside>
         </div>
     </div>
-    @unless ($embedded ?? true)
-    </flux:main>
-@endunless
