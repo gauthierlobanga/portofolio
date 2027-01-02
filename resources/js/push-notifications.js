@@ -12,12 +12,9 @@ if ("serviceWorker" in navigator) {
         const notification = event.data.notification;
         if (!notification || typeof notification.title !== "string" || typeof notification.body !== "string") return;
 
-        const connectionState = window.Echo?.connector?.pusher?.connection?.state;
-        if (connectionState === "connected") return;
-
         window.dispatchEvent(new CustomEvent("portfolio-notification-received", {
             detail: {
-                id: `push:${notification.tag || Date.now()}`,
+                id: notification.data?.notification_id || `push:${notification.tag || Date.now()}`,
                 title: notification.title,
                 message: notification.body,
                 url: notification.data?.url || "/notifications",
@@ -172,6 +169,7 @@ const togglePushReminders = async (settings, button) => {
         }
 
         await componentFor(settings).call("setPushReminderEnabled", !wasEnabled);
+        document.body.dataset.pushEnabled = String(!wasEnabled);
 
         if (wasEnabled) {
             const instanceId = settings.dataset.instanceId;
@@ -197,7 +195,7 @@ const togglePushReminders = async (settings, button) => {
 };
 
 const syncEnabledDevices = async () => {
-    document.querySelectorAll("[data-push-reminder-settings][data-enabled='true']").forEach((settings) => {
+    document.querySelectorAll("[data-push-reminder-settings][data-enabled='true'], body[data-push-enabled='true']").forEach((settings) => {
         if (!("Notification" in window) || Notification.permission !== "granted") return;
 
         const { instanceId, userId } = configFrom(settings);

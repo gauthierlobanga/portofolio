@@ -12,8 +12,19 @@
         ? route('formations.show', $formation->slug)
         : $formationLearningUrl;
 @endphp
-
 <div id="assessment-page" class="gaudev-shared-design" data-no-global-animations>
+    @if ($assessment->type === 'exam' && $attempt->competition_announcement_id === null && ! $showResults)
+        <div class="mx-auto max-w-5xl px-4 pt-5 sm:px-6" role="note">
+            <div class="flex items-start gap-3 rounded-xl border border-amber-500/35 bg-amber-50 p-4 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
+                <flux:icon.exclamation-triangle class="mt-0.5 size-5 shrink-0" />
+                <div>
+                    <p class="font-semibold">{{ __('Règles de la session privée') }}</p>
+                    <p class="mt-1 leading-6">{{ __('Restez sur cette page pendant l’examen. Quitter la page, changer d’onglet ou ouvrir une autre fenêtre peut clôturer automatiquement votre copie. Les réponses enregistrées seront corrigées et le résultat sera disponible dans vos évaluations.') }}</p>
+                </div>
+            </div>
+        </div>
+    @endif
+
 @if ($showResults)
     @php
         $resultIsGraded = $attempt->status === 'graded';
@@ -464,6 +475,8 @@
         wire:poll.30s.visible="heartbeat"
         data-finish-url="{{ route('assessments.finish-on-leave', $attempt) }}"
         x-data="{
+            privateExam: @js($assessment->type === 'exam' && $attempt->competition_announcement_id === null),
+            submitting: false,
             remainingSeconds: @js($remainingSeconds),
             startToastVisible: @js($showStartToast),
             notifiedTimeThresholds: [],
@@ -529,12 +542,31 @@
                 if (!navigator.sendBeacon(endpoint, payload)) {
                     fetch(endpoint, { method: 'POST', body: payload, credentials: 'same-origin', keepalive: true, headers: { Accept: 'application/json' } }).catch(() => {});
                 }
+            },
+            finishAndReturn() {
+                if (!this.privateExam || this.$el.dataset.finishSent === 'true') return;
+                const endpoint = this.$el.dataset.finishUrl;
+                const token = document.querySelector('meta[name=csrf-token]')?.content;
+                if (!endpoint || !token) return;
+                this.$el.dataset.finishSent = 'true';
+                clearInterval(this.timerInterval);
+                const payload = new FormData();
+                payload.append('_token', token);
+                fetch(endpoint, { method: 'POST', body: payload, credentials: 'same-origin', keepalive: true, headers: { Accept: 'application/json' } })
+                    .then(response => {
+                        if (!response.ok) throw new Error('Submission failed');
+                        window.location.assign(@js(route('dashboard.assessments.result', ['assessment' => $assessment, 'resultAttempt' => $attempt])));
+                    })
+                    .catch(() => { delete this.$el.dataset.finishSent; });
             }
         }"
         x-init="startTimer()"
-        x-on:livewire:navigate.window="finishOnLeave()"
-        x-on:pagehide.window="finishOnLeave()"
-        x-on:visibilitychange.document="if (document.hidden) finishOnLeave()"
+        x-on:gaudev-confirm-action-started.window="if ($event.detail.componentId === @js($this->getId()) && $event.detail.method === 'submit') submitting = true"
+        x-on:gaudev-confirm-action-finished.window="if ($event.detail.componentId === @js($this->getId()) && $event.detail.method === 'submit') submitting = false"
+        x-on:livewire:navigate.window="if (!submitting) { if (privateExam) { $event.preventDefault(); finishAndReturn() } else finishOnLeave() }"
+        x-on:pagehide.window="if (!submitting) finishOnLeave()"
+        x-on:visibilitychange.document="if (document.hidden && !submitting) { if (privateExam) finishAndReturn(); else finishOnLeave() }"
+        x-on:blur.window="if (privateExam && !submitting) finishAndReturn()"
         x-on:keydown.window="
             if (['INPUT', 'TEXTAREA', 'SELECT'].includes($event.target.tagName) || $event.target.closest('.monaco-editor')) {
                 return;

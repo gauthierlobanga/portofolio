@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Settings\ProjectEstimateSettings;
+
 final class ProjectEstimatorService
 {
     /**
@@ -9,55 +11,15 @@ final class ProjectEstimatorService
      */
     public function projectTypes(): array
     {
-        return [
-            'web_saas' => [
-                'label' => __('Application Web / SaaS sur-mesure'),
-                'description' => __('Architecture Laravel, espace client, authentification et back-office complet.'),
-                'base_min' => 2500,
-                'base_max' => 5500,
-                'weeks' => 6,
-            ],
-            'elearning_platform' => [
-                'label' => __('Plateforme E-learning & Académie'),
-                'description' => __('Modules vidéo, évaluations auto-corrigées, certificats QR et paiements.'),
-                'base_min' => 3000,
-                'base_max' => 6500,
-                'weeks' => 8,
-            ],
-            'ai_automation' => [
-                'label' => __('Intégration IA & Automatisations'),
-                'description' => __('Assistant RAG/recherche sémantique, workflows et génération structurée.'),
-                'base_min' => 1500,
-                'base_max' => 3500,
-                'weeks' => 4,
-            ],
-            'audit_rescue' => [
-                'label' => __('Audit technique, Sécurité & Refactoring'),
-                'description' => __('Reprise de projet existant, couverture de tests et optimisation SQL/Vite.'),
-                'base_min' => 900,
-                'base_max' => 2200,
-                'weeks' => 2,
-            ],
-            'tech_recruitment' => [
-                'label' => __('Recrutement / Renfort Senior Full-Stack'),
-                'description' => __('Accompagnement technique dédié en mission mensuelle ou intégration d’équipe.'),
-                'base_min' => 2000,
-                'base_max' => 4200,
-                'weeks' => 4,
-            ],
-        ];
+        return app(ProjectEstimateSettings::class)->project_types ?: ProjectEstimateSettings::PROJECT_TYPES;
     }
 
     /**
-     * @return array<string, array{label: string, multiplier: float}>
+     * @return array<string, array{label: string, multiplier: float, duration_multiplier?: float}>
      */
     public function timelines(): array
     {
-        return [
-            'standard' => ['label' => __('Standard (cadence optimale)'), 'multiplier' => 1.0],
-            'accelerated' => ['label' => __('Accéléré (livraison prioritaire)'), 'multiplier' => 1.25],
-            'retainer' => ['label' => __('Accompagnement progressif / par sprints'), 'multiplier' => 0.9],
-        ];
+        return app(ProjectEstimateSettings::class)->timelines ?: ProjectEstimateSettings::TIMELINES;
     }
 
     /**
@@ -65,49 +27,60 @@ final class ProjectEstimatorService
      */
     public function addOnOptions(): array
     {
-        return [
-            'payments_rdc_stripe' => ['label' => __('Paiements Mobile Money RDC + Stripe'), 'cost' => 650, 'weeks' => 1],
-            'filament_admin' => ['label' => __('Back-office Filament sur-mesure'), 'cost' => 700, 'weeks' => 1],
-            'automated_tests' => ['label' => __('Suite de tests Pest & CI/CD'), 'cost' => 500, 'weeks' => 1],
-            'team_training' => ['label' => __('Formation & passation équipe'), 'cost' => 450, 'weeks' => 1],
-        ];
+        return app(ProjectEstimateSettings::class)->options ?: ProjectEstimateSettings::OPTIONS;
     }
 
     /**
      * @param  array<int, string>  $selectedOptions
-     * @return array{min_usd: int, max_usd: int, estimated_weeks: int}
+     * @return array{min_usd: int, max_usd: int, estimated_weeks: int, original_min_usd?: int, original_max_usd?: int, promotion_percent?: int}
      */
     public function estimate(string $projectType, string $timeline, array $selectedOptions = []): array
     {
         $types = $this->projectTypes();
         $timelines = $this->timelines();
         $addOns = $this->addOnOptions();
-
         $type = $types[$projectType] ?? $types['web_saas'];
-        $multiplier = (float) (($timelines[$timeline] ?? $timelines['standard'])['multiplier']);
+        $selectedTimeline = $timelines[$timeline] ?? $timelines['standard'];
 
+        return $this->calculate($type, $selectedTimeline, $addOns, $selectedOptions, app(ProjectEstimateSettings::class)->promotion_percent, $timeline);
+    }
+
+    /**
+     * @param  array<string, mixed>  $type
+     * @param  array<string, mixed>  $timeline
+     * @param  array<string, array<string, mixed>>  $addOns
+     * @param  array<int, string>  $selectedOptions
+     * @return array{min_usd: int, max_usd: int, estimated_weeks: int, original_min_usd?: int, original_max_usd?: int, promotion_percent?: int}
+     */
+    public function calculate(array $type, array $timeline, array $addOns, array $selectedOptions, int $promotion, string $timelineKey = 'standard'): array
+    {
+        $multiplier = (float) ($timeline['multiplier'] ?? 1);
         $addOnCost = 0;
         $addOnWeeks = 0;
 
-        foreach ($selectedOptions as $optionKey) {
+        foreach (array_unique($selectedOptions) as $optionKey) {
             if (isset($addOns[$optionKey])) {
-                $addOnCost += $addOns[$optionKey]['cost'];
-                $addOnWeeks += $addOns[$optionKey]['weeks'];
+                $addOnCost += (int) ($addOns[$optionKey]['cost'] ?? 0);
+                $addOnWeeks += (int) ($addOns[$optionKey]['weeks'] ?? 0);
             }
         }
 
-        $minUsd = (int) (round((($type['base_min'] + $addOnCost) * $multiplier) / 50) * 50);
-        $maxUsd = (int) (round((($type['base_max'] + $addOnCost) * $multiplier) / 50) * 50);
+        $minUsd = (int) (round((((int) $type['base_min'] + $addOnCost) * $multiplier) / 50) * 50);
+        $maxUsd = (int) (round((((int) $type['base_max'] + $addOnCost) * $multiplier) / 50) * 50);
+        $baseWeeks = (int) $type['weeks'] + $addOnWeeks;
+        $durationMultiplier = (float) ($timeline['duration_multiplier'] ?? ($timelineKey === 'accelerated' ? 0.75 : 1.0));
+        $estimatedWeeks = max(1, (int) ceil($baseWeeks * $durationMultiplier));
+        $estimate = ['min_usd' => $minUsd, 'max_usd' => max($minUsd, $maxUsd), 'estimated_weeks' => $estimatedWeeks];
+        $promotion = min(100, max(0, $promotion));
 
-        $baseWeeks = $type['weeks'] + $addOnWeeks;
-        $estimatedWeeks = $timeline === 'accelerated'
-            ? max(1, (int) ceil($baseWeeks * 0.75))
-            : $baseWeeks;
+        if ($promotion > 0) {
+            $estimate['original_min_usd'] = $estimate['min_usd'];
+            $estimate['original_max_usd'] = $estimate['max_usd'];
+            $estimate['promotion_percent'] = $promotion;
+            $estimate['min_usd'] = (int) round($estimate['min_usd'] * (100 - $promotion) / 100);
+            $estimate['max_usd'] = (int) round($estimate['max_usd'] * (100 - $promotion) / 100);
+        }
 
-        return [
-            'min_usd' => $minUsd,
-            'max_usd' => max($minUsd, $maxUsd),
-            'estimated_weeks' => $estimatedWeeks,
-        ];
+        return $estimate;
     }
 }

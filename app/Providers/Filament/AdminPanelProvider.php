@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Enums\NavigationGroup;
+use App\Filament\Livewire\DatabaseNotifications;
 use App\Filament\Pages\AdminDashboard;
 use App\Filament\Pages\ManageAppSettings;
 use App\Filament\Pages\PortfolioAnalytics;
@@ -158,7 +159,7 @@ class AdminPanelProvider extends PanelProvider
                 Authenticate::class,
                 EnsureUserIsSuperAdmin::class,
             ])
-            ->databaseNotifications()
+            ->databaseNotifications(livewireComponent: DatabaseNotifications::class)
             ->databaseNotificationsPollingInterval('15s')
             ->resourceCreatePageRedirect('index')
             ->resourceEditPageRedirect('index');

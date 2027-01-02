@@ -127,8 +127,21 @@ class AssessmentForm
                                             ->default(2)
                                             ->minValue(1)
                                             ->maxValue(2)
-                                            ->helperText('Deux tentatives au maximum. Après deux échecs, l’apprenant garde accès à son résultat et à la correction et peut demander un examen pédagogique.')
+                                            ->helperText('Les examens proposent deux tentatives initiales. Une reprise payante peut ensuite être configurée.')
                                             ->columnSpan(1),
+                                        TextInput::make('retake_price')
+                                            ->label('Prix d’une reprise après deux échecs')
+                                            ->numeric()
+                                            ->minValue(0.01)
+                                            ->step(0.01)
+                                            ->visible(fn (Get $get): bool => $get('type') === 'exam')
+                                            ->helperText('Renseignez le tarif pour proposer une reprise payante.'),
+                                        Select::make('retake_currency')
+                                            ->label('Devise de reprise')
+                                            ->options(['USD' => 'USD', 'CDF' => 'CDF'])
+                                            ->default('USD')
+                                            ->required()
+                                            ->visible(fn (Get $get): bool => $get('type') === 'exam'),
                                         TextInput::make('passing_score')
                                             ->required()
                                             ->numeric()

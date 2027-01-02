@@ -12,7 +12,9 @@ use App\Models\UserProjectSubmission;
 use App\Notifications\CertificatePublished;
 use App\Services\RewardService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
 class IssueFormationCertificate
 {
@@ -126,7 +128,14 @@ class IssueFormationCertificate
         }
 
         $certificate->loadMissing(['formation', 'user']);
-        $certificate->user->notify(new CertificatePublished($certificate));
+        try {
+            $certificate->user->notify(new CertificatePublished($certificate));
+        } catch (Throwable $exception) {
+            Log::warning('Le certificat est publié, mais sa notification a échoué.', [
+                'certificate_id' => $certificate->getKey(),
+                'exception' => $exception::class,
+            ]);
+        }
 
         app(RewardService::class)->awardPoints(
             user: $certificate->user,

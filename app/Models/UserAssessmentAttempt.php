@@ -12,6 +12,7 @@ use Illuminate\Support\Collection;
 /**
  * @property-read User $user
  * @property-read Assessment $assessment
+ * @property array<int, string>|null $question_order
  */
 class UserAssessmentAttempt extends Model
 {
@@ -72,6 +73,17 @@ class UserAssessmentAttempt extends Model
         return $this->hasMany(CodeSubmission::class, 'user_assessment_attempt_id');
     }
 
+    /** @return Collection<int, AssessmentQuestion> */
+    public function assessmentQuestions(): Collection
+    {
+        $this->loadMissing('assessment.questions');
+        $questions = $this->assessment->questions;
+
+        return is_array($this->question_order)
+            ? $questions->whereIn('id', $this->question_order)->values()
+            : $questions;
+    }
+
     public function recalculateScore(): void
     {
         $dirtyAttributes = $this->getDirty();
@@ -87,7 +99,7 @@ class UserAssessmentAttempt extends Model
 
         $this->loadMissing(['assessment.questions.options', 'answers.question']);
         $questions = $this->assessment->questions;
-        if ($this->competition_announcement_id !== null && is_array($this->question_order)) {
+        if (is_array($this->question_order)) {
             $questions = $questions->whereIn('id', $this->question_order);
         }
 

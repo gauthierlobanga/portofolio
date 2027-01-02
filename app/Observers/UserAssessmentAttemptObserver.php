@@ -34,8 +34,19 @@ class UserAssessmentAttemptObserver
         if (in_array($attempt->status, ['completed', 'graded'], true)
             && $attempt->wasChanged('status')
             && $attempt->getOriginal('status') === 'started') {
-            DB::afterCommit(fn () => app(NotifyFormationTeamOfAssessmentSubmission::class)($attempt));
-            DB::afterCommit(fn () => app(NotifyLearnerOfModuleProjectSubmission::class)($attempt));
+            DB::afterCommit(function () use ($attempt): void {
+                foreach ([NotifyFormationTeamOfAssessmentSubmission::class, NotifyLearnerOfModuleProjectSubmission::class] as $action) {
+                    try {
+                        app($action)($attempt);
+                    } catch (Throwable $exception) {
+                        Log::warning('La soumission est enregistrée, mais une notification n’a pas pu être préparée.', [
+                            'attempt_id' => $attempt->getKey(),
+                            'action' => $action,
+                            'exception' => $exception::class,
+                        ]);
+                    }
+                }
+            });
         }
 
         if ($attempt->status !== 'graded') {
@@ -48,9 +59,13 @@ class UserAssessmentAttemptObserver
             && $attempt->assessment->type !== 'admission'
             && ($attempt->assessment->formation_module_id !== null || $attempt->assessment->type === 'exam')
             && blank($attempt->automated_feedback)) {
-            $attempt->forceFill([
-                'automated_feedback' => app(BuildAssessmentFeedback::class)->execute($attempt),
-            ])->saveQuietly();
+            try {
+                $attempt->forceFill([
+                    'automated_feedback' => app(BuildAssessmentFeedback::class)->execute($attempt),
+                ])->saveQuietly();
+            } catch (Throwable $exception) {
+                $this->logFailedPostGradeAction($attempt, 'feedback', $exception);
+            }
         }
 
         if (! $resultWasUpdated) {
@@ -73,19 +88,27 @@ class UserAssessmentAttemptObserver
                 ? RewardService::POINTS_FINAL_EXAM_PASSED
                 : RewardService::POINTS_ASSESSMENT_PASSED;
 
-            app(RewardService::class)->awardPoints(
-                user: $attempt->user,
-                points: $points,
-                actionType: RewardTransaction::ACTION_ASSESSMENT_PASSED,
-                description: __('Évaluation réussie : :title', ['title' => $attempt->assessment->title]),
-                source: $attempt->assessment,
-                idempotencyKey: 'assessment_passed:'.$attempt->user_id.':'.$attempt->assessment_id,
-                recordDailyStreak: true,
-            );
+            try {
+                app(RewardService::class)->awardPoints(
+                    user: $attempt->user,
+                    points: $points,
+                    actionType: RewardTransaction::ACTION_ASSESSMENT_PASSED,
+                    description: __('Évaluation réussie : :title', ['title' => $attempt->assessment->title]),
+                    source: $attempt->assessment,
+                    idempotencyKey: 'assessment_passed:'.$attempt->user_id.':'.$attempt->assessment_id,
+                    recordDailyStreak: true,
+                );
+            } catch (Throwable $exception) {
+                $this->logFailedPostGradeAction($attempt, 'rewards', $exception);
+            }
         }
 
         if ($attempt->assessment->formation_module_id !== null && $attempt->assessment->type !== 'admission') {
-            app(CompleteFormationModule::class)($attempt);
+            try {
+                app(CompleteFormationModule::class)($attempt);
+            } catch (Throwable $exception) {
+                $this->logFailedPostGradeAction($attempt, 'module_progress', $exception);
+            }
         }
 
         if (! $attempt->passed || $attempt->assessment->formation_module_id !== null || $attempt->assessment->type !== 'exam') {
@@ -99,7 +122,11 @@ class UserAssessmentAttemptObserver
             ->first();
 
         if ($registration) {
-            app(IssueFormationCertificate::class)($registration);
+            try {
+                app(IssueFormationCertificate::class)($registration);
+            } catch (Throwable $exception) {
+                $this->logFailedPostGradeAction($attempt, 'certificate', $exception);
+            }
         }
     }
 
@@ -125,5 +152,14 @@ class UserAssessmentAttemptObserver
                 Cache::forget(UserAssessmentAttempt::LEARNER_ANALYTICS_CACHE_PREFIX.$userId);
             }
         });
+    }
+
+    private function logFailedPostGradeAction(UserAssessmentAttempt $attempt, string $action, Throwable $exception): void
+    {
+        Log::warning('L’évaluation est corrigée, mais une action complémentaire a échoué.', [
+            'attempt_id' => $attempt->getKey(),
+            'action' => $action,
+            'exception' => $exception::class,
+        ]);
     }
 }

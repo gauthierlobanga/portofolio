@@ -51,7 +51,11 @@
 <body
     class="site-theme app-shell min-h-dvh min-w-0 {{ $isRestrictedLearnerDashboard ? 'learner-v2-shell bg-[#f7faf9] dark:bg-[#040d0a]' : 'bg-[#f4faf8] dark:bg-[#050d0b]' }} {{ $showDashboardSearch ? 'dashboard-search-layout' : '' }} {{ $isPrivateMessages ? 'private-messages-shell' : '' }} {{ $isQuestionsPage ? 'questions-page' : '' }}"
     @auth data-authenticated-user-id="{{ auth()->id() }}"
-        data-pusher-beams-instance-id="{{ config('services.pusher_beams.instance_id') }}" @endauth
+        data-pusher-beams-instance-id="{{ config('services.pusher_beams.instance_id') }}"
+        data-push-enabled="{{ data_get((array) auth()->user()->getPreference('notification_channels', []), (auth()->user()->canAccessTrainerDashboard() ? 'trainer' : 'learner').'.push_reminders', false) ? 'true' : 'false' }}"
+        data-instance-id="{{ config('services.pusher_beams.instance_id') }}"
+        data-user-id="{{ auth()->id() }}"
+        data-auth-url="{{ route('notifications.push.beams-auth') }}" @endauth
     @if ($broadcastClient['enabled']) data-broadcast-driver="{{ $broadcastClient['driver'] }}"
         data-broadcast-app-key="{{ $broadcastClient['key'] }}"
         data-broadcast-host="{{ $broadcastClient['host'] }}"
@@ -349,7 +353,7 @@
     <livewire:passkey-enrollment-prompt />
     </div>
 
-    @if (request()->routeIs('questions.index'))
+    @if (request()->routeIs('questions.index', 'work-with-us'))
         @filamentScripts
     @endif
     @fluxScripts

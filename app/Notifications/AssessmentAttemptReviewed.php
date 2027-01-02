@@ -49,7 +49,7 @@ final class AssessmentAttemptReviewed extends Notification implements ShouldQueu
             $mail->line('Commentaire du formateur : '.Str::limit($feedback, 500));
         }
 
-        return $mail->action('Voir le résultat et le retour', route('assessments.take', $assessment));
+        return $mail->action('Voir le résultat et le retour', route('dashboard.assessments.result', ['assessment' => $assessment, 'resultAttempt' => $this->attempt]));
     }
 
     public function toWebPush(object $notifiable): WebPushMessage
@@ -61,7 +61,7 @@ final class AssessmentAttemptReviewed extends Notification implements ShouldQueu
             title: 'Votre évaluation a été corrigée',
             body: $assessment->title.'. Ouvrez GauDev pour voir la note et les commentaires.',
             tag: 'evaluation-'.$assessment->getKey(),
-            url: route('assessments.take', $assessment),
+            url: route('dashboard.assessments.result', ['assessment' => $assessment, 'resultAttempt' => $this->attempt]),
             actions: [
                 ['action' => 'open', 'title' => 'Voir la correction'],
             ],
@@ -88,7 +88,7 @@ final class AssessmentAttemptReviewed extends Notification implements ShouldQueu
             'passed' => $this->attempt->passed,
             'feedback' => $this->attempt->feedback,
             'automated_feedback' => $this->attempt->automated_feedback,
-            'url' => route('assessments.take', $assessment),
+            'url' => route('dashboard.assessments.result', ['assessment' => $assessment, 'resultAttempt' => $this->attempt]),
         ];
     }
 }

@@ -158,7 +158,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
 
         if ($requiresPaymentReference && $this->checkoutTargetType === 'formation' && filled($this->couponCode)) {
             $registration = FormationRegistration::query()->with('formation')->where('user_id', $user->getKey())->findOrFail($this->checkoutRecordId);
-            $preview = $gateway->previewCoupon(mb_substr(trim($this->couponCode), 0, 64), $user, PaymentCoupon::TARGET_FORMATION, (float) ($registration->formation?->price ?? ($registration->amount ?? 0)));
+            $preview = $gateway->previewCoupon(mb_substr(trim($this->couponCode), 0, 64), $user, PaymentCoupon::TARGET_FORMATION, (float) $registration->amount + (float) $registration->discount_amount);
             $requiresPaymentReference = !($preview['valid'] && $preview['final_amount'] <= 0);
         }
 
@@ -210,7 +210,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
                     throw ValidationException::withMessages(['paymentReference' => __('Cette formation est déjà réglée.')]);
                 }
 
-                $baseAmount = (float) ($registration->amount ?: $registration->formation?->price ?? 0);
+                $baseAmount = (float) $registration->amount + (float) $registration->discount_amount;
                 $pricing = $gateway->lockAndConsumeCoupon($validated['couponCode'] ?? null, $user, PaymentCoupon::TARGET_FORMATION, $baseAmount);
 
                 $registration
@@ -530,7 +530,7 @@ new #[Layout('layouts::app.sidebar')] #[Title('Paiements, Coupons & Factures')] 
             $reg = $this->formationRegistrations->firstWhere('id', $this->checkoutRecordId);
             if ($reg !== null) {
                 $currency = $reg->currency ?: 'USD';
-                $amount = (float) ($reg->amount ?: $reg->formation?->price ?? 0);
+                $amount = (float) $reg->amount;
 
                 return [
                     'title' => $reg->formation?->localized('title') ?? __('Formation GauDev'),

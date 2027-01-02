@@ -103,6 +103,8 @@ class Assessment extends Model
         'time_limit_per_question',
         'question_pool_count',
         'feedback_mode',
+        'retake_price',
+        'retake_currency',
     ];
 
     protected function casts(): array
@@ -118,6 +120,7 @@ class Assessment extends Model
             'allow_backtracking' => 'boolean',
             'time_limit_per_question' => 'integer',
             'question_pool_count' => 'integer',
+            'retake_price' => 'decimal:2',
         ];
     }
 
@@ -148,6 +151,11 @@ class Assessment extends Model
         }
 
         return ! $this->requiresRegisteredParticipants() || $this->hasActiveParticipant($user);
+    }
+
+    public function initialAttemptsLimit(): int
+    {
+        return $this->type === 'exam' ? 2 : min(2, max(1, (int) $this->attempts_limit));
     }
 
     public function requiresRegisteredParticipants(): bool

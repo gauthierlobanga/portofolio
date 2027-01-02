@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Assessment;
+use App\Actions\Assessments\ExamRetakeAccess;
+use App\Models\ExamRetakePurchase;
 use App\Models\Formation;
 use App\Models\FormationModule;
 use App\Models\ModuleProject;
@@ -38,6 +40,7 @@ new #[Title('Examen final')] #[Layout('layouts::app.sidebar')] class extends Com
         $overview = $this->examOverview();
         abort_unless($overview['canStart'], 403);
 
+        app(ExamRetakeAccess::class)->startInitial($this->assessment, auth()->user());
         $this->redirectRoute('assessments.take', $this->assessment, navigate: true);
     }
 
@@ -164,8 +167,10 @@ new #[Title('Examen final')] #[Layout('layouts::app.sidebar')] class extends Com
             ->where('assessment_id', $this->assessment->getKey())
             ->latest('started_at')
             ->first();
-        $attemptsLimit = min(2, max(1, (int) $this->assessment->attempts_limit));
+        $attemptsLimit = $this->assessment->initialAttemptsLimit();
         $canResume = $latestAttempt?->status === 'started';
+        $hasPassed = UserAssessmentAttempt::query()->where('user_id', $user->getKey())
+            ->where('assessment_id', $this->assessment->getKey())->where('passed', true)->exists();
         $allPrerequisitesMet = collect($prerequisiteRows)->every(fn (array $row): bool => $row['complete']);
 
         return [
@@ -179,8 +184,14 @@ new #[Title('Examen final')] #[Layout('layouts::app.sidebar')] class extends Com
                 ->where('assessment_id', $this->assessment->getKey())
                 ->whereNotNull('score')
                 ->max('score'),
-            'canStart' => $hasFormationAccess && $allPrerequisitesMet && $hasModuleAccess && ($canResume || $attemptCount < $attemptsLimit),
+            'awaitingCorrection' => $latestAttempt?->status === 'completed',
+            'canStart' => $hasFormationAccess && $allPrerequisitesMet && $hasModuleAccess && $this->assessment->isAvailableFor($user) && ! $hasPassed && ($canResume || (($latestAttempt === null || $latestAttempt->status === 'graded') && $attemptCount < $attemptsLimit)),
             'canResume' => $canResume,
+            'canPurchaseRetake' => (float) $this->assessment->retake_price > 0
+                && app(ExamRetakeAccess::class)->eligible($this->assessment, $user),
+            'retakePurchase' => ExamRetakePurchase::query()->where('user_id', $user->getKey())
+                ->where('assessment_id', $this->assessment->getKey())->whereNull('attempt_id')
+                ->whereIn('status', ['pending', 'paid'])->latest()->first(),
         ];
     }
 
@@ -201,6 +212,9 @@ new #[Title('Examen final')] #[Layout('layouts::app.sidebar')] class extends Com
 
 <flux:main data-no-global-animations class="min-h-dvh bg-[#f4faf8] px-4 py-7 text-[#0b1a16] dark:bg-[#050d0b] dark:text-[#e8f2ef] sm:px-6 lg:px-8 lg:py-10">
     <div class="mx-auto w-full max-w-7xl space-y-7">
+        @if (session('status'))
+            <p role="status" class="rounded-xl border border-emerald-600/30 bg-emerald-50 p-4 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">{{ session('status') }}</p>
+        @endif
         <nav class="flex flex-wrap items-center gap-2 text-sm text-[#71877f] dark:text-[#8aa39c]" aria-label="{{ __('Fil d’Ariane') }}">
             <a href="{{ route('formations.suivi') }}" wire:navigate class="hover:text-emerald-700 dark:hover:text-emerald-300">{{ __('Mes formations') }}</a>
             <flux:icon.chevron-right class="size-4" />
@@ -242,10 +256,54 @@ new #[Title('Examen final')] #[Layout('layouts::app.sidebar')] class extends Com
                 <section class="rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815] sm:p-6" aria-labelledby="exam-start-title">
                     <span class="grid size-11 place-items-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"><flux:icon.shield-check class="size-6" /></span>
                     <h2 id="exam-start-title" class="mt-4 text-xl font-semibold">{{ $canResume ? 'Reprendre votre examen ?' : 'Prêt à commencer ?' }}</h2>
-                    <p class="mt-2 text-sm leading-6 text-[#587068] dark:text-[#8aa39c]">{{ $canStart ? 'Le chronomètre démarre à l’ouverture. Vos réponses sont sauvegardées automatiquement.' : 'Terminez d’abord les prérequis : l’examen se débloquera automatiquement.' }}</p>
+                    <p class="mt-2 text-sm leading-6 text-[#587068] dark:text-[#8aa39c]">{{ $awaitingCorrection ? 'Votre copie est en cours de correction. Vous serez informé dès que le résultat sera disponible.' : ($canStart ? 'Le chronomètre démarre à l’ouverture. Vos réponses sont sauvegardées automatiquement.' : 'Vérifiez les prérequis et la disponibilité de l’examen avant de commencer.') }}</p>
                     <label class="mt-5 flex cursor-pointer items-start gap-3 text-sm leading-6 text-[#587068] dark:text-[#a6b9b1]"><input type="checkbox" wire:model.live="acceptedRules" class="mt-1 size-4 rounded border-[#b7d1c7] text-emerald-700 focus:ring-emerald-600 dark:border-[#1a332c] dark:bg-[#09120f]"><span>J’ai lu le règlement et je m’engage à passer l’examen seul(e).</span></label>
                     <flux:button type="button" variant="primary" icon="arrow-right" class="mt-5 w-full" wire:click="startExam" :disabled="! $canStart || ! $acceptedRules">{{ $canResume ? 'Reprendre l’examen' : 'Commencer l’examen' }}</flux:button>
-                    @if ($attemptCount >= $attemptsLimit && ! $canResume)<p class="mt-3 text-sm text-amber-800 dark:text-amber-300">{{ __('Vous avez utilisé toutes vos tentatives.') }}</p>@endif
+                    @if ($canPurchaseRetake)
+                        <div class="mt-5 space-y-3 rounded-xl border border-amber-500/30 bg-amber-50 p-4 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
+                            <h3 class="font-semibold">{{ __('Reprise après deux échecs') }}</h3>
+                            @if ($retakePurchase?->status === 'paid')
+                                <form method="POST" action="{{ route('assessments.retake.start', $assessment) }}">
+                                    @csrf
+                                    <label class="mb-3 flex items-start gap-2">
+                                        <input type="checkbox" name="accepted_rules" value="1" required>
+                                        <span>{{ __('J’accepte le règlement de la session privée.') }}</span>
+                                    </label>
+                                    <button class="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white">{{ __('Commencer la reprise') }}</button>
+                                </form>
+                            @elseif ($retakePurchase)
+                                <p>{{ __('Votre paiement est en attente de validation.') }}</p>
+                                @if ($retakePurchase->payment_method === 'stripe' && filled($retakePurchase->stripe_checkout_url))
+                                    <a href="{{ $retakePurchase->stripe_checkout_url }}" class="inline-flex font-semibold underline">{{ __('Reprendre le paiement par carte') }}</a>
+                                @endif
+                            @else
+                                <p>{{ __('Vous pouvez acheter une nouvelle tentative pour :price.', ['price' => \Illuminate\Support\Number::currency((float) $assessment->retake_price, $assessment->retake_currency ?: 'USD', locale: app()->getLocale())]) }}</p>
+                                <form method="POST" action="{{ route('assessments.retake.checkout', $assessment) }}" class="space-y-3">
+                                    @csrf
+                                    <label class="block">{{ __('Bon de réduction (facultatif)') }}
+                                        <input name="coupon" maxlength="64" value="{{ old('coupon') }}" class="mt-1 block w-full rounded-lg border border-amber-500/30 bg-white px-3 py-2 text-zinc-900">
+                                    </label>
+                                    <label class="block">{{ __('Mode de paiement') }}
+                                        <select name="method" class="mt-1 block w-full rounded-lg border border-amber-500/30 bg-white px-3 py-2 text-zinc-900">
+                                            @if (app(\App\Services\PaymentGatewayService::class)->isStripeConfigured())
+                                                <option value="stripe">{{ __('Carte bancaire') }}</option>
+                                            @endif
+                                            <option value="manual">{{ __('Paiement manuel à valider') }}</option>
+                                        </select>
+                                    </label>
+                                    <label class="block">{{ __('Référence pour un paiement manuel') }}
+                                        <input name="reference" maxlength="120" class="mt-1 block w-full rounded-lg border border-amber-500/30 bg-white px-3 py-2 text-zinc-900">
+                                    </label>
+                                    @foreach ($errors->all() as $error)
+                                        <p role="alert" class="text-red-700 dark:text-red-300">{{ $error }}</p>
+                                    @endforeach
+                                    <button class="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white">{{ __('Acheter une reprise') }}</button>
+                                </form>
+                            @endif
+                        </div>
+                    @elseif ($attemptCount >= $attemptsLimit && ! $canResume)
+                        <p class="mt-3 text-sm text-amber-800 dark:text-amber-300">{{ __('Vous avez utilisé toutes vos tentatives.') }}</p>
+                    @endif
                     <a href="{{ route('assessments.index') }}" wire:navigate class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-800 hover:underline dark:text-emerald-300">{{ __('Voir mes évaluations') }} <flux:icon.arrow-right class="size-4" /></a>
                 </section>
                 <section class="rounded-2xl border border-[#cfe3dc] bg-white p-5 dark:border-[#1a332c] dark:bg-[#0c1815]">

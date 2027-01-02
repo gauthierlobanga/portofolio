@@ -24,6 +24,12 @@ class CommunityModerationAlertSubmitted extends Notification implements ShouldQu
         return ['database', 'broadcast', PusherBeamsChannel::class];
     }
 
+    /** @return array<string, string> */
+    public function viaConnections(): array
+    {
+        return ['database' => 'sync', PusherBeamsChannel::class => 'deferred'];
+    }
+
     public function toWebPush(object $notifiable): WebPushMessage
     {
         return new WebPushMessage(

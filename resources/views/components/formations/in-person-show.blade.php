@@ -119,8 +119,12 @@
                                     {{ __('Session présentielle') }}
                                 </p>
                                 <p class="mt-1 text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">
-                                    {{ (float) ($formation->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'USD') : __('Gratuit') }}
+                                    {{ $formation->currentPrice() > 0 ? \Illuminate\Support\Number::currency($formation->currentPrice(), $formation->currency ?: 'USD') : __('Gratuit') }}
                                 </p>
+                                @if ($formation->currentPrice() < (float) $formation->price)
+                                    <p class="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{{ __('Tarif promotionnel') }}</p>
+                                    <p class="text-sm text-zinc-500 line-through dark:text-zinc-400">{{ \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'USD') }}</p>
+                                @endif
                             </div>
                             <span class="grid size-11 shrink-0 place-items-center rounded-sm bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
                                 <flux:icon.building-office-2 class="size-5" />
@@ -686,7 +690,7 @@
                             class="mt-4 flex items-center justify-between border-t border-emerald-950/[0.08] pt-4 dark:border-white/[0.08]">
                             <span class="text-sm text-zinc-600 dark:text-zinc-400">{{ __('Total') }}</span>
                             <strong class="text-lg font-bold text-zinc-950 dark:text-white">
-                                {{ (float) ($formation->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'USD') : __('Gratuit') }}
+                                {{ $formation->currentPrice() > 0 ? \Illuminate\Support\Number::currency($formation->currentPrice(), $formation->currency ?: 'USD') : __('Gratuit') }}
                             </strong>
                         </div>
                     </section>

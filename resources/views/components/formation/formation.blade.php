@@ -93,6 +93,12 @@
                         <p class="mt-2 line-clamp-2 text-sm leading-6 text-[#4f6d63] dark:text-[#9cb2a9]">
                             {{ $formation->localizedPlainText('excerpt', 120) ?: $formation->localizedPlainText('content', 120) }}
                         </p>
+                        @if ($formation->currentPrice() < (float) $formation->price)
+                            <p class="mt-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                                {{ __('Promotion') }} · {{ \Illuminate\Support\Number::currency($formation->currentPrice(), $formation->currency ?: 'USD') }}
+                                <span class="ml-1 text-xs font-normal text-zinc-500 line-through dark:text-zinc-400">{{ \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'USD') }}</span>
+                            </p>
+                        @endif
 
                         @if ($formation->start_date)
                             <div class="mt-auto pt-4">

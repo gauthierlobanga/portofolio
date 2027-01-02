@@ -293,11 +293,11 @@
 <link
     href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,100..900;1,100..900&family=Outfit:wght@100..900&display=optional"
     rel="stylesheet">
-@if (request()->routeIs('questions.index'))
+@if (request()->routeIs('questions.index', 'work-with-us'))
     @filamentStyles
 @endif
 @vite(['resources/css/app.css', 'resources/js/app.js'])
-@if (request()->routeIs('questions.index'))
+@if (request()->routeIs('questions.index', 'work-with-us'))
     @vite('resources/css/filament-components.css')
 @endif
 @fluxAppearance

@@ -33,7 +33,8 @@ final class RegisterForFormation
         return DB::transaction(function () use ($formation, $user, $message, $paymentReference, $details): FormationRegistration {
             $lockedFormation = Formation::query()
                 ->lockForUpdate()
-                ->findOrFail($formation->getKey());
+                ->whereKey($formation->getKey())
+                ->firstOrFail();
 
             if (! $lockedFormation->acceptsRegistrations()) {
                 throw new FormationRegistrationException('Les inscriptions pour cette formation sont fermées.');
@@ -59,7 +60,7 @@ final class RegisterForFormation
 
             $isFull = $lockedFormation->capacity !== null
                 && $occupiedSeats >= $lockedFormation->capacity;
-            $requiresPayment = (float) ($lockedFormation->price ?? 0) > 0;
+            $requiresPayment = $lockedFormation->currentPrice() > 0;
             $status = $isFull
                 ? FormationRegistration::STATUS_WAITLISTED
                 : ($requiresPayment || $lockedFormation->requires_registration_approval
@@ -72,8 +73,8 @@ final class RegisterForFormation
                 'status' => $status,
                 'payment_status' => $requiresPayment
                     ? FormationRegistration::PAYMENT_PENDING
-                    : FormationRegistration::PAYMENT_FREE,
-                'amount' => $lockedFormation->price,
+                    : ((float) $lockedFormation->price > 0 ? FormationRegistration::PAYMENT_PAID : FormationRegistration::PAYMENT_FREE),
+                'amount' => $lockedFormation->currentPrice(),
                 'currency' => $lockedFormation->currency ?: 'USD',
                 'payment_method' => null,
                 'payment_provider' => null,

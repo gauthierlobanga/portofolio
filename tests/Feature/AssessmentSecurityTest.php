@@ -72,6 +72,42 @@ it('hides inactive or unpublished assessments', function () {
     expect(UserAssessmentAttempt::query()->count())->toBe(0);
 });
 
+it('keeps the first completed assessment submission idempotent when the confirmation is sent again', function (): void {
+    $assessment = Assessment::query()->create([
+        'title' => 'Évaluation sans double envoi',
+        'type' => 'quiz',
+        'passing_score' => 50,
+        'is_active' => true,
+    ]);
+    $question = AssessmentQuestion::query()->create([
+        'assessment_id' => $assessment->getKey(),
+        'question_text' => 'Votre réponse',
+        'type' => AssessmentQuestion::TYPE_TEXT,
+        'accepted_answers' => 'GauDev',
+        'points' => 1,
+    ]);
+    $user = User::factory()->create();
+    actingAs($user);
+
+    $component = Livewire::test(TakeAssessment::class, ['assessment' => $assessment])
+        ->set('answers.'.$question->getKey(), 'GauDev')
+        ->call('submit')
+        ->assertRedirect(route('dashboard.assessments.result', [
+            'assessment' => $assessment,
+            'resultAttempt' => UserAssessmentAttempt::query()->firstOrFail(),
+        ]));
+
+    $component->call('submit')
+        ->assertRedirect(route('dashboard.assessments.result', [
+            'assessment' => $assessment,
+            'resultAttempt' => UserAssessmentAttempt::query()->firstOrFail(),
+        ]));
+
+    expect(UserAssessmentAttempt::query()->count())->toBe(1)
+        ->and(UserAssessmentAttempt::query()->firstOrFail()->status)->toBe('graded')
+        ->and(UserAssessmentAttempt::query()->firstOrFail()->answers()->count())->toBe(1);
+});
+
 it('requires an approved and paid or free registration before a learner takes a course assessment', function () {
     $formation = Formation::factory()->create(['delivery_mode' => 'online', 'price' => 0]);
     $assessment = Assessment::query()->create([

@@ -94,7 +94,7 @@ new #[Layout('layouts::main')] class extends Component {
     public function stats(): array
     {
         return [
-            'projects' => Project::active()->count(),
+            'projects' => Project::active()->where('status', 'completed')->count(),
             'posts' => Post::published()->count(),
             'testimonials' => Testimonial::active()->count(),
             'services' => Service::active()->count(),
@@ -412,7 +412,7 @@ new #[Layout('layouts::main')] class extends Component {
     @endif
 
     {{-- ========== FORMATIONS ========== --}}
-    @php $formationCount = \App\Models\Formation::where('is_active', true)->count(); @endphp
+    @php $formationCount = \App\Models\Formation::published()->count(); @endphp
     @if ($formationCount > 0)
         <livewire:formation />
     @endif
@@ -423,6 +423,7 @@ new #[Layout('layouts::main')] class extends Component {
     @endif
 
     {{-- ========== COMMUNAUTÉ CAMPUS ========== --}}
+    @if ($this->publicCampusGroups !== [])
     <section aria-labelledby="home-community-title" class="bg-[#fafaf8] py-16 sm:py-20 dark:bg-[#050d0b]">
         <div class="mx-auto max-w-6xl px-6 sm:px-8">
             <div class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
@@ -566,9 +567,12 @@ new #[Layout('layouts::main')] class extends Component {
             @endif
         </div>
     </section>
+    @endif
 
     {{-- ========== TESTIMONIALS ========== --}}
-    <livewire:testimonials.testimonials />
+    @if ($this->stats['testimonials'] > 0)
+        <livewire:testimonials.testimonials />
+    @endif
 
     <section class="relative isolate overflow-hidden bg-white py-12 sm:py-16 dark:bg-[#08120e]">
         <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">

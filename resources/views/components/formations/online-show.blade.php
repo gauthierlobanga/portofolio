@@ -234,6 +234,13 @@
                     </div>
 
                     <div class="p-5 sm:p-6">
+                        <div class="mb-4">
+                            @if ($formation->currentPrice() < (float) $formation->price)
+                                <p class="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{{ __('Tarif promotionnel') }}</p>
+                                <p class="text-sm text-zinc-500 line-through dark:text-zinc-400">{{ \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'USD') }}</p>
+                            @endif
+                            <p class="text-2xl font-bold text-[#0b1f1a] dark:text-white">{{ $formation->currentPrice() > 0 ? \Illuminate\Support\Number::currency($formation->currentPrice(), $formation->currency ?: 'USD') : __('Gratuit') }}</p>
+                        </div>
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-600/25 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
                                 <flux:icon.academic-cap class="size-3.5" />
