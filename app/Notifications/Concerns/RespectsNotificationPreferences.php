@@ -8,6 +8,15 @@ use Illuminate\Notifications\AnonymousNotifiable;
 
 trait RespectsNotificationPreferences
 {
+    /** @return array<string, string> */
+    public function viaConnections(): array
+    {
+        return [
+            'database' => 'sync',
+            PusherBeamsChannel::class => 'deferred',
+        ];
+    }
+
     /** @param array<int, string> $channels
      * @return array<int, string>
      */

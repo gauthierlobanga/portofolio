@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\PlatformDocumentationController;
 use App\Http\Controllers\Announcements\StartAnnouncementRegistrationController;
+use App\Http\Controllers\Assessments\ExamRetakeCheckoutController;
 use App\Http\Controllers\Assessments\FinishAssessmentAttemptController;
 use App\Http\Controllers\Auth\SocialiteController;
 use App\Http\Controllers\Community\CampusGroupAssetController;
@@ -194,6 +195,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/paiements/stripe/success', [PaymentController::class, 'stripeSuccess'])
         ->name('payments.stripe.success');
     Route::get('/assessments/{assessment}/take', TakeAssessment::class)->name('assessments.take');
+    Route::post('/assessments/{assessment}/retake', ExamRetakeCheckoutController::class)
+        ->middleware('throttle:10,1')->name('assessments.retake.checkout');
+    Route::post('/assessments/{assessment}/retake/start', [ExamRetakeCheckoutController::class, 'start'])
+        ->middleware('throttle:10,1')->name('assessments.retake.start');
     Route::get('/dashboard/evaluations/{assessment}/result/{resultAttempt}', TakeAssessment::class)
         ->name('dashboard.assessments.result');
     Route::post('/assessments/attempts/{attempt}/finish-on-leave', FinishAssessmentAttemptController::class)

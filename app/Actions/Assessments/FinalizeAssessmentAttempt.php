@@ -38,7 +38,7 @@ class FinalizeAssessmentAttempt
 
             $questions = $lockedAttempt->assessment->questions;
 
-            if ($lockedAttempt->competition_announcement_id !== null && is_array($lockedAttempt->question_order)) {
+            if (is_array($lockedAttempt->question_order)) {
                 $questions = $questions->whereIn('id', $lockedAttempt->question_order)->values();
             }
 

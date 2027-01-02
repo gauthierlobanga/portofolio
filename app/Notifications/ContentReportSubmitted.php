@@ -27,6 +27,12 @@ class ContentReportSubmitted extends Notification implements ShouldQueue
         return ['database', 'broadcast', PusherBeamsChannel::class];
     }
 
+    /** @return array<string, string> */
+    public function viaConnections(): array
+    {
+        return ['database' => 'sync', PusherBeamsChannel::class => 'deferred'];
+    }
+
     public function toWebPush(object $notifiable): WebPushMessage
     {
         $data = $this->toArray($notifiable);

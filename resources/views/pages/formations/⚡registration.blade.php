@@ -114,7 +114,7 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
             'country' => $detectedLocation['country_name'] !== '' ? $detectedLocation['country_name'] : $this->registrationDetails['country'],
             'city' => $detectedLocation['city_name'] ?? $this->registrationDetails['city'],
         ];
-        $this->paymentPreference = (float) ($formation->price ?? 0) > 0 ? 'full' : 'free';
+        $this->paymentPreference = $formation->currentPrice() > 0 ? 'full' : 'free';
         $this->couponCode = strtoupper((string) request()->query('coupon', ''));
     }
 
@@ -156,7 +156,7 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
             $this->couponCode,
             $user,
             PaymentCoupon::TARGET_FORMATION,
-            (float) ($this->formation->price ?? 0),
+            $this->formation->currentPrice(),
         );
     }
 
@@ -202,7 +202,7 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
 
         abort_unless($this->formation->hasPassedAdmissionTest($user), 403);
 
-        $isPaidFormation = (float) ($this->formation->price ?? 0) > 0;
+        $isPaidFormation = $this->formation->currentPrice() > 0;
 
         try {
             $validated = $this->validate([
@@ -250,7 +250,7 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
             $validated['couponCode'] ?? null,
             $user,
             PaymentCoupon::TARGET_FORMATION,
-            (float) ($this->formation->price ?? 0),
+            $this->formation->currentPrice(),
         );
 
         if (filled($validated['couponCode']) && ! $pricing['valid']) {
@@ -323,7 +323,7 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
             return;
         }
 
-        if ((float) ($this->formation->price ?? 0) > 0) {
+        if ($this->formation->currentPrice() > 0) {
             $checkout = [
                 'checkout' => 'formation',
                 'record' => $registration->getKey(),
@@ -458,7 +458,7 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
                         <div><h2 class="text-lg font-semibold">{{ __('Modalités et confirmation') }}</h2><p class="mt-1 text-sm text-zinc-600 dark:text-[#9cb2a9]">{{ __('Choisissez vos modalités et confirmez les informations transmises.') }}</p></div>
                     </div>
 
-                    @if ((float) ($formation->price ?? 0) > 0)
+                    @if ($formation->currentPrice() > 0)
                         <div class="mt-6">
                             <flux:radio.group
                                 wire:model="paymentPreference"
@@ -550,7 +550,7 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
                         <div class="min-w-0"><p class="font-semibold">{{ $formation->localized('title') }}</p><p class="mt-1 text-sm text-zinc-600 dark:text-[#9cb2a9]">{{ __($formation->delivery_mode_label) }}</p></div>
                     </div>
 
-                    @if ((float) ($formation->price ?? 0) > 0)
+                    @if ($formation->currentPrice() > 0)
                         <div class="mt-5">
                             <label for="formation-coupon" class="text-sm font-semibold">{{ __('Code promo ou récompense') }}</label>
                             <div class="mt-2 flex gap-2">
@@ -572,17 +572,20 @@ new #[Layout('layouts::main')] #[Title('Inscription à une formation')] class ex
                     @endif
 
                     <dl class="mt-5 space-y-3 text-sm">
-                        <div class="flex justify-between gap-4"><dt class="text-zinc-600 dark:text-[#9cb2a9]">{{ __('Formation') }}</dt><dd class="text-right font-medium">{{ (float) ($formation->price ?? 0) > 0 ? \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'USD', locale: app()->getLocale()) : __('Gratuit') }}</dd></div>
-                        @if ((float) ($formation->price ?? 0) > 0 && $this->couponPreview['valid'])
+                        <div class="flex justify-between gap-4"><dt class="text-zinc-600 dark:text-[#9cb2a9]">{{ __('Formation') }}</dt><dd class="text-right font-medium">{{ $formation->currentPrice() > 0 ? \Illuminate\Support\Number::currency($formation->currentPrice(), $formation->currency ?: 'USD', locale: app()->getLocale()) : __('Gratuit') }}</dd></div>
+                        @if ($formation->currentPrice() < (float) $formation->price)
+                            <div class="flex justify-between gap-4 text-emerald-700 dark:text-emerald-300"><dt>{{ __('Tarif promotionnel appliqué') }}</dt><dd class="line-through">{{ \Illuminate\Support\Number::currency((float) $formation->price, $formation->currency ?: 'USD') }}</dd></div>
+                        @endif
+                        @if ($formation->currentPrice() > 0 && $this->couponPreview['valid'])
                             <div class="flex justify-between gap-4 text-emerald-700 dark:text-emerald-300"><dt>{{ __('Réduction') }}</dt><dd>−{{ \Illuminate\Support\Number::currency($this->couponPreview['discount'], $formation->currency ?: 'USD', locale: app()->getLocale()) }}</dd></div>
                             <div class="flex justify-between gap-4 border-t border-emerald-950/[0.07] pt-3 dark:border-white/[0.07]"><dt class="font-semibold">{{ __('À régler') }}</dt><dd class="text-right font-bold">{{ \Illuminate\Support\Number::currency($this->couponPreview['final_amount'], $formation->currency ?: 'USD', locale: app()->getLocale()) }}</dd></div>
                         @endif
                     </dl>
 
-                    <p class="mt-5 flex gap-2 rounded-xs border border-emerald-950/[0.06] bg-[#f8fbf9] p-3 text-xs leading-5 text-zinc-600 dark:border-white/[0.07] dark:bg-[#08120e] dark:text-[#9cb2a9]"><flux:icon.shield-check class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" />{{ (float) ($formation->price ?? 0) > 0 ? __('Votre demande est enregistrée avant le paiement. Le règlement sécurisé et son suivi sont accessibles depuis votre espace paiements.') : ($formation->requires_registration_approval ? __('Le formateur confirmera votre accès après examen de l’inscription.') : __('Votre accès sera disponible dès la confirmation de votre inscription gratuite.')) }}</p>
+                    <p class="mt-5 flex gap-2 rounded-xs border border-emerald-950/[0.06] bg-[#f8fbf9] p-3 text-xs leading-5 text-zinc-600 dark:border-white/[0.07] dark:bg-[#08120e] dark:text-[#9cb2a9]"><flux:icon.shield-check class="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" />{{ $formation->currentPrice() > 0 ? __('Votre demande est enregistrée avant le paiement. Le règlement sécurisé et son suivi sont accessibles depuis votre espace paiements.') : ($formation->requires_registration_approval ? __('Le formateur confirmera votre accès après examen de l’inscription.') : __('Votre accès sera disponible dès la confirmation de votre inscription gratuite.')) }}</p>
                     <flux:error name="registration" />
                     <flux:button type="submit" variant="primary" color="emerald" wire:loading.attr="disabled" wire:target="submitRegistration" class="mt-5 min-h-11 w-full rounded-xs!">
-                        <span wire:loading.remove wire:target="submitRegistration" class="inline-flex items-center gap-2">{{ (float) ($formation->price ?? 0) > 0 ? __('Continuer vers le paiement') : __('Confirmer mon inscription') }} <flux:icon.arrow-right class="size-4" /></span>
+                        <span wire:loading.remove wire:target="submitRegistration" class="inline-flex items-center gap-2">{{ $formation->currentPrice() > 0 ? __('Continuer vers le paiement') : __('Confirmer mon inscription') }} <flux:icon.arrow-right class="size-4" /></span>
                         <span wire:loading wire:target="submitRegistration">{{ __('Envoi en cours…') }}</span>
                     </flux:button>
                 </div>

@@ -96,6 +96,10 @@ return [
         'url' => env('JUDGE0_URL', 'https://judge0-ce.p.rapidapi.com'),
     ],
 
+    'project_estimate' => [
+        'promotion_percent' => env('PROJECT_ESTIMATE_PROMOTION_PERCENT', 0),
+    ],
+
     'stripe' => [
         'key' => env('STRIPE_KEY'),
         'secret' => env('STRIPE_SECRET'),

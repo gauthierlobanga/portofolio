@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Formations\ChangeFormationModulePurchaseStatus;
 use App\Actions\Subscriptions\ActivateUserSubscription;
+use App\Models\ExamRetakePurchase;
 use App\Models\FormationModulePurchase;
 use App\Models\FormationRegistration;
 use App\Models\User;
@@ -39,6 +40,18 @@ class PaymentController extends Controller
         if (! $session || ($session['payment_status'] ?? null) !== 'paid') {
             return redirect()->route('dashboard.billing')
                 ->with('payment_error', __('Le paiement Stripe n’a pas encore été confirmé.'));
+        }
+
+        if ($type === 'exam_retake') {
+            $purchase = ExamRetakePurchase::query()->where('user_id', $user->getKey())->findOrFail($recordId);
+            if ($purchase->stripe_session_id !== $sessionId
+                || ! $this->stripePaymentMatches($session, (float) $purchase->amount, $purchase->currency)) {
+                return redirect()->route('dashboard.billing')->with('payment_error', __('Paiement de reprise non confirmé.'));
+            }
+            $this->confirmExamRetake($purchase);
+
+            return redirect()->route('assessments.exams.show', $purchase->assessment_id)
+                ->with('status', __('Votre reprise est disponible.'));
         }
 
         if ($type === 'subscription') {
@@ -326,6 +339,16 @@ class PaymentController extends Controller
         ActivateUserSubscription $activateSubscription,
         ChangeFormationModulePurchaseStatus $changeModulePurchaseStatus,
     ): bool {
+        $retake = ExamRetakePurchase::query()->where('stripe_session_id', $sessionId)->first();
+        if ($retake instanceof ExamRetakePurchase) {
+            if (! $this->stripePaymentMatches($session, (float) $retake->amount, $retake->currency)) {
+                return false;
+            }
+            $this->confirmExamRetake($retake);
+
+            return true;
+        }
+
         $subscription = UserSubscription::query()
             ->where('stripe_session_id', $sessionId)
             ->where('payment_provider', 'stripe')
@@ -409,6 +432,13 @@ class PaymentController extends Controller
         $changeModulePurchaseStatus($modulePurchase, FormationModulePurchase::STATUS_PAID);
 
         return true;
+    }
+
+    private function confirmExamRetake(ExamRetakePurchase $purchase): void
+    {
+        ExamRetakePurchase::query()->whereKey($purchase->getKey())
+            ->where('status', ExamRetakePurchase::PENDING)
+            ->update(['status' => ExamRetakePurchase::PAID, 'paid_at' => now()]);
     }
 
     /**

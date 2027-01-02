@@ -13,7 +13,7 @@ class AutoGradeAssessmentAttempt
     {
         $attempt->loadMissing(['assessment.questions.options', 'answers', 'codeSubmissions']);
 
-        $questions = $attempt->assessment->questions;
+        $questions = $attempt->assessmentQuestions();
         $answersByQuestion = $attempt->answers->keyBy('assessment_question_id');
         $codeSubmissions = $attempt->codeSubmissions->keyBy('id');
 

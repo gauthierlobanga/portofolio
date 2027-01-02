@@ -90,6 +90,7 @@ if (self.PusherPushNotifications) {
                             tag: data.tag,
                             actions: data.actions,
                             data: {
+                                notification_id: data.notification_id || null,
                                 url: data.url || notification.deep_link || '/',
                                 type: data.type || null,
                             },

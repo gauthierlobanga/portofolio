@@ -278,6 +278,25 @@ class FormationForm
                                     ->prefixIcon('heroicon-m-banknotes')
                                     ->helperText('Laissez vide pour une formation gratuite.'),
 
+                                TextInput::make('promotional_price')
+                                    ->label('Prix promotionnel')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->step(0.01)
+                                    ->nullable()
+                                    ->helperText('Tarif appliqué pendant la période de promotion, s’il est inférieur au tarif normal.'),
+
+                                DateTimePicker::make('promotion_starts_at')
+                                    ->label('Début de promotion')
+                                    ->native(false)
+                                    ->nullable(),
+
+                                DateTimePicker::make('promotion_ends_at')
+                                    ->label('Fin de promotion')
+                                    ->native(false)
+                                    ->after('promotion_starts_at')
+                                    ->nullable(),
+
                                 Select::make('currency')
                                     ->label('Devise')
                                     ->options(fn (Get $get): array => Formation::currencyOptions($get('currency')))

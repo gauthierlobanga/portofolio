@@ -3,6 +3,7 @@
 namespace App\Livewire\Assessments;
 
 use App\Actions\Assessments\BuildAssessmentFeedback;
+use App\Actions\Assessments\ExamRetakeAccess;
 use App\Actions\Assessments\FinalizeAssessmentAttempt;
 use App\Jobs\RunCodeSubmissionJob;
 use App\Models\Announcement;
@@ -131,11 +132,27 @@ class TakeAssessment extends Component
             $attemptQuery->where('competition_announcement_id', $this->competitionId);
             $this->attempt = $attemptQuery->latest('started_at')->firstOrFail();
         } else {
-            $existingAttempt = $attemptQuery->whereNull('competition_announcement_id')->latest('started_at')->first();
+            $existingAttempt = $attemptQuery->whereNull('competition_announcement_id')
+                ->orderByRaw("CASE WHEN status = 'started' THEN 0 ELSE 1 END")
+                ->latest('started_at')->first();
 
             if ($existingAttempt instanceof UserAssessmentAttempt) {
+                if ($assessment->type === 'exam' && $existingAttempt->status !== 'started') {
+                    $this->skipRender();
+                    $this->redirectRoute('dashboard.assessments.result', ['assessment' => $assessment, 'resultAttempt' => $existingAttempt], navigate: true);
+
+                    return;
+                }
+
                 $this->attempt = $existingAttempt;
             } else {
+                if ($assessment->type === 'exam') {
+                    $this->skipRender();
+                    $this->redirectRoute('assessments.exams.show', $assessment, navigate: true);
+
+                    return;
+                }
+
                 $this->attempt = DB::transaction(function () use ($assessment): UserAssessmentAttempt {
                     $lockedAssessment = Assessment::query()
                         ->whereKey($assessment->getKey())
@@ -159,7 +176,7 @@ class TakeAssessment extends Component
                         ->where('assessment_id', $assessment->getKey())
                         ->whereNull('competition_announcement_id')
                         ->count();
-                    abort_unless($attemptCount < min(2, max(1, (int) $lockedAssessment->attempts_limit)), 403, __('Toutes les tentatives autorisées ont été utilisées.'));
+                    abort_unless($attemptCount < $lockedAssessment->initialAttemptsLimit(), 403, __('Toutes les tentatives autorisées ont été utilisées.'));
 
                     $questionIds = $lockedAssessment->questions()
                         ->orderBy('sort_order')
@@ -317,8 +334,14 @@ class TakeAssessment extends Component
         $this->authorizeAssessmentAccess();
 
         if ($this->attempt->status !== 'started') {
-            $this->showResults = true;
-            $this->attempt->loadMissing(['answers.question.options', 'codeSubmissions']);
+            if ($this->attempt->competition_announcement_id !== null) {
+                $this->redirectRoute('concours.show', $this->competitionAnnouncement(), navigate: true);
+            } else {
+                $this->redirectRoute('dashboard.assessments.result', [
+                    'assessment' => $this->assessment,
+                    'resultAttempt' => $this->attempt,
+                ], navigate: true);
+            }
 
             return;
         }
@@ -337,81 +360,144 @@ class TakeAssessment extends Component
             Flux::toast(heading: 'Temps écoulé', text: 'Vos réponses enregistrées ont été soumises automatiquement.', variant: 'warning');
         }
 
-        foreach ($this->assessment->questions as $question) {
-            $answerVal = $this->answers[$question->id] ?? null;
-            $justification = $question->allows_justification
-                ? trim((string) ($this->justifications[$question->id] ?? ''))
-                : null;
-            $isCorrect = false;
-            $points = 0;
+        $submitted = DB::transaction(function (): bool {
+            $lockedAttempt = UserAssessmentAttempt::query()->whereKey($this->attempt->getKey())->lockForUpdate()->firstOrFail();
 
-            if (blank($answerVal)) {
-                UserAssessmentAnswer::updateOrCreate(
-                    [
-                        'user_assessment_attempt_id' => $this->attempt->id,
-                        'assessment_question_id' => $question->id,
-                    ],
-                    [
-                        'answer_text' => null,
-                        'justification_text' => $justification,
-                        'file_path' => null,
-                        'is_correct' => false,
-                        'points_awarded' => 0,
-                    ],
-                );
-
-                continue;
+            if ($lockedAttempt->status !== 'started') {
+                return false;
             }
 
-            // Multiple choice / QCM
-            if (in_array($question->type, ['qcm', 'multiple_choice'], true)) {
-                $selectedOptionIds = collect(is_array($answerVal) ? $answerVal : [$answerVal])
-                    ->map(fn (mixed $optionId): string => (string) $optionId)
-                    ->unique()
-                    ->sort()
-                    ->values()
-                    ->all();
-                $correctOptionIds = $question->options
-                    ->where('is_correct', true)
-                    ->pluck('id')
-                    ->map(fn (mixed $optionId): string => (string) $optionId)
-                    ->sort()
-                    ->values()
-                    ->all();
-                $isCorrect = $correctOptionIds !== [] && $selectedOptionIds === $correctOptionIds;
-                $points = $isCorrect ? (int) $question->points : 0;
-                $storedAnswer = $question->allows_multiple_answers
-                    ? json_encode($selectedOptionIds, JSON_THROW_ON_ERROR)
-                    : (string) ($selectedOptionIds[0] ?? '');
+            $this->attempt = $lockedAttempt;
+            $codeSubmissions = [];
 
-                UserAssessmentAnswer::updateOrCreate(
-                    [
-                        'user_assessment_attempt_id' => $this->attempt->id,
-                        'assessment_question_id' => $question->id,
-                    ],
-                    [
-                        'answer_text' => $storedAnswer,
-                        'justification_text' => $justification,
-                        'is_correct' => $isCorrect,
-                        'points_awarded' => $points,
-                    ]
-                );
-
-                continue;
-            }
-
-            // Text answers
-            if ($question->type === 'text') {
-                $acceptedAnswers = array_values(array_filter(
-                    preg_split('/\R/u', (string) $question->accepted_answers, -1, PREG_SPLIT_NO_EMPTY) ?: [],
-                    fn (string $acceptedAnswer): bool => trim($acceptedAnswer) !== '',
-                ));
-                $hasAutomaticAnswer = $acceptedAnswers !== [];
-                $isCorrect = $hasAutomaticAnswer
-                    ? collect($acceptedAnswers)->contains(fn (string $acceptedAnswer): bool => $this->normalizeAnswer($acceptedAnswer) === $this->normalizeAnswer((string) $answerVal))
+            foreach ($this->assessment->questions as $question) {
+                $answerVal = $this->answers[$question->id] ?? null;
+                $justification = $question->allows_justification
+                    ? trim((string) ($this->justifications[$question->id] ?? ''))
                     : null;
-                $points = $isCorrect === true ? (int) $question->points : 0;
+                $isCorrect = false;
+                $points = 0;
 
+                if (blank($answerVal)) {
+                    UserAssessmentAnswer::updateOrCreate(
+                        [
+                            'user_assessment_attempt_id' => $this->attempt->id,
+                            'assessment_question_id' => $question->id,
+                        ],
+                        [
+                            'answer_text' => null,
+                            'justification_text' => $justification,
+                            'file_path' => null,
+                            'is_correct' => false,
+                            'points_awarded' => 0,
+                        ],
+                    );
+
+                    continue;
+                }
+
+                // Multiple choice / QCM
+                if (in_array($question->type, ['qcm', 'multiple_choice'], true)) {
+                    $selectedOptionIds = collect(is_array($answerVal) ? $answerVal : [$answerVal])
+                        ->map(fn (mixed $optionId): string => (string) $optionId)
+                        ->unique()
+                        ->sort()
+                        ->values()
+                        ->all();
+                    $correctOptionIds = $question->options
+                        ->where('is_correct', true)
+                        ->pluck('id')
+                        ->map(fn (mixed $optionId): string => (string) $optionId)
+                        ->sort()
+                        ->values()
+                        ->all();
+                    $isCorrect = $correctOptionIds !== [] && $selectedOptionIds === $correctOptionIds;
+                    $points = $isCorrect ? (int) $question->points : 0;
+                    $storedAnswer = $question->allows_multiple_answers
+                        ? json_encode($selectedOptionIds, JSON_THROW_ON_ERROR)
+                        : (string) ($selectedOptionIds[0] ?? '');
+
+                    UserAssessmentAnswer::updateOrCreate(
+                        [
+                            'user_assessment_attempt_id' => $this->attempt->id,
+                            'assessment_question_id' => $question->id,
+                        ],
+                        [
+                            'answer_text' => $storedAnswer,
+                            'justification_text' => $justification,
+                            'is_correct' => $isCorrect,
+                            'points_awarded' => $points,
+                        ]
+                    );
+
+                    continue;
+                }
+
+                // Text answers
+                if ($question->type === 'text') {
+                    $acceptedAnswers = array_values(array_filter(
+                        preg_split('/\R/u', (string) $question->accepted_answers, -1, PREG_SPLIT_NO_EMPTY) ?: [],
+                        fn (string $acceptedAnswer): bool => trim($acceptedAnswer) !== '',
+                    ));
+                    $hasAutomaticAnswer = $acceptedAnswers !== [];
+                    $isCorrect = $hasAutomaticAnswer
+                        ? collect($acceptedAnswers)->contains(fn (string $acceptedAnswer): bool => $this->normalizeAnswer($acceptedAnswer) === $this->normalizeAnswer((string) $answerVal))
+                        : null;
+                    $points = $isCorrect === true ? (int) $question->points : 0;
+
+                    UserAssessmentAnswer::updateOrCreate(
+                        [
+                            'user_assessment_attempt_id' => $this->attempt->id,
+                            'assessment_question_id' => $question->id,
+                        ],
+                        [
+                            'answer_text' => $answerVal,
+                            'justification_text' => $justification,
+                            'is_correct' => $isCorrect,
+                            'points_awarded' => $points,
+                        ]
+                    );
+
+                    continue;
+                }
+
+                // Code editor answers (TP / TD)
+                if (in_array($question->type, ['code_editor', 'code'], true)) {
+                    // persist a CodeSubmission record and link it to the answer
+                    $submission = CodeSubmission::create([
+                        'user_id' => $this->attempt->user_id,
+                        'assessment_id' => $this->assessment->id,
+                        'assessment_question_id' => $question->id,
+                        'user_assessment_attempt_id' => $this->attempt->id,
+                        'source_code' => (string) $answerVal,
+                        'language' => 'php', // could be made configurable per question
+                        'status' => 'pending',
+                    ]);
+
+                    // Save the answer record referencing the submission id in file_path for traceability
+                    UserAssessmentAnswer::updateOrCreate(
+                        [
+                            'user_assessment_attempt_id' => $this->attempt->id,
+                            'assessment_question_id' => $question->id,
+                        ],
+                        [
+                            'answer_text' => null,
+                            'justification_text' => $justification,
+                            'file_path' => $submission->id,
+                            'is_correct' => null,
+                            'points_awarded' => 0,
+                        ]
+                    );
+
+                    // Dispatch the code submission for asynchronous execution.
+                    if (config('services.judge0.enabled', false)) {
+                        $codeSubmissions[] = $submission;
+                    }
+
+                    continue;
+                }
+
+                // Fallback generic storage
                 UserAssessmentAnswer::updateOrCreate(
                     [
                         'user_assessment_attempt_id' => $this->attempt->id,
@@ -420,76 +506,44 @@ class TakeAssessment extends Component
                     [
                         'answer_text' => $answerVal,
                         'justification_text' => $justification,
-                        'is_correct' => $isCorrect,
-                        'points_awarded' => $points,
-                    ]
-                );
-
-                continue;
-            }
-
-            // Code editor answers (TP / TD)
-            if (in_array($question->type, ['code_editor', 'code'], true)) {
-                // persist a CodeSubmission record and link it to the answer
-                $submission = CodeSubmission::create([
-                    'user_id' => $this->attempt->user_id,
-                    'assessment_id' => $this->assessment->id,
-                    'assessment_question_id' => $question->id,
-                    'user_assessment_attempt_id' => $this->attempt->id,
-                    'source_code' => (string) $answerVal,
-                    'language' => 'php', // could be made configurable per question
-                    'status' => 'pending',
-                ]);
-
-                // Save the answer record referencing the submission id in file_path for traceability
-                UserAssessmentAnswer::updateOrCreate(
-                    [
-                        'user_assessment_attempt_id' => $this->attempt->id,
-                        'assessment_question_id' => $question->id,
-                    ],
-                    [
-                        'answer_text' => null,
-                        'justification_text' => $justification,
-                        'file_path' => $submission->id,
                         'is_correct' => null,
                         'points_awarded' => 0,
                     ]
                 );
+            }
+            $this->attempt->update([
+                'status' => 'completed',
+                'completed_at' => now(),
+                'score' => null,
+                'passed' => false,
+            ]);
 
-                // Dispatch the code submission for asynchronous execution.
-                if (config('services.judge0.enabled', false)) {
-                    RunCodeSubmissionJob::dispatch($submission);
-                }
+            $this->attempt->recalculateScore();
+            $this->attempt->refresh();
 
-                continue;
+            if (filled($this->competitionId)) {
+                $this->saveCompetitionSubmission();
             }
 
-            // Fallback generic storage
-            UserAssessmentAnswer::updateOrCreate(
-                [
-                    'user_assessment_attempt_id' => $this->attempt->id,
-                    'assessment_question_id' => $question->id,
-                ],
-                [
-                    'answer_text' => $answerVal,
-                    'justification_text' => $justification,
-                    'is_correct' => null,
-                    'points_awarded' => 0,
-                ]
-            );
-        }
-        $this->attempt->update([
-            'status' => 'completed',
-            'completed_at' => now(),
-            'score' => null,
-            'passed' => false,
-        ]);
+            foreach ($codeSubmissions as $submission) {
+                RunCodeSubmissionJob::dispatch($submission)->afterCommit();
+            }
 
-        $this->attempt->recalculateScore();
+            return true;
+        }, attempts: 3);
+
         $this->attempt->refresh();
 
+        if (! $submitted && $this->attempt->competition_announcement_id === null) {
+            $this->redirectRoute('dashboard.assessments.result', [
+                'assessment' => $this->assessment,
+                'resultAttempt' => $this->attempt,
+            ], navigate: true);
+
+            return;
+        }
+
         if (filled($this->competitionId)) {
-            $this->saveCompetitionSubmission();
             Flux::toast(heading: 'Épreuve envoyée', text: 'Votre copie a été transmise au jury.', variant: 'success');
             $this->redirectRoute('concours.show', $this->competitionAnnouncement(), navigate: true);
 
@@ -531,7 +585,7 @@ class TakeAssessment extends Component
             ->orderBy('created_at')
             ->first();
 
-        if ($requiredProjectToSubmit instanceof ModuleProject) {
+        if ($requiredProjectToSubmit instanceof ModuleProject && $this->assessment->type !== 'exam') {
             Flux::toast(
                 heading: 'Projet obligatoire à remettre',
                 text: 'Votre évaluation est terminée. Remettez le projet demandé pour poursuivre votre parcours.',
@@ -861,6 +915,12 @@ class TakeAssessment extends Component
             return;
         }
 
+        if ($this->assessment->type === 'exam') {
+            $this->redirectRoute('assessments.exams.show', $this->assessment, navigate: true);
+
+            return;
+        }
+
         $newAttempt = DB::transaction(function (): ?UserAssessmentAttempt {
             $lockedAssessment = Assessment::query()
                 ->whereKey($this->assessment->getKey())
@@ -872,7 +932,7 @@ class TakeAssessment extends Component
                 ->whereNull('competition_announcement_id')
                 ->count();
 
-            if ($attemptCount >= min(2, max(1, (int) $lockedAssessment->attempts_limit))) {
+            if ($attemptCount >= $lockedAssessment->initialAttemptsLimit()) {
                 return null;
             }
 
@@ -994,6 +1054,10 @@ class TakeAssessment extends Component
 
         abort_unless($user->hasVerifiedEmail(), 403);
         abort_unless($formation->canAccessLearningContent($user), 403);
+
+        if ($this->assessment->type === 'exam') {
+            abort_unless(app(ExamRetakeAccess::class)->prerequisitesSatisfied($this->assessment, $user), 403);
+        }
 
         if ($formation->delivery_mode === 'in_person' && $this->assessment->type !== 'admission') {
             abort_unless($this->assessment->hasActiveParticipant($user), 403);
@@ -1187,7 +1251,7 @@ class TakeAssessment extends Component
         }
 
         $attemptNumber = 1;
-        $attemptsLimit = min(2, max(1, (int) $this->assessment->attempts_limit));
+        $attemptsLimit = $this->assessment->initialAttemptsLimit();
         $totalUserAttempts = UserAssessmentAttempt::query()
             ->where('user_id', $this->attempt->user_id)
             ->where('assessment_id', $this->assessment->getKey())
@@ -1246,6 +1310,7 @@ class TakeAssessment extends Component
             'remainingSeconds' => $remainingSeconds,
             'suggestedNextModule' => $suggestedNextModule,
         ])
-            ->layout('layouts.app', ['title' => $this->assessment->title]);
+            ->layout($this->assessment->type === 'exam' && ! $this->showResults && $this->competitionId === null
+                ? 'layouts.exam' : 'layouts.app', ['title' => $this->assessment->title]);
     }
 }

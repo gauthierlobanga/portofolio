@@ -74,6 +74,7 @@ final class PusherBeamsService
         $badge = asset('pwa-badge-96.png');
 
         $dataPayload = array_filter([
+            'notification_id' => is_string($metadata['notification_id'] ?? null) ? $metadata['notification_id'] : null,
             'type' => is_string($metadata['type'] ?? null) ? $metadata['type'] : null,
             'url' => $deepLink,
             'tag' => $tag,

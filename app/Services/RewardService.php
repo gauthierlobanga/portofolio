@@ -17,8 +17,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 final class RewardService
 {
@@ -232,7 +234,14 @@ final class RewardService
 
         if ($transaction instanceof RewardTransaction) {
             DB::afterCommit(function () use ($user, $transaction): void {
-                $user->notify(new RewardPointsEarnedNotification($transaction));
+                try {
+                    $user->notify(new RewardPointsEarnedNotification($transaction));
+                } catch (Throwable $exception) {
+                    Log::warning('Les points sont enregistrés, mais leur notification a échoué.', [
+                        'transaction_id' => $transaction->getKey(),
+                        'exception' => $exception::class,
+                    ]);
+                }
             });
         }
 

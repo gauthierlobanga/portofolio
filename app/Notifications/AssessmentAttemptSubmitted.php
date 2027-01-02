@@ -45,7 +45,7 @@ final class AssessmentAttemptSubmitted extends Notification implements ShouldQue
             $mail->line('Résultat automatique : '.number_format((float) $this->attempt->score, 2, ',', ' ').' %.');
         }
 
-        return $mail->action('Ouvrir mon espace formateur', route('dashboard'));
+        return $mail->action('Ouvrir mon espace formateur', $this->reviewUrl());
     }
 
     public function toWebPush(object $notifiable): WebPushMessage
@@ -59,7 +59,7 @@ final class AssessmentAttemptSubmitted extends Notification implements ShouldQue
             title: 'Évaluation à examiner',
             body: $this->attempt->user->name.' a soumis « '.$assessment->title.' » ('.$formationTitle.').',
             tag: 'soumission-eval-'.$this->attempt->getKey(),
-            url: route('dashboard'),
+            url: $this->reviewUrl(),
             actions: [
                 ['action' => 'open', 'title' => 'Examiner'],
             ],
@@ -84,7 +84,14 @@ final class AssessmentAttemptSubmitted extends Notification implements ShouldQue
             'formation_id' => $formation?->getKey(),
             'formation_title' => $formation?->title,
             'learner_name' => $this->attempt->user->name,
-            'url' => route('dashboard'),
+            'url' => $this->reviewUrl(),
         ];
+    }
+
+    private function reviewUrl(): string
+    {
+        return $this->attempt->assessment->type === 'exam'
+            ? route('trainer.exams.review', $this->attempt)
+            : route('trainer.submissions.index');
     }
 }

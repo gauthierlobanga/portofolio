@@ -9,6 +9,7 @@ import "./portfolio-analytics-telemetry";
 import "./push-notifications";
 import "./submission-code-viewer";
 import "./rich-code-blocks";
+import "./brief-rich-editor";
 import "./google-analytics";
 import "./hero-pointer-glow";
 import { registerAssistantRobotMotion } from "./assistant-robot-motion";

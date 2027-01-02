@@ -6,6 +6,12 @@ use App\Models\User;
 use App\Notifications\ContactReceived;
 use App\Services\PhoneInputService;
 use App\Services\ProjectEstimatorService;
+use App\Settings\ProjectEstimateSettings;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
+use Filament\Schemas\Concerns\InteractsWithSchemas;
+use Filament\Schemas\Contracts\HasSchemas;
+use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
@@ -18,7 +24,9 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
-new #[Layout('layouts::main')] class extends Component {
+new #[Layout('layouts::main')] class extends Component implements HasSchemas {
+    use InteractsWithSchemas;
+
     public string $projectType = 'web_saas';
 
     public string $timeline = 'standard';
@@ -44,8 +52,14 @@ new #[Layout('layouts::main')] class extends Component {
 
     public string $description = '';
 
+    /** @var array{content?: string | array<string, mixed>} */
+    public array $briefRichData = [];
+
     public bool $confirmingInquiry = false;
 
+    public bool $showSubmissionConfirmation = false;
+
+    #[Locked]
     public bool $submitted = false;
 
     #[Locked]
@@ -64,6 +78,32 @@ new #[Layout('layouts::main')] class extends Component {
             $this->telephone = $phoneParts['number'];
             $this->telephoneCountry = $phoneParts['country'];
         }
+
+        $this->briefRichData = ['content' => $this->renderBriefEditor($this->description)];
+        $this->briefRichEditorForm->fill($this->briefRichData);
+    }
+
+    public function briefRichEditorForm(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                RichEditor::make('content')
+                    ->label(__('Contenu'))
+                    ->placeholder(__('Décrivez votre projet avec vos propres mots…'))
+                    ->maxLength(4000)
+                    ->minHeight('18rem')
+                    ->maxHeight('34rem')
+                    ->toolbarButtons([
+                        ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link'],
+                        [ToolbarButtonGroup::make(__('Titres'), ['paragraph', 'h2', 'h3'])->textualButtons()],
+                        [ToolbarButtonGroup::make(__('Alignement'), ['alignStart', 'alignCenter', 'alignEnd'])],
+                        ['textColor', 'highlight', 'blockquote', 'codeBlock'],
+                        ['bulletList', 'orderedList', 'table', 'horizontalRule'],
+                        ['undo', 'redo', 'clearFormatting'],
+                    ])
+                    ->columnSpanFull(),
+            ])
+            ->statePath('briefRichData');
     }
 
     public function rendering(View $view): void
@@ -102,7 +142,7 @@ new #[Layout('layouts::main')] class extends Component {
     }
 
     /**
-     * @return array{min_usd: int, max_usd: int, estimated_weeks: int}
+     * @return array{min_usd: int, max_usd: int, estimated_weeks: int, original_min_usd?: int, original_max_usd?: int, promotion_percent?: int}
      */
     #[Computed]
     public function estimate(): array
@@ -110,21 +150,52 @@ new #[Layout('layouts::main')] class extends Component {
         return app(ProjectEstimatorService::class)->estimate($this->projectType, $this->timeline, $this->selectedOptions);
     }
 
-    #[Computed]
-    public function briefPreviewHtml(): string
+    public function updated(string $propertyName, mixed $value): void
     {
-        if (trim($this->description) === '') {
-            return '';
+        if (! in_array($propertyName, ['projectType', 'timeline', 'selectedOptions'], true)
+            && ! str_starts_with($propertyName, 'selectedOptions.')) {
+            return;
         }
 
-        return \App\Support\AssistantMarkdown::toHtml($this->description);
+        $estimate = app(ProjectEstimatorService::class)->estimate($this->projectType, $this->timeline, $this->selectedOptions);
+
+        $this->dispatch('work-estimate-updated',
+            min: $estimate['min_usd'],
+            max: $estimate['max_usd'],
+        );
+    }
+
+    #[Computed]
+    public function estimatePresentation(): ProjectEstimateSettings
+    {
+        return app(ProjectEstimateSettings::class);
+    }
+
+    public function renderBriefEditor(string $markdown): string
+    {
+        abort_if(mb_strlen($markdown) > 4000, 422);
+
+        $html = Str::markdown($markdown, [
+            'html_input' => 'strip',
+            'allow_unsafe_links' => false,
+            'max_nesting_level' => 16,
+        ]);
+
+        return str($html)->sanitizeHtml()->toString();
     }
 
     public function requestInquiryConfirmation(ProjectEstimatorService $estimator): void
     {
+        $this->normalizeBrief();
         $this->validate($this->inquiryValidationRules($estimator));
 
         $this->confirmingInquiry = true;
+    }
+
+    private function normalizeBrief(): void
+    {
+        $this->description = trim((string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $this->description));
+        $this->description = (string) preg_replace('/^[\p{Z}\s]+|[\p{Z}\s]+$/u', '', $this->description);
     }
 
     /**
@@ -139,7 +210,7 @@ new #[Layout('layouts::main')] class extends Component {
         return [
             'projectType' => ['required', 'string', 'in:' . $typeKeys],
             'timeline' => ['required', 'string', 'in:' . $timelineKeys],
-            'selectedOptions' => ['array', 'max:20'],
+            'selectedOptions' => ['array', 'max:50', 'distinct'],
             'selectedOptions.*' => ['string', 'in:' . $optionKeys],
             'fullName' => ['required', 'string', 'min:2', 'max:150'],
             'email' => ['required', 'email:rfc', 'max:180'],
@@ -155,15 +226,21 @@ new #[Layout('layouts::main')] class extends Component {
 
     public function submitInquiry(ProjectEstimatorService $estimator, TrackPortfolioEvent $track): void
     {
-        $rateKey = 'work-with-us:' . hash('sha256', (string) request()->ip() . '|' . session()->getId());
+        if ($this->submitted) {
+            return;
+        }
 
-        if (RateLimiter::tooManyAttempts($rateKey, 3)) {
+        $rateKey = 'work-with-us:' . hash('sha256', (string) request()->ip() . '|' . session()->getId());
+        $ipRateKey = 'work-with-us-ip:' . hash('sha256', (string) request()->ip());
+
+        if (RateLimiter::tooManyAttempts($rateKey, 3) || RateLimiter::tooManyAttempts($ipRateKey, 10)) {
             $this->addError('description', __('Vous avez atteint la limite de demandes. Réessayez dans quelques minutes.'));
             $this->confirmingInquiry = false;
 
             return;
         }
 
+        $this->normalizeBrief();
         $validated = $this->validate($this->inquiryValidationRules($estimator));
 
         // Strip ASCII control characters (keeping newlines/tabs for the brief description).
@@ -175,6 +252,7 @@ new #[Layout('layouts::main')] class extends Component {
         $validated['telephone'] = app(PhoneInputService::class)->normalize($validated['telephone'] ?? null, $validated['telephoneCountry'] ?? null);
 
         RateLimiter::hit($rateKey, 900);
+        RateLimiter::hit($ipRateKey, 900);
 
         $estimate = $estimator->estimate($validated['projectType'], $validated['timeline'], $validated['selectedOptions']);
 
@@ -244,20 +322,61 @@ new #[Layout('layouts::main')] class extends Component {
         $this->description = '';
         $this->confirmingInquiry = false;
         $this->submitted = true;
+        $this->showSubmissionConfirmation = true;
         $this->dispatch('work-with-us-submitted');
+    }
+
+    public function closeSubmissionConfirmation(): void
+    {
+        $this->showSubmissionConfirmation = false;
+        $this->submitted = false;
+        $this->submittedReference = '';
+        $this->reset(['fullName', 'email', 'telephone', 'company', 'description']);
     }
 }; ?>
 
 <section class="gd-work-with-us relative isolate overflow-x-clip pb-20 pt-10 sm:pb-24 sm:pt-16"
     data-no-global-animations data-work-with-us-page
-    x-on:work-with-us-submitted.window="clearDraft(); const el = document.getElementById('work-brief-editor'); if (el) { el.value = ''; }"
+    x-on:work-with-us-submitted.window="clearDraft()"
+    x-on:work-estimate-updated.window="animateEstimate(Number($event.detail.min), Number($event.detail.max))"
     x-data="{
         currency: 'USD',
         rates: { USD: 1, EUR: 0.92, CDF: 2850 },
         symbols: { USD: 'USD', EUR: 'EUR', CDF: 'FC' },
+        estimateConfig: @js([
+            'projectTypes' => $this->projectTypes,
+            'timelines' => $this->timelines,
+            'addOnOptions' => $this->addOnOptions,
+            'promotionPercent' => $this->estimatePresentation->promotion_percent,
+        ]),
+        animatedEstimateMin: 0,
+        animatedEstimateMax: 0,
+        estimateTargetMin: 0,
+        estimateTargetMax: 0,
+        estimateAnimationFrame: null,
         draftRestored: false,
+        draftStatus: '',
         browserTz: '',
         init() {
+            const estimateValues = this.$root.querySelector('[data-estimate-values]');
+
+            if (estimateValues) {
+                const readEstimate = () => ({
+                    min: Number(estimateValues.dataset.estimateMin || 0),
+                    max: Number(estimateValues.dataset.estimateMax || 0),
+                });
+                const initialEstimate = readEstimate();
+
+                this.animatedEstimateMin = initialEstimate.min;
+                this.animatedEstimateMax = initialEstimate.max;
+                this.estimateTargetMin = initialEstimate.min;
+                this.estimateTargetMax = initialEstimate.max;
+            }
+
+            this.$watch('$wire.projectType', () => this.animateEstimateFromCurrentState());
+            this.$watch('$wire.timeline', () => this.animateEstimateFromCurrentState());
+            this.$watch('$wire.selectedOptions', () => this.animateEstimateFromCurrentState());
+
             try {
                 this.browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
             } catch {}
@@ -265,9 +384,11 @@ new #[Layout('layouts::main')] class extends Component {
                 const raw = localStorage.getItem('gaudev_work_with_us_draft');
                 if (raw && !$wire.description && !$wire.company) {
                     const parsed = JSON.parse(raw);
-                    if (parsed && typeof parsed.description === 'string' && parsed.description.trim().length > 0) {
+                    if (!parsed || !Number.isFinite(parsed.savedAt) || Date.now() - parsed.savedAt > 86400000 || parsed.savedAt > Date.now()) {
+                        localStorage.removeItem('gaudev_work_with_us_draft');
+                    } else if (typeof parsed.description === 'string' && parsed.description.length <= 4000 && typeof parsed.company === 'string' && parsed.company.length <= 120 && (parsed.description.trim() || parsed.company.trim())) {
                         $wire.set('description', parsed.description, false);
-                        if (typeof parsed.company === 'string' && parsed.company.trim() !== '') {
+                        if (parsed.company.trim() !== '') {
                             $wire.set('company', parsed.company, false);
                         }
                         this.draftRestored = true;
@@ -280,11 +401,97 @@ new #[Layout('layouts::main')] class extends Component {
                 if (val) {
                     try { localStorage.removeItem('gaudev_work_with_us_draft'); } catch {}
                     this.draftRestored = false;
+                    this.draftStatus = '';
                 }
             });
         },
+        destroy() {
+            if (this.estimateAnimationFrame) {
+                cancelAnimationFrame(this.estimateAnimationFrame);
+            }
+        },
+        animateEstimate(minUsd, maxUsd) {
+            minUsd = Number(minUsd);
+            maxUsd = Number(maxUsd);
+
+            if (!Number.isFinite(minUsd) || !Number.isFinite(maxUsd)) {
+                return;
+            }
+
+            minUsd = Math.max(0, Math.round(minUsd));
+            maxUsd = Math.max(minUsd, Math.round(maxUsd));
+
+            if (this.estimateTargetMin === minUsd && this.estimateTargetMax === maxUsd) {
+                return;
+            }
+
+            if (this.estimateAnimationFrame) {
+                cancelAnimationFrame(this.estimateAnimationFrame);
+            }
+
+            this.estimateTargetMin = minUsd;
+            this.estimateTargetMax = maxUsd;
+            const fromMin = this.animatedEstimateMin;
+            const fromMax = this.animatedEstimateMax;
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            if (prefersReducedMotion) {
+                this.animatedEstimateMin = minUsd;
+                this.animatedEstimateMax = maxUsd;
+                this.estimateAnimationFrame = null;
+                return;
+            }
+
+            const startedAt = performance.now();
+            const duration = 520;
+            const animateFrame = (now) => {
+                const progress = Math.min(1, (now - startedAt) / duration);
+                const eased = 1 - Math.pow(1 - progress, 4);
+
+                this.animatedEstimateMin = Math.round(fromMin + ((minUsd - fromMin) * eased));
+                this.animatedEstimateMax = Math.round(fromMax + ((maxUsd - fromMax) * eased));
+
+                if (progress < 1) {
+                    this.estimateAnimationFrame = requestAnimationFrame(animateFrame);
+                    return;
+                }
+
+                this.animatedEstimateMin = minUsd;
+                this.animatedEstimateMax = maxUsd;
+                this.estimateAnimationFrame = null;
+            };
+
+            this.estimateAnimationFrame = requestAnimationFrame(animateFrame);
+        },
+        animateEstimateFromCurrentState() {
+            const type = this.estimateConfig.projectTypes[$wire.projectType];
+            const timeline = this.estimateConfig.timelines[$wire.timeline];
+
+            if (!type || !timeline) {
+                return;
+            }
+
+            const addOnCost = [...new Set(Array.isArray($wire.selectedOptions) ? $wire.selectedOptions : [])]
+                .reduce((total, optionKey) => total + Number(this.estimateConfig.addOnOptions[optionKey]?.cost || 0), 0);
+            const multiplier = Number(timeline.multiplier || 1);
+            const minimum = Math.round(((Number(type.base_min || 0) + addOnCost) * multiplier) / 50) * 50;
+            const maximum = Math.max(minimum, Math.round(((Number(type.base_max || 0) + addOnCost) * multiplier) / 50) * 50);
+            const promotionPercent = Math.min(100, Math.max(0, Number(this.estimateConfig.promotionPercent || 0)));
+
+            this.animateEstimate(
+                Math.round(minimum * (100 - promotionPercent) / 100),
+                Math.round(maximum * (100 - promotionPercent) / 100),
+            );
+        },
+        estimateProgress() {
+            return Math.min(100, Math.max(0, (this.animatedEstimateMin / 15000) * 100));
+        },
         saveDraft(description, company) {
             try {
+                if ($wire.submitted) {
+                    localStorage.removeItem('gaudev_work_with_us_draft');
+                    return;
+                }
                 if (!description && !company) {
                     localStorage.removeItem('gaudev_work_with_us_draft');
                     return;
@@ -292,12 +499,18 @@ new #[Layout('layouts::main')] class extends Component {
                 localStorage.setItem('gaudev_work_with_us_draft', JSON.stringify({
                     description: description || '',
                     company: company || '',
+                    savedAt: Date.now(),
                 }));
-            } catch {}
+                this.draftStatus = @js(__('Brouillon enregistré sur cet appareil'));
+            } catch {
+                this.draftStatus = @js(__('Enregistrement local indisponible'));
+            }
         },
         clearDraft() {
             $wire.set('description', '', false);
+            $wire.set('company', '', false);
             this.draftRestored = false;
+            this.draftStatus = '';
             try { localStorage.removeItem('gaudev_work_with_us_draft'); } catch {}
         },
         formatMoney(amountUsd) {
@@ -335,16 +548,16 @@ new #[Layout('layouts::main')] class extends Component {
             <div class="gd-work-with-us__hero-copy">
                 <span class="gd-work-with-us__availability">
                     <span aria-hidden="true"></span>
-                    {{ __('Studio disponible · réponse sous 24 h ouvrées') }}
+                    {{ $this->estimatePresentation->hero_badge }}
                 </span>
 
                 <h1 class="gd-work-with-us__title mt-6 text-balance font-bold tracking-tight">
-                    {{ __('Travaillons ensemble') }}
-                    <span class="gd-work-with-us__title-accent">{{ __('sur votre solution') }}<br>{{ __('sur mesure.') }}</span>
+                    {{ $this->estimatePresentation->hero_title }}
+                    <span class="gd-work-with-us__title-accent">{{ $this->estimatePresentation->hero_accent }}</span>
                 </h1>
 
                 <p class="gd-work-with-us__lead mt-5">
-                    {{ __('Composez votre projet web, SaaS, e-learning ou IA, obtenez une fourchette budgétaire immédiate et réservez votre appel de cadrage avec Gauthier Lobanga.') }}
+                    {{ $this->estimatePresentation->hero_description }}
                 </p>
 
                 <div class="gd-work-with-us__actions">
@@ -567,7 +780,7 @@ new #[Layout('layouts::main')] class extends Component {
                         <flux:field>
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <flux:label>{{ __('Objectifs, contexte et contraintes') }}</flux:label>
-                                <span x-show="draftRestored" x-cloak class="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/20 bg-emerald-500/[0.08] px-2.5 py-0.5 text-[11px] font-medium text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">
+                                    <span x-show="draftRestored" x-cloak class="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/20 bg-emerald-500/[0.08] px-2.5 py-0.5 text-[11px] font-medium text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">
                                     <span>{{ __('Brouillon restauré') }}</span>
                                     <button type="button" x-on:click="clearDraft()" class="underline hover:text-rose-600 dark:hover:text-rose-300">{{ __('Effacer') }}</button>
                                 </span>
@@ -601,229 +814,19 @@ new #[Layout('layouts::main')] class extends Component {
                             </div>
 
                             <div class="gd-work-with-us__prompt-list" aria-label="{{ __('Ajouter un repère au brief') }}">
-                                @foreach ([__('Utilisateurs cibles :'), __('Fonctionnalités clés :'), __('Échéance :'), __('Budget :')] as $prompt)
-                                    <button type="button" data-description-prompt="{{ $prompt }}"
-                                        x-data x-on:click="
-                                            const ta = document.getElementById('work-brief-editor');
-                                            const addition = ($wire.description ? '\n\n' : '') + '### ' + $el.dataset.descriptionPrompt.replace(/:$/, '') + '\n- ';
-                                            $wire.set('description', ($wire.description || '') + addition, false);
-                                            if (ta) { ta.focus(); }
-                                        ">
-                                        <span aria-hidden="true">+</span>{{ Str::before($prompt, ':') }}
+                                @foreach ([__('Utilisateurs cibles'), __('Fonctionnalités clés'), __('Échéance'), __('Budget')] as $prompt)
+                                    <button type="button" x-on:click="$dispatch('brief-insert-prompt', @js($prompt))">
+                                        <span aria-hidden="true">+</span>{{ $prompt }}
                                     </button>
                                 @endforeach
                             </div>
 
-                            {{-- Rich Markdown Studio Editor --}}
-                            <div
-                                x-data="{
-                                    editorMode: 'write',
-                                    editorExpanded: false,
-                                    copiedBrief: false,
-                                    templatesOpen: false,
-                                    briefTemplates: {
-                                        saas: '### Objectif du projet\nLancer une application SaaS moderne pour...\n\n### Utilisateurs cibles\n- Clients finaux\n- Administrateurs\n\n### Fonctionnalités clés\n- [ ] Authentification sécurisée\n- [ ] Tableau de bord & statistiques\n- [ ] Paiements Mobile Money / Stripe\n\n### Échéance & Budget\n- Échéance souhaitée : 8 semaines\n- Budget indicatif : 3 000 – 5 000 USD',
-                                        elearning: '### Objectif du projet\nDéployer une plateforme e-learning complète.\n\n### Utilisateurs cibles\n- Apprenants\n- Formateurs\n\n### Fonctionnalités clés\n- [ ] Modules vidéo & leçons structurées\n- [ ] Évaluations & certificats QR\n- [ ] Espace formateur & suivi\n\n### Échéance & Budget\n- Échéance souhaitée : 10 semaines\n- Budget indicatif : 4 000 – 6 500 USD',
-                                        ai: '### Objectif du projet\nIntégrer un assistant IA / automatisation métier.\n\n### Utilisateurs cibles\n- Équipe interne & clients\n\n### Fonctionnalités clés\n- [ ] Recherche sémantique / RAG\n- [ ] Génération structurée\n- [ ] Garde-fous sécurité & quotas\n\n### Échéance & Budget\n- Échéance souhaitée : 4 semaines\n- Budget indicatif : 1 500 – 3 500 USD',
-                                        audit: '### Objectif de l’audit\nSécuriser, optimiser et fiabiliser une application existante.\n\n### Points à examiner\n- [ ] Performance SQL & Vite\n- [ ] Sécurité & permissions\n- [ ] Couverture de tests Pest\n\n### Échéance & Budget\n- Échéance souhaitée : 2 semaines\n- Budget indicatif : 900 – 2 200 USD'
-                                    },
-                                    wrapSelection(before, after, placeholder) {
-                                        const ta = this.$refs.briefInput;
-                                        if (!ta) return;
-                                        const start = ta.selectionStart ?? ta.value.length;
-                                        const end = ta.selectionEnd ?? ta.value.length;
-                                        const selected = ta.value.slice(start, end) || placeholder;
-                                        const next = ta.value.slice(0, start) + before + selected + after + ta.value.slice(end);
-                                        ta.value = next.slice(0, 4000);
-                                        $wire.set('description', ta.value, false);
-                                        this.$nextTick(() => {
-                                            ta.focus();
-                                            const cursorStart = start + before.length;
-                                            ta.setSelectionRange(cursorStart, cursorStart + selected.length);
-                                        });
-                                    },
-                                    insertBlock(snippet) {
-                                        const ta = this.$refs.briefInput;
-                                        if (!ta) return;
-                                        const start = ta.selectionStart ?? ta.value.length;
-                                        const prefix = start > 0 && ta.value[start - 1] !== '\n' ? '\n' : '';
-                                        const next = ta.value.slice(0, start) + prefix + snippet + ta.value.slice(start);
-                                        ta.value = next.slice(0, 4000);
-                                        $wire.set('description', ta.value, false);
-                                        this.$nextTick(() => ta.focus());
-                                    },
-                                    applyTemplate(key) {
-                                        const tpl = this.briefTemplates[key];
-                                        if (!tpl) return;
-                                        this.templatesOpen = false;
-                                        if (this.$refs.briefInput) { this.$refs.briefInput.value = tpl; }
-                                        $wire.set('description', tpl, false);
-                                        this.$nextTick(() => this.$refs.briefInput?.focus());
-                                    },
-                                    setMode(mode) {
-                                        this.editorMode = mode;
-                                        if (mode !== 'write') {
-                                            $wire.$refresh();
-                                        }
-                                    },
-                                    async copyBrief() {
-                                        const val = this.$refs.briefInput ? this.$refs.briefInput.value : ($wire.description || '');
-                                        if (!val || !navigator.clipboard) return;
-                                        await navigator.clipboard.writeText(val);
-                                        this.copiedBrief = true;
-                                        window.setTimeout(() => this.copiedBrief = false, 1600);
-                                    },
-                                    get wordCount() {
-                                        const t = ($wire.description || '').trim();
-                                        return t ? t.split(/\s+/).length : 0;
-                                    },
-                                    get charCount() {
-                                        return ($wire.description || '').length;
-                                    },
-                                    get readTime() {
-                                        return Math.max(1, Math.ceil(this.wordCount / 180));
-                                    }
-                                }"
-                                x-on:keydown.escape.window="if (editorExpanded) editorExpanded = false"
-                                x-bind:class="editorExpanded ? 'fixed inset-3 z-50 flex flex-col shadow-2xl sm:inset-8' : ''"
-                                class="overflow-hidden rounded-xl border border-emerald-950/[0.12] bg-white transition-colors focus-within:border-emerald-600/45 focus-within:ring-2 focus-within:ring-emerald-500/[0.08] dark:border-white/[0.12] dark:bg-[#0b1713] dark:focus-within:border-emerald-400/40 dark:focus-within:ring-emerald-400/[0.08]">
-
-                                {{-- GitHub-style Header: Attached Tabs Left, Quiet Formatting Toolbar Right --}}
-                                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-950/[0.09] bg-[#f6f9f7] px-2 pt-1.5 dark:border-white/[0.09] dark:bg-[#08110e]">
-                                    <div class="flex items-end gap-0.5" role="tablist" aria-label="{{ __('Mode d’édition') }}">
-                                        <button type="button" role="tab" x-on:click="setMode('write')"
-                                            x-bind:aria-selected="editorMode === 'write'"
-                                            x-bind:class="editorMode === 'write'
-                                                ? '-mb-px border border-b-white border-emerald-950/[0.09] bg-white text-[#0b1f1a] dark:border-b-[#0b1713] dark:border-white/[0.09] dark:bg-[#0b1713] dark:text-white'
-                                                : 'border border-transparent text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
-                                            class="rounded-t-lg px-3 py-1.5 text-xs font-medium transition-colors">{{ __('Écrire') }}</button>
-                                        <button type="button" role="tab" x-on:click="setMode('split')"
-                                            x-bind:aria-selected="editorMode === 'split'"
-                                            x-bind:class="editorMode === 'split'
-                                                ? '-mb-px border border-b-white border-emerald-950/[0.09] bg-white text-[#0b1f1a] dark:border-b-[#0b1713] dark:border-white/[0.09] dark:bg-[#0b1713] dark:text-white'
-                                                : 'border border-transparent text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
-                                            class="hidden rounded-t-lg px-3 py-1.5 text-xs font-medium transition-colors sm:inline-block">{{ __('Split') }}</button>
-                                        <button type="button" role="tab" x-on:click="setMode('preview')"
-                                            x-bind:aria-selected="editorMode === 'preview'"
-                                            x-bind:class="editorMode === 'preview'
-                                                ? '-mb-px border border-b-white border-emerald-950/[0.09] bg-white text-[#0b1f1a] dark:border-b-[#0b1713] dark:border-white/[0.09] dark:bg-[#0b1713] dark:text-white'
-                                                : 'border border-transparent text-[#5c7d71] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:text-white'"
-                                            class="rounded-t-lg px-3 py-1.5 text-xs font-medium transition-colors">{{ __('Aperçu') }}</button>
-                                    </div>
-
-                                    <div class="flex flex-wrap items-center gap-0.5 pb-1.5" role="toolbar" aria-label="{{ __('Outils de mise en forme') }}">
-                                        <flux:tooltip content="{{ __('Titre') }}" position="top">
-                                            <button type="button" x-on:click="insertBlock('### ')" aria-label="{{ __('Titre') }}" class="grid size-7 place-items-center rounded-md font-mono text-[10.5px] font-semibold text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">H</button>
-                                        </flux:tooltip>
-                                        <flux:tooltip content="{{ __('Gras') }}" kbd="Ctrl+B" position="top">
-                                            <button type="button" x-on:click="wrapSelection('**', '**', 'texte important')" aria-label="{{ __('Gras (Ctrl+B)') }}" class="grid size-7 place-items-center rounded-md text-xs font-bold text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">B</button>
-                                        </flux:tooltip>
-                                        <flux:tooltip content="{{ __('Italique') }}" kbd="Ctrl+I" position="top">
-                                            <button type="button" x-on:click="wrapSelection('*', '*', 'emphase')" aria-label="{{ __('Italique (Ctrl+I)') }}" class="grid size-7 place-items-center rounded-md text-xs italic font-semibold text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">I</button>
-                                        </flux:tooltip>
-                                        <flux:tooltip content="{{ __('Barré') }}" position="top">
-                                            <button type="button" x-on:click="wrapSelection('~~', '~~', 'barré')" aria-label="{{ __('Barré') }}" class="grid size-7 place-items-center rounded-md text-xs line-through text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">S</button>
-                                        </flux:tooltip>
-                                        <span class="mx-0.5 h-3.5 w-px bg-emerald-950/[0.1] dark:bg-white/[0.1]" aria-hidden="true"></span>
-                                        <flux:tooltip content="{{ __('Liste à puces') }}" position="top">
-                                            <button type="button" x-on:click="insertBlock('- ')" aria-label="{{ __('Liste à puces') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.list-bullet class="size-3.5" aria-hidden="true" /></button>
-                                        </flux:tooltip>
-                                        <flux:tooltip content="{{ __('Liste numérotée') }}" position="top">
-                                            <button type="button" x-on:click="insertBlock('1. ')" aria-label="{{ __('Liste numérotée') }}" class="grid size-7 place-items-center rounded-md font-mono text-[10px] font-semibold text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">1.</button>
-                                        </flux:tooltip>
-                                        <flux:tooltip content="{{ __('Checklist') }}" position="top">
-                                            <button type="button" x-on:click="insertBlock('- [ ] ')" aria-label="{{ __('Checklist') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.check-circle class="size-3.5" aria-hidden="true" /></button>
-                                        </flux:tooltip>
-                                        <span class="mx-0.5 hidden h-3.5 w-px bg-emerald-950/[0.1] sm:inline-block dark:bg-white/[0.1]" aria-hidden="true"></span>
-                                        <flux:tooltip content="{{ __('Encart / Note') }}" position="top">
-                                            <button type="button" x-on:click="insertBlock('> [!NOTE]\n> ')" aria-label="{{ __('Encart / Note') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.information-circle class="size-3.5" aria-hidden="true" /></button>
-                                        </flux:tooltip>
-                                        <flux:tooltip content="{{ __('Code inline') }}" position="top">
-                                            <button type="button" x-on:click="wrapSelection('`', '`', 'code')" aria-label="{{ __('Code inline') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.code-bracket class="size-3.5" aria-hidden="true" /></button>
-                                        </flux:tooltip>
-                                        <flux:tooltip content="{{ __('Tableau Markdown') }}" position="top">
-                                            <button type="button" x-on:click="insertBlock('\n| Module | Priorité |\n| --- | --- |\n| Auth | Haute |\n')" aria-label="{{ __('Tableau Markdown') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.table-cells class="size-3.5" aria-hidden="true" /></button>
-                                        </flux:tooltip>
-                                        <flux:tooltip content="{{ __('Lien') }}" kbd="Ctrl+K" position="top">
-                                            <button type="button" x-on:click="wrapSelection('[', '](https://)', 'lien')" aria-label="{{ __('Lien (Ctrl+K)') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white"><flux:icon.link class="size-3.5" aria-hidden="true" /></button>
-                                        </flux:tooltip>
-                                        <span class="mx-0.5 h-3.5 w-px bg-emerald-950/[0.1] dark:bg-white/[0.1]" aria-hidden="true"></span>
-
-                                        {{-- Quiet Templates Dropdown --}}
-                                        <div class="relative" x-on:click.outside="templatesOpen = false">
-                                            <button type="button" x-on:click="templatesOpen = !templatesOpen"
-                                                class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">
-                                                <flux:icon.document-text class="size-3.5" aria-hidden="true" />
-                                                <span class="hidden sm:inline">{{ __('Modèles') }}</span>
-                                            </button>
-                                            <div x-show="templatesOpen" x-cloak x-transition.opacity.duration.120ms
-                                                class="absolute right-0 top-full z-30 mt-1 w-48 overflow-hidden rounded-lg border border-emerald-950/[0.12] bg-white p-1 shadow-lg dark:border-white/[0.12] dark:bg-[#0b1713]">
-                                                @foreach ([['saas', __('MVP SaaS')], ['elearning', __('Plateforme E-learning')], ['ai', __('Intégration IA')], ['audit', __('Audit technique')]] as [$tKey, $tLabel])
-                                                    <button type="button" x-on:click="applyTemplate('{{ $tKey }}')" class="flex w-full items-center rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-[#173d31] transition hover:bg-emerald-500/10 dark:text-[#d5e7df] dark:hover:bg-white/[0.08]">{{ $tLabel }}</button>
-                                                @endforeach
-                                            </div>
-                                        </div>
-                                        <flux:tooltip content="{{ __('Copier le Markdown') }}" position="top">
-                                            <button type="button" x-on:click="copyBrief()" aria-label="{{ __('Copier le Markdown') }}" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">
-                                                <span x-show="!copiedBrief"><flux:icon.clipboard-document class="size-3.5" aria-hidden="true" /></span>
-                                                <span x-cloak x-show="copiedBrief"><flux:icon.check class="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" /></span>
-                                            </button>
-                                        </flux:tooltip>
-                                        <flux:tooltip content="{{ __('Agrandir / Réduire') }}" position="top">
-                                            <button type="button" x-on:click="editorExpanded = !editorExpanded" x-bind:aria-label="editorExpanded ? '{{ __('Réduire') }}' : '{{ __('Agrandir') }}'" class="grid size-7 place-items-center rounded-md text-[#546e64] transition hover:bg-emerald-950/[0.06] hover:text-[#0b1f1a] dark:text-[#8ea99e] dark:hover:bg-white/[0.08] dark:hover:text-white">
-                                                <span x-show="!editorExpanded"><flux:icon.arrows-pointing-out class="size-3.5" aria-hidden="true" /></span>
-                                                <span x-cloak x-show="editorExpanded"><flux:icon.arrows-pointing-in class="size-3.5" aria-hidden="true" /></span>
-                                            </button>
-                                        </flux:tooltip>
-                                    </div>
-                                </div>
-
-                                {{-- Editor Body --}}
-                                <div x-bind:class="[editorMode === 'split' ? 'sm:grid sm:grid-cols-2 sm:divide-x sm:divide-emerald-950/[0.08] dark:sm:divide-white/[0.08]' : '', editorExpanded ? 'flex-1 min-h-0 overflow-hidden' : '']">
-                                    <div x-show="editorMode === 'write' || editorMode === 'split'" class="min-w-0 flex-1">
-                                        <textarea
-                                            id="work-brief-editor"
-                                            x-ref="briefInput"
-                                            wire:model.live.debounce.400ms="description"
-                                            x-on:keydown.ctrl.b.prevent="wrapSelection('**', '**', 'texte important')"
-                                            x-on:keydown.meta.b.prevent="wrapSelection('**', '**', 'texte important')"
-                                            x-on:keydown.ctrl.i.prevent="wrapSelection('*', '*', 'emphase')"
-                                            x-on:keydown.meta.i.prevent="wrapSelection('*', '*', 'emphase')"
-                                            x-on:keydown.ctrl.k.prevent="wrapSelection('[', '](https://)', 'lien')"
-                                            x-on:keydown.meta.k.prevent="wrapSelection('[', '](https://)', 'lien')"
-                                            rows="7" required maxlength="4000"
-                                            placeholder="{{ __('Décrivez votre projet en texte libre ou en Markdown (### titres, **gras**, - [ ] checklists, tableaux, > [!NOTE] encarts)…') }}"
-                                            x-bind:class="editorExpanded ? 'h-full min-h-[20rem]' : 'min-h-[11rem]'"
-                                            class="w-full resize-y !border-0 !bg-transparent px-4 py-3.5 font-mono text-[13px] leading-6 text-[#0b1f1a] !shadow-none !outline-none !ring-0 placeholder:font-sans placeholder:text-[#7c948b] focus:!border-0 focus:!outline-none focus:!ring-0 focus-visible:!outline-none dark:text-[#eaf5f1] dark:placeholder:text-[#6f867d]"></textarea>
-                                    </div>
-
-                                    <div x-show="editorMode === 'preview' || editorMode === 'split'" x-cloak
-                                        x-bind:class="editorExpanded ? 'h-full overflow-y-auto' : 'max-h-[24rem] min-h-[11rem] overflow-y-auto'"
-                                        class="bg-[#fafcfb] px-4 py-3.5 dark:bg-[#08110e]/60">
-                                        @if ($this->briefPreviewHtml !== '')
-                                            <x-assistant.response-body :content="$description" compact />
-                                        @else
-                                            <p class="text-sm italic text-[#7c948b] dark:text-[#6f867d]">{{ __('L’aperçu Markdown enrichi apparaîtra ici dès que vous commencez à écrire ou choisissez un modèle.') }}</p>
-                                        @endif
-                                    </div>
-                                </div>
-
-                                {{-- Minimal GitHub-style Footer --}}
-                                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-emerald-950/[0.09] bg-[#f6f9f7]/60 px-3.5 py-2 text-[11px] text-[#5c7d71] dark:border-white/[0.09] dark:bg-[#08110e]/60 dark:text-[#8ea99e]">
-                                    <span class="inline-flex items-center gap-2">
-                                        <span class="font-medium text-[#345448] dark:text-[#b8cdc4]">Markdown</span>
-                                        <span aria-hidden="true">·</span>
-                                        <span x-text="wordCount + ' {{ __('mots') }}'">0 mots</span>
-                                        <span aria-hidden="true">·</span>
-                                        <span x-text="'~' + readTime + ' min'">~1 min</span>
-                                    </span>
-                                    <span class="font-mono tabular-nums" x-text="charCount + ' / 4000'">{{ mb_strlen($description) }} / 4000</span>
-                                </div>
-                            </div>
-
+                            <x-brief-editor :description="$description" />
                             <div class="gd-work-with-us__description-meta mt-2">
                                 <flux:error name="description" />
-                                <span>{{ __('Votre brouillon reste sur cet appareil jusqu’à l’envoi.') }}</span>
+                                <span id="work-brief-help">{{ __('Brouillon restaurable sur cet appareil pendant 24 h. Évitez les données sensibles.') }}</span>
+                                <span id="work-brief-status">{{ __('15 caractères minimum, 4 000 maximum.') }}</span>
+                                <span role="status" aria-live="polite" x-text="draftStatus"></span>
                             </div>
                         </flux:field>
                     </div>
@@ -832,7 +835,10 @@ new #[Layout('layouts::main')] class extends Component {
 
             <aside class="gd-work-with-us__estimate h-fit min-w-0 max-w-full overflow-hidden lg:sticky lg:top-20" aria-labelledby="work-estimate-heading">
                 <div class="gd-work-with-us__estimate-header">
-                    <h2 id="work-estimate-heading">{{ __('Votre estimation') }}</h2>
+                    <h2 id="work-estimate-heading">
+                        <span class="gd-work-with-us__estimate-icon" aria-hidden="true"><flux:icon.sparkles class="size-4" /></span>
+                        {{ __('Votre estimation') }}
+                    </h2>
                     <span><i aria-hidden="true"></i>{{ __('En direct') }}</span>
                 </div>
 
@@ -847,14 +853,31 @@ new #[Layout('layouts::main')] class extends Component {
                 </div>
 
                 <p class="gd-work-with-us__price flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"
+                    data-estimate-values
+                    data-estimate-min="{{ (int) $this->estimate['min_usd'] }}"
+                    data-estimate-max="{{ (int) $this->estimate['max_usd'] }}"
                     x-bind:class="currency === 'CDF' ? '!text-[1.15rem] sm:!text-[1.22rem]' : ''">
-                    <span class="whitespace-nowrap" x-text="formatMoney({{ $this->estimate['min_usd'] }})">{{ number_format($this->estimate['min_usd'], 0, ',', ' ') }} USD</span>
+                    <span class="gd-work-with-us__amount-counter whitespace-nowrap" x-text="formatMoney(animatedEstimateMin)">{{ number_format($this->estimate['min_usd'], 0, ',', ' ') }} USD</span>
                     <span class="font-normal text-[#6f867d]" aria-hidden="true">–</span>
-                    <span class="whitespace-nowrap" x-text="formatMoney({{ $this->estimate['max_usd'] }})">{{ number_format($this->estimate['max_usd'], 0, ',', ' ') }} USD</span>
+                    <span class="gd-work-with-us__amount-counter whitespace-nowrap" x-text="formatMoney(animatedEstimateMax)">{{ number_format($this->estimate['max_usd'], 0, ',', ' ') }} USD</span>
                 </p>
-                <p class="gd-work-with-us__price-note">{{ __('Fourchette indicative · ~:weeks semaines', ['weeks' => $this->estimate['estimated_weeks']]) }}</p>
-                <div class="gd-work-with-us__range" role="img" aria-label="{{ __('Estimation entre :min et :max dollars sur une échelle de 0 à 15 000 dollars', ['min' => $this->estimate['min_usd'], 'max' => $this->estimate['max_usd']]) }}">
-                    <span style="width: {{ min(100, max(0, ($this->estimate['min_usd'] / 15000) * 100)) }}%"></span>
+                @if (isset($this->estimate['promotion_percent']))
+                    <p class="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{{ __('Promotion de :percent % appliquée', ['percent' => $this->estimate['promotion_percent']]) }}</p>
+                    <p class="text-sm text-zinc-500 line-through dark:text-zinc-400" x-text="formatMoney({{ $this->estimate['original_min_usd'] }}) + ' – ' + formatMoney({{ $this->estimate['original_max_usd'] }})">
+                        {{ number_format($this->estimate['original_min_usd'], 0, ',', ' ') }} – {{ number_format($this->estimate['original_max_usd'], 0, ',', ' ') }} USD
+                    </p>
+                @endif
+                <p class="gd-work-with-us__price-note">
+                    <flux:icon.clock class="size-4" aria-hidden="true" />
+                    {{ __('Fourchette indicative · ~:weeks semaines', ['weeks' => $this->estimate['estimated_weeks']]) }}
+                </p>
+                <div class="gd-work-with-us__range" role="progressbar"
+                    aria-label="{{ __('Part de la fourchette maximale estimée') }}"
+                    aria-valuemin="0" aria-valuemax="100"
+                    x-bind:aria-valuenow="Math.round(estimateProgress())"
+                    x-bind:aria-valuetext="formatMoney(animatedEstimateMin)">
+                    <span style="width: {{ min(100, max(0, ($this->estimate['min_usd'] / 15000) * 100)) }}%"
+                        x-bind:style="'width: ' + estimateProgress() + '%' "></span>
                 </div>
                 <div class="gd-work-with-us__range-labels">
                     <span x-text="formatMoney(0)">0 USD</span>
@@ -863,7 +886,7 @@ new #[Layout('layouts::main')] class extends Component {
 
                 <dl class="gd-work-with-us__breakdown">
                     <div>
-                        <dt>{{ $this->projectTypes[$projectType]['label'] ?? __('Mission') }}</dt>
+                        <dt><flux:icon.squares-2x2 aria-hidden="true" />{{ $this->projectTypes[$projectType]['label'] ?? __('Mission') }}</dt>
                         <dd class="whitespace-nowrap tabular-nums" x-text="'{{ __('dès') }} ' + formatMoney({{ (int) ($this->projectTypes[$projectType]['base_min'] ?? 0) }})">{{ __('dès :amount', ['amount' => number_format($this->projectTypes[$projectType]['base_min'] ?? 0, 0, ',', ' ')]) }}</dd>
                     </div>
                     @foreach ($this->addOnOptions as $key => $option)
@@ -874,7 +897,7 @@ new #[Layout('layouts::main')] class extends Component {
                             </div>
                         @endif
                     @endforeach
-                    <div><dt>{{ __('Cadence') }}</dt><dd>{{ Str::before($this->timelines[$timeline]['label'] ?? '', ' (') }} · ×{{ $this->timelines[$timeline]['multiplier'] ?? '1' }}</dd></div>
+                    <div><dt><flux:icon.clock aria-hidden="true" />{{ __('Cadence') }}</dt><dd>{{ Str::before($this->timelines[$timeline]['label'] ?? '', ' (') }} · ×{{ $this->timelines[$timeline]['multiplier'] ?? '1' }}</dd></div>
                 </dl>
 
                 @php
@@ -888,10 +911,10 @@ new #[Layout('layouts::main')] class extends Component {
                         <p class="font-semibold">{{ __('Feuille de route prévisionnelle') }}</p>
                         <span class="font-mono font-semibold text-emerald-700 dark:text-emerald-300">{{ $totalWeeks }} {{ __('sem.') }}</span>
                     </div>
-                    <div class="mt-2 flex h-2.5 w-full gap-1 overflow-hidden rounded-full" aria-hidden="true">
-                        <span class="rounded-l-full bg-emerald-500/80 transition-all duration-300" style="width: {{ round(($framingWeeks / $totalWeeks) * 100) }}%"></span>
-                        <span class="bg-teal-500/80 transition-all duration-300" style="width: {{ round(($sprintWeeks / $totalWeeks) * 100) }}%"></span>
-                        <span class="rounded-r-full bg-cyan-500/80 transition-all duration-300" style="width: {{ max(10, round(($launchWeeks / $totalWeeks) * 100)) }}%"></span>
+                    <div class="gd-work-with-us__roadmap-track mt-2 flex h-2.5 w-full overflow-hidden" aria-hidden="true">
+                        <span class="gd-work-with-us__roadmap-segment bg-emerald-500/80" style="width: {{ round(($framingWeeks / $totalWeeks) * 100) }}%"></span>
+                        <span class="gd-work-with-us__roadmap-segment bg-teal-500/80" style="width: {{ round(($sprintWeeks / $totalWeeks) * 100) }}%"></span>
+                        <span class="gd-work-with-us__roadmap-segment bg-cyan-500/80" style="width: {{ max(10, round(($launchWeeks / $totalWeeks) * 100)) }}%"></span>
                     </div>
                     <div class="gd-work-with-us__roadmap-labels mt-2">
                         <span>{{ __('Cadrage') }} ({{ $framingWeeks }}s)</span>
@@ -1005,7 +1028,7 @@ new #[Layout('layouts::main')] class extends Component {
     <a class="gd-work-with-us__mobile-estimate" href="#work-step-booking"
         aria-label="{{ __('Aller à la réservation') }}">
         <span class="gd-work-with-us__mobile-estimate-copy">
-            <strong>{{ number_format($this->estimate['min_usd'], 0, ',', ' ') }} – {{ number_format($this->estimate['max_usd'], 0, ',', ' ') }} USD</strong>
+            <strong x-text="formatMoney(animatedEstimateMin) + ' – ' + formatMoney(animatedEstimateMax)">{{ number_format($this->estimate['min_usd'], 0, ',', ' ') }} – {{ number_format($this->estimate['max_usd'], 0, ',', ' ') }} USD</strong>
             <small>~ {{ $this->estimate['estimated_weeks'] }} {{ __('semaines') }}</small>
         </span>
         <span class="gd-work-with-us__mobile-estimate-action">{{ __('Réserver') }}</span>
@@ -1064,7 +1087,7 @@ new #[Layout('layouts::main')] class extends Component {
         </div>
     </flux:modal>
 
-    <flux:modal :closable="false" wire:model.self="submitted" class="gd-work-with-us__success-modal w-full max-w-md !p-0">
+    <flux:modal :closable="false" :dismissible="false" :escapable="false" wire:model.self="showSubmissionConfirmation" class="gd-work-with-us__success-modal w-full max-w-md !p-0">
         <div class="p-6 text-center sm:p-7">
             <div class="mx-auto grid size-12 place-items-center rounded-2xl bg-emerald-500/12 text-emerald-700 ring-1 ring-emerald-600/20 dark:bg-emerald-400/15 dark:text-emerald-300 dark:ring-emerald-400/25">
                 <flux:icon.check class="size-6" aria-hidden="true" />
@@ -1099,7 +1122,7 @@ new #[Layout('layouts::main')] class extends Component {
                 </div>
             </dl>
 
-            <flux:button type="button" variant="primary" class="mt-5 w-full justify-center" wire:click="$set('submitted', false)">
+            <flux:button type="button" variant="primary" class="mt-5 w-full justify-center" wire:click="closeSubmissionConfirmation">
                 {{ __('Fermer') }}
             </flux:button>
         </div>

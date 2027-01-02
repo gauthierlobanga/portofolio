@@ -50,7 +50,7 @@ new #[Title('Détail et correction de l’examen')] #[Layout('layouts::app.sideb
             'grades' => ['array'],
         ]);
 
-        foreach ($attempt->assessment->questions as $question) {
+        foreach ($attempt->assessmentQuestions() as $question) {
             $answer = $attempt->answers->firstWhere('assessment_question_id', $question->getKey());
             if (!$answer) {
                 $answer = UserAssessmentAnswer::query()->create([
@@ -101,7 +101,7 @@ new #[Title('Détail et correction de l’examen')] #[Layout('layouts::app.sideb
         $answers = $attempt->answers->keyBy('assessment_question_id');
         $grades = [];
 
-        foreach ($attempt->assessment->questions as $question) {
+        foreach ($attempt->assessmentQuestions() as $question) {
             $answer = $answers->get($question->getKey());
             $grades[$question->getKey()] = [
                 'points' => (float) ($answer?->points_awarded ?? 0),
@@ -187,13 +187,13 @@ new #[Title('Détail et correction de l’examen')] #[Layout('layouts::app.sideb
             <article
                 class="rounded-sm border border-emerald-950/[0.08] bg-white px-4 py-3.5 dark:border-white/[0.08] dark:bg-[#0c1815]">
                 <p class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">{{ __('Questions de l’examen') }}</p>
-                <p class="mt-1 text-xl font-bold tabular-nums">{{ $attempt->assessment->questions->count() }}</p>
+                <p class="mt-1 text-xl font-bold tabular-nums">{{ $attempt->assessmentQuestions()->count() }}</p>
             </article>
             <article
                 class="rounded-sm border border-emerald-950/[0.08] bg-white px-4 py-3.5 dark:border-white/[0.08] dark:bg-[#0c1815]">
                 <p class="text-xs font-medium text-[#71877f] dark:text-[#8aa39c]">{{ __('Barème total') }}</p>
                 <p class="mt-1 text-xl font-bold tabular-nums">
-                    {{ number_format((float) $attempt->assessment->questions->sum('points'), 1, ',', ' ') }} <span
+                    {{ number_format((float) $attempt->assessmentQuestions()->sum('points'), 1, ',', ' ') }} <span
                         class="text-sm font-semibold">{{ __('points') }}</span></p>
             </article>
             <article
@@ -206,7 +206,7 @@ new #[Title('Détail et correction de l’examen')] #[Layout('layouts::app.sideb
         </section>
 
         <form wire:submit="saveReview" class="space-y-4">
-            @foreach ($attempt->assessment->questions as $question)
+            @foreach ($attempt->assessmentQuestions() as $question)
                 @php
                     $answer = $attempt->answers->firstWhere('assessment_question_id', $question->getKey());
                     $selectedOption =

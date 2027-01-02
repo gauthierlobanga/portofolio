@@ -51,12 +51,14 @@
                     throw new Error('Livewire action could not be resolved.');
                 }
 
+                window.dispatchEvent(new CustomEvent('gaudev-confirm-action-started', { detail: { componentId: this.componentId, method: this.method } }));
                 await wire.$call(this.method, ...this.params);
                 this.closeConfirm();
             } catch (e) {
                 console.error('GauDev confirmation action failed.', e);
                 this.errorMessage = @js(__('Une erreur est survenue lors de l’exécution de cette action.'));
             } finally {
+                window.dispatchEvent(new CustomEvent('gaudev-confirm-action-finished', { detail: { componentId: this.componentId, method: this.method } }));
                 this.submitting = false;
             }
         }

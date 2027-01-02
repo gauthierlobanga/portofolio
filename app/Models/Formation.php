@@ -51,6 +51,20 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
     use HasTags, InteractsWithMedia, Searchable, SoftDeletes;
     use InteractsWithRichContent;
 
+    public function currentPrice(): float
+    {
+        $price = (float) ($this->price ?? 0);
+        $promotion = $this->promotional_price;
+
+        if ($promotion === null || (float) $promotion < 0 || (float) $promotion >= $price
+            || ($this->promotion_starts_at !== null && $this->promotion_starts_at->isFuture())
+            || ($this->promotion_ends_at !== null && $this->promotion_ends_at->isPast())) {
+            return $price;
+        }
+
+        return (float) $promotion;
+    }
+
     /**
      * Indique que les clés primaires sont de type string (UUID)
      *
@@ -88,6 +102,9 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
         'views_count',
         'duration',
         'price',
+        'promotional_price',
+        'promotion_starts_at',
+        'promotion_ends_at',
         'currency',
         'capacity',
         'registration_deadline',
@@ -107,6 +124,9 @@ class Formation extends Model implements Feedable, HasMedia, HasRichContent, Sit
         'excerpt' => 'array',
         'content' => 'array',
         'price' => 'decimal:2',
+        'promotional_price' => 'decimal:2',
+        'promotion_starts_at' => 'datetime',
+        'promotion_ends_at' => 'datetime',
         'capacity' => 'integer',
         'registration_deadline' => 'date',
         'requires_registration_approval' => 'boolean',

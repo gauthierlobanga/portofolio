@@ -1,3 +1,158 @@
 @reference "./app.css";
 @import "../../vendor/filament/support/resources/css/index.css";
 @import "../../vendor/filament/forms/resources/css/components/rich-editor.css" layer(components);
+
+.brief-filament-editor {
+    min-width: 0;
+}
+
+.brief-filament-editor .fi-fo-field-wrp-label {
+    color: #183d31;
+    font-size: 0.875rem;
+    font-weight: 650;
+}
+
+.brief-filament-editor .fi-fo-rich-editor {
+    overflow: hidden;
+    border: 1px solid rgb(23 61 49 / 15%);
+    border-radius: 0.875rem;
+    background: #fff;
+    color: #183d31;
+    box-shadow: 0 1px 2px rgb(12 32 24 / 5%);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.brief-filament-editor .fi-fo-rich-editor:focus-within {
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgb(5 150 105 / 12%);
+}
+
+.brief-filament-editor .fi-fo-rich-editor-toolbar {
+    gap: 0.25rem;
+    border-color: rgb(23 61 49 / 10%);
+    background: #f4faf7;
+    padding: 0.625rem 0.75rem;
+}
+
+.brief-filament-editor .fi-fo-rich-editor-toolbar-group {
+    gap: 0.2rem;
+}
+
+.brief-filament-editor .fi-fo-rich-editor-tool,
+.brief-filament-editor .fi-fo-rich-editor-dropdown-tool-trigger {
+    border-radius: 0.55rem;
+    color: #416658;
+}
+
+.brief-filament-editor .fi-fo-rich-editor-tool:hover,
+.brief-filament-editor .fi-fo-rich-editor-tool:focus-visible,
+.brief-filament-editor .fi-fo-rich-editor-dropdown-tool-trigger:hover,
+.brief-filament-editor .fi-fo-rich-editor-dropdown-tool-trigger:focus-visible {
+    background: rgb(5 150 105 / 9%);
+    color: #047857;
+}
+
+.brief-filament-editor .fi-fo-rich-editor-content {
+    padding: 1rem 1.25rem;
+    font-size: 0.95rem;
+    line-height: 1.75;
+}
+
+.brief-filament-editor .fi-fo-rich-editor-content > .tiptap {
+    min-height: 18rem;
+    outline: none;
+}
+
+.brief-filament-editor .fi-fo-rich-editor-content > .tiptap p.is-editor-empty:first-child::before {
+    float: left;
+    height: 0;
+    color: #779187;
+    content: attr(data-placeholder);
+    pointer-events: none;
+}
+
+.brief-filament-editor .fi-fo-rich-editor-content pre {
+    overflow-x: auto;
+    border: 1px solid rgb(23 61 49 / 10%);
+    border-radius: 0.75rem;
+    background: #f4f8f6;
+    padding: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.65;
+}
+
+.brief-filament-editor .fi-fo-rich-editor-content table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.brief-filament-editor .fi-fo-rich-editor-content th,
+.brief-filament-editor .fi-fo-rich-editor-content td {
+    border: 1px solid rgb(23 61 49 / 16%);
+    padding: 0.5rem 0.65rem;
+}
+
+.brief-filament-editor .fi-fo-rich-editor-content th {
+    background: #f4faf7;
+    font-weight: 650;
+}
+
+.dark .brief-filament-editor .fi-fo-field-wrp-label {
+    color: #eaf5f1;
+}
+
+.dark .brief-filament-editor .fi-fo-rich-editor {
+    border-color: rgb(255 255 255 / 14%);
+    background: #0b1713;
+    color: #eaf5f1;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
+}
+
+.dark .brief-filament-editor .fi-fo-rich-editor:focus-within {
+    border-color: #10b981;
+    box-shadow: 0 0 0 3px rgb(16 185 129 / 15%);
+}
+
+.dark .brief-filament-editor .fi-fo-rich-editor-toolbar {
+    border-color: rgb(255 255 255 / 9%);
+    background: #0d1b15;
+}
+
+.dark .brief-filament-editor .fi-fo-rich-editor-tool,
+.dark .brief-filament-editor .fi-fo-rich-editor-dropdown-tool-trigger {
+    color: #bdd0c5;
+}
+
+.dark .brief-filament-editor .fi-fo-rich-editor-tool:hover,
+.dark .brief-filament-editor .fi-fo-rich-editor-tool:focus-visible,
+.dark .brief-filament-editor .fi-fo-rich-editor-dropdown-tool-trigger:hover,
+.dark .brief-filament-editor .fi-fo-rich-editor-dropdown-tool-trigger:focus-visible {
+    background: rgb(52 211 153 / 10%);
+    color: #6ee7b7;
+}
+
+.dark .brief-filament-editor .fi-fo-rich-editor-content pre,
+.dark .brief-filament-editor .fi-fo-rich-editor-content th {
+    border-color: rgb(255 255 255 / 10%);
+    background: #08120e;
+    color: #eaf5f1;
+}
+
+.dark .brief-filament-editor .fi-fo-rich-editor-content td {
+    border-color: rgb(255 255 255 / 13%);
+}
+
+@media (max-width: 640px) {
+    .brief-filament-editor .fi-fo-rich-editor-toolbar {
+        padding-inline: 0.5rem;
+    }
+
+    .brief-filament-editor .fi-fo-rich-editor-content {
+        padding-inline: 0.875rem;
+    }
+
+    .brief-filament-editor .fi-fo-rich-editor-content > .tiptap {
+        min-height: 15rem;
+    }
+}
