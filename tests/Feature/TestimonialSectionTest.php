@@ -37,19 +37,6 @@ it('shows a single testimonial without carousel controls', function (): void {
 it('renders uploaded testimonial photos in the spotlight and carousel choices', function (): void {
     Storage::fake('public');
 
-    $olderTestimonial = Testimonial::query()->create([
-        'name' => 'David Mbuyi',
-        'role' => 'Fondateur',
-        'type' => 'Dashboard',
-        'company' => 'Mbuyi Services',
-        'content' => 'Le suivi de notre activité est plus simple.',
-        'is_active' => true,
-    ]);
-    $olderTestimonial->forceFill([
-        'created_at' => now()->subMinute(),
-        'updated_at' => now()->subMinute(),
-    ])->save();
-
     $testimonial = Testimonial::query()->create([
         'name' => 'Nadia Kanku',
         'role' => 'Directrice',
@@ -58,6 +45,20 @@ it('renders uploaded testimonial photos in the spotlight and carousel choices', 
         'content' => 'Une collaboration très réussie.',
         'is_active' => true,
     ]);
+    $testimonial->forceFill([
+        'created_at' => now()->subMinute(),
+        'updated_at' => now()->subMinute(),
+    ])->save();
+
+    Testimonial::query()->create([
+        'name' => 'David Mbuyi',
+        'role' => 'Fondateur',
+        'type' => 'Dashboard',
+        'company' => 'Mbuyi Services',
+        'content' => 'Le suivi de notre activité est plus simple.',
+        'is_active' => true,
+    ]);
+
     $testimonial->addMedia(UploadedFile::fake()->image('nadia.png', 200, 200))
         ->toMediaCollection('photo');
 
@@ -65,11 +66,13 @@ it('renders uploaded testimonial photos in the spotlight and carousel choices', 
     $component = Livewire::test('testimonials.testimonials')
         ->assertOk()
         ->assertSee($photoUrl, false)
-        ->assertSee('x-show="current.photoUrl"', false)
-        ->assertSee('x-on:error="current.photoUrl = null; $el.remove()"', false);
+        ->assertSee('x-if="current.photoUrl"', false)
+        ->assertSee('x-on:error="current.photoUrl = null"', false)
+        ->assertSee('David Mbuyi')
+        ->assertDontSee('src=""', false);
 
     expect($photoUrl)->not->toBeEmpty()
-        ->and(substr_count($component->html(), $photoUrl))->toBe(2);
+        ->and(substr_count($component->html(), $photoUrl))->toBe(1);
 });
 
 it('shows multiple testimonial choices and pause control', function (): void {
