@@ -2,22 +2,24 @@
 
 namespace App\Filament\Livewire;
 
+use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Livewire\DatabaseNotifications as FilamentDatabaseNotifications;
 use Filament\Notifications\Notification;
 use Filament\Support\Components\Attributes\Unexposed;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Notifications\DatabaseNotification;
 
 class DatabaseNotifications extends FilamentDatabaseNotifications
 {
+    /** @return MorphMany<DatabaseNotification, User> */
     #[Unexposed]
-    public function getNotificationsQuery(): Builder|Relation
+    public function getNotificationsQuery(): MorphMany
     {
         $user = $this->getUser();
 
-        abort_unless($user, 401);
+        abort_unless($user instanceof User, 401);
 
         return $user->notifications()->where(function (Builder $query): void {
             $query->where('data->format', 'filament')

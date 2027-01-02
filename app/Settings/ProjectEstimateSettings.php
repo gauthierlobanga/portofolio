@@ -35,10 +35,13 @@ class ProjectEstimateSettings extends Settings
 
     public string $hero_description = 'Composez votre projet web, SaaS, e-learning ou IA, obtenez une fourchette budgétaire immédiate et réservez votre appel de cadrage avec Gauthier Lobanga.';
 
+    /** @phpstan-var array<string, array{label: string, description: string, base_min: int, base_max: int, weeks: int}> */
     public array $project_types = self::PROJECT_TYPES;
 
+    /** @phpstan-var array<string, array{label: string, multiplier: float, duration_multiplier: float}> */
     public array $timelines = self::TIMELINES;
 
+    /** @phpstan-var array<string, array{label: string, cost: int, weeks: int}> */
     public array $options = self::OPTIONS;
 
     public int $promotion_percent = 0;

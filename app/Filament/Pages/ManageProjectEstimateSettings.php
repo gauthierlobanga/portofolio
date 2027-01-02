@@ -87,7 +87,7 @@ class ManageProjectEstimateSettings extends SettingsPage
 
         return 'Estimation indicative · '.number_format($estimate['min_usd'], 0, ',', ' ').' à '
             .number_format($estimate['max_usd'], 0, ',', ' ').' USD · '.$estimate['estimated_weeks'].' semaine(s)'
-            .(isset($estimate['promotion_percent'])
+            .(isset($estimate['promotion_percent'], $estimate['original_min_usd'], $estimate['original_max_usd'])
                 ? ' · réduction '.$estimate['promotion_percent'].' % (avant promotion '
                     .number_format($estimate['original_min_usd'], 0, ',', ' ').' à '
                     .number_format($estimate['original_max_usd'], 0, ',', ' ').' USD)'
